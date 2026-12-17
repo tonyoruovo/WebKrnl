@@ -62,6 +62,8 @@ export {
   isWindowMode,
   isWindowReach,
   isHubPartition,
+  isWindowConnection,
+  isRelayStatus,
 } from './hub.schema';
 export type {
   IChannelLinkOptions,
@@ -85,6 +87,8 @@ export type {
   IWindowStatus,
   IWindowTransportControl,
   IWindowTransportData,
+  TWindowConnection,
+  TRelayStatus,
 } from './hub.types';
 export { hubMain, renderHubPage } from './page';
 export { originAllowed, readPartitionId } from './shared';

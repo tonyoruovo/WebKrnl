@@ -6,7 +6,14 @@
 
 import type { IPacketEnvelope, IView, IControlInterface, IScopeRelay } from '@webkrnl/core';
 
-import type { HUB_TAG, WINDOW_MODES, WINDOW_REACHES, HUB_PARTITIONS } from './hub.const';
+import type {
+  HUB_TAG,
+  WINDOW_MODES,
+  WINDOW_REACHES,
+  HUB_PARTITIONS,
+  WINDOW_CONNECTIONS,
+  RELAY_STATUSES,
+} from './hub.const';
 
 /**
  * @summary Carries Window broadcasts between tabs that the hub cannot join (ARCHITECTURE §11.3).
@@ -82,6 +89,18 @@ export type TWindowMode = (typeof WINDOW_MODES)[number];
 export type TWindowReach = (typeof WINDOW_REACHES)[number];
 
 /**
+ * @summary The state of the connection to the hub.
+ * @public
+ */
+export type TWindowConnection = (typeof WINDOW_CONNECTIONS)[number];
+
+/**
+ * @summary The state of the Window relay. `none` means that no relay is set.
+ * @public
+ */
+export type TRelayStatus = (typeof RELAY_STATUSES)[number];
+
+/**
  * @summary The client's status.
  *
  * @description
@@ -112,7 +131,7 @@ export interface IWindowStatus {
    * @summary The state of the link to the hub.
    * @description `idle` before `connect`, and `closed` after `close`.
    */
-  readonly connection: 'idle' | 'connecting' | 'connected' | 'disconnected' | 'closed';
+  readonly connection: TWindowConnection;
   /**
    * @summary Tells if all framed copies of the hub share one partition.
    * @description It stays `unknown` until a tab on another origin connects.
@@ -121,7 +140,7 @@ export interface IWindowStatus {
   /**
    * @summary The state of the relay, or `none` without a relay.
    */
-  readonly relay: 'none' | 'connected' | 'disconnected';
+  readonly relay: TRelayStatus;
   /**
    * @summary The tabs that a Window broadcast reaches.
    * @description `site` means all tabs of the site. `origin` means the tabs of this origin only.

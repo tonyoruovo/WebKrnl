@@ -7,8 +7,22 @@
 import type { IPacketEnvelope } from '@webkrnl/core';
 import { isOneOf } from '@webkrnl/core';
 
-import { HUB_TAG, WINDOW_MODES, WINDOW_REACHES, HUB_PARTITIONS } from './hub.const';
-import type { THubMessage, TWindowMode, TWindowReach, THubPartition } from './hub.types';
+import {
+  HUB_TAG,
+  WINDOW_MODES,
+  WINDOW_REACHES,
+  HUB_PARTITIONS,
+  WINDOW_CONNECTIONS,
+  RELAY_STATUSES,
+} from './hub.const';
+import type {
+  THubMessage,
+  TWindowMode,
+  TWindowReach,
+  THubPartition,
+  TWindowConnection,
+  TRelayStatus,
+} from './hub.types';
 
 /**
  * @summary Whether a value is a hub message.
@@ -142,4 +156,48 @@ export function isWindowReach(value: unknown): value is TWindowReach {
  */
 export function isHubPartition(value: unknown): value is THubPartition {
   return isOneOf(HUB_PARTITIONS, value);
+}
+
+/**
+ * @summary Tells whether a value is a window connection ({@linkcode TWindowConnection}).
+ * @description Use it to check a value that comes from outside the program,
+ * for example from a configuration file or a message.
+ * @example
+ * Example 1: A valid value
+ * ```ts
+ * isWindowConnection('idle'); // true
+ * ```
+ * @example
+ * Example 2: An invalid value
+ * ```ts
+ * isWindowConnection('IDLE'); // false
+ * ```
+ * @param {unknown} value The value to test.
+ * @returns {boolean} `true` when `value` is a {@linkcode TWindowConnection}.
+ * @public
+ */
+export function isWindowConnection(value: unknown): value is TWindowConnection {
+  return isOneOf(WINDOW_CONNECTIONS, value);
+}
+
+/**
+ * @summary Tells whether a value is a relay status ({@linkcode TRelayStatus}).
+ * @description Use it to check a value that comes from outside the program,
+ * for example from a configuration file or a message.
+ * @example
+ * Example 1: A valid value
+ * ```ts
+ * isRelayStatus('none'); // true
+ * ```
+ * @example
+ * Example 2: An invalid value
+ * ```ts
+ * isRelayStatus('NONE'); // false
+ * ```
+ * @param {unknown} value The value to test.
+ * @returns {boolean} `true` when `value` is a {@linkcode TRelayStatus}.
+ * @public
+ */
+export function isRelayStatus(value: unknown): value is TRelayStatus {
+  return isOneOf(RELAY_STATUSES, value);
 }

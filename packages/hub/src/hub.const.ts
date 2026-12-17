@@ -67,3 +67,27 @@ export const WINDOW_REACHES = Object.freeze(['site', 'origin', 'unknown'] as con
  * @internal
  */
 export const HUB_PARTITIONS = Object.freeze(['unknown', 'shared', 'partitioned'] as const);
+
+/**
+ * @summary Every window connection.
+ * @description The values of {@linkcode TWindowConnection}, in a fixed order. The tuple is frozen.
+ * It is not exported from the package. Use {@linkcode isWindowConnection} to test a value.
+ * @constant
+ * @internal
+ */
+export const WINDOW_CONNECTIONS = Object.freeze([
+  'idle',
+  'connecting',
+  'connected',
+  'disconnected',
+  'closed',
+] as const);
+
+/**
+ * @summary Every relay status.
+ * @description The values of {@linkcode TRelayStatus}, in a fixed order. The tuple is frozen.
+ * It is not exported from the package. Use {@linkcode isRelayStatus} to test a value.
+ * @constant
+ * @internal
+ */
+export const RELAY_STATUSES = Object.freeze(['none', 'connected', 'disconnected'] as const);
