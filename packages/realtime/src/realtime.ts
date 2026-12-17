@@ -39,7 +39,7 @@ import {
 
 import { createGlobalFeature } from './global';
 import { REALTIME_ID, REALTIME_CONNECTION_CHANGED, REALTIME_MESSAGE } from './realtime.const';
-import { every } from './realtime.io';
+import { every, startSocketWorker } from './realtime.io';
 import type {
   IRealtimeOptions,
   IRealtimeData,
@@ -97,8 +97,7 @@ export function createRealtime(
     hosts: options.hosts ?? ['dedicated', 'virtual'],
     config,
     load: async () => createSocketProcessor(options.socket ? { socket: options.socket } : {}),
-    dedicated: () =>
-      new Worker(new URL('./socket/socket.worker.ts', import.meta.url), { type: 'module' }),
+    dedicated: startSocketWorker,
   };
   const listeners = new Map<string, Set<(data: unknown) => void>>();
   const broadcastTopics = new Map<string, number>();
