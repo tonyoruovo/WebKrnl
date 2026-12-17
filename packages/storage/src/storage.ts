@@ -39,6 +39,13 @@ import { Collection, Batch } from './collection';
 import { createCoordinator } from './coordinator';
 import { STORAGE_CHANGED, STORAGE_ID, STORAGE_QUOTA, STORAGE_CORRUPT } from './storage.const';
 import { KeyMismatchError } from './storage.error';
+import {
+  every,
+  openChangeChannel,
+  pageHostname,
+  startDedicatedCoordinator,
+  startSharedCoordinator,
+} from './storage.io';
 import type {
   IStorageOptions,
   IStorageData,
@@ -50,6 +57,7 @@ import type {
   TKeyCheck,
   IQuotaEstimate,
   IQuotaAlert,
+  IChangeChannel,
   ICollectionHost,
   ICorruptEntry,
   ICollectionDefinition,
@@ -81,7 +89,7 @@ export function createStorage(
   const database = options.database ?? '__platform_storage';
   const config: ICoordinatorConfig = {
     namespace: {
-      domain: options.domain ?? ((typeof location !== 'undefined' && location.hostname) || 'app'),
+      domain: options.domain ?? pageHostname() ?? 'app',
       platform: options.platform ?? 'browser',
       platformVersion: options.platformVersion ?? 1,
     },
@@ -96,18 +104,13 @@ export function createStorage(
     hosts: options.hosts ?? ['shared', 'virtual'],
     config,
     load: async () => createCoordinator(),
-    shared: () =>
-      new SharedWorker(new URL('./coordinator.worker.ts', import.meta.url), {
-        type: 'module',
-        name: `platform-storage:${database}`,
-      }),
-    dedicated: () =>
-      new Worker(new URL('./coordinator.worker.ts', import.meta.url), { type: 'module' }),
+    shared: () => startSharedCoordinator(database),
+    dedicated: startDedicatedCoordinator,
   };
 
   // Listeners of each collection. They live as long as the definition.
   const listeners = new Map<string, Set<(change: IStorageChange) => void>>();
-  let channel: BroadcastChannel | null = null;
+  let channel: IChangeChannel<Omit<IStorageChange, 'remote'>> | null = null;
   // Runs the key check while the subsystem runs.
   let checkKeys: (() => Promise<void>) | null = null;
 
@@ -203,13 +206,12 @@ export function createStorage(
         checkKeys?.().catch((error: unknown) => ctx.report(error));
       });
 
-      if (typeof BroadcastChannel !== 'undefined') {
-        channel = new BroadcastChannel(`platform-storage:${database}:${config.namespace.domain}`);
-        channel.onmessage = (event: MessageEvent<Omit<IStorageChange, 'remote'>>) =>
-          deliver(ctx, { ...event.data, remote: true });
-      }
+      channel = openChangeChannel<Omit<IStorageChange, 'remote'>>(
+        `platform-storage:${database}:${config.namespace.domain}`,
+        (message) => deliver(ctx, { ...message, remote: true }),
+      );
 
-      let timer: ReturnType<typeof setInterval> | undefined;
+      let stopQuota = () => {};
       if (options.quota !== false) {
         const quota = options.quota ?? {};
         const warning = quota.warning ?? 0.8;
@@ -227,11 +229,10 @@ export function createStorage(
           }
           await ctx.port.send({ eventId: STORAGE_QUOTA, payload: alert, importance: 'HIGH' });
         };
-        timer = setInterval(
-          () => void check().catch((error: unknown) => ctx.report(error)),
+        stopQuota = every(
           quota.intervalMs ?? 60_000,
+          () => void check().catch((error: unknown) => ctx.report(error)),
         );
-        (timer as { unref?: () => void }).unref?.();
         check().catch((error: unknown) => ctx.report(error));
       }
 
@@ -239,7 +240,7 @@ export function createStorage(
         stopCrypto();
         checkKeys = null;
         stopStatus();
-        clearInterval(timer);
+        stopQuota();
         channel?.close();
         channel = null;
       };
@@ -257,7 +258,7 @@ export function createStorage(
     control: (ctx) => {
       const handle = () => ctx.processor<TStorageRequest, unknown>('coordinator');
       const changed = (change: Omit<IStorageChange, 'remote'>) => {
-        channel?.postMessage(change);
+        channel?.post(change);
         deliver(ctx, { ...change, remote: false });
       };
       const host: ICollectionHost = {

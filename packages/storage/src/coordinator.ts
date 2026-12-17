@@ -47,6 +47,7 @@ import { buildCanonicalKey } from './keys';
 import { encode, decode } from './pipeline';
 import { WORKER_CHAIN, PERSISTENT_BACKENDS } from './storage.const';
 import { CorruptEntryError, StorageOperationError, StorageSetupError } from './storage.error';
+import { defaultIndexedDB, lockManager } from './storage.io';
 import type {
   TBackendKind,
   TStorageRequest,
@@ -81,11 +82,6 @@ const READ_ONLY: ReadonlySet<TStorageRequest['op']> = new Set([
   'count',
   'estimate',
 ]);
-
-/** The Web Locks API, or `null` where it does not exist. */
-function lockManager(): LockManager | null {
-  return (typeof navigator !== 'undefined' && navigator.locks) || null;
-}
 
 function makeBackend(kind: TBackendKind, database: string): IStorageBackend<unknown> {
   switch (kind) {
@@ -127,9 +123,7 @@ export function createCoordinator(
   let keys: Promise<KeyStore> | null = null;
   let queue: Promise<unknown> = Promise.resolve();
   const factory =
-    options.indexedDB === null
-      ? undefined
-      : (options.indexedDB ?? (typeof indexedDB === 'undefined' ? undefined : indexedDB));
+    options.indexedDB === null ? undefined : (options.indexedDB ?? defaultIndexedDB() ?? undefined);
 
   const active = () => {
     if (!backend || !config) throw new StorageSetupError('The Storage coordinator is not set up.');

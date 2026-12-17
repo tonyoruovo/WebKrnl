@@ -15,7 +15,7 @@
  * ## What is intentionally NOT exported
  * - `IDBRecord` private helper methods (`_assertInitialized`, `_recordToEnvelope`,
  *   `_approximateBytes`, etc.)
- * - `DB_VERSION` is exported from `idb.utils` for test introspection but is
+ * - `DB_VERSION` is exported from `idb.io` for test introspection but is
  *   not part of the primary public API.
  *
  * ## Usage
@@ -53,4 +53,4 @@ export {
   idbRequest,
   idbTransactionDone,
   openDatabase,
-} from './idb.utils';
+} from './idb.io';

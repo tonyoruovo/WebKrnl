@@ -26,38 +26,13 @@
 
 import type { IPersistedState } from '@webkrnl/core';
 
+import {
+  defaultIndexedDB,
+  defaultLocalStorage,
+  openStateDatabase,
+  openStateWebStorage,
+} from './storage.io';
 import type { IStore, IStatePersistenceOptions, IStorageStatePersistence } from './storage.types';
-
-const request = <T>(r: IDBRequest<T>) =>
-  new Promise<T>((resolve, reject) => {
-    r.onsuccess = () => resolve(r.result);
-    r.onerror = () => reject(r.error);
-  });
-
-async function openIndexedDB(factory: IDBFactory, name: string): Promise<IStore> {
-  const open = factory.open(name, 1);
-  open.onupgradeneeded = () => open.result.createObjectStore('state');
-  const db = await request(open);
-  const store = (mode: IDBTransactionMode) => db.transaction('state', mode).objectStore('state');
-  return {
-    kind: 'indexeddb',
-    get: (id) => request(store('readonly').get(id)) as Promise<IPersistedState<object> | undefined>,
-    put: async (id, state) => void (await request(store('readwrite').put(state, id))),
-  };
-}
-
-function webStorage(storage: Storage, prefix: string): IStore {
-  return {
-    kind: 'localstorage',
-    async get(id) {
-      const text = storage.getItem(`${prefix}:${id}`);
-      return text === null ? undefined : (JSON.parse(text) as IPersistedState<object>);
-    },
-    async put(id, state) {
-      storage.setItem(`${prefix}:${id}`, JSON.stringify(state));
-    },
-  };
-}
 
 function memory(): IStore {
   const map = new Map<string, IPersistedState<object>>();
@@ -94,28 +69,19 @@ export function createStatePersistence(
   let opened: Promise<IStore> | null = null;
   const open = () =>
     (opened ??= (async () => {
-      const factory =
-        options.indexedDB === null
-          ? null
-          : (options.indexedDB ?? (typeof indexedDB === 'undefined' ? null : indexedDB));
+      const factory = options.indexedDB === null ? null : (options.indexedDB ?? defaultIndexedDB());
       if (factory) {
         try {
-          return await openIndexedDB(factory, name);
+          return await openStateDatabase(factory, name);
         } catch {
           // A private window or a blocked database: try the next store.
         }
       }
       const local =
-        options.localStorage === null
-          ? null
-          : (options.localStorage ??
-            (typeof localStorage === 'undefined' ? null : (localStorage as Storage | undefined)));
+        options.localStorage === null ? null : (options.localStorage ?? defaultLocalStorage());
       if (local) {
         try {
-          const probe = `${name}:__probe__`;
-          local.setItem(probe, '1');
-          local.removeItem(probe);
-          return webStorage(local, name);
+          return openStateWebStorage(local, name);
         } catch {
           // No quota, or access is blocked.
         }

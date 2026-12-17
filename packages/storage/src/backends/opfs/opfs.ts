@@ -10,6 +10,7 @@ import {
   TransactionStrengthError,
   UnknownTransactionError,
 } from '../../storage.error';
+import { estimateStorage } from '../../storage.io';
 import type {
   IStorageBackend,
   TBackendKind,
@@ -28,8 +29,17 @@ import {
   SyncIOAdapterFactory,
   AsyncIOAdapterFactory,
   detectIOAdapterFactory,
-  encodeString,
-  decodeBytes,
+  hasStorageManager,
+  opfsRoot,
+} from './opfs.io';
+import {
+  readManifest,
+  writeManifest,
+  openDataFile,
+  deleteDataFile,
+  writeWAL,
+  clearWAL,
+  readWAL,
 } from './opfs.io';
 import { OPFSTransaction } from './opfs.transaction';
 import type {
@@ -39,18 +49,8 @@ import type {
   IManifestEntry,
   TWALOp,
 } from './opfs.types';
-import {
-  readManifest,
-  keyToFilePath,
-  bytesToBase64,
-  writeManifest,
-  openDataFile,
-  base64ToBytes,
-  deleteDataFile,
-  writeWAL,
-  clearWAL,
-  readWAL,
-} from './opfs.utils';
+import { encodeString, decodeBytes } from './opfs.utils';
+import { keyToFilePath, bytesToBase64, base64ToBytes } from './opfs.utils';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // OPFSBackend
@@ -318,11 +318,11 @@ export class OPFSBackend implements IStorageBackend<string> {
   async probe(): Promise<ICapabilityResult> {
     const start = performance.now();
     try {
-      if (typeof navigator === 'undefined' || !('storage' in navigator)) {
+      if (!hasStorageManager()) {
         return { available: false, reason: 'navigator.storage not available' };
       }
 
-      const root = await navigator.storage.getDirectory();
+      const root = await opfsRoot();
       const testName = `__opfs_probe_${Date.now()}__`;
       const testHandle = await root.getFileHandle(testName, { create: true });
       const adapter = await this._factory.open(testHandle);
@@ -362,7 +362,7 @@ export class OPFSBackend implements IStorageBackend<string> {
   async initialize(signal?: AbortSignal): Promise<void> {
     signal?.throwIfAborted();
 
-    const root = await navigator.storage.getDirectory();
+    const root = await opfsRoot();
     this._rootDir = await root.getDirectoryHandle(this._rootDirName, { create: true });
 
     signal?.throwIfAborted();
@@ -726,7 +726,7 @@ export class OPFSBackend implements IStorageBackend<string> {
     for (const meta of this._manifest.values()) manifestUsed += meta.byteLength;
 
     try {
-      const estimate = await navigator.storage.estimate();
+      const estimate = await estimateStorage();
       const quota = estimate.quota ?? 0;
       const soFar = estimate.usage ?? 0;
       return {

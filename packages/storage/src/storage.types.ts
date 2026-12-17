@@ -1836,3 +1836,14 @@ export interface IStorageBackend<TRaw = string> {
     ) => number,
   ): Promise<number>;
 }
+
+/**
+ * @summary A channel to the same Storage subsystem in the other tabs.
+ * @internal
+ */
+export interface IChangeChannel<T> {
+  /** Sends a message to the other tabs. */
+  post(message: T): void;
+  /** Closes the channel. */
+  close(): void;
+}

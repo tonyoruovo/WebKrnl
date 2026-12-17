@@ -133,6 +133,7 @@ import {
   TransactionStrengthError,
   UnknownTransactionError,
 } from '../../storage.error';
+import { estimateStorage } from '../../storage.io';
 import type {
   IStorageBackend,
   TBackendKind,
@@ -148,6 +149,7 @@ import type {
 } from '../../storage.types';
 
 import { CACHE_KEY_NAMESPACE } from './cache.const';
+import { deleteCache, hasCacheStorage, openCache } from './cache.io';
 import { CacheTransaction } from './cache.transaction';
 import type { ICacheIndexEntry, ICacheBackendConfig, TCacheBufferedOp } from './cache.types';
 import { urlToCanonicalKey, canonicalKeyToURL } from './cache.utils';
@@ -306,14 +308,14 @@ export class CacheBackend implements IStorageBackend<string> {
     const probeName = `__cache_probe_${Date.now()}__`;
 
     try {
-      if (typeof caches === 'undefined') {
+      if (!hasCacheStorage()) {
         return {
           available: false,
           reason: 'CacheStorage (caches) is not available in this context',
         };
       }
 
-      const probeCache = await caches.open(probeName);
+      const probeCache = await openCache(probeName);
       const probeURL = `${CACHE_KEY_NAMESPACE}/__probe__`;
       await probeCache.put(
         probeURL,
@@ -331,12 +333,12 @@ export class CacheBackend implements IStorageBackend<string> {
         return { available: false, reason: 'CacheStorage probe: read-back body mismatch' };
 
       await probeCache.delete(probeURL);
-      await caches.delete(probeName);
+      await deleteCache(probeName);
 
       return { available: true, latency: performance.now() - start };
     } catch (err) {
       try {
-        await caches.delete(probeName);
+        await deleteCache(probeName);
       } catch {
         /* best-effort cleanup */
       }
@@ -372,7 +374,7 @@ export class CacheBackend implements IStorageBackend<string> {
   async initialize(signal?: AbortSignal): Promise<void> {
     signal?.throwIfAborted();
 
-    this._cache = await caches.open(this._cacheName);
+    this._cache = await openCache(this._cacheName);
 
     // Rebuild the in-memory index from existing cache entries
     const requests = await this._cache.keys();
@@ -769,7 +771,7 @@ export class CacheBackend implements IStorageBackend<string> {
     this._assertInitialized();
 
     try {
-      const estimate = await navigator.storage.estimate();
+      const estimate = await estimateStorage();
       const quota = estimate.quota ?? 0;
       const soFar = estimate.usage ?? 0;
       return {

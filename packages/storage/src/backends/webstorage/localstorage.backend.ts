@@ -28,6 +28,7 @@
  */
 
 import { WebStorageBackend } from './webstorage.backend';
+import { localStorageArea } from './webstorage.io';
 import type { IWebStorageConfig } from './webstorage.types';
 
 /**
@@ -86,6 +87,6 @@ export class LocalStorageBackend extends WebStorageBackend {
    *   mode, sandboxed iframe without `allow-same-origin`).
    */
   constructor(config: IWebStorageConfig = {}) {
-    super(window.localStorage, 'localstorage', config);
+    super(localStorageArea(), 'localstorage', config);
   }
 }

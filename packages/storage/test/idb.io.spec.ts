@@ -1,6 +1,6 @@
 /**
  * @fileoverview
- * Unit tests for idb.utils.ts
+ * Unit tests for idb.io.ts
  *
  * Every helper is tested against fake-indexeddb, which provides a complete
  * in-process IndexedDB implementation that behaves identically to the browser

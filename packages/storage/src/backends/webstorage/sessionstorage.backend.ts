@@ -34,6 +34,7 @@
  */
 
 import { WebStorageBackend } from './webstorage.backend';
+import { sessionStorageArea } from './webstorage.io';
 import type { IWebStorageConfig } from './webstorage.types';
 
 /**
@@ -83,6 +84,6 @@ export class SessionStorageBackend extends WebStorageBackend {
    *   without `allow-same-origin`).
    */
   constructor(config: IWebStorageConfig = {}) {
-    super(window.sessionStorage, 'sessionstorage', config);
+    super(sessionStorageArea(), 'sessionstorage', config);
   }
 }

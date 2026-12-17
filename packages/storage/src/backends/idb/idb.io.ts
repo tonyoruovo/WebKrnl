@@ -1,10 +1,11 @@
 /**
- * @fileoverview IndexedDB utility functions.
+ * @fileoverview The I/O of the IndexedDB backend.
  *
  * ## Overview
- * Pure helpers that wrap the callback-based IndexedDB API in Promises and
- * provide higher-level cursor operations used by `IDBBackend`. Grouped into
- * three concerns:
+ * Every call to the IndexedDB API is in this file (conventions, C-09). The
+ * helpers wrap the callback-based IndexedDB API in Promises and give the
+ * cursor operations that `IDBBackend` uses. `IDBBackend` works only on the
+ * handles that these functions open or receive. Grouped into three concerns:
  *
  * 1. **Request helpers** — `idbRequest` and `idbTransaction` wrap single
  *    `IDBRequest` objects and full `IDBTransaction` lifecycles in promises.
@@ -233,6 +234,38 @@ export function countPrefix(store: IDBObjectStore | IDBIndex, prefix?: string): 
   return idbRequest<number>(store.count(range));
 }
 
+/**
+ * @summary Tells if this context has IndexedDB.
+ * @returns {boolean} `true` if `indexedDB` is defined.
+ * @internal
+ */
+export function hasIndexedDB(): boolean {
+  return typeof indexedDB !== 'undefined';
+}
+
+/**
+ * @summary Deletes a database. Errors are ignored, because the callers use it to clean up.
+ * @param {string} dbName The database name.
+ * @internal
+ */
+export function deleteDatabase(dbName: string): void {
+  try {
+    indexedDB.deleteDatabase(dbName);
+  } catch {
+    /* best-effort cleanup */
+  }
+}
+
+/**
+ * @summary Opens (or creates) the database of the backend.
+ * @description Creates the object store and its two indexes
+ * (`by_expires_at`, `by_weight`) on the first run.
+ * @param {string} dbName The database name.
+ * @param {string} storeName The object store name.
+ * @returns {Promise<IDBDatabase>} The open database.
+ * @throws {DOMException} If `indexedDB.open()` fails.
+ * @internal
+ */
 export function openDatabase(dbName: string, storeName: string): Promise<IDBDatabase> {
   return new Promise<IDBDatabase>((resolve, reject) => {
     const request = indexedDB.open(dbName, DB_VERSION);

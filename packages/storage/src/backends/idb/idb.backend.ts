@@ -93,10 +93,11 @@
  * @see {@link https://developer.mozilla.org/en-US/docs/Web/API/IndexedDB_API | MDN: IndexedDB}
  * @see {@link IStorageBackend} for the full interface contract.
  * @see {@link IDBTransaction} for the transaction implementation.
- * @see {@link idb.utils} for IDB Promise wrappers and cursor helpers.
+ * @see `idb.io.ts` for IDB Promise wrappers and cursor helpers.
  */
 
 import { BackendNotReadyError, UnknownTransactionError } from '../../storage.error';
+import { estimateStorage } from '../../storage.io';
 import type {
   IStorageBackend,
   TBackendKind,
@@ -111,10 +112,10 @@ import type {
   TEvictionPolicy,
 } from '../../storage.types';
 
-import { IDBTransaction } from './idb.transaction';
-import type { IDBBackendConfig, IDBRecord, TIDBBufferedOp } from './idb.types';
 import {
   openDatabase,
+  hasIndexedDB,
+  deleteDatabase,
   idbTransactionDone,
   idbRequest,
   cursorDeleteMatching,
@@ -122,7 +123,9 @@ import {
   countPrefix,
   collectByWeight,
   collectExpired,
-} from './idb.utils';
+} from './idb.io';
+import { IDBTransaction } from './idb.transaction';
+import type { IDBBackendConfig, IDBRecord, TIDBBufferedOp } from './idb.types';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // IDBBackend
@@ -262,7 +265,7 @@ export class IDBBackend implements IStorageBackend<string> {
     let probeDb: IDBDatabase | null = null;
 
     try {
-      if (typeof indexedDB === 'undefined') {
+      if (!hasIndexedDB()) {
         return { available: false, reason: 'indexedDB is not defined in this context' };
       }
 
@@ -290,11 +293,7 @@ export class IDBBackend implements IStorageBackend<string> {
       };
     } finally {
       probeDb?.close();
-      try {
-        indexedDB.deleteDatabase(probeName);
-      } catch {
-        /* best-effort cleanup */
-      }
+      deleteDatabase(probeName);
     }
   }
 
@@ -640,7 +639,7 @@ export class IDBBackend implements IStorageBackend<string> {
   async estimateQuota(): Promise<IQuotaEstimate> {
     this._assertInitialized();
     try {
-      const estimate = await navigator.storage.estimate();
+      const estimate = await estimateStorage();
       const quota = estimate.quota ?? 0;
       const usage = estimate.usage ?? 0;
       return {

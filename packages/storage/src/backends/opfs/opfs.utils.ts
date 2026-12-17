@@ -1,14 +1,14 @@
 /**
- * @fileoverview OPFS backend filesystem helpers.
+ * @fileoverview OPFS backend pure helpers.
  *
  * ## Overview
- * Pure helper functions for the OPFS backend. Grouped into four concerns:
+ * Pure helper functions for the OPFS backend, without I/O. The file system
+ * calls (the manifest, the WAL and the data files) are in `opfs.io.ts`
+ * (conventions, C-09). Grouped into three concerns:
  *
- * 1. **Manifest helpers** - read/write `_manifest.json`.
- * 2. **WAL helpers** - read/write/clear `_wal.json`.
- * 3. **Data file helpers** - derive file paths from canonical keys,
- *    open/create data files, delete data files with directory pruning.
- * 4. **Base64 helpers** - encode/decode payload bytes for WAL JSON serialization.
+ * 1. **Paths** - derive file paths from canonical keys.
+ * 2. **Base64 helpers** - encode/decode payload bytes for WAL JSON serialization.
+ * 3. **Text helpers** - encode/decode strings as UTF-8 bytes.
  *
  * ## Why helpers are separated from the backend class
  * {@link OPFSBackend} already carries the complexity of lifecycle management,
@@ -23,171 +23,6 @@
 
 import { CanonicalKeyError } from '../../storage.error';
 import type { TCanonicalKey } from '../../storage.types';
-
-import { MANIFEST_FILENAME, WAL_FILENAME } from './opfs.const';
-import { decodeBytes, encodeString } from './opfs.io';
-import type {
-  IIOAdapterFactory,
-  TManifest,
-  IFileIOAdapter,
-  TManifestWire,
-  IWALFile,
-} from './opfs.types';
-
-/**
- * Read and deserialize `_manifest.json` from the OPFS root directory.
- *
- * @remarks
- * Returns an empty `Map` when the file does not exist yet, is empty, or
- * contains malformed JSON. The backend treats an empty manifest as a fresh
- * store - the WAL replay step in {@link OPFSBackend.initialize} runs before
- * this function is called in the main boot sequence, so a corrupt manifest
- * after a crash is recovered via WAL replay before this reads it.
- *
- * Adapter is always closed in a `finally` block, releasing any exclusive lock.
- *
- * @param dir     - The OPFS root directory handle.
- * @param factory - IO adapter factory for the current execution context.
- * @returns       The deserialized in-memory manifest.
- */
-export async function readManifest(
-  dir: FileSystemDirectoryHandle,
-  factory: IIOAdapterFactory,
-): Promise<TManifest> {
-  let adapter: IFileIOAdapter | null = null;
-  try {
-    const handle = await dir.getFileHandle(MANIFEST_FILENAME, { create: true });
-    adapter = await factory.open(handle);
-    const bytes = await adapter.readAll();
-    if (bytes.byteLength === 0) return new Map();
-    const wire = JSON.parse(decodeBytes(bytes)) as TManifestWire;
-    return new Map(wire);
-  } catch {
-    // Corrupt or unreadable manifest - start fresh; WAL replay handles recovery
-    return new Map();
-  } finally {
-    await adapter?.close();
-  }
-}
-
-/**
- * Serialize and write the in-memory manifest to `_manifest.json`.
- *
- * @remarks
- * Called after every successful mutation (non-transactional) and after
- * every successful transaction commit. The manifest file is fully replaced
- * on each write - no partial updates.
- *
- * `Map` is serialized as a `TManifestWire` array because `JSON.stringify(map)`
- * produces `{}`.
- *
- * @param dir      - The OPFS root directory handle.
- * @param factory  - IO adapter factory.
- * @param manifest - The current in-memory manifest to persist.
- */
-export async function writeManifest(
-  dir: FileSystemDirectoryHandle,
-  factory: IIOAdapterFactory,
-  manifest: TManifest,
-): Promise<void> {
-  const wire: TManifestWire = [...manifest.entries()];
-  const bytes: Uint8Array = encodeString(JSON.stringify(wire));
-  let adapter: IFileIOAdapter | null = null;
-  try {
-    const handle = await dir.getFileHandle(MANIFEST_FILENAME, { create: true });
-    adapter = await factory.open(handle);
-    await adapter.writeAll(bytes);
-  } finally {
-    await adapter?.close();
-  }
-}
-
-/**
- * Read and deserialize `_wal.json` from the OPFS root directory.
- *
- * @remarks
- * Returns `null` when the WAL file does not exist, is empty, or is
- * malformed. A `null` return means "no pending ops to replay" - the backend
- * treats this as a clean state.
- *
- * A non-null return during {@link OPFSBackend.initialize} indicates the
- * previous session crashed mid-commit. The returned ops are replayed by
- * `OPFSBackend._replayWALIfPresent`.
- *
- * @param dir     - The OPFS root directory handle.
- * @param factory - IO adapter factory.
- * @returns       The WAL file contents, or `null` if absent/empty.
- */
-export async function readWAL(
-  dir: FileSystemDirectoryHandle,
-  factory: IIOAdapterFactory,
-): Promise<IWALFile | null> {
-  let adapter: IFileIOAdapter | null = null;
-  try {
-    const handle = await dir.getFileHandle(WAL_FILENAME, { create: true });
-    adapter = await factory.open(handle);
-    const bytes = await adapter.readAll();
-    if (bytes.byteLength === 0) return null;
-    return JSON.parse(decodeBytes(bytes)) as IWALFile;
-  } catch {
-    return null;
-  } finally {
-    await adapter?.close();
-  }
-}
-
-/**
- * Serialize and write a {@link IWALFile} to `_wal.json`.
- *
- * @remarks
- * This is always the **first** step of a transaction commit. Writing the WAL
- * before touching any data file ensures that if the process dies at any
- * subsequent step, the ops can be replayed on next boot.
- *
- * @param dir     - The OPFS root directory handle.
- * @param factory - IO adapter factory.
- * @param wal     - The WAL contents to persist.
- */
-export async function writeWAL(
-  dir: FileSystemDirectoryHandle,
-  factory: IIOAdapterFactory,
-  wal: IWALFile,
-): Promise<void> {
-  const bytes = encodeString(JSON.stringify(wal));
-  let adapter: IFileIOAdapter | null = null;
-  try {
-    const handle = await dir.getFileHandle(WAL_FILENAME, { create: true });
-    adapter = await factory.open(handle);
-    await adapter.writeAll(bytes);
-  } finally {
-    await adapter?.close();
-  }
-}
-
-/**
- * Truncate `_wal.json` to zero bytes, signalling a completed commit.
- *
- * @remarks
- * Called as the **last** step of a successful transaction commit, after the
- * manifest has been fully rewritten. A truncated WAL means "nothing to
- * replay" - the store is in a consistent state.
- *
- * @param dir     - The OPFS root directory handle.
- * @param factory - IO adapter factory.
- */
-export async function clearWAL(
-  dir: FileSystemDirectoryHandle,
-  factory: IIOAdapterFactory,
-): Promise<void> {
-  let adapter: IFileIOAdapter | null = null;
-  try {
-    const handle = await dir.getFileHandle(WAL_FILENAME, { create: true });
-    adapter = await factory.open(handle);
-    await adapter.truncate();
-  } finally {
-    await adapter?.close();
-  }
-}
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Data file helpers
@@ -235,92 +70,6 @@ export function keyToFilePath(key: TCanonicalKey): string {
   return [domain, platform, version, module, encodedActual].join('/');
 }
 
-/**
- * Open (or optionally create) the data file for `filePath` inside `rootDir`.
- *
- * @remarks
- * Creates any missing intermediate subdirectories when `create` is `true`.
- * This is always safe to call before a write, and should be called with
- * `create: false` before a read so that a missing file throws rather than
- * silently creating an empty file.
- *
- * @param rootDir  - The OPFS backend root directory handle.
- * @param filePath - Relative path returned by {@link keyToFilePath}.
- * @param create   - When `true`, intermediate directories and the file are
- *   created if absent. Defaults to `false`.
- * @returns        A handle to the data file.
- * @throws         If `create` is `false` and the file (or any intermediate
- *   directory) does not exist.
- */
-export async function openDataFile(
-  rootDir: FileSystemDirectoryHandle,
-  filePath: string,
-  create: boolean = false,
-): Promise<FileSystemFileHandle> {
-  const parts = filePath.split('/');
-  const fileName = parts.pop()!;
-
-  let dir: FileSystemDirectoryHandle = rootDir;
-  for (const segment of parts) {
-    dir = await dir.getDirectoryHandle(segment, { create });
-  }
-  return dir.getFileHandle(fileName, { create });
-}
-
-/**
- * Delete the data file at `filePath` and prune any empty parent directories.
- *
- * @remarks
- * Silently ignores missing files (`DOMException: NotFoundError`) to make
- * delete operations idempotent - safe to call during WAL replay.
- *
- * ### Directory pruning
- * After removing the file, walks back up the directory hierarchy and removes
- * any directory that is now empty. This prevents accumulating ghost
- * directories after many deletes. The pruning is best-effort - if any step
- * fails (e.g., the directory is non-empty or a race removes it first), the
- * walk stops silently.
- *
- * @param rootDir  - The OPFS backend root directory handle.
- * @param filePath - Relative path of the file to delete.
- */
-export async function deleteDataFile(
-  rootDir: FileSystemDirectoryHandle,
-  filePath: string,
-): Promise<void> {
-  try {
-    const parts = filePath.split('/');
-    const fileName = parts.pop()!;
-    const dirStack: FileSystemDirectoryHandle[] = [rootDir];
-    let dir = rootDir;
-
-    for (const segment of parts) {
-      dir = await dir.getDirectoryHandle(segment);
-      dirStack.push(dir);
-    }
-
-    await dir.removeEntry(fileName);
-
-    // Prune empty parent directories bottom-up (best-effort)
-    for (let i = dirStack.length - 1; i >= 1; i--) {
-      const parent = dirStack[i - 1];
-      const childName = parts[i - 1];
-      try {
-        const child = await parent.getDirectoryHandle(childName);
-        // Peek at the first entry - if there is one, directory is non-empty
-        for await (const _ of child.keys()) {
-          return; // Non-empty; stop pruning
-        }
-        await parent.removeEntry(childName);
-      } catch {
-        return; // Directory gone or unreadable; stop pruning
-      }
-    }
-  } catch {
-    // File didn't exist or couldn't be deleted - idempotent, ignore
-  }
-}
-
 // ─────────────────────────────────────────────────────────────────────────────
 // Base64 helpers
 // ─────────────────────────────────────────────────────────────────────────────
@@ -365,4 +114,31 @@ export function base64ToBytes(b64: string): Uint8Array {
     bytes[i] = binary.charCodeAt(i);
   }
   return bytes;
+}
+
+const _encoder = new TextEncoder();
+
+const _decoder = new TextDecoder();
+
+/**
+ * Encode a UTF-8 string to bytes.
+ *
+ * @remarks
+ * Module-level encoder instance is reused to avoid repeated allocations.
+ * The returned `Uint8Array` may share an `ArrayBuffer` with the encoder's
+ * internal buffer in some runtimes - see the fileoverview note on
+ * `SharedArrayBuffer` for why adapters defensively copy before writing.
+ */
+export function encodeString(s: string): Uint8Array {
+  return _encoder.encode(s);
+}
+
+/**
+ * Decode a UTF-8 byte array back to a string.
+ *
+ * @remarks
+ * Module-level decoder instance is reused to avoid repeated allocations.
+ */
+export function decodeBytes(b: Uint8Array): string {
+  return _decoder.decode(b);
 }
