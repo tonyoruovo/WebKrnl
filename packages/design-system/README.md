@@ -46,7 +46,7 @@ In the app:
 import {
   APPEARANCE_SETTINGS,
   createDesignSystem,
-  type DesignSystemControl,
+  type IDesignSystemControl,
 } from '@webkrnl/design-system';
 
 const kernel = new Kernel(
@@ -61,7 +61,7 @@ const kernel = new Kernel(
 );
 await kernel.start();
 
-const ds = kernel.unit<DesignSystemControl>('design-system').control!;
+const ds = kernel.unit<IDesignSystemControl>('design-system').control!;
 darkSwitch.onchange = () =>
   ds.commands.setAppearance({ colorScheme: darkSwitch.checked ? 'dark' : 'light' });
 const end = ds.commands.preview({ fontScale: 1.25 }); // a settings page tries a value; end() undoes it

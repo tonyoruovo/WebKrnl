@@ -13,13 +13,13 @@ import { Kernel } from '@webkrnl/core';
 import {
   DESIGN_SYSTEM_ID,
   createDesignSystem,
-  type DesignSystemControl,
-  type ThemeRoot,
+  type IDesignSystemControl,
+  type IThemeRoot,
 } from '@webkrnl/design-system';
 
 const properties = new Map<string, string>();
 const attributes = new Map<string, string>();
-const root: ThemeRoot = {
+const root: IThemeRoot = {
   style: { setProperty: (name, value) => void properties.set(name, value) },
   setAttribute: (name, value) => void attributes.set(name, value),
   removeAttribute: (name) => void attributes.delete(name),
@@ -34,7 +34,7 @@ const kernel = new Kernel([
   createDesignSystem({ root, matchMedia: darkDevice, storage: null, schedule: (write) => write() }),
 ]);
 await kernel.start();
-const { commands, views } = kernel.unit<DesignSystemControl>(DESIGN_SYSTEM_ID).control!;
+const { commands, views } = kernel.unit<IDesignSystemControl>(DESIGN_SYSTEM_ID).control!;
 const show = () =>
   console.log(
     `${attributes.get('data-color-scheme')}: surface ${properties.get('--ds-color-surface')}, text ${properties.get('--ds-font-size-md')}`,
@@ -67,10 +67,10 @@ import {
   contrastRatio,
   renderThemeCss,
   renderThemeScript,
-  type TokenSet,
+  type ITokenSet,
 } from '@webkrnl/design-system';
 
-const brand: TokenSet = {
+const brand: ITokenSet = {
   ...DEFAULT_TOKENS,
   base: { ...DEFAULT_TOKENS.base, 'color.primary': '#6d28d9' },
 };

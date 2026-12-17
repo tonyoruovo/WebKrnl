@@ -1,0 +1,203 @@
+/**
+ * @fileoverview
+ * @summary The constants of `@webkrnl/design-system`.
+ * @author MathAid
+ */
+
+import type { IAppearancePreferences, IResolvedTheme, ITokenSet } from './design-system.types';
+
+/**
+ * @summary The id the Design System registers under.
+ * @constant {'design-system'}
+ * @public
+ */
+export const DESIGN_SYSTEM_ID = 'design-system';
+
+/**
+ * @summary The event broadcast (Page scope, LOW) after each change of the theme, with the {@linkcode IResolvedTheme}.
+ * @constant {'design-system:theme-changed'}
+ * @public
+ */
+export const THEME_CHANGED = 'design-system:theme-changed';
+
+/**
+ * @summary The appearance preferences before the user changes them.
+ * @public
+ */
+export const DEFAULT_APPEARANCE: IAppearancePreferences = {
+  colorScheme: 'system',
+  contrast: 'system',
+  density: 'comfortable',
+  fontScale: 1,
+  reducedMotion: 'system',
+};
+
+/**
+ * @summary The Settings key of each appearance preference.
+ *
+ * @example
+ * Reading one from Settings
+ * ```ts
+ * settings.commands.get(APPEARANCE_KEYS.colorScheme); // 'system'
+ * ```
+ *
+ * @public
+ */
+export const APPEARANCE_KEYS: Readonly<Record<keyof IAppearancePreferences, string>> = {
+  colorScheme: 'appearance.colorScheme',
+  contrast: 'appearance.contrast',
+  density: 'appearance.density',
+  fontScale: 'appearance.fontScale',
+  reducedMotion: 'appearance.reducedMotion',
+};
+
+/**
+ * @summary The theme without preferences, on a device without preferences.
+ * @public
+ */
+export const DEFAULT_THEME: IResolvedTheme = {
+  colorScheme: 'light',
+  contrast: 'normal',
+  density: 'comfortable',
+  fontScale: 1,
+  reducedMotion: false,
+  direction: 'ltr',
+  lang: '',
+};
+
+/**
+ * @summary The `localStorage` key where the Design System keeps the preferences for the head script.
+ * @constant {'platform:theme'}
+ * @public
+ */
+export const THEME_STORAGE_KEY = 'platform:theme';
+
+/**
+ * @summary The default token set.
+ *
+ * @description
+ * Colors, space, radii, type, shadows, motion and layers. Text meets WCAG 2.2
+ * AA contrast (4.5:1) on its surfaces in both color schemes, and AAA (7:1) in
+ * the modes with more contrast. Start with it, and replace the values of your
+ * brand.
+ *
+ * @example
+ * Reading a value
+ * ```ts
+ * DEFAULT_TOKENS.base['color.primary']; // '#0b57d0'
+ * ```
+ *
+ * @public
+ */
+export const DEFAULT_TOKENS: ITokenSet = {
+  base: {
+    'color.surface': '#ffffff',
+    'color.surface-raised': '#f4f5f7',
+    'color.text': '#1b1d21',
+    'color.text-muted': '#4f5560',
+    'color.border': '#8a919c',
+    'color.primary': '#0b57d0',
+    'color.on-primary': '#ffffff',
+    'color.danger': '#b3261e',
+    'color.on-danger': '#ffffff',
+    'color.success': '#1e6b34',
+    'color.on-success': '#ffffff',
+    'color.focus': '#0b57d0',
+    'space.0': '0',
+    'space.1': '0.25rem',
+    'space.2': '0.5rem',
+    'space.3': '0.75rem',
+    'space.4': '1rem',
+    'space.5': '1.5rem',
+    'space.6': '2rem',
+    'space.7': '3rem',
+    'space.8': '4rem',
+    'radius.sm': '4px',
+    'radius.md': '8px',
+    'radius.lg': '16px',
+    'radius.full': '9999px',
+    'font.family.sans': 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif',
+    'font.family.mono': 'ui-monospace, "SF Mono", Consolas, monospace',
+    'font.size.xs': '0.75rem',
+    'font.size.sm': '0.875rem',
+    'font.size.md': '1rem',
+    'font.size.lg': '1.25rem',
+    'font.size.xl': '1.5rem',
+    'font.size.xxl': '2rem',
+    'font.weight.regular': '400',
+    'font.weight.medium': '500',
+    'font.weight.bold': '700',
+    'line.height.tight': '1.25',
+    'line.height.normal': '1.5',
+    'shadow.sm': '0 1px 2px rgb(0 0 0 / 0.12)',
+    'shadow.md': '0 4px 12px rgb(0 0 0 / 0.16)',
+    'motion.duration.fast': '120ms',
+    'motion.duration.normal': '200ms',
+    'motion.duration.slow': '320ms',
+    'motion.easing.standard': 'cubic-bezier(0.2, 0, 0, 1)',
+    'z.dropdown': '1000',
+    'z.overlay': '1100',
+    'z.modal': '1200',
+    'z.toast': '1300',
+  },
+  modes: {
+    dark: {
+      'color.surface': '#121316',
+      'color.surface-raised': '#1d1f24',
+      'color.text': '#e8eaed',
+      'color.text-muted': '#b4b9c1',
+      'color.border': '#6b717b',
+      'color.primary': '#8ab4f8',
+      'color.on-primary': '#0b1d3a',
+      'color.danger': '#f2b8b5',
+      'color.on-danger': '#3c0b08',
+      'color.success': '#8fd19e',
+      'color.on-success': '#0a2912',
+      'color.focus': '#8ab4f8',
+      'shadow.sm': '0 1px 2px rgb(0 0 0 / 0.5)',
+      'shadow.md': '0 4px 12px rgb(0 0 0 / 0.6)',
+    },
+    contrast: {
+      'color.text': '#000000',
+      'color.text-muted': '#2b2f36',
+      'color.border': '#3d434c',
+      'color.primary': '#0842a0',
+      'color.danger': '#8c1d18',
+      'color.success': '#14532a',
+      'color.focus': '#0842a0',
+    },
+    darkContrast: {
+      'color.surface': '#000000',
+      'color.surface-raised': '#121316',
+      'color.text': '#ffffff',
+      'color.text-muted': '#dfe2e7',
+      'color.border': '#b4b9c1',
+      'color.primary': '#b9d3fc',
+      'color.danger': '#f9dedc',
+      'color.success': '#b7e4c1',
+      'color.focus': '#b9d3fc',
+    },
+    density: {
+      compact: {
+        'space.1': '0.125rem',
+        'space.2': '0.375rem',
+        'space.3': '0.5rem',
+        'space.4': '0.75rem',
+        'space.5': '1rem',
+        'space.6': '1.5rem',
+        'space.7': '2rem',
+        'space.8': '3rem',
+      },
+      spacious: {
+        'space.1': '0.375rem',
+        'space.2': '0.75rem',
+        'space.3': '1rem',
+        'space.4': '1.25rem',
+        'space.5': '2rem',
+        'space.6': '2.5rem',
+        'space.7': '4rem',
+        'space.8': '5rem',
+      },
+    },
+  },
+};

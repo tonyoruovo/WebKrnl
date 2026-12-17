@@ -12,7 +12,7 @@ import {
   DESIGN_SYSTEM_ID,
   createDesignSystem,
   renderThemeCss,
-  type DesignSystemControl,
+  type IDesignSystemControl,
 } from '../src';
 
 const platforms: ReturnType<typeof createTestPlatform>[] = [];
@@ -38,7 +38,7 @@ describe('the Design System in the browser', () => {
     ]);
     platforms.push(platform);
     await platform.start();
-    const ds = platform.unit<DesignSystemControl>(DESIGN_SYSTEM_ID).control!;
+    const ds = platform.unit<IDesignSystemControl>(DESIGN_SYSTEM_ID).control!;
     root.style.color = ds.commands.token('color.text');
     root.style.fontSize = ds.commands.token('font.size.md');
 

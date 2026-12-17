@@ -28,10 +28,10 @@ import {
   resolveTheme,
   themeValues,
   token,
-  type DesignSystemControl,
-  type DesignSystemOptions,
-  type MediaQueryLike,
-  type ThemeRoot,
+  type IDesignSystemControl,
+  type IDesignSystemOptions,
+  type IMediaQueryLike,
+  type IThemeRoot,
 } from '../src';
 
 const scheduler: IScheduler = {
@@ -50,7 +50,7 @@ afterEach(async () => {
 function fakeRoot() {
   const properties = new Map<string, string>();
   const attributes = new Map<string, string>();
-  const root: ThemeRoot & {
+  const root: IThemeRoot & {
     properties: typeof properties;
     attributes: typeof attributes;
     writes: number;
@@ -72,7 +72,7 @@ function fakeRoot() {
 
 /** Media queries that the test changes. */
 function fakeMedia(initial: Record<string, boolean> = {}) {
-  const lists = new Map<string, MediaQueryLike & { matches: boolean; fire(): void }>();
+  const lists = new Map<string, IMediaQueryLike & { matches: boolean; fire(): void }>();
   const matchMedia = (query: string) => {
     let list = lists.get(query);
     if (!list) {
@@ -95,7 +95,7 @@ function fakeMedia(initial: Record<string, boolean> = {}) {
   return { matchMedia, set };
 }
 
-async function boot(options: DesignSystemOptions = {}, units: ISubsystemDefinition[] = []) {
+async function boot(options: IDesignSystemOptions = {}, units: ISubsystemDefinition[] = []) {
   const heard: unknown[] = [];
   const notification = createNotificationCenter();
   const queue = createQueue({ scheduler, fanOut: notification.fanOut });
@@ -134,7 +134,7 @@ async function boot(options: DesignSystemOptions = {}, units: ISubsystemDefiniti
     media,
     stored,
     heard,
-    ds: kernel.unit<DesignSystemControl>(DESIGN_SYSTEM_ID).control!,
+    ds: kernel.unit<IDesignSystemControl>(DESIGN_SYSTEM_ID).control!,
   };
 }
 

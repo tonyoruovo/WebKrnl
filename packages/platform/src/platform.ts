@@ -53,8 +53,8 @@ import {
   APPEARANCE_SETTINGS,
   DESIGN_SYSTEM_ID,
   createDesignSystem,
-  type DesignSystemControl,
-  type DesignSystemOptions,
+  type IDesignSystemControl,
+  type IDesignSystemOptions,
 } from '@webkrnl/design-system';
 import {
   GLOBAL_STATE_ID,
@@ -184,7 +184,7 @@ export interface PlatformControls {
   /**
    * @summary The Design System.
    */
-  readonly 'design-system': DesignSystemControl;
+  readonly 'design-system': IDesignSystemControl;
 }
 
 /**
@@ -279,7 +279,7 @@ export interface PlatformOptions {
   /**
    * @summary The Design System.
    */
-  readonly designSystem?: boolean | DesignSystemOptions;
+  readonly designSystem?: boolean | IDesignSystemOptions;
   /**
    * @summary The units of the app. Their ids must not be the ids of the catalogue.
    */

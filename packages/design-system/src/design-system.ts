@@ -18,297 +18,57 @@
  * @example
  * Reading the theme
  * ```ts
- * const ds = kernel.unit<DesignSystemControl>('design-system').control!;
+ * const ds = kernel.unit<IDesignSystemControl>('design-system').control!;
  * ds.views.theme.getSnapshot().colorScheme; // 'dark'
  * ```
  *
  * @author MathAid
  */
 
-import {
-  defineSubsystem,
-  deriveView,
-  type IControlInterface,
-  type ISubsystemDefinition,
-  type IView,
-} from '@webkrnl/core';
+import { defineSubsystem, deriveView, type ISubsystemDefinition } from '@webkrnl/core';
 
 import {
   APPEARANCE_KEYS,
-  DEFAULT_APPEARANCE,
+  DEFAULT_TOKENS,
+  DESIGN_SYSTEM_ID,
   DEFAULT_THEME,
+  DEFAULT_APPEARANCE,
   THEME_STORAGE_KEY,
-  isAppearanceValue,
-  resolveTheme,
-  themeValues,
-  type AppearancePreferences,
-  type DevicePreferences,
-  type ResolvedTheme,
-} from './theme';
-import { DEFAULT_TOKENS, checkTokens, cssVar, token, type TokenSet } from './tokens';
-
-/**
- * @summary The id the Design System registers under.
- * @constant {'design-system'}
- * @public
- */
-export const DESIGN_SYSTEM_ID = 'design-system';
-
-/**
- * @summary The event broadcast (Page scope, LOW) after each change of the theme, with the {@linkcode ResolvedTheme}.
- * @constant {'design-system:theme-changed'}
- * @public
- */
-export const THEME_CHANGED = 'design-system:theme-changed';
-
-/**
- * @summary The element that gets the custom properties and the attributes.
- * @public
- */
-export interface ThemeRoot {
-  /**
-   * @summary The inline style of the element.
-   */
-  readonly style: {
-    /**
-     * @summary Sets a property.
-     * @param {string} name The property.
-     * @param {string} value The value.
-     * @returns {void}
-     */
-    setProperty(name: string, value: string): void;
-  };
-  /**
-   * @summary Sets an attribute.
-   * @param {string} name The attribute.
-   * @param {string} value The value.
-   * @returns {void}
-   */
-  setAttribute(name: string, value: string): void;
-  /**
-   * @summary Removes an attribute.
-   * @param {string} name The attribute.
-   * @returns {void}
-   */
-  removeAttribute(name: string): void;
-}
-
-/**
- * @summary A media query list: its result, and its changes.
- * @public
- */
-export interface MediaQueryLike {
-  /**
-   * @summary Tells if the query matches now.
-   */
-  readonly matches: boolean;
-  /**
-   * @summary Adds a listener for changes.
-   * @param {'change'} type The event.
-   * @param {() => void} listener The listener.
-   * @returns {void}
-   */
-  addEventListener(type: 'change', listener: () => void): void;
-  /**
-   * @summary Removes a listener.
-   * @param {'change'} type The event.
-   * @param {() => void} listener The listener.
-   * @returns {void}
-   */
-  removeEventListener(type: 'change', listener: () => void): void;
-}
-
-/**
- * @summary Options for {@linkcode createDesignSystem}. All are optional.
- *
- * @example
- * Example 1: The tokens of a brand
- * ```ts
- * createDesignSystem({ tokens: brandTokens });
- * ```
- *
- * @example
- * Example 2: A theme for one part of the page
- * ```ts
- * createDesignSystem({ root: document.querySelector('#widget')! });
- * ```
- *
- * @public
- */
-export interface DesignSystemOptions {
-  /**
-   * @summary The token set. The default is {@linkcode DEFAULT_TOKENS}.
-   */
-  readonly tokens?: TokenSet;
-  /**
-   * @summary The element that gets the theme. The default is `document.documentElement`; `null` writes nothing.
-   */
-  readonly root?: ThemeRoot | null;
-  /**
-   * @summary Evaluates a media query. The default is `matchMedia`.
-   * @param {string} query The query.
-   * @returns {MediaQueryLike | null} The query list, or `null` when there is none.
-   */
-  matchMedia?(query: string): MediaQueryLike | null;
-  /**
-   * @summary Where the preferences are kept for the head script. The default is `localStorage`; `null` keeps nothing.
-   */
-  readonly storage?: Pick<Storage, 'setItem'> | null;
-  /**
-   * @summary Runs a write later, once. The default is `requestAnimationFrame`, or a task.
-   * @param {() => void} write The write.
-   * @returns {void}
-   */
-  schedule?(write: () => void): void;
-}
-
-/**
- * @summary The state of the Design System.
- *
- * @example
- * Example 1: A dark theme, previewing a large font
- * ```ts
- * // { theme: { colorScheme: 'dark', fontScale: 1.25, ... }, preferences: { ... }, previewing: true }
- * ```
- *
- * @example
- * Example 2: A settings page
- * ```ts
- * picker.value = views.state.getSnapshot().preferences!.colorScheme;
- * ```
- *
- * @public
- */
-export interface DesignSystemData {
-  /**
-   * @summary The theme that applies now.
-   */
-  theme: ResolvedTheme;
-  /**
-   * @summary The appearance preferences that the theme comes from (a preview included).
-   */
-  preferences: AppearancePreferences;
-  /**
-   * @summary Tells if a preview applies.
-   */
-  previewing: boolean;
-}
-
-/**
- * @summary The control interface of the Design System.
- *
- * @example
- * Example 1: An appearance menu
- * ```ts
- * const { commands } = kernel.unit<DesignSystemControl>('design-system').control!;
- * dark.onclick = () => commands.setAppearance({ colorScheme: 'dark' });
- * ```
- *
- * @example
- * Example 2: Following the theme
- * ```ts
- * views.theme.subscribe(() => chart.setDark(views.theme.getSnapshot().colorScheme === 'dark'));
- * ```
- *
- * @public
- */
-export interface DesignSystemControl {
-  /**
-   * @summary The commands of the Design System.
-   */
-  readonly commands: {
-    /**
-     * @summary Returns the CSS reference of a token.
-     * @example
-     * An inline style
-     * ```ts
-     * el.style.color = commands.token('color.text'); // 'var(--ds-color-text)'
-     * ```
-     * @param {string} name The token.
-     * @returns {string} The `var()` reference.
-     * @throws {RangeError} For a token that is not in the set.
-     */
-    token(name: string): string;
-    /**
-     * @summary Returns the value of a token in the current theme.
-     * @example
-     * A canvas color
-     * ```ts
-     * context.fillStyle = commands.value('color.primary');
-     * ```
-     * @param {string} name The token.
-     * @returns {string} The value.
-     * @throws {RangeError} For a token that is not in the set.
-     */
-    value(name: string): string;
-    /**
-     * @summary Changes appearance preferences.
-     * @description With Settings (and the appearance settings defined), the
-     * change goes to Settings, so every tab of the site follows. Without it,
-     * the change applies to this page only.
-     * @example
-     * The dark switch
-     * ```ts
-     * await commands.setAppearance({ colorScheme: 'dark' });
-     * ```
-     * @param {Partial<AppearancePreferences>} changes The new preferences.
-     * @returns {Promise<boolean>} `true`, or `false` when Settings rolled the change back.
-     * @throws {RangeError} For a value that is not allowed.
-     */
-    setAppearance(changes: Partial<AppearancePreferences>): Promise<boolean>;
-    /**
-     * @summary Applies preferences without saving them, for a settings page.
-     * @description A new preview replaces the last one.
-     * @example
-     * Trying a font size
-     * ```ts
-     * const end = commands.preview({ fontScale: 1.25 });
-     * cancel.onclick = end;
-     * ```
-     * @param {Partial<AppearancePreferences>} changes The preferences to try.
-     * @returns {() => void} Ends the preview.
-     * @throws {RangeError} For a value that is not allowed.
-     */
-    preview(changes: Partial<AppearancePreferences>): () => void;
-  };
-  /**
-   * @summary The views of the Design System.
-   */
-  readonly views: {
-    /**
-     * @summary The state: the theme, the preferences, and the preview.
-     */
-    readonly state: IView<Partial<DesignSystemData>>;
-    /**
-     * @summary The theme that applies now.
-     */
-    readonly theme: IView<ResolvedTheme>;
-  };
-}
-
-/** The parts of other subsystems that the Design System reads. */
-interface SettingsLike extends IControlInterface {
-  readonly commands: {
-    keys(): readonly string[];
-    get(key: string): unknown;
-    update(changes: Readonly<Record<string, unknown>>): Promise<boolean>;
-  };
-  readonly views: { readonly values: IView<Readonly<Record<string, unknown>>> };
-}
-interface TranslationLike extends IControlInterface {
-  readonly views: {
-    readonly state: IView<{ readonly locale?: string; readonly direction?: 'ltr' | 'rtl' }>;
-  };
-}
+  THEME_CHANGED,
+} from './design-system.const';
+import {
+  AppearanceValueError,
+  DesignSystemNotRunningError,
+  DesignTokenError,
+} from './design-system.error';
+import {
+  defaultMatchMedia,
+  defaultRoot,
+  defaultSchedule,
+  defaultStorage,
+} from './design-system.io';
+import { isAppearanceValue } from './design-system.schema';
+import type {
+  IAppearancePreferences,
+  IDesignSystemOptions,
+  IDesignSystemData,
+  IDesignSystemControl,
+  IMediaQueryLike,
+  IDevicePreferences,
+  ISettingsLike,
+  ITranslationLike,
+} from './design-system.types';
+import { themeValues, resolveTheme } from './theme';
+import { checkTokens, token, cssVar } from './tokens';
 
 /** Throws for a preference value that is not allowed. */
-function check(changes: Partial<AppearancePreferences>): void {
+function check(changes: Partial<IAppearancePreferences>): void {
   for (const [key, value] of Object.entries(changes)) {
     if (
       !(key in APPEARANCE_KEYS) ||
-      !isAppearanceValue(key as keyof AppearancePreferences, value)
+      !isAppearanceValue(key as keyof IAppearancePreferences, value)
     ) {
-      throw new RangeError(
+      throw new AppearanceValueError(
         `"${String(value)}" is not allowed for the appearance preference "${key}".`,
       );
     }
@@ -337,49 +97,25 @@ function check(changes: Partial<AppearancePreferences>): void {
  * createDesignSystem({ tokens: { ...DEFAULT_TOKENS, base: { ...DEFAULT_TOKENS.base, 'color.primary': '#7c3aed' } } });
  * ```
  *
- * @param {DesignSystemOptions} [options] The tokens, the root, and replacements of the browser APIs.
- * @returns {ISubsystemDefinition<DesignSystemData, DesignSystemControl>} The subsystem.
- * @throws {RangeError} For a token set with a bad name.
+ * @param {IDesignSystemOptions} [options] The tokens, the root, and replacements of the browser APIs.
+ * @returns {ISubsystemDefinition<IDesignSystemData, IDesignSystemControl>} The subsystem.
+ * @throws {DesignTokenError} For a token set with a bad name. It extends `RangeError`.
  *
  * @public
  */
 export function createDesignSystem(
-  options: DesignSystemOptions = {},
-): ISubsystemDefinition<DesignSystemData, DesignSystemControl> {
+  options: IDesignSystemOptions = {},
+): ISubsystemDefinition<IDesignSystemData, IDesignSystemControl> {
   const tokens = options.tokens ?? DEFAULT_TOKENS;
   checkTokens(tokens);
-  const root =
-    options.root !== undefined
-      ? options.root
-      : typeof document !== 'undefined'
-        ? (document.documentElement as unknown as ThemeRoot)
-        : null;
-  const matchMedia =
-    options.matchMedia ??
-    ((query: string) =>
-      typeof globalThis.matchMedia === 'function'
-        ? (globalThis.matchMedia(query) as unknown as MediaQueryLike)
-        : null);
-  const storage =
-    options.storage !== undefined
-      ? options.storage
-      : (() => {
-          try {
-            return typeof localStorage === 'undefined' ? null : localStorage;
-          } catch {
-            return null; // Storage blocked by the browser.
-          }
-        })();
-  const schedule =
-    options.schedule ??
-    ((write: () => void) =>
-      typeof requestAnimationFrame === 'function'
-        ? requestAnimationFrame(write)
-        : setTimeout(write, 0));
+  const root = options.root !== undefined ? options.root : defaultRoot();
+  const matchMedia = options.matchMedia ?? defaultMatchMedia;
+  const storage = options.storage !== undefined ? options.storage : defaultStorage();
+  const schedule = options.schedule ?? defaultSchedule;
 
   let api: {
-    setAppearance(changes: Partial<AppearancePreferences>): Promise<boolean>;
-    preview(changes: Partial<AppearancePreferences>): () => void;
+    setAppearance(changes: Partial<IAppearancePreferences>): Promise<boolean>;
+    preview(changes: Partial<IAppearancePreferences>): () => void;
   } | null = null;
 
   return defineSubsystem({
@@ -395,7 +131,7 @@ export function createDesignSystem(
         theme: DEFAULT_THEME,
         preferences: DEFAULT_APPEARANCE,
         previewing: false,
-      } as DesignSystemData,
+      } as IDesignSystemData,
       policy: {
         theme: { readable: true },
         preferences: { readable: true },
@@ -410,29 +146,29 @@ export function createDesignSystem(
         moreContrast: matchMedia('(prefers-contrast: more)'),
         reducedMotion: matchMedia('(prefers-reduced-motion: reduce)'),
       };
-      const device = (): DevicePreferences => ({
+      const device = (): IDevicePreferences => ({
         dark: queries.dark?.matches ?? false,
         moreContrast: queries.moreContrast?.matches ?? false,
         reducedMotion: queries.reducedMotion?.matches ?? false,
       });
 
-      let local: AppearancePreferences = DEFAULT_APPEARANCE; // without Settings
-      let previewed: Partial<AppearancePreferences> | null = null;
+      let local: IAppearancePreferences = DEFAULT_APPEARANCE; // without Settings
+      let previewed: Partial<IAppearancePreferences> | null = null;
       const written = new Map<string, string>();
       let pending = false;
       let stopped = false;
 
       const settings = () => {
-        const found = ctx.dependency<SettingsLike>('settings');
+        const found = ctx.dependency<ISettingsLike>('settings');
         return found?.commands.keys().includes(APPEARANCE_KEYS.colorScheme) ? found : null;
       };
-      const saved = (): AppearancePreferences => {
+      const saved = (): IAppearancePreferences => {
         const source = settings();
         if (!source) return local;
         const out = { ...DEFAULT_APPEARANCE } as Record<string, unknown>;
         for (const [key, settingKey] of Object.entries(APPEARANCE_KEYS))
           out[key] = source.commands.get(settingKey);
-        return out as unknown as AppearancePreferences;
+        return out as unknown as IAppearancePreferences;
       };
 
       const write = () => {
@@ -458,7 +194,7 @@ export function createDesignSystem(
         const keep = saved();
         const preferences = { ...keep, ...previewed };
         const translation = ctx
-          .dependency<TranslationLike>('translation')
+          .dependency<ITranslationLike>('translation')
           ?.views.state.getSnapshot();
         const theme = resolveTheme(preferences, device(), {
           direction: translation?.direction,
@@ -493,17 +229,17 @@ export function createDesignSystem(
         }
       };
 
-      const media = Object.values(queries).filter((q): q is MediaQueryLike => q !== null);
+      const media = Object.values(queries).filter((q): q is IMediaQueryLike => q !== null);
       for (const query of media) query.addEventListener('change', update);
 
       let stopValues: (() => void) | undefined;
-      const stopSettings = ctx.watch<SettingsLike>('settings', (next) => {
+      const stopSettings = ctx.watch<ISettingsLike>('settings', (next) => {
         stopValues?.();
         stopValues = next?.views?.values?.subscribe(update);
         update();
       });
       let stopLocale: (() => void) | undefined;
-      const stopTranslation = ctx.watch<TranslationLike>('translation', (next) => {
+      const stopTranslation = ctx.watch<ITranslationLike>('translation', (next) => {
         stopLocale?.();
         stopLocale = next?.views?.state?.subscribe(update);
         update();
@@ -517,7 +253,7 @@ export function createDesignSystem(
             return source.commands.update(
               Object.fromEntries(
                 Object.entries(changes).map(([key, value]) => [
-                  APPEARANCE_KEYS[key as keyof AppearancePreferences],
+                  APPEARANCE_KEYS[key as keyof IAppearancePreferences],
                   value,
                 ]),
               ),
@@ -554,11 +290,11 @@ export function createDesignSystem(
     },
     control: (ctx) => {
       const running = () => {
-        if (!api) throw new Error('The Design System does not run.');
+        if (!api) throw new DesignSystemNotRunningError();
         return api;
       };
       const known = (name: string) => {
-        if (!(name in tokens.base)) throw new RangeError(`Unknown token "${name}".`);
+        if (!(name in tokens.base)) throw new DesignTokenError(`Unknown token "${name}".`);
       };
       return {
         commands: {
@@ -570,9 +306,9 @@ export function createDesignSystem(
             known(name);
             return themeValues(tokens, ctx.state.get().theme)[cssVar(name)]!;
           },
-          setAppearance: (changes: Partial<AppearancePreferences>) =>
+          setAppearance: (changes: Partial<IAppearancePreferences>) =>
             running().setAppearance(changes),
-          preview: (changes: Partial<AppearancePreferences>) => running().preview(changes),
+          preview: (changes: Partial<IAppearancePreferences>) => running().preview(changes),
         },
         views: {
           state: ctx.state.readable,

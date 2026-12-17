@@ -34,6 +34,39 @@
  * @author MathAid
  */
 
-export * from './design-system';
-export * from './theme';
-export * from './tokens';
+export {
+  APPEARANCE_KEYS,
+  DEFAULT_APPEARANCE,
+  DEFAULT_THEME,
+  DEFAULT_TOKENS,
+  DESIGN_SYSTEM_ID,
+  THEME_CHANGED,
+  THEME_STORAGE_KEY,
+} from './design-system.const';
+export { isAppearanceValue } from './design-system.schema';
+export { createDesignSystem } from './design-system';
+export type {
+  IAppearancePreferences,
+  IDesignSystemControl,
+  IDesignSystemData,
+  IDesignSystemOptions,
+  IDevicePreferences,
+  IMediaQueryLike,
+  IResolvedTheme,
+  IThemeRoot,
+  ITokenModes,
+  ITokenSet,
+} from './design-system.types';
+export {
+  APPEARANCE_SETTINGS,
+  renderThemeCss,
+  renderThemeScript,
+  resolveTheme,
+  themeValues,
+} from './theme';
+export { checkTokens, contrastRatio, cssVar, token } from './tokens';
+export {
+  AppearanceValueError,
+  DesignSystemNotRunningError,
+  DesignTokenError,
+} from './design-system.error';

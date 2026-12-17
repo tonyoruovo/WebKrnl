@@ -20,7 +20,7 @@ import {
   APPEARANCE_SETTINGS,
   DESIGN_SYSTEM_ID,
   createDesignSystem,
-  type DesignSystemControl,
+  type IDesignSystemControl,
 } from '@webkrnl/design-system';
 import {
   GLOBAL_STATE_ID,
@@ -187,7 +187,7 @@ describe('M9 gate: the whole catalogue', () => {
     expect(consent.commands.isGranted('analytics')).toBe(true);
 
     // 5. An appearance setting changes the theme; the locale gives its direction and language.
-    const ds = kernel.unit<DesignSystemControl>(DESIGN_SYSTEM_ID).control!;
+    const ds = kernel.unit<IDesignSystemControl>(DESIGN_SYSTEM_ID).control!;
     await settings.commands.set('appearance.colorScheme', 'dark');
     await vi.waitFor(() =>
       expect(ds.views.theme.getSnapshot()).toMatchObject({ colorScheme: 'dark', lang: 'fr' }),

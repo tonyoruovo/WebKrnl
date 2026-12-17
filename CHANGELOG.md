@@ -18,6 +18,8 @@ Each package is split into role files, its types use the `I` and `T` prefixes, i
 
 - `@webkrnl/crypto`: 13 types renamed (`ICryptoControl`, `TKeyPurpose`, `IKeyRecord`, ...); `CryptoFormatError`, `KeyStoreClosedError`, `KeyMaterialError` and `CryptoProcessorError` replace eight bare `Error`s; the key database and the key URL in `crypto.io.ts`.
 
+- `@webkrnl/design-system`: 12 types renamed (`IDesignSystemControl`, `IAppearancePreferences`, `TResolvedTheme`, ...); `DesignTokenError` and `AppearanceValueError` (both `RangeError`s) and `DesignSystemNotRunningError`; the browser defaults in `design-system.io.ts`.
+
 ### `@webkrnl/analytics` follows the conventions (2026-12-17, CC-21)
 
 - **Breaking (types):** `AnalyticsControl`, `AnalyticsData`, `AnalyticsBatch`, `AnalyticsEvent`, `AnalyticsOptions` and `HistogramSummary` are now `IAnalyticsControl`, `IAnalyticsData`, `IAnalyticsBatch`, `IAnalyticsEvent`, `IAnalyticsOptions` and `IHistogramSummary`.
