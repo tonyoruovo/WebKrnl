@@ -50,3 +50,4 @@ export type {
   IAuthUser,
   IElevation,
 } from './auth.types';
+export { isAuthStatus } from './auth.schema';

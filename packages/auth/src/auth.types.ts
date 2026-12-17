@@ -6,6 +6,8 @@
 
 import type { IControlInterface, IView } from '@webkrnl/core';
 
+import type { AUTH_STATUSES } from './auth.const';
+
 /**
  * @summary The parts of the Network that Auth uses. It does not import the package.
  * @internal
@@ -313,8 +315,7 @@ export interface IAuthHandlers<C> {
  * @summary The status of Auth.
  * @public
  */
-export type TAuthStatus =
-  'UNAUTHENTICATED' | 'AUTHENTICATING' | 'AUTHENTICATED' | 'EXPIRED' | 'ERROR';
+export type TAuthStatus = (typeof AUTH_STATUSES)[number];
 
 /**
  * @summary The state of Auth. It has no tokens.
