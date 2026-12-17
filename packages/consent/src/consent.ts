@@ -54,6 +54,7 @@ import {
   CONSENT_CHANGED,
   CONSENT_SYNC,
   CONSENT_STATE,
+  WINDOW_TRANSPORT_ID,
 } from './consent.const';
 import { ConsentCategoryError } from './consent.error';
 import { isConsentGranted } from './consent.schema';
@@ -170,7 +171,7 @@ export function createConsent(
     id: CONSENT_ID,
     scope: 'window',
     kind: 'featurized',
-    requires: [{ target: 'window', kind: 'optional' }],
+    requires: [{ target: WINDOW_TRANSPORT_ID, kind: 'optional' }],
     subscribes: [CONSENT_CHANGED, CONSENT_SYNC, CONSENT_STATE],
     state: {
       initial: { policyVersion, categories, records: {} } as IConsentData,

@@ -38,3 +38,12 @@ export const CONSENT_STATE = 'consent:state';
  * @public
  */
 export const NECESSARY = 'necessary';
+
+/**
+ * @summary The id of the Window transport subsystem (`@webkrnl/hub`).
+ * @description `@webkrnl/consent` does not depend on `@webkrnl/hub`, so it keeps its own copy.
+ * It must equal `WINDOW_TRANSPORT_ID` of `@webkrnl/hub`. A test in `@webkrnl/platform` checks this.
+ * @constant
+ * @internal
+ */
+export const WINDOW_TRANSPORT_ID = 'window';
