@@ -72,8 +72,8 @@ import { LOGGER_ID, createLogger, type ILoggerControl, type ILoggerOptions } fro
 import {
   NETWORK_ID,
   createNetwork,
-  type NetworkControl,
-  type NetworkOptions,
+  type INetworkControl,
+  type INetworkOptions,
 } from '@webkrnl/network';
 import {
   NOTIFICATION_ID,
@@ -160,7 +160,7 @@ export interface PlatformControls {
   /**
    * @summary Network.
    */
-  readonly network: NetworkControl;
+  readonly network: INetworkControl;
   /**
    * @summary Auth.
    */
@@ -255,7 +255,7 @@ export interface PlatformOptions {
   /**
    * @summary Network.
    */
-  readonly network?: boolean | NetworkOptions;
+  readonly network?: boolean | INetworkOptions;
   /**
    * @summary Auth. Off unless its options (with the handlers) are given.
    */

@@ -23,13 +23,7 @@
  * @author MathAid
  */
 
-import type { BreakerState } from './types';
-
-interface Entry {
-  failures: number;
-  openedAt: number | null;
-  trial: boolean;
-}
+import type { IEntry, IBreakerState } from './network.types';
 
 /**
  * @summary The circuit breakers of all origins.
@@ -47,7 +41,7 @@ interface Entry {
  * @public
  */
 export class Breakers {
-  readonly #entries = new Map<string, Entry>();
+  readonly #entries = new Map<string, IEntry>();
 
   /**
    * @summary Makes the breakers.
@@ -120,9 +114,9 @@ export class Breakers {
    * breakers.state(origin).state; // 'closed'
    * ```
    * @param {string} origin The origin.
-   * @returns {BreakerState} The state.
+   * @returns {IBreakerState} The state.
    */
-  state(origin: string): BreakerState {
+  state(origin: string): IBreakerState {
     const entry = this.#entries.get(origin);
     if (!entry) return { state: 'closed', failures: 0, retryAt: null };
     if (entry.openedAt === null)
@@ -142,10 +136,10 @@ export class Breakers {
    * ```ts
    * breakers.snapshot(); // { 'https://api.example': { state: 'open', ... } }
    * ```
-   * @returns {Record<string, BreakerState>} The states, by origin.
+   * @returns {Record<string, IBreakerState>} The states, by origin.
    */
-  snapshot(): Record<string, BreakerState> {
-    const out: Record<string, BreakerState> = {};
+  snapshot(): Record<string, IBreakerState> {
+    const out: Record<string, IBreakerState> = {};
     for (const origin of this.#entries.keys()) {
       const state = this.state(origin);
       if (state.state !== 'closed') out[origin] = state;

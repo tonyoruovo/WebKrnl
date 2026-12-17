@@ -10,7 +10,7 @@ import {
   OfflineError,
   RequestAbortedError,
   createNetwork,
-  type NetworkControl,
+  type INetworkControl,
 } from '../src';
 
 describe('Network sign-out (ARCHITECTURE §5.1)', () => {
@@ -45,7 +45,7 @@ describe('Network sign-out (ARCHITECTURE §5.1)', () => {
     ]);
     await platform.start();
     await platform.settle();
-    const network = platform.unit<NetworkControl>(NETWORK_ID).control!;
+    const network = platform.unit<INetworkControl>(NETWORK_ID).control!;
     auth.signIn('u1');
     await platform.settle();
 

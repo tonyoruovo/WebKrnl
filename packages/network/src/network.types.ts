@@ -1,29 +1,158 @@
 /**
  * @fileoverview
- * @summary The types of the Network subsystem: requests, responses, interceptors, state and options.
- * @description
- * A caller gives a {@linkcode RequestConfig}. The Network turns it into a
- * {@linkcode PreparedRequest} (full URL, headers, encoded body), runs the
- * request interceptors, fetches, and returns a {@linkcode NetworkResponse}
- * (docs/ARCHITECTURE.md §19.1).
- *
- * @example
- * A request and its response
- * ```ts
- * const config: RequestConfig = { url: '/api/orders', query: { status: 'open' }, cache: 'network-first' };
- * const response: NetworkResponse<Order[]> = await network.commands.request(config);
- * ```
- *
+ * @summary The types of `@webkrnl/network`.
  * @author MathAid
  */
 
-import type { TImportance, IView } from '@webkrnl/core';
+import type { IControlInterface, TImportance, IView } from '@webkrnl/core';
+
+/** @internal */
+export interface IEntry {
+  failures: number;
+  openedAt: number | null;
+  trial: boolean;
+}
+
+/**
+ * @summary One cached response.
+ * @example
+ * Example 1: A fresh entry with an ETag
+ * ```ts
+ * // { status: 200, headers: { etag: '"v3"' }, data: [...], etag: '"v3"', storedAt: 1700000000000, expiresAt: 1700000060000 }
+ * ```
+ * @example
+ * Example 2: Checking freshness
+ * ```ts
+ * const fresh = entry.expiresAt > Date.now();
+ * ```
+ * @public
+ */
+export interface ICacheEntry {
+  /**
+   * @summary The HTTP status.
+   */
+  readonly status: number;
+  /**
+   * @summary The headers, with lower-case names.
+   */
+  readonly headers: Readonly<Record<string, string>>;
+  /**
+   * @summary The parsed body.
+   */
+  readonly data: unknown;
+  /**
+   * @summary The `ETag` of the response, or `null`.
+   */
+  readonly etag: string | null;
+  /**
+   * @summary When the entry was stored, in Unix milliseconds.
+   */
+  readonly storedAt: number;
+  /**
+   * @summary When the entry stops being fresh, in Unix milliseconds.
+   */
+  readonly expiresAt: number;
+}
+
+/**
+ * @summary The part of a Storage collection that the cache uses.
+ * @description The Network does not import `@webkrnl/storage`. Any object with this shape works.
+ * @public
+ */
+export interface ICacheCollection {
+  /**
+   * @summary Reads an entry.
+   * @example
+   * Reading
+   * ```ts
+   * await collection.get(key);
+   * ```
+   * @param {string} key The key.
+   * @returns {Promise<ICacheEntry | undefined>} The entry, or `undefined`.
+   */
+  get(key: string): Promise<ICacheEntry | undefined>;
+  /**
+   * @summary Writes an entry.
+   * @example
+   * Writing
+   * ```ts
+   * await collection.set(key, entry);
+   * ```
+   * @param {string} key The key.
+   * @param {ICacheEntry} value The entry.
+   * @returns {Promise<void>} Resolves when the entry is stored.
+   */
+  set(key: string, value: ICacheEntry): Promise<void>;
+  /**
+   * @summary Deletes an entry.
+   * @example
+   * Deleting
+   * ```ts
+   * await collection.delete(key);
+   * ```
+   * @param {string} key The key.
+   * @returns {Promise<void>} Resolves when the entry is deleted.
+   */
+  delete(key: string): Promise<void>;
+  /**
+   * @summary Returns all keys.
+   * @example
+   * Listing
+   * ```ts
+   * await collection.keys();
+   * ```
+   * @returns {Promise<string[]>} The keys.
+   */
+  keys(): Promise<string[]>;
+}
+
+/**
+ * @summary Opens the Storage collection for one persistence choice.
+ * @public
+ */
+export type TCacheCollectionFactory = (definition: {
+  readonly name: string;
+  readonly encrypt: boolean;
+  readonly compress: boolean;
+}) => ICacheCollection;
+
+/**
+ * @summary The part of Global State that the Network uses. It does not import the package.
+ * @internal
+ */
+export interface IGlobalStateLike extends IControlInterface {
+  readonly commands: {
+    beginWork(work: {
+      id: string;
+      subsystemId: string;
+      importance: TImportance;
+      label?: string;
+    }): boolean;
+    endWork(id: string): void;
+  };
+  readonly views: { readonly state: IView<{ readonly online?: boolean }> };
+}
+
+/**
+ * @summary The part of Storage that the Network uses.
+ * @internal
+ */
+export interface IStorageLike extends IControlInterface {
+  readonly commands: {
+    collection(definition: {
+      name: string;
+      maxEntries?: number;
+      encrypt?: boolean;
+      compress?: boolean;
+    }): ICacheCollection;
+  };
+}
 
 /**
  * @summary The HTTP methods.
  * @public
  */
-export type HttpMethod = 'GET' | 'HEAD' | 'POST' | 'PUT' | 'PATCH' | 'DELETE' | 'OPTIONS';
+export type THttpMethod = 'GET' | 'HEAD' | 'POST' | 'PUT' | 'PATCH' | 'DELETE' | 'OPTIONS';
 
 /**
  * @summary Where a request takes its answer from.
@@ -34,7 +163,7 @@ export type HttpMethod = 'GET' | 'HEAD' | 'POST' | 'PUT' | 'PATCH' | 'DELETE' | 
  * - `cache-only`: the cache, fresh or not; else an `OfflineError`.
  * @public
  */
-export type CacheStrategy = 'network-only' | 'network-first' | 'cache-first' | 'cache-only';
+export type TCacheStrategy = 'network-only' | 'network-first' | 'cache-first' | 'cache-only';
 
 /**
  * @summary How cached responses are kept in Storage, or `false` for memory only.
@@ -45,16 +174,16 @@ export type CacheStrategy = 'network-only' | 'network-first' | 'cache-first' | '
  * @example
  * Example 1: The default
  * ```ts
- * const persist: CachePersistence = { encrypt: true, compress: false };
+ * const persist: TCachePersistence = { encrypt: true, compress: false };
  * ```
  * @example
  * Example 2: Public, large data: compress, do not encrypt
  * ```ts
- * const persist: CachePersistence = { encrypt: false, compress: true };
+ * const persist: TCachePersistence = { encrypt: false, compress: true };
  * ```
  * @public
  */
-export type CachePersistence =
+export type TCachePersistence =
   | {
       /**
        * @summary Encrypts the stored response with the keys of `@webkrnl/crypto`. The default is `true`.
@@ -72,7 +201,7 @@ export type CachePersistence =
  * @description `auto` reads JSON for a JSON content type, else text.
  * @public
  */
-export type ResponseType = 'auto' | 'json' | 'text' | 'blob' | 'arrayBuffer';
+export type TResponseType = 'auto' | 'json' | 'text' | 'blob' | 'arrayBuffer';
 
 /**
  * @summary What a caller asks for.
@@ -80,18 +209,18 @@ export type ResponseType = 'auto' | 'json' | 'text' | 'blob' | 'arrayBuffer';
  * @example
  * Example 1: A cached GET
  * ```ts
- * const config: RequestConfig = { url: '/api/products', cache: 'cache-first', cacheTtlMs: 60_000 };
+ * const config: IRequestConfig = { url: '/api/products', cache: 'cache-first', cacheTtlMs: 60_000 };
  * ```
  *
  * @example
  * Example 2: A POST that is safe to retry
  * ```ts
- * const config: RequestConfig = { url: '/api/orders', method: 'POST', body: order, idempotencyKey: order.id };
+ * const config: IRequestConfig = { url: '/api/orders', method: 'POST', body: order, idempotencyKey: order.id };
  * ```
  *
  * @public
  */
-export interface RequestConfig {
+export interface IRequestConfig {
   /**
    * @summary The URL, absolute or relative to `baseUrl`.
    */
@@ -99,7 +228,7 @@ export interface RequestConfig {
   /**
    * @summary The method. The default is `GET`.
    */
-  readonly method?: HttpMethod;
+  readonly method?: THttpMethod;
   /**
    * @summary The query parameters. `undefined` values are left out.
    */
@@ -127,7 +256,7 @@ export interface RequestConfig {
   /**
    * @summary The cache strategy. The default is `network-only`.
    */
-  readonly cache?: CacheStrategy;
+  readonly cache?: TCacheStrategy;
   /**
    * @summary How long a cached response stays fresh, in milliseconds. The default is the `cacheTtlMs` option.
    */
@@ -135,11 +264,11 @@ export interface RequestConfig {
   /**
    * @summary How this response is kept in Storage. The default is the `persistCache` option.
    */
-  readonly cachePersist?: CachePersistence;
+  readonly cachePersist?: TCachePersistence;
   /**
    * @summary How the body of the response is read. The default is `auto`.
    */
-  readonly responseType?: ResponseType;
+  readonly responseType?: TResponseType;
   /**
    * @summary The importance. Higher importance runs first when requests wait. The default is `MEDIUM`.
    */
@@ -179,7 +308,7 @@ export interface RequestConfig {
  *
  * @public
  */
-export interface PreparedRequest {
+export interface IPreparedRequest {
   /**
    * @summary The id of the request.
    */
@@ -191,7 +320,7 @@ export interface PreparedRequest {
   /**
    * @summary The method.
    */
-  readonly method: HttpMethod;
+  readonly method: THttpMethod;
   /**
    * @summary The headers, with lower-case names.
    */
@@ -224,7 +353,7 @@ export interface PreparedRequest {
  * @template T The type of the body.
  * @public
  */
-export interface NetworkResponse<T = unknown> {
+export interface INetworkResponse<T = unknown> {
   /**
    * @summary The id of the request.
    */
@@ -287,7 +416,7 @@ export interface NetworkResponse<T = unknown> {
  *
  * @public
  */
-export interface Interceptor {
+export interface IInterceptor {
   /**
    * @summary Changes a request before each attempt.
    * @example
@@ -295,10 +424,10 @@ export interface Interceptor {
    * ```ts
    * request: (r) => ({ ...r, headers: { ...r.headers, 'x-trace': traceId } })
    * ```
-   * @param {PreparedRequest} request The request.
-   * @returns {PreparedRequest | Promise<PreparedRequest>} The request to send.
+   * @param {IPreparedRequest} request The request.
+   * @returns {IPreparedRequest | Promise<IPreparedRequest>} The request to send.
    */
-  request?(request: PreparedRequest): PreparedRequest | Promise<PreparedRequest>;
+  request?(request: IPreparedRequest): IPreparedRequest | Promise<IPreparedRequest>;
   /**
    * @summary Sees each response. Returning `retry` sends the request one more time (one time per request).
    * @example
@@ -306,13 +435,13 @@ export interface Interceptor {
    * ```ts
    * response: async (r) => (r.status === 401 && (await refresh()) ? 'retry' : undefined)
    * ```
-   * @param {NetworkResponse<unknown>} response The response.
-   * @param {PreparedRequest} request The request that got it.
+   * @param {INetworkResponse<unknown>} response The response.
+   * @param {IPreparedRequest} request The request that got it.
    * @returns {'retry' | void | Promise<'retry' | void>} `retry` to send the request again.
    */
   response?(
-    response: NetworkResponse<unknown>,
-    request: PreparedRequest,
+    response: INetworkResponse<unknown>,
+    request: IPreparedRequest,
   ): 'retry' | void | Promise<'retry' | void>;
 }
 
@@ -320,7 +449,7 @@ export interface Interceptor {
  * @summary The state of the circuit breaker of one origin.
  * @public
  */
-export interface BreakerState {
+export interface IBreakerState {
   /**
    * @summary `closed` lets requests through. `open` refuses them. `half-open` lets one trial request through.
    */
@@ -349,7 +478,7 @@ export interface BreakerState {
  * ```
  * @public
  */
-export interface NetworkData {
+export interface INetworkData {
   /**
    * @summary Tells if the platform is online.
    */
@@ -365,7 +494,7 @@ export interface NetworkData {
   /**
    * @summary The circuit breakers that are not closed, by origin.
    */
-  breakers: Record<string, BreakerState>;
+  breakers: Record<string, IBreakerState>;
   /**
    * @summary The number of requests.
    */
@@ -398,7 +527,7 @@ export interface NetworkData {
  * ```
  * @public
  */
-export interface NetworkOptions {
+export interface INetworkOptions {
   /**
    * @summary The base of relative URLs. The default is `location.href`, or `http://localhost/` without a location.
    */
@@ -430,7 +559,7 @@ export interface NetworkOptions {
   /**
    * @summary How cached responses are kept in Storage when it runs. The default is `{ encrypt: true, compress: false }`.
    */
-  readonly persistCache?: CachePersistence;
+  readonly persistCache?: TCachePersistence;
   /**
    * @summary The circuit breaker, or `false` to turn it off.
    */
@@ -464,7 +593,7 @@ export interface NetworkOptions {
  * @summary The control interface of the Network subsystem.
  * @public
  */
-export interface NetworkControl {
+export interface INetworkControl {
   /**
    * @summary The commands.
    */
@@ -476,11 +605,11 @@ export interface NetworkControl {
      * ```ts
      * const { data } = await commands.request<Order[]>({ url: '/api/orders' });
      * ```
-     * @param {RequestConfig} config The request.
-     * @returns {Promise<NetworkResponse<T>>} The response.
+     * @param {IRequestConfig} config The request.
+     * @returns {Promise<INetworkResponse<T>>} The response.
      * @throws {NetworkError} When the request fails: `HttpError`, `OfflineError`, `NetworkTimeoutError`, `RequestAbortedError` or `CircuitOpenError`.
      */
-    request<T = unknown>(config: RequestConfig): Promise<NetworkResponse<T>>;
+    request<T = unknown>(config: IRequestConfig): Promise<INetworkResponse<T>>;
     /**
      * @summary Sends a `GET` request.
      * @example
@@ -489,14 +618,14 @@ export interface NetworkControl {
      * const me = (await commands.get<User>('/api/me')).data;
      * ```
      * @param {string} url The URL.
-     * @param {Omit<RequestConfig, 'url' | 'method'>} [config] More options.
-     * @returns {Promise<NetworkResponse<T>>} The response.
+     * @param {Omit<IRequestConfig, 'url' | 'method'>} [config] More options.
+     * @returns {Promise<INetworkResponse<T>>} The response.
      * @throws {NetworkError} When the request fails.
      */
     get<T = unknown>(
       url: string,
-      config?: Omit<RequestConfig, 'url' | 'method'>,
-    ): Promise<NetworkResponse<T>>;
+      config?: Omit<IRequestConfig, 'url' | 'method'>,
+    ): Promise<INetworkResponse<T>>;
     /**
      * @summary Sends a `POST` request.
      * @example
@@ -506,15 +635,15 @@ export interface NetworkControl {
      * ```
      * @param {string} url The URL.
      * @param {unknown} body The body.
-     * @param {Omit<RequestConfig, 'url' | 'method' | 'body'>} [config] More options.
-     * @returns {Promise<NetworkResponse<T>>} The response.
+     * @param {Omit<IRequestConfig, 'url' | 'method' | 'body'>} [config] More options.
+     * @returns {Promise<INetworkResponse<T>>} The response.
      * @throws {NetworkError} When the request fails.
      */
     post<T = unknown>(
       url: string,
       body: unknown,
-      config?: Omit<RequestConfig, 'url' | 'method' | 'body'>,
-    ): Promise<NetworkResponse<T>>;
+      config?: Omit<IRequestConfig, 'url' | 'method' | 'body'>,
+    ): Promise<INetworkResponse<T>>;
     /**
      * @summary Sends a `PUT` request.
      * @example
@@ -524,15 +653,15 @@ export interface NetworkControl {
      * ```
      * @param {string} url The URL.
      * @param {unknown} body The body.
-     * @param {Omit<RequestConfig, 'url' | 'method' | 'body'>} [config] More options.
-     * @returns {Promise<NetworkResponse<T>>} The response.
+     * @param {Omit<IRequestConfig, 'url' | 'method' | 'body'>} [config] More options.
+     * @returns {Promise<INetworkResponse<T>>} The response.
      * @throws {NetworkError} When the request fails.
      */
     put<T = unknown>(
       url: string,
       body: unknown,
-      config?: Omit<RequestConfig, 'url' | 'method' | 'body'>,
-    ): Promise<NetworkResponse<T>>;
+      config?: Omit<IRequestConfig, 'url' | 'method' | 'body'>,
+    ): Promise<INetworkResponse<T>>;
     /**
      * @summary Sends a `PATCH` request.
      * @example
@@ -542,15 +671,15 @@ export interface NetworkControl {
      * ```
      * @param {string} url The URL.
      * @param {unknown} body The body.
-     * @param {Omit<RequestConfig, 'url' | 'method' | 'body'>} [config] More options.
-     * @returns {Promise<NetworkResponse<T>>} The response.
+     * @param {Omit<IRequestConfig, 'url' | 'method' | 'body'>} [config] More options.
+     * @returns {Promise<INetworkResponse<T>>} The response.
      * @throws {NetworkError} When the request fails.
      */
     patch<T = unknown>(
       url: string,
       body: unknown,
-      config?: Omit<RequestConfig, 'url' | 'method' | 'body'>,
-    ): Promise<NetworkResponse<T>>;
+      config?: Omit<IRequestConfig, 'url' | 'method' | 'body'>,
+    ): Promise<INetworkResponse<T>>;
     /**
      * @summary Sends a `DELETE` request.
      * @example
@@ -559,14 +688,14 @@ export interface NetworkControl {
      * await commands.delete(`/api/orders/${id}`);
      * ```
      * @param {string} url The URL.
-     * @param {Omit<RequestConfig, 'url' | 'method'>} [config] More options.
-     * @returns {Promise<NetworkResponse<T>>} The response.
+     * @param {Omit<IRequestConfig, 'url' | 'method'>} [config] More options.
+     * @returns {Promise<INetworkResponse<T>>} The response.
      * @throws {NetworkError} When the request fails.
      */
     delete<T = unknown>(
       url: string,
-      config?: Omit<RequestConfig, 'url' | 'method'>,
-    ): Promise<NetworkResponse<T>>;
+      config?: Omit<IRequestConfig, 'url' | 'method'>,
+    ): Promise<INetworkResponse<T>>;
     /**
      * @summary Aborts one request.
      * @example
@@ -574,7 +703,7 @@ export interface NetworkControl {
      * ```ts
      * commands.abort(searchId);
      * ```
-     * @param {string} requestId The id of the request (from `NetworkResponse.id` or `requestIds()`).
+     * @param {string} requestId The id of the request (from `INetworkResponse.id` or `requestIds()`).
      * @returns {boolean} `true` when a running or waiting request was aborted.
      */
     abort(requestId: string): boolean;
@@ -616,10 +745,10 @@ export interface NetworkControl {
      * ```ts
      * const remove = commands.intercept({ request: (r) => ({ ...r, headers: { ...r.headers, 'x-app': 'shop' } }) });
      * ```
-     * @param {Interceptor} interceptor The interceptor.
+     * @param {IInterceptor} interceptor The interceptor.
      * @returns {() => void} Removes the interceptor.
      */
-    intercept(interceptor: Interceptor): () => void;
+    intercept(interceptor: IInterceptor): () => void;
   };
   /**
    * @summary The views.
@@ -628,6 +757,6 @@ export interface NetworkControl {
     /**
      * @summary The state of the subsystem.
      */
-    readonly state: IView<Partial<NetworkData>>;
+    readonly state: IView<Partial<INetworkData>>;
   };
 }

@@ -26,6 +26,8 @@ Each package is split into role files, its types use the `I` and `T` prefixes, i
 
 - `@webkrnl/logger`: 14 types renamed (`ILoggerControl`, `ILogEntry`, `ISanitizeOptions`, ...); no thrown errors and no I/O of its own (the sinks are passed in).
 
+- `@webkrnl/network`: 18 types renamed (`INetworkControl`, `IRequestConfig`, `THttpMethod`, ...); the typed errors already existed and moved to `network.error.ts` (from `errors.ts`); `fetch`, the timers and the online state of the browser in `network.io.ts`.
+
 ### `@webkrnl/analytics` follows the conventions (2026-12-17, CC-21)
 
 - **Breaking (types):** `AnalyticsControl`, `AnalyticsData`, `AnalyticsBatch`, `AnalyticsEvent`, `AnalyticsOptions` and `HistogramSummary` are now `IAnalyticsControl`, `IAnalyticsData`, `IAnalyticsBatch`, `IAnalyticsEvent`, `IAnalyticsOptions` and `IHistogramSummary`.

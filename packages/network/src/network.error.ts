@@ -1,30 +1,10 @@
 /**
  * @fileoverview
- * @summary The errors of the Network subsystem.
- * @description
- * Every error extends {@linkcode NetworkError}, so a caller can catch all
- * network failures at once, or one kind at a time.
- *
- * ```text
- *   NetworkError            a fetch failed (no response)
- *   ├─ OfflineError         the platform is offline and the cache cannot answer
- *   ├─ NetworkTimeoutError  no response within the timeout
- *   ├─ RequestAbortedError  abort(), abortAll() or the caller's signal
- *   ├─ CircuitOpenError     the origin failed too often; wait for the cool-down
- *   └─ HttpError            a response with a status that is not 2xx (or 304 with a cache entry)
- *   ```
- *
- * @example
- * Telling the kinds apart
- * ```ts
- * try { await network.commands.get('/api/me'); }
- * catch (error) { if (error instanceof HttpError && error.status === 404) showNotFound(); }
- * ```
- *
+ * @summary The errors of `@webkrnl/network`.
  * @author MathAid
  */
 
-import type { NetworkResponse } from './types';
+import type { INetworkResponse } from './network.types';
 
 /**
  * @summary A request failed. The base class of every Network error.
@@ -160,13 +140,13 @@ export class HttpError extends NetworkError {
 
   /**
    * @summary Makes the error.
-   * @param {NetworkResponse<unknown>} response The response.
+   * @param {INetworkResponse<unknown>} response The response.
    */
   constructor(
     /**
      * @summary The response, with its status, headers and parsed body.
      */
-    readonly response: NetworkResponse<unknown>,
+    readonly response: INetworkResponse<unknown>,
   ) {
     super(`[network] ${response.status} for ${response.url}`, response.id);
   }

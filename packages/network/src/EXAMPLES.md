@@ -10,7 +10,7 @@ A product API answers `503` under load. The Network waits (it honours `Retry-Aft
 
 ```ts file=main.ts
 import { Kernel } from '@webkrnl/core';
-import { NETWORK_ID, createNetwork, type NetworkControl } from '@webkrnl/network';
+import { NETWORK_ID, createNetwork, type INetworkControl } from '@webkrnl/network';
 
 const seen = new Set<string>();
 // A fake server: the first request to each URL gets 503.
@@ -27,7 +27,7 @@ const kernel = new Kernel([
   createNetwork({ baseUrl: 'https://api.shop.example/', fetch, retryBaseMs: 1 }),
 ]);
 await kernel.start();
-const { commands } = kernel.unit<NetworkControl>(NETWORK_ID).control!;
+const { commands } = kernel.unit<INetworkControl>(NETWORK_ID).control!;
 
 const products = await commands.get('/products');
 console.log('GET attempts:', products.attempts);
@@ -54,7 +54,7 @@ A settings screen loads the same data often. With `cache-first`, a fresh entry a
 
 ```ts file=main.ts
 import { Kernel } from '@webkrnl/core';
-import { NETWORK_ID, createNetwork, type NetworkControl } from '@webkrnl/network';
+import { NETWORK_ID, createNetwork, type INetworkControl } from '@webkrnl/network';
 
 let requests = 0;
 const fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -69,7 +69,7 @@ const kernel = new Kernel([
   createNetwork({ baseUrl: 'https://api.shop.example/', fetch, now: () => clock }),
 ]);
 await kernel.start();
-const { commands } = kernel.unit<NetworkControl>(NETWORK_ID).control!;
+const { commands } = kernel.unit<INetworkControl>(NETWORK_ID).control!;
 
 const options = { cache: 'cache-first', cacheTtlMs: 1000 } as const;
 await commands.get('/settings', options);
@@ -103,7 +103,7 @@ A news app keeps working in a tunnel. With `network-first`, the Network uses the
 ```ts file=main.ts
 import { Kernel } from '@webkrnl/core';
 import { createGlobalState, createStaticEnvironment } from '@webkrnl/global-state';
-import { NETWORK_ID, OfflineError, createNetwork, type NetworkControl } from '@webkrnl/network';
+import { NETWORK_ID, OfflineError, createNetwork, type INetworkControl } from '@webkrnl/network';
 
 const fetch = async () => Response.json(['Rain at noon', 'Market opens']);
 const environment = createStaticEnvironment();
@@ -112,7 +112,7 @@ const kernel = new Kernel([
   createNetwork({ baseUrl: 'https://news.example/', fetch }),
 ]);
 await kernel.start();
-const { commands, views } = kernel.unit<NetworkControl>(NETWORK_ID).control!;
+const { commands, views } = kernel.unit<INetworkControl>(NETWORK_ID).control!;
 
 await commands.get('/headlines', { cache: 'network-first' });
 environment.set({ online: false });
@@ -143,7 +143,12 @@ A recommendations service is down. After 3 failures in a row, the breaker of its
 
 ```ts file=main.ts
 import { Kernel } from '@webkrnl/core';
-import { CircuitOpenError, NETWORK_ID, createNetwork, type NetworkControl } from '@webkrnl/network';
+import {
+  CircuitOpenError,
+  NETWORK_ID,
+  createNetwork,
+  type INetworkControl,
+} from '@webkrnl/network';
 
 let up = false;
 let calls = 0;
@@ -162,7 +167,7 @@ const kernel = new Kernel([
   }),
 ]);
 await kernel.start();
-const { commands, views } = kernel.unit<NetworkControl>(NETWORK_ID).control!;
+const { commands, views } = kernel.unit<INetworkControl>(NETWORK_ID).control!;
 
 for (let i = 0; i < 4; i++) {
   try {
@@ -204,14 +209,14 @@ An app sends its version with each request, and logs slow responses. Interceptor
 
 ```ts file=main.ts
 import { Kernel } from '@webkrnl/core';
-import { NETWORK_ID, createNetwork, type NetworkControl } from '@webkrnl/network';
+import { NETWORK_ID, createNetwork, type INetworkControl } from '@webkrnl/network';
 
 const fetch = async (input: RequestInfo | URL, init?: RequestInit) =>
   Response.json({ version: new Request(input, init).headers.get('x-app-version') });
 
 const kernel = new Kernel([createNetwork({ baseUrl: 'https://api.shop.example/', fetch })]);
 await kernel.start();
-const { commands } = kernel.unit<NetworkControl>(NETWORK_ID).control!;
+const { commands } = kernel.unit<INetworkControl>(NETWORK_ID).control!;
 
 const remove = commands.intercept({
   request: (request) => ({ ...request, headers: { ...request.headers, 'x-app-version': '2.4.0' } }),

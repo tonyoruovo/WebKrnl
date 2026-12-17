@@ -25,16 +25,40 @@
  * @example
  * Using it from another subsystem
  * ```ts
- * import type { NetworkControl } from '@webkrnl/network';
+ * import type { INetworkControl } from '@webkrnl/network';
  *
- * const orders = await ctx.dependency<NetworkControl>('network')?.commands.get('/orders');
+ * const orders = await ctx.dependency<INetworkControl>('network')?.commands.get('/orders');
  * ```
  *
  * @author MathAid
  */
 
-export * from './breaker';
-export * from './cache';
-export * from './errors';
-export * from './network';
-export * from './types';
+export { Breakers } from './breaker';
+export { ResponseCache, cacheCollectionName } from './cache';
+export { NETWORK_ID } from './network.const';
+export {
+  CircuitOpenError,
+  HttpError,
+  NetworkError,
+  NetworkTimeoutError,
+  OfflineError,
+  RequestAbortedError,
+} from './network.error';
+export { RETRYABLE_STATUSES, createNetwork } from './network';
+export type {
+  IBreakerState,
+  ICacheCollection,
+  TCacheCollectionFactory,
+  ICacheEntry,
+  TCachePersistence,
+  TCacheStrategy,
+  THttpMethod,
+  IInterceptor,
+  INetworkControl,
+  INetworkData,
+  INetworkOptions,
+  INetworkResponse,
+  IPreparedRequest,
+  IRequestConfig,
+  TResponseType,
+} from './network.types';

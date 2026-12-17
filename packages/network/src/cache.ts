@@ -25,110 +25,12 @@
  * @author MathAid
  */
 
-import type { CachePersistence } from './types';
-
-/**
- * @summary One cached response.
- * @example
- * Example 1: A fresh entry with an ETag
- * ```ts
- * // { status: 200, headers: { etag: '"v3"' }, data: [...], etag: '"v3"', storedAt: 1700000000000, expiresAt: 1700000060000 }
- * ```
- * @example
- * Example 2: Checking freshness
- * ```ts
- * const fresh = entry.expiresAt > Date.now();
- * ```
- * @public
- */
-export interface CacheEntry {
-  /**
-   * @summary The HTTP status.
-   */
-  readonly status: number;
-  /**
-   * @summary The headers, with lower-case names.
-   */
-  readonly headers: Readonly<Record<string, string>>;
-  /**
-   * @summary The parsed body.
-   */
-  readonly data: unknown;
-  /**
-   * @summary The `ETag` of the response, or `null`.
-   */
-  readonly etag: string | null;
-  /**
-   * @summary When the entry was stored, in Unix milliseconds.
-   */
-  readonly storedAt: number;
-  /**
-   * @summary When the entry stops being fresh, in Unix milliseconds.
-   */
-  readonly expiresAt: number;
-}
-
-/**
- * @summary The part of a Storage collection that the cache uses.
- * @description The Network does not import `@webkrnl/storage`. Any object with this shape works.
- * @public
- */
-export interface CacheCollection {
-  /**
-   * @summary Reads an entry.
-   * @example
-   * Reading
-   * ```ts
-   * await collection.get(key);
-   * ```
-   * @param {string} key The key.
-   * @returns {Promise<CacheEntry | undefined>} The entry, or `undefined`.
-   */
-  get(key: string): Promise<CacheEntry | undefined>;
-  /**
-   * @summary Writes an entry.
-   * @example
-   * Writing
-   * ```ts
-   * await collection.set(key, entry);
-   * ```
-   * @param {string} key The key.
-   * @param {CacheEntry} value The entry.
-   * @returns {Promise<void>} Resolves when the entry is stored.
-   */
-  set(key: string, value: CacheEntry): Promise<void>;
-  /**
-   * @summary Deletes an entry.
-   * @example
-   * Deleting
-   * ```ts
-   * await collection.delete(key);
-   * ```
-   * @param {string} key The key.
-   * @returns {Promise<void>} Resolves when the entry is deleted.
-   */
-  delete(key: string): Promise<void>;
-  /**
-   * @summary Returns all keys.
-   * @example
-   * Listing
-   * ```ts
-   * await collection.keys();
-   * ```
-   * @returns {Promise<string[]>} The keys.
-   */
-  keys(): Promise<string[]>;
-}
-
-/**
- * @summary Opens the Storage collection for one persistence choice.
- * @public
- */
-export type CacheCollectionFactory = (definition: {
-  readonly name: string;
-  readonly encrypt: boolean;
-  readonly compress: boolean;
-}) => CacheCollection;
+import type {
+  ICacheEntry,
+  TCacheCollectionFactory,
+  ICacheCollection,
+  TCachePersistence,
+} from './network.types';
 
 /**
  * @summary Returns the name of the collection for one persistence choice.
@@ -169,9 +71,9 @@ export function cacheCollectionName(persist: {
  * @public
  */
 export class ResponseCache {
-  readonly #entries = new Map<string, CacheEntry>();
-  #open: CacheCollectionFactory | null = null;
-  readonly #collections = new Map<string, CacheCollection>();
+  readonly #entries = new Map<string, ICacheEntry>();
+  #open: TCacheCollectionFactory | null = null;
+  readonly #collections = new Map<string, ICacheCollection>();
   // An invalidation that still deletes from Storage. Reads and writes wait for it, so a
   // read cannot bring an entry back into memory while it is being deleted.
   #invalidating: Promise<unknown> = Promise.resolve();
@@ -194,15 +96,15 @@ export class ResponseCache {
    * ```ts
    * cache.bind((definition) => storage.commands.collection(definition));
    * ```
-   * @param {CacheCollectionFactory | null} open Opens a collection for a persistence choice.
+   * @param {TCacheCollectionFactory | null} open Opens a collection for a persistence choice.
    * @returns {void}
    */
-  bind(open: CacheCollectionFactory | null): void {
+  bind(open: TCacheCollectionFactory | null): void {
     this.#open = open;
     this.#collections.clear();
   }
 
-  #collection(persist: CachePersistence): CacheCollection | null {
+  #collection(persist: TCachePersistence): ICacheCollection | null {
     if (persist === false || !this.#open) return null;
     const choice = { encrypt: persist.encrypt ?? true, compress: persist.compress ?? false };
     const name = cacheCollectionName(choice);
@@ -234,10 +136,10 @@ export class ResponseCache {
    * const entry = await cache.get(key, { encrypt: true });
    * ```
    * @param {string} key The key.
-   * @param {CachePersistence} [persist] The persistence choice. The default is encrypted.
-   * @returns {Promise<CacheEntry | undefined>} The entry, or `undefined`.
+   * @param {TCachePersistence} [persist] The persistence choice. The default is encrypted.
+   * @returns {Promise<ICacheEntry | undefined>} The entry, or `undefined`.
    */
-  async get(key: string, persist: CachePersistence = {}): Promise<CacheEntry | undefined> {
+  async get(key: string, persist: TCachePersistence = {}): Promise<ICacheEntry | undefined> {
     const hit = this.#entries.get(key);
     if (hit) {
       // Most recently used goes last.
@@ -262,11 +164,11 @@ export class ResponseCache {
    * await cache.set(key, entry, { encrypt: true, compress: true });
    * ```
    * @param {string} key The key.
-   * @param {CacheEntry} entry The entry.
-   * @param {CachePersistence} [persist] The persistence choice. The default is encrypted.
+   * @param {ICacheEntry} entry The entry.
+   * @param {TCachePersistence} [persist] The persistence choice. The default is encrypted.
    * @returns {Promise<void>} Resolves when the entry is stored.
    */
-  async set(key: string, entry: CacheEntry, persist: CachePersistence = {}): Promise<void> {
+  async set(key: string, entry: ICacheEntry, persist: TCachePersistence = {}): Promise<void> {
     await this.#invalidating;
     this.#remember(key, entry);
     await this.#collection(persist)
@@ -309,7 +211,7 @@ export class ResponseCache {
     return removed;
   }
 
-  #remember(key: string, entry: CacheEntry) {
+  #remember(key: string, entry: ICacheEntry) {
     this.#entries.delete(key);
     this.#entries.set(key, entry);
     while (this.#entries.size > this.capacity) {

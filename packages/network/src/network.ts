@@ -15,7 +15,7 @@
  *       network error / 408 425 429 5xx --> backoff (Retry-After) --> retry (idempotent or idempotencyKey)
  *       304 --> cached body
  *       response interceptors --> 'retry' sends it one more time
- *     2xx --> cache (GET, strategy not network-only) --> NetworkResponse
+ *     2xx --> cache (GET, strategy not network-only) --> INetworkResponse
  *     other --> HttpError (or the response, with allowErrorStatus)
  *   ```
  *
@@ -24,7 +24,7 @@
  * ```ts
  * const kernel = new Kernel([createNetwork({ baseUrl: 'https://api.shop.example' })]);
  * await kernel.start();
- * const { commands } = kernel.unit<NetworkControl>(NETWORK_ID).control!;
+ * const { commands } = kernel.unit<INetworkControl>(NETWORK_ID).control!;
  * const { data } = await commands.get('/me');
  * ```
  *
@@ -34,40 +34,37 @@
 import {
   computeBackoff,
   defineSubsystem,
-  type IControlInterface,
-  type TImportance,
+  watchSignOut,
   type ISubsystemDefinition,
   type IUnitContext,
-  type IView,
-  watchSignOut,
 } from '@webkrnl/core';
 
 import { Breakers } from './breaker';
-import { ResponseCache, type CacheCollection, type CacheEntry } from './cache';
+import { ResponseCache } from './cache';
+import { NETWORK_ID, RANK } from './network.const';
 import {
-  CircuitOpenError,
-  HttpError,
-  NetworkError,
-  NetworkTimeoutError,
   OfflineError,
   RequestAbortedError,
-} from './errors';
+  CircuitOpenError,
+  NetworkTimeoutError,
+  NetworkError,
+  HttpError,
+} from './network.error';
+import { after, browserOnline, defaultFetch, sleep, watchBrowserOnline } from './network.io';
+import { isRawBody } from './network.schema';
 import type {
-  HttpMethod,
-  Interceptor,
-  NetworkControl,
-  NetworkData,
-  NetworkOptions,
-  NetworkResponse,
-  PreparedRequest,
-  RequestConfig,
-} from './types';
-
-/**
- * @summary The id of the Network subsystem.
- * @public
- */
-export const NETWORK_ID = 'network';
+  THttpMethod,
+  INetworkOptions,
+  INetworkData,
+  INetworkControl,
+  IInterceptor,
+  INetworkResponse,
+  ICacheEntry,
+  IRequestConfig,
+  IGlobalStateLike,
+  IPreparedRequest,
+  IStorageLike,
+} from './network.types';
 
 /**
  * @summary The statuses that a request retries.
@@ -75,34 +72,7 @@ export const NETWORK_ID = 'network';
  */
 export const RETRYABLE_STATUSES: ReadonlySet<number> = new Set([408, 425, 429, 500, 502, 503, 504]);
 
-const IDEMPOTENT: ReadonlySet<HttpMethod> = new Set(['GET', 'HEAD', 'PUT', 'DELETE', 'OPTIONS']);
-const RANK: Readonly<Record<TImportance, number>> = { CRITICAL: 0, HIGH: 1, MEDIUM: 2, LOW: 3 };
-
-/** The part of Global State that the Network uses. It does not import the package. */
-interface GlobalStateLike extends IControlInterface {
-  readonly commands: {
-    beginWork(work: {
-      id: string;
-      subsystemId: string;
-      importance: TImportance;
-      label?: string;
-    }): boolean;
-    endWork(id: string): void;
-  };
-  readonly views: { readonly state: IView<{ readonly online?: boolean }> };
-}
-
-/** The part of Storage that the Network uses. */
-interface StorageLike extends IControlInterface {
-  readonly commands: {
-    collection(definition: {
-      name: string;
-      maxEntries?: number;
-      encrypt?: boolean;
-      compress?: boolean;
-    }): CacheCollection;
-  };
-}
+const IDEMPOTENT: ReadonlySet<THttpMethod> = new Set(['GET', 'HEAD', 'PUT', 'DELETE', 'OPTIONS']);
 
 function lowerHeaders(headers: Readonly<Record<string, string>> | Headers | undefined) {
   const out: Record<string, string> = {};
@@ -113,39 +83,12 @@ function lowerHeaders(headers: Readonly<Record<string, string>> | Headers | unde
   return out;
 }
 
-function isRawBody(body: unknown): body is BodyInit {
-  return (
-    typeof body === 'string' ||
-    (typeof Blob !== 'undefined' && body instanceof Blob) ||
-    (typeof FormData !== 'undefined' && body instanceof FormData) ||
-    (typeof URLSearchParams !== 'undefined' && body instanceof URLSearchParams) ||
-    (typeof ReadableStream !== 'undefined' && body instanceof ReadableStream) ||
-    body instanceof ArrayBuffer ||
-    ArrayBuffer.isView(body)
-  );
-}
-
 function retryAfterMs(header: string | undefined, now: number): number | null {
   if (!header) return null;
   const seconds = Number(header);
   if (Number.isFinite(seconds)) return Math.max(0, seconds * 1000);
   const date = Date.parse(header);
   return Number.isNaN(date) ? null : Math.max(0, date - now);
-}
-
-function sleep(ms: number, signal: AbortSignal): Promise<void> {
-  return new Promise((resolve, reject) => {
-    if (signal.aborted) return reject(signal.reason);
-    const timer = setTimeout(() => {
-      signal.removeEventListener('abort', onAbort);
-      resolve();
-    }, ms);
-    const onAbort = () => {
-      clearTimeout(timer);
-      reject(signal.reason);
-    };
-    signal.addEventListener('abort', onAbort, { once: true });
-  });
 }
 
 /**
@@ -163,13 +106,13 @@ function sleep(ms: number, signal: AbortSignal): Promise<void> {
  * createNetwork({ fetch: async (url) => Response.json({ url: String(url) }), retryBaseMs: 1 });
  * ```
  *
- * @param {NetworkOptions} [options] The base URL, timeouts, retries, cache, breaker and `fetch`.
- * @returns {ISubsystemDefinition<NetworkData, NetworkControl>} The definition, for the kernel.
+ * @param {INetworkOptions} [options] The base URL, timeouts, retries, cache, breaker and `fetch`.
+ * @returns {ISubsystemDefinition<INetworkData, INetworkControl>} The definition, for the kernel.
  * @public
  */
 export function createNetwork(
-  options: NetworkOptions = {},
-): ISubsystemDefinition<NetworkData, NetworkControl> {
+  options: INetworkOptions = {},
+): ISubsystemDefinition<INetworkData, INetworkControl> {
   const now = options.now ?? Date.now;
   const base =
     options.baseUrl ??
@@ -186,7 +129,7 @@ export function createNetwork(
           },
           now,
         );
-  const interceptors = new Set<Interceptor>();
+  const interceptors = new Set<IInterceptor>();
   const controllers = new Map<string, AbortController>();
   const waiting: Array<{
     id: string;
@@ -194,15 +137,15 @@ export function createNetwork(
     resolve: () => void;
     reject: (error: unknown) => void;
   }> = [];
-  const shared = new Map<string, Promise<NetworkResponse<unknown>>>();
+  const shared = new Map<string, Promise<INetworkResponse<unknown>>>();
   let active = 0;
   let counter = 0;
   let online = true;
-  let context: IUnitContext<NetworkData> | null = null;
+  let context: IUnitContext<INetworkData> | null = null;
 
   const doFetch = (input: string, init: RequestInit) =>
-    (options.fetch ?? globalThis.fetch)(input, init);
-  const update = (change: (s: NetworkData) => void) => context?.state.update(change);
+    (options.fetch ?? defaultFetch)(input, init);
+  const update = (change: (s: INetworkData) => void) => context?.state.update(change);
   const counts = () =>
     update((s) => {
       s.inFlight = active;
@@ -248,11 +191,11 @@ export function createNetwork(
   function fromEntry(
     id: string,
     url: string,
-    entry: CacheEntry,
+    entry: ICacheEntry,
     revalidated: boolean,
     attempts: number,
     started: number,
-  ): NetworkResponse<unknown> {
+  ): INetworkResponse<unknown> {
     return {
       id,
       url,
@@ -269,8 +212,8 @@ export function createNetwork(
 
   async function parse(
     response: Response,
-    method: HttpMethod,
-    config: RequestConfig,
+    method: THttpMethod,
+    config: IRequestConfig,
   ): Promise<unknown> {
     if (method === 'HEAD' || response.status === 204 || response.status === 304) return null;
     switch (config.responseType ?? 'auto') {
@@ -291,7 +234,7 @@ export function createNetwork(
     }
   }
 
-  async function run<T>(config: RequestConfig): Promise<NetworkResponse<T>> {
+  async function run<T>(config: IRequestConfig): Promise<INetworkResponse<T>> {
     const id = `req-${++counter}`;
     const method = config.method ?? 'GET';
     const target = new URL(config.url, base);
@@ -313,14 +256,14 @@ export function createNetwork(
     };
     const entry = await lookup();
     if (strategy === 'cache-only') {
-      if (entry) return fromEntry(id, url, entry, false, 0, started) as NetworkResponse<T>;
+      if (entry) return fromEntry(id, url, entry, false, 0, started) as INetworkResponse<T>;
       throw new OfflineError(`[network] No cached response for ${url}.`, id);
     }
     if (strategy === 'cache-first' && entry && entry.expiresAt > now()) {
-      return fromEntry(id, url, entry, false, 0, started) as NetworkResponse<T>;
+      return fromEntry(id, url, entry, false, 0, started) as INetworkResponse<T>;
     }
     if (!online) {
-      if (entry) return fromEntry(id, url, entry, false, 0, started) as NetworkResponse<T>;
+      if (entry) return fromEntry(id, url, entry, false, 0, started) as INetworkResponse<T>;
       update((s) => void s.failures++);
       throw new OfflineError(`[network] The platform is offline: ${method} ${url}.`, id);
     }
@@ -329,7 +272,7 @@ export function createNetwork(
     const dedupe = method === 'GET' && config.body === undefined && !config.signal;
     if (dedupe) {
       const pending = shared.get(key);
-      if (pending) return pending as Promise<NetworkResponse<T>>;
+      if (pending) return pending as Promise<INetworkResponse<T>>;
     }
     const promise = send<T>(
       id,
@@ -353,14 +296,14 @@ export function createNetwork(
 
   async function send<T>(
     id: string,
-    config: RequestConfig,
-    method: HttpMethod,
+    config: IRequestConfig,
+    method: THttpMethod,
     url: string,
     key: string,
-    strategy: RequestConfig['cache'],
-    entry: CacheEntry | undefined,
+    strategy: IRequestConfig['cache'],
+    entry: ICacheEntry | undefined,
     started: number,
-  ): Promise<NetworkResponse<T>> {
+  ): Promise<INetworkResponse<T>> {
     const origin = new URL(url).origin;
     const controller = new AbortController();
     controllers.set(id, controller);
@@ -369,7 +312,7 @@ export function createNetwork(
     config.signal?.addEventListener('abort', onCallerAbort, { once: true });
     if (config.signal?.aborted) onCallerAbort();
 
-    const globalState = context?.dependency<GlobalStateLike>('global-state');
+    const globalState = context?.dependency<IGlobalStateLike>('global-state');
     const tracked =
       !config.background &&
       (globalState?.commands.beginWork({
@@ -384,7 +327,7 @@ export function createNetwork(
     const timeoutMs = config.timeoutMs ?? options.timeoutMs ?? 30_000;
     const stale = () =>
       (strategy === 'network-first' || strategy === 'cache-first') && entry
-        ? (fromEntry(id, url, entry, false, attempt, started) as NetworkResponse<T>)
+        ? (fromEntry(id, url, entry, false, attempt, started) as INetworkResponse<T>)
         : null;
     const backoff = (attempt: number) =>
       computeBackoff({
@@ -424,18 +367,18 @@ export function createNetwork(
         }
         if (config.idempotencyKey !== undefined) headers['idempotency-key'] = config.idempotencyKey;
         if (entry?.etag && method === 'GET') headers['if-none-match'] = entry.etag;
-        let prepared: PreparedRequest = { id, url, method, headers, body, attempt };
+        let prepared: IPreparedRequest = { id, url, method, headers, body, attempt };
         for (const interceptor of interceptors) {
           if (interceptor.request) prepared = await interceptor.request(prepared);
         }
 
         let timedOut = false;
-        const timer = setTimeout(() => {
+        const cancelTimeout = after(timeoutMs, () => {
           timedOut = true;
           controller.abort(
             new NetworkTimeoutError(`[network] No response within ${timeoutMs} ms.`, id),
           );
-        }, timeoutMs);
+        });
         let raw: Response;
         try {
           raw = await doFetch(prepared.url, {
@@ -446,7 +389,7 @@ export function createNetwork(
             credentials: config.credentials ?? 'same-origin',
           });
         } catch (cause) {
-          clearTimeout(timer);
+          cancelTimeout();
           if (controller.signal.aborted && !timedOut) return fail(controller.signal.reason);
           breakers?.failure(origin);
           counts();
@@ -459,24 +402,24 @@ export function createNetwork(
           }
           return stale() ?? fail(error);
         }
-        clearTimeout(timer);
+        cancelTimeout();
 
         const headersOut = lowerHeaders(raw.headers);
         if (raw.status === 304 && entry) {
           breakers?.success(origin);
           counts();
-          const refreshed: CacheEntry = {
+          const refreshed: ICacheEntry = {
             ...entry,
             storedAt: now(),
             expiresAt: now() + (config.cacheTtlMs ?? options.cacheTtlMs ?? 300_000),
           };
           await cache.set(key, refreshed, config.cachePersist);
-          return fromEntry(id, url, refreshed, true, attempt, started) as NetworkResponse<T>;
+          return fromEntry(id, url, refreshed, true, attempt, started) as INetworkResponse<T>;
         }
         const data = await parse(raw, method, config).catch((cause: unknown) =>
           fail(new NetworkError(`[network] The body of ${url} does not parse.`, id, { cause })),
         );
-        const response: NetworkResponse<T> = {
+        const response: INetworkResponse<T> = {
           id,
           url,
           status: raw.status,
@@ -565,7 +508,7 @@ export function createNetwork(
         failures: 0,
         cacheHits: 0,
         cacheMisses: 0,
-      } as NetworkData,
+      } as INetworkData,
       policy: {
         online: readable,
         inFlight: readable,
@@ -587,27 +530,22 @@ export function createNetwork(
       // Global State decides when it runs; the browser events decide otherwise.
       let fromGlobal = false;
       let stopView: (() => void) | undefined;
-      const stopGlobal = ctx.watch<GlobalStateLike>('global-state', (globalState) => {
+      const stopGlobal = ctx.watch<IGlobalStateLike>('global-state', (globalState) => {
         stopView?.();
         stopView = undefined;
         fromGlobal = globalState !== undefined;
         if (!globalState) {
-          setOnline(typeof navigator === 'undefined' || navigator.onLine !== false);
+          setOnline(browserOnline());
           return;
         }
         const read = () => setOnline(globalState.views.state.getSnapshot().online ?? true);
         stopView = globalState.views.state.subscribe(read);
         read();
       });
-      const onBrowser = () => {
-        if (!fromGlobal) setOnline(navigator.onLine !== false);
-      };
-      const events = typeof window !== 'undefined' && typeof window.addEventListener === 'function';
-      if (events) {
-        window.addEventListener('online', onBrowser);
-        window.addEventListener('offline', onBrowser);
-      }
-      const stopStorage = ctx.watch<StorageLike>('storage', (storage) =>
+      const stopBrowser = watchBrowserOnline(() => {
+        if (!fromGlobal) setOnline(browserOnline());
+      });
+      const stopStorage = ctx.watch<IStorageLike>('storage', (storage) =>
         cache.bind(
           storage
             ? (definition) => storage.commands.collection({ ...definition, maxEntries: 500 })
@@ -627,10 +565,7 @@ export function createNetwork(
         stopView?.();
         stopStorage();
         cache.bind(null);
-        if (events) {
-          window.removeEventListener('online', onBrowser);
-          window.removeEventListener('offline', onBrowser);
-        }
+        stopBrowser();
         for (const controller of controllers.values()) {
           controller.abort(new RequestAbortedError('[network] The Network stopped.', ''));
         }
@@ -647,31 +582,31 @@ export function createNetwork(
       };
       return {
         commands: {
-          request: <T>(config: RequestConfig) => run<T>(config),
-          get: <T>(url: string, config: Omit<RequestConfig, 'url' | 'method'> = {}) =>
+          request: <T>(config: IRequestConfig) => run<T>(config),
+          get: <T>(url: string, config: Omit<IRequestConfig, 'url' | 'method'> = {}) =>
             run<T>({ ...config, url, method: 'GET' }),
           post: <T>(
             url: string,
             body: unknown,
-            config: Omit<RequestConfig, 'url' | 'method' | 'body'> = {},
+            config: Omit<IRequestConfig, 'url' | 'method' | 'body'> = {},
           ) => run<T>({ ...config, url, body, method: 'POST' }),
           put: <T>(
             url: string,
             body: unknown,
-            config: Omit<RequestConfig, 'url' | 'method' | 'body'> = {},
+            config: Omit<IRequestConfig, 'url' | 'method' | 'body'> = {},
           ) => run<T>({ ...config, url, body, method: 'PUT' }),
           patch: <T>(
             url: string,
             body: unknown,
-            config: Omit<RequestConfig, 'url' | 'method' | 'body'> = {},
+            config: Omit<IRequestConfig, 'url' | 'method' | 'body'> = {},
           ) => run<T>({ ...config, url, body, method: 'PATCH' }),
-          delete: <T>(url: string, config: Omit<RequestConfig, 'url' | 'method'> = {}) =>
+          delete: <T>(url: string, config: Omit<IRequestConfig, 'url' | 'method'> = {}) =>
             run<T>({ ...config, url, method: 'DELETE' }),
           abort: abortOne,
           abortAll: () => [...controllers.keys()].filter(abortOne).length,
           requestIds: () => [...controllers.keys()],
           invalidate: (prefix?: string) => cache.invalidate(prefix),
-          intercept(interceptor: Interceptor) {
+          intercept(interceptor: IInterceptor) {
             interceptors.add(interceptor);
             return () => void interceptors.delete(interceptor);
           },

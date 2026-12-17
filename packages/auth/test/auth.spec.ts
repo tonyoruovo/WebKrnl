@@ -6,7 +6,7 @@ import {
   createWindowTransport,
   type IWindowTransportControl,
 } from '@webkrnl/hub';
-import { NETWORK_ID, createNetwork, type NetworkControl } from '@webkrnl/network';
+import { NETWORK_ID, createNetwork, type INetworkControl } from '@webkrnl/network';
 import { createNotificationCenter } from '@webkrnl/notification';
 import { createQueue } from '@webkrnl/queue';
 import { createStorage } from '@webkrnl/storage';
@@ -144,7 +144,7 @@ async function tab(
   return {
     kernel,
     auth: kernel.unit<IAuthControl<Credentials>>(AUTH_ID).control!,
-    network: kernel.unit<NetworkControl>(NETWORK_ID).control!,
+    network: kernel.unit<INetworkControl>(NETWORK_ID).control!,
   };
 }
 

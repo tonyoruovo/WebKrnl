@@ -20,8 +20,8 @@ import {
   OfflineError,
   RequestAbortedError,
   createNetwork,
-  type NetworkControl,
-  type NetworkOptions,
+  type INetworkControl,
+  type INetworkOptions,
 } from '../src';
 
 const platforms: ReturnType<typeof createTestPlatform>[] = [];
@@ -46,7 +46,7 @@ function server(handler: Handler) {
   return { calls, fetch: fetch as typeof globalThis.fetch };
 }
 
-async function start(options: NetworkOptions, extra: ISubsystemDefinition[] = []) {
+async function start(options: INetworkOptions, extra: ISubsystemDefinition[] = []) {
   const platform = createTestPlatform([
     createNetwork({
       baseUrl: 'https://api.test/',
@@ -58,7 +58,7 @@ async function start(options: NetworkOptions, extra: ISubsystemDefinition[] = []
   ]);
   platforms.push(platform);
   await platform.start();
-  return { platform, network: platform.unit<NetworkControl>(NETWORK_ID).control! };
+  return { platform, network: platform.unit<INetworkControl>(NETWORK_ID).control! };
 }
 
 describe('requests', () => {

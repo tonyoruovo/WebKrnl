@@ -76,7 +76,7 @@ With Network in the kernel, Auth adds the token to requests for your API only, n
 ```ts file=main.ts
 import { AUTH_ID, createAuth, type IAuthControl } from '@webkrnl/auth';
 import { Kernel } from '@webkrnl/core';
-import { NETWORK_ID, createNetwork, type NetworkControl } from '@webkrnl/network';
+import { NETWORK_ID, createNetwork, type INetworkControl } from '@webkrnl/network';
 
 let valid = 'token-1';
 const sent: string[] = [];
@@ -114,7 +114,7 @@ const kernel = new Kernel([
 ]);
 await kernel.start();
 const auth = kernel.unit<IAuthControl<null>>(AUTH_ID).control!;
-const network = kernel.unit<NetworkControl>(NETWORK_ID).control!;
+const network = kernel.unit<INetworkControl>(NETWORK_ID).control!;
 
 await auth.commands.login(null);
 await network.commands.get('https://cdn.example/logo.svg');

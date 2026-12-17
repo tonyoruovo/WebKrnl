@@ -36,7 +36,7 @@ It runs on the main thread: a response body is a stream that callers need in the
 ## Usage
 
 ```ts
-import { createNetwork, HttpError, type NetworkControl } from '@webkrnl/network';
+import { createNetwork, HttpError, type INetworkControl } from '@webkrnl/network';
 
 const kernel = new Kernel(
   [...centralized, createNetwork({ baseUrl: 'https://api.shop.example/' })],
@@ -46,7 +46,7 @@ const kernel = new Kernel(
 );
 await kernel.start();
 
-const { commands } = kernel.unit<NetworkControl>('network').control!;
+const { commands } = kernel.unit<INetworkControl>('network').control!;
 const { data } = await commands.get<Product[]>('/products', { cache: 'network-first' });
 await commands.post('/orders', order, { idempotencyKey: order.id });
 
