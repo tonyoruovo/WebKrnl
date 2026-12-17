@@ -60,5 +60,7 @@ export type {
   INotificationData,
   INotificationOptions,
   ISubscriptionOptions,
+  TDeliveryOutcome,
+  TBroadcastOutcome,
 } from './notification.types';
-export { isCircuitStatus } from './notification.schema';
+export { isCircuitStatus, isDeliveryOutcome, isBroadcastOutcome } from './notification.schema';

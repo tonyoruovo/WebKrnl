@@ -15,7 +15,7 @@ import type {
   IPacketEnvelope,
 } from '@webkrnl/core';
 
-import type { CIRCUIT_STATUSES } from './notification.const';
+import type { CIRCUIT_STATUSES, DELIVERY_OUTCOMES, BROADCAST_OUTCOMES } from './notification.const';
 
 /**
  * @summary A breaker's state.
@@ -158,6 +158,12 @@ export interface ISubscriptionOptions {
 }
 
 /**
+ * @summary What happened to one delivery.
+ * @public
+ */
+export type TDeliveryOutcome = (typeof DELIVERY_OUTCOMES)[number];
+
+/**
  * @summary What happened to one delivery of a broadcast.
  *
  * @example
@@ -184,12 +190,18 @@ export interface IDeliveryRecord {
    * @description `failed` means that the subscriber threw. `skipped` means
    * that its circuit was open or its filter refused the payload.
    */
-  readonly outcome: 'delivered' | 'failed' | 'skipped';
+  readonly outcome: TDeliveryOutcome;
   /**
    * @summary Why the delivery failed or was skipped, or `null` for a delivery.
    */
   readonly reason: string | null;
 }
+
+/**
+ * @summary What happened to one broadcast.
+ * @public
+ */
+export type TBroadcastOutcome = (typeof BROADCAST_OUTCOMES)[number];
 
 /**
  * @summary One broadcast, as kept in the history.
@@ -246,7 +258,7 @@ export interface IBroadcastRecord {
    * @summary The result of the broadcast: `fanned-out` or `rejected`.
    * @description A failed delivery does not change the result. See `deliveries`.
    */
-  readonly outcome: 'fanned-out' | 'rejected';
+  readonly outcome: TBroadcastOutcome;
   /**
    * @summary The scope relay that got the broadcast, or `null`.
    */
