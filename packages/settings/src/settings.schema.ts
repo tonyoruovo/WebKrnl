@@ -3,6 +3,10 @@
  * @summary The validators of `@webkrnl/settings`.
  * @author MathAid
  */
+import { isOneOf } from '@webkrnl/core';
+
+import { BANDWIDTH_MODES } from './settings.const';
+import type { TBandwidthMode } from './settings.types';
 
 /**
  * @summary Tells if a value is a BCP 47 locale tag.
@@ -17,4 +21,26 @@ export function isLocale(value: unknown): boolean {
   } catch {
     return false;
   }
+}
+
+/**
+ * @summary Tells whether a value is a bandwidth mode ({@linkcode TBandwidthMode}).
+ * @description Use it to check a value that comes from outside the program,
+ * for example from a configuration file or a message.
+ * @example
+ * Example 1: A valid value
+ * ```ts
+ * isBandwidthMode('FULL'); // true
+ * ```
+ * @example
+ * Example 2: An invalid value
+ * ```ts
+ * isBandwidthMode('full'); // false
+ * ```
+ * @param {unknown} value The value to test.
+ * @returns {boolean} `true` when `value` is a {@linkcode TBandwidthMode}.
+ * @public
+ */
+export function isBandwidthMode(value: unknown): value is TBandwidthMode {
+  return isOneOf(BANDWIDTH_MODES, value);
 }

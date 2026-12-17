@@ -49,3 +49,4 @@ export type {
   ISettingsOptions,
 } from './settings.types';
 export { SettingValueError } from './settings.error';
+export { isBandwidthMode } from './settings.schema';

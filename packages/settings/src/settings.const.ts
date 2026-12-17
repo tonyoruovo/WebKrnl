@@ -31,3 +31,12 @@ export const SETTINGS_SYNC = 'settings:sync';
  * @public
  */
 export const SETTINGS_STATE = 'settings:state';
+
+/**
+ * @summary Every bandwidth mode.
+ * @description The values of {@linkcode TBandwidthMode}, in a fixed order. The tuple is frozen.
+ * It is not exported from the package. Use {@linkcode isBandwidthMode} to test a value.
+ * @constant
+ * @internal
+ */
+export const BANDWIDTH_MODES = Object.freeze(['FULL', 'CONSERVATIVE', 'MINIMAL'] as const);

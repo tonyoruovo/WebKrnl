@@ -6,6 +6,8 @@
 
 import type { IView, IControlInterface } from '@webkrnl/core';
 
+import type { BANDWIDTH_MODES } from './settings.const';
+
 /**
  * @summary A value that a setting can have: JSON data.
  * @public
@@ -22,7 +24,7 @@ export type TSettingValue =
  * @summary How much data the app may use: all of it, less, or as little as possible.
  * @public
  */
-export type TBandwidthMode = 'FULL' | 'CONSERVATIVE' | 'MINIMAL';
+export type TBandwidthMode = (typeof BANDWIDTH_MODES)[number];
 
 /**
  * @summary The definition of one setting.
