@@ -41,6 +41,10 @@ import {
   LOCALE_CHANGED,
   MISSING_KEY,
   CATALOG_COLLECTION,
+  SETTINGS_ID,
+  STORAGE_ID,
+  NETWORK_ID,
+  COMPILE_PROCESSOR_ID,
 } from './translation.const';
 import {
   MissingTranslationError,
@@ -119,7 +123,7 @@ export function createTranslation(
   }
   const languages = options.languages ?? browserLanguages;
   const compile: IProcessorDef<ICompileRequest, ICompileResult> = {
-    id: 'compile',
+    id: COMPILE_PROCESSOR_ID,
     job: 'scheduler',
     hosts: options.hosts ?? ['dedicated', 'virtual'],
     load: async () => createCompileProcessor(),
@@ -145,9 +149,9 @@ export function createTranslation(
     scope: 'tab',
     kind: 'featurized',
     requires: [
-      { target: 'settings', kind: 'optional' },
-      { target: 'storage', kind: 'optional' },
-      { target: 'network', kind: 'optional' },
+      { target: SETTINGS_ID, kind: 'optional' },
+      { target: STORAGE_ID, kind: 'optional' },
+      { target: NETWORK_ID, kind: 'optional' },
     ],
     processors: [compile],
     state: {
@@ -175,7 +179,7 @@ export function createTranslation(
       },
     },
     async init(ctx) {
-      const processor = ctx.processor<ICompileRequest, ICompileResult>('compile');
+      const processor = ctx.processor<ICompileRequest, ICompileResult>(COMPILE_PROCESSOR_ID);
       const showHost = () => {
         const host = processor.status.getSnapshot().host;
         if (ctx.state.get().compiler !== host) ctx.state.update((s) => void (s.compiler = host));
@@ -191,7 +195,7 @@ export function createTranslation(
       let idle: Promise<void> = Promise.resolve();
       let stopped = false;
 
-      const settings = () => ctx.dependency<ISettingsLike>('settings');
+      const settings = () => ctx.dependency<ISettingsLike>(SETTINGS_ID);
       const preferred = (): (string | null | undefined)[] => {
         const fromSettings = settings();
         const chosen = fromSettings?.commands.keys().includes('locale')
@@ -251,7 +255,7 @@ export function createTranslation(
           .url!.replaceAll('{locale}', encodeURIComponent(locale))
           .replaceAll('{namespace}', encodeURIComponent(namespace));
         const headers: Record<string, string> = etag ? { 'If-None-Match': etag } : {};
-        const network = ctx.dependency<INetworkLike>('network');
+        const network = ctx.dependency<INetworkLike>(NETWORK_ID);
         let status: number;
         let data: unknown;
         let tag: string | undefined;
@@ -451,7 +455,7 @@ export function createTranslation(
       // Use Storage when it runs, and follow the setting 'locale'. The watches
       // call back at once; the first refresh waits until both are set up.
       let watching = false;
-      const stopStorage = ctx.watch<IStorageLike>('storage', (storage) => {
+      const stopStorage = ctx.watch<IStorageLike>(STORAGE_ID, (storage) => {
         collection =
           typeof storage?.commands?.collection === 'function'
             ? storage.commands.collection({ name: CATALOG_COLLECTION, encrypt: false })
@@ -459,7 +463,7 @@ export function createTranslation(
         if (collection && watching) void refresh(); // Catalogs that could not load may be in Storage.
       });
       let stopValues: (() => void) | undefined;
-      const stopSettings = ctx.watch<ISettingsLike>('settings', (next) => {
+      const stopSettings = ctx.watch<ISettingsLike>(SETTINGS_ID, (next) => {
         stopValues?.();
         stopValues = undefined;
         if (typeof next?.views?.values?.subscribe === 'function') {
