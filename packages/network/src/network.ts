@@ -41,7 +41,7 @@ import {
 
 import { Breakers } from './breaker';
 import { ResponseCache } from './cache';
-import { NETWORK_ID, RANK } from './network.const';
+import { NETWORK_ID, RANK, GLOBAL_STATE_ID, STORAGE_ID, AUTH_ID } from './network.const';
 import {
   OfflineError,
   RequestAbortedError,
@@ -317,7 +317,7 @@ export function createNetwork(
     config.signal?.addEventListener('abort', onCallerAbort, { once: true });
     if (config.signal?.aborted) onCallerAbort();
 
-    const globalState = context?.dependency<IGlobalStateLike>('global-state');
+    const globalState = context?.dependency<IGlobalStateLike>(GLOBAL_STATE_ID);
     const tracked =
       !config.background &&
       (globalState?.commands.beginWork({
@@ -499,9 +499,9 @@ export function createNetwork(
     scope: 'tab',
     kind: 'featurized',
     requires: [
-      { target: 'global-state', kind: 'optional' },
-      { target: 'storage', kind: 'optional' },
-      { target: 'auth', kind: 'optional' },
+      { target: GLOBAL_STATE_ID, kind: 'optional' },
+      { target: STORAGE_ID, kind: 'optional' },
+      { target: AUTH_ID, kind: 'optional' },
     ],
     state: {
       initial: {
@@ -535,7 +535,7 @@ export function createNetwork(
       // Global State decides when it runs; the browser events decide otherwise.
       let fromGlobal = false;
       let stopView: (() => void) | undefined;
-      const stopGlobal = ctx.watch<IGlobalStateLike>('global-state', (globalState) => {
+      const stopGlobal = ctx.watch<IGlobalStateLike>(GLOBAL_STATE_ID, (globalState) => {
         stopView?.();
         stopView = undefined;
         fromGlobal = globalState !== undefined;
@@ -550,7 +550,7 @@ export function createNetwork(
       const stopBrowser = watchBrowserOnline(() => {
         if (!fromGlobal) setOnline(browserOnline());
       });
-      const stopStorage = ctx.watch<IStorageLike>('storage', (storage) =>
+      const stopStorage = ctx.watch<IStorageLike>(STORAGE_ID, (storage) =>
         cache.bind(
           storage
             ? (definition) => storage.commands.collection({ ...definition, maxEntries: 500 })
