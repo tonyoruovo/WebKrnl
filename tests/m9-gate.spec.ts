@@ -42,7 +42,7 @@ import {
 } from '@webkrnl/settings';
 import { createStorage } from '@webkrnl/storage';
 import { createSync } from '@webkrnl/sync';
-import { TRANSLATION_ID, createTranslation, type TranslationControl } from '@webkrnl/translation';
+import { TRANSLATION_ID, createTranslation, type ITranslationControl } from '@webkrnl/translation';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 const kernels: Kernel[] = [];
@@ -159,7 +159,7 @@ describe('M9 gate: the whole catalogue', () => {
     expect(globalState.views.state.getSnapshot().tabs).toBeGreaterThanOrEqual(1);
 
     const settings = kernel.unit<ISettingsControl>(SETTINGS_ID).control!;
-    const i18n = kernel.unit<TranslationControl>(TRANSLATION_ID).control!;
+    const i18n = kernel.unit<ITranslationControl>(TRANSLATION_ID).control!;
     const analytics = kernel.unit<IAnalyticsControl>(ANALYTICS_ID).control!;
     const consent = kernel.unit<IConsentControl>(CONSENT_ID).control!;
     const auth = kernel.unit<IAuthControl<{ user: string }>>(AUTH_ID).control!;

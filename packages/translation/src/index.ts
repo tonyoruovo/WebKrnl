@@ -14,7 +14,7 @@
  *   +-- resolveLocaleChain, canonicalLocale, textDirection                              the locale rules
  *   +-- compileCatalog, createCompileProcessor                                          the processor 'compile'
  *   +-- LOCALE_CHANGED, MISSING_KEY, CATALOG_COLLECTION, MissingTranslationError
- *   +-- types                  TranslationControl, TranslationData, TranslationOptions, MessageCatalog, ...
+ *   +-- types                  ITranslationControl, ITranslationData, ITranslationOptions, IMessageCatalog, ...
  *   ```
  *
  * @example
@@ -36,7 +36,40 @@
  * @author MathAid
  */
 
-export * from './compile';
-export * from './icu';
-export * from './locale';
-export * from './translation';
+export { compileCatalog, createCompileProcessor } from './compile';
+export { createFormatContext, escapeHtml, formatMessage, parseMessage } from './icu';
+export { canonicalLocale, resolveLocaleChain, textDirection } from './locale';
+export {
+  CATALOG_COLLECTION,
+  LOCALE_CHANGED,
+  MISSING_KEY,
+  TRANSLATION_ID,
+} from './translation.const';
+export {
+  CatalogFetchError,
+  LocaleTagError,
+  MessageSyntaxError,
+  MissingTranslationError,
+  TranslationNotRunningError,
+} from './translation.error';
+export { createTranslation } from './translation';
+export type {
+  IArgumentNode,
+  ICompileRequest,
+  ICompileResult,
+  TCompiledMessage,
+  IDateNode,
+  IFormatContext,
+  ILocaleChange,
+  ILookupOptions,
+  IMessageCatalog,
+  TMessageNode,
+  IMissingKey,
+  INumberNode,
+  IPluralNode,
+  IPoundNode,
+  ISelectNode,
+  ITranslationControl,
+  ITranslationData,
+  ITranslationOptions,
+} from './translation.types';

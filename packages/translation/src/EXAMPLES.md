@@ -10,7 +10,7 @@ The device prefers Canadian French. The app has catalogs for French, Canadian Fr
 
 ```ts file=main.ts
 import { Kernel } from '@webkrnl/core';
-import { TRANSLATION_ID, createTranslation, type TranslationControl } from '@webkrnl/translation';
+import { TRANSLATION_ID, createTranslation, type ITranslationControl } from '@webkrnl/translation';
 
 const kernel = new Kernel([
   createTranslation({
@@ -33,7 +33,7 @@ const kernel = new Kernel([
   }),
 ]);
 await kernel.start();
-const { commands, views } = kernel.unit<TranslationControl>(TRANSLATION_ID).control!;
+const { commands, views } = kernel.unit<ITranslationControl>(TRANSLATION_ID).control!;
 await commands.ready();
 
 console.log('chain:', views.state.getSnapshot().chain?.join(' > '));
@@ -60,7 +60,7 @@ A language menu switches to Arabic. The direction changes to right to left, and 
 
 ```ts file=main.ts
 import { Kernel } from '@webkrnl/core';
-import { TRANSLATION_ID, createTranslation, type TranslationControl } from '@webkrnl/translation';
+import { TRANSLATION_ID, createTranslation, type ITranslationControl } from '@webkrnl/translation';
 
 const kernel = new Kernel([
   createTranslation({
@@ -70,7 +70,7 @@ const kernel = new Kernel([
   }),
 ]);
 await kernel.start();
-const { commands, views } = kernel.unit<TranslationControl>(TRANSLATION_ID).control!;
+const { commands, views } = kernel.unit<ITranslationControl>(TRANSLATION_ID).control!;
 const show = () => {
   const { locale, direction } = views.state.getSnapshot();
   console.log(
@@ -108,7 +108,7 @@ Only `common` loads at start. The checkout page loads its own namespace with a l
 
 ```ts file=main.ts
 import { Kernel } from '@webkrnl/core';
-import { TRANSLATION_ID, createTranslation, type TranslationControl } from '@webkrnl/translation';
+import { TRANSLATION_ID, createTranslation, type ITranslationControl } from '@webkrnl/translation';
 
 const files: Record<string, Record<string, string>> = {
   'en/common': { title: 'Shop' },
@@ -126,7 +126,7 @@ const kernel = new Kernel([
   }),
 ]);
 await kernel.start();
-const { commands, views } = kernel.unit<TranslationControl>(TRANSLATION_ID).control!;
+const { commands, views } = kernel.unit<ITranslationControl>(TRANSLATION_ID).control!;
 
 console.log(commands.t('title'), '|', commands.t('pay', { amount: 25 }));
 await commands.loadNamespace('checkout');

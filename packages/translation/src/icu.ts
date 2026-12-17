@@ -27,184 +27,11 @@
  * @author MathAid
  */
 
-/**
- * @summary One node of a parsed message.
- *
- * @description
- * A string is literal text. The other nodes are arguments: `argument`
- * (the value as text), `number`, `date` and `time` (with an optional style),
- * `plural` (with `ordinal` for `selectordinal`), `select`, and `pound` (the
- * number of the nearest `plural`, minus its offset).
- *
- * @example
- * Example 1: An argument
- * ```ts
- * const node: MessageNode = { type: 'argument', name: 'name' };
- * ```
- *
- * @example
- * Example 2: A number with a style
- * ```ts
- * const node: MessageNode = { type: 'number', name: 'ratio', style: 'percent' };
- * ```
- *
- * @public
- */
-export type MessageNode =
-  string | ArgumentNode | NumberNode | DateNode | PluralNode | SelectNode | PoundNode;
-
-/**
- * @summary An argument shown as text: `{name}`.
- * @public
- */
-export interface ArgumentNode {
-  /**
-   * @summary The kind of node.
-   */
-  readonly type: 'argument';
-  /**
-   * @summary The name of the parameter.
-   */
-  readonly name: string;
-}
-
-/**
- * @summary A number argument: `{name, number, style}`.
- * @public
- */
-export interface NumberNode {
-  /**
-   * @summary The kind of node.
-   */
-  readonly type: 'number';
-  /**
-   * @summary The name of the parameter.
-   */
-  readonly name: string;
-  /**
-   * @summary The style: `integer`, `percent`, `currency`, or a skeleton that starts with `::`.
-   */
-  readonly style?: string;
-}
-
-/**
- * @summary A date or time argument: `{name, date, style}` or `{name, time, style}`.
- * @public
- */
-export interface DateNode {
-  /**
-   * @summary The kind of node.
-   */
-  readonly type: 'date' | 'time';
-  /**
-   * @summary The name of the parameter.
-   */
-  readonly name: string;
-  /**
-   * @summary The style: `short`, `medium`, `long` or `full`.
-   */
-  readonly style?: string;
-}
-
-/**
- * @summary A plural argument: `{name, plural, ...}` or `{name, selectordinal, ...}`.
- * @public
- */
-export interface PluralNode {
-  /**
-   * @summary The kind of node.
-   */
-  readonly type: 'plural';
-  /**
-   * @summary The name of the parameter, a number.
-   */
-  readonly name: string;
-  /**
-   * @summary `true` for `selectordinal` (1st, 2nd), `false` for `plural`.
-   */
-  readonly ordinal: boolean;
-  /**
-   * @summary The offset: subtracted from the number before the category and `#`.
-   */
-  readonly offset: number;
-  /**
-   * @summary The messages, by selector: `=N`, a plural category, and `other`.
-   */
-  readonly options: Readonly<Record<string, CompiledMessage>>;
-}
-
-/**
- * @summary A select argument: `{name, select, ...}`.
- * @public
- */
-export interface SelectNode {
-  /**
-   * @summary The kind of node.
-   */
-  readonly type: 'select';
-  /**
-   * @summary The name of the parameter.
-   */
-  readonly name: string;
-  /**
-   * @summary The messages, by value, and `other`.
-   */
-  readonly options: Readonly<Record<string, CompiledMessage>>;
-}
-
-/**
- * @summary The number of the nearest plural, minus its offset: `#`.
- * @public
- */
-export interface PoundNode {
-  /**
-   * @summary The kind of node.
-   */
-  readonly type: 'pound';
-}
-
-/**
- * @summary A parsed message: an array of nodes. It is plain data, and can cross a worker boundary.
- * @public
- */
-export type CompiledMessage = readonly MessageNode[];
-
-/**
- * @summary The error for a message that is not valid ICU MessageFormat.
- *
- * @example
- * Example 1: A missing brace
- * ```ts
- * parseMessage('Hello, {name'); // throws MessageSyntaxError: Missing "}" at 12.
- * ```
- *
- * @example
- * Example 2: Reading the position
- * ```ts
- * try { parseMessage(text); } catch (error) { if (error instanceof MessageSyntaxError) mark(error.offset); }
- * ```
- *
- * @public
- */
-export class MessageSyntaxError extends Error {
-  /**
-   * @summary The position of the problem in the message, from 0.
-   */
-  readonly offset: number;
-
-  /**
-   * @summary Creates the error.
-   * @param {string} problem What is wrong.
-   * @param {number} offset The position in the message.
-   */
-  constructor(problem: string, offset: number) {
-    super(`${problem} at ${offset}.`);
-    this.name = 'MessageSyntaxError';
-    this.offset = offset;
-  }
-}
+import { MessageSyntaxError } from './translation.error';
+import type { TMessageNode, TCompiledMessage, IFormatContext } from './translation.types';
 
 const WHITESPACE = /\s/;
+
 const NAME = /[^\s{}#,:='|]/;
 
 /** A recursive descent parser over one message. */
@@ -213,15 +40,15 @@ class Parser {
 
   constructor(private readonly source: string) {}
 
-  parse(): MessageNode[] {
+  parse(): TMessageNode[] {
     const nodes = this.message(0, false);
     if (this.at < this.source.length) throw new MessageSyntaxError('Unmatched "}"', this.at);
     return nodes;
   }
 
   /** Text and arguments, until the end or an unmatched `}` (when nested). */
-  private message(depth: number, inPlural: boolean): MessageNode[] {
-    const nodes: MessageNode[] = [];
+  private message(depth: number, inPlural: boolean): TMessageNode[] {
+    const nodes: TMessageNode[] = [];
     let text = '';
     const flush = () => {
       if (text !== '') nodes.push(text);
@@ -301,7 +128,7 @@ class Parser {
   }
 
   /** `{name}`, `{name, type}` or `{name, type, style or options}`. */
-  private argument(depth: number, inPlural: boolean): MessageNode {
+  private argument(depth: number, inPlural: boolean): TMessageNode {
     this.at++; // {
     const name = this.word('an argument name');
     this.spaces();
@@ -339,7 +166,7 @@ class Parser {
         offset = Number(match[0]);
         this.at += match[0].length;
       }
-      const options: Record<string, CompiledMessage> = {};
+      const options: Record<string, TCompiledMessage> = {};
       for (;;) {
         this.spaces();
         if (this.source[this.at] === '}') break;
@@ -392,63 +219,13 @@ class Parser {
  * ```
  *
  * @param {string} source The message.
- * @returns {CompiledMessage} The nodes.
+ * @returns {TCompiledMessage} The nodes.
  * @throws {MessageSyntaxError} When the message is not valid.
  *
  * @public
  */
-export function parseMessage(source: string): CompiledMessage {
+export function parseMessage(source: string): TCompiledMessage {
   return new Parser(source).parse();
-}
-
-/**
- * @summary What the formatter needs from a locale: the formatters, and the rules for escaping and currency.
- *
- * @example
- * Example 1: The usual context
- * ```ts
- * const context = createFormatContext('fr-FR', { currency: 'EUR' });
- * ```
- *
- * @example
- * Example 2: Without escaping, for a framework that escapes text itself
- * ```ts
- * const context = createFormatContext('en', { escape: false });
- * ```
- *
- * @public
- */
-export interface FormatContext {
-  /**
-   * @summary The locale of the message.
-   */
-  readonly locale: string;
-  /**
-   * @summary Tells if parameter values are HTML-escaped.
-   */
-  readonly escape: boolean;
-  /**
-   * @summary The currency of the `currency` number style, for example `EUR`.
-   */
-  readonly currency: string;
-  /**
-   * @summary Returns a number formatter for this locale.
-   * @param {Intl.NumberFormatOptions} options The options.
-   * @returns {Intl.NumberFormat} The formatter (cached).
-   */
-  number(options: Intl.NumberFormatOptions): Intl.NumberFormat;
-  /**
-   * @summary Returns a date formatter for this locale.
-   * @param {Intl.DateTimeFormatOptions} options The options.
-   * @returns {Intl.DateTimeFormat} The formatter (cached).
-   */
-  date(options: Intl.DateTimeFormatOptions): Intl.DateTimeFormat;
-  /**
-   * @summary Returns the plural rules of this locale.
-   * @param {boolean} ordinal `true` for ordinal rules (1st, 2nd), `false` for cardinal rules.
-   * @returns {Intl.PluralRules} The rules (cached).
-   */
-  plural(ordinal: boolean): Intl.PluralRules;
 }
 
 /**
@@ -468,14 +245,14 @@ export interface FormatContext {
  *
  * @param {string} locale The locale.
  * @param {{ escape?: boolean; currency?: string }} [options] Escaping (default `true`) and the currency (default `USD`).
- * @returns {FormatContext} The context.
+ * @returns {IFormatContext} The context.
  *
  * @public
  */
 export function createFormatContext(
   locale: string,
   options: { escape?: boolean; currency?: string } = {},
-): FormatContext {
+): IFormatContext {
   const numbers = new Map<string, Intl.NumberFormat>();
   const dates = new Map<string, Intl.DateTimeFormat>();
   const plurals = new Map<boolean, Intl.PluralRules>();
@@ -594,26 +371,26 @@ function toDate(value: unknown): Date {
  * formatMessage(parseMessage('{n, selectordinal, one {#st} two {#nd} few {#rd} other {#th}}'), { n: 22 }, createFormatContext('en')); // '22nd'
  * ```
  *
- * @param {CompiledMessage} message The parsed message.
+ * @param {TCompiledMessage} message The parsed message.
  * @param {Readonly<Record<string, unknown>>} params The parameters.
- * @param {FormatContext} context The locale and its formatters.
+ * @param {IFormatContext} context The locale and its formatters.
  * @returns {string} The text.
  *
  * @public
  */
 export function formatMessage(
-  message: CompiledMessage,
+  message: TCompiledMessage,
   params: Readonly<Record<string, unknown>>,
-  context: FormatContext,
+  context: IFormatContext,
 ): string {
   return render(message, params, context, null);
 }
 
 /** Renders nodes; `pound` is the number of the nearest plural, or null. */
 function render(
-  nodes: CompiledMessage,
+  nodes: TCompiledMessage,
   params: Readonly<Record<string, unknown>>,
-  context: FormatContext,
+  context: IFormatContext,
   pound: number | null,
 ): string {
   let out = '';

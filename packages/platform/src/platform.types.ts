@@ -26,7 +26,7 @@ import type { IRealtimeControl, IRealtimeOptions } from '@webkrnl/realtime';
 import type { ISettingsControl, ISettingsOptions } from '@webkrnl/settings';
 import type { StorageControl, StorageOptions } from '@webkrnl/storage';
 import type { ISyncControl, ISyncOptions } from '@webkrnl/sync';
-import type { TranslationControl, TranslationOptions } from '@webkrnl/translation';
+import type { ITranslationControl, ITranslationOptions } from '@webkrnl/translation';
 
 /**
  * @summary The control interface of each subsystem of the catalogue, by id.
@@ -95,7 +95,7 @@ export interface IPlatformControls {
   /**
    * @summary Translation.
    */
-  readonly translation: TranslationControl;
+  readonly translation: ITranslationControl;
   /**
    * @summary Analytics.
    */
@@ -190,7 +190,7 @@ export interface IPlatformOptions {
   /**
    * @summary Translation.
    */
-  readonly translation?: boolean | TranslationOptions;
+  readonly translation?: boolean | ITranslationOptions;
   /**
    * @summary Analytics. Off unless its options (with an endpoint or a send function) are given.
    */

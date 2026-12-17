@@ -39,7 +39,7 @@ The package starts its worker with `new Worker(new URL('./compile.worker.ts', im
 ## Usage
 
 ```ts
-import { createTranslation, type TranslationControl } from '@webkrnl/translation';
+import { createTranslation, type ITranslationControl } from '@webkrnl/translation';
 
 const kernel = new Kernel(
   [
@@ -57,7 +57,7 @@ const kernel = new Kernel(
 );
 await kernel.start();
 
-const i18n = kernel.unit<TranslationControl>('translation').control!;
+const i18n = kernel.unit<ITranslationControl>('translation').control!;
 i18n.views.state.subscribe(() => {
   const { locale, direction } = i18n.views.state.getSnapshot();
   document.documentElement.lang = locale!;

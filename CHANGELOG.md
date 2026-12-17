@@ -40,6 +40,8 @@ Each package is split into role files, its types use the `I` and `T` prefixes, i
 
 - `@webkrnl/sync`: 22 types renamed (`ISyncControl`, `IChange`, `TChangeState`, ...); `SyncNetworkUnavailableError` replaces a bare `Error`; the Web Lock, the timers and the browser state in `sync.io.ts`.
 
+- `@webkrnl/translation`: 24 types renamed (`ITranslationControl`, `IMessageCatalog`, `TMessageNode`, ...); `CatalogFetchError`, `LocaleTagError` (a `RangeError`) and `TranslationNotRunningError` replace bare errors; the browser languages, `fetch` and the start timer in `translation.io.ts`.
+
 ### `@webkrnl/analytics` follows the conventions (2026-12-17, CC-21)
 
 - **Breaking (types):** `AnalyticsControl`, `AnalyticsData`, `AnalyticsBatch`, `AnalyticsEvent`, `AnalyticsOptions` and `HistogramSummary` are now `IAnalyticsControl`, `IAnalyticsData`, `IAnalyticsBatch`, `IAnalyticsEvent`, `IAnalyticsOptions` and `IHistogramSummary`.

@@ -27,7 +27,7 @@ import {
 import { createNotificationCenter } from '@webkrnl/notification';
 import { createQueue } from '@webkrnl/queue';
 import { SETTINGS_ID, createSettings, type ISettingsControl } from '@webkrnl/settings';
-import { TRANSLATION_ID, createTranslation, type TranslationControl } from '@webkrnl/translation';
+import { TRANSLATION_ID, createTranslation, type ITranslationControl } from '@webkrnl/translation';
 import { afterEach, describe, expect, it } from 'vitest';
 
 const kernels: Kernel[] = [];
@@ -79,7 +79,7 @@ async function tab(channel: string, batches: IAnalyticsBatch[]) {
   await expect.poll(() => transport.views.state.getSnapshot().connection).toBe('connected');
   return {
     settings: kernel.unit<ISettingsControl>(SETTINGS_ID).control!,
-    i18n: kernel.unit<TranslationControl>(TRANSLATION_ID).control!,
+    i18n: kernel.unit<ITranslationControl>(TRANSLATION_ID).control!,
     analytics: kernel.unit<IAnalyticsControl>(ANALYTICS_ID).control!,
     consent: kernel.unit<IConsentControl>(CONSENT_ID).control!,
     globalState: kernel.unit<IGlobalStateControl>(GLOBAL_STATE_ID).control!,

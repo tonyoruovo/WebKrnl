@@ -17,9 +17,9 @@ import {
   MissingTranslationError,
   TRANSLATION_ID,
   createTranslation,
-  type MessageCatalog,
-  type TranslationControl,
-  type TranslationOptions,
+  type IMessageCatalog,
+  type ITranslationControl,
+  type ITranslationOptions,
 } from '../src';
 
 const scheduler: IScheduler = {
@@ -34,7 +34,7 @@ afterEach(async () => {
   for (const kernel of kernels.splice(0)) await kernel.stop();
 });
 
-const catalogs: MessageCatalog[] = [
+const catalogs: IMessageCatalog[] = [
   {
     locale: 'en',
     namespace: 'common',
@@ -76,7 +76,7 @@ function memoryStorage(maps = new Map<string, Map<string, unknown>>()): ISubsyst
   };
 }
 
-async function boot(options: TranslationOptions, units: ISubsystemDefinition[] = []) {
+async function boot(options: ITranslationOptions, units: ISubsystemDefinition[] = []) {
   const errors: unknown[] = [];
   const heard: Array<{ eventId: string; payload: unknown }> = [];
   const notification = createNotificationCenter();
@@ -103,7 +103,7 @@ async function boot(options: TranslationOptions, units: ISubsystemDefinition[] =
   );
   kernels.push(kernel);
   await kernel.start();
-  const i18n = kernel.unit<TranslationControl>(TRANSLATION_ID).control!;
+  const i18n = kernel.unit<ITranslationControl>(TRANSLATION_ID).control!;
   await i18n.commands.ready();
   return { kernel, i18n, errors, heard };
 }
@@ -285,7 +285,7 @@ describe('catalog sources', () => {
     );
     kernels.push(kernel);
     await kernel.start();
-    const i18n = kernel.unit<TranslationControl>(TRANSLATION_ID).control!;
+    const i18n = kernel.unit<ITranslationControl>(TRANSLATION_ID).control!;
     expect(i18n.commands.t('hi')).toBe('hi');
     expect(i18n.views.state.getSnapshot().loading).toBe(1);
     answer({ messages: { hi: 'Hi!' } });

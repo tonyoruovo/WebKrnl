@@ -6,7 +6,7 @@ import type { ISubsystemDefinition } from '@webkrnl/core';
 import { createTestPlatform } from '@webkrnl/core/testing';
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { TRANSLATION_ID, createTranslation, type TranslationControl } from '../src';
+import { TRANSLATION_ID, createTranslation, type ITranslationControl } from '../src';
 
 const platforms: ReturnType<typeof createTestPlatform>[] = [];
 afterEach(async () => {
@@ -32,7 +32,7 @@ describe('Translation in the browser', () => {
     ]);
     platforms.push(platform);
     await platform.start();
-    const i18n = platform.unit<TranslationControl>(TRANSLATION_ID).control!;
+    const i18n = platform.unit<ITranslationControl>(TRANSLATION_ID).control!;
     await i18n.commands.ready();
     expect(i18n.views.state.getSnapshot().compiler).toBe('dedicated');
     expect([1, 3, 5, 21].map((n) => i18n.commands.t('files', { n }))).toEqual([

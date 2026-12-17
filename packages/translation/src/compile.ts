@@ -25,46 +25,8 @@
 
 import { defineProcessor, type IProcessorModule } from '@webkrnl/core';
 
-import { parseMessage, type CompiledMessage } from './icu';
-
-/**
- * @summary A request to the processor `compile`: the messages of one catalog.
- * @public
- */
-export interface CompileRequest {
-  /**
-   * @summary The messages, by key, in ICU MessageFormat.
-   */
-  readonly messages: Readonly<Record<string, string>>;
-}
-
-/**
- * @summary The result of the processor `compile`.
- *
- * @example
- * Example 1: One bad message
- * ```ts
- * // { messages: { ok: ['Fine'], bad: null }, errors: [{ key: 'bad', message: 'Missing "}" at 4.' }] }
- * ```
- *
- * @example
- * Example 2: Reporting the errors
- * ```ts
- * for (const { key, message } of result.errors) console.warn(`${key}: ${message}`);
- * ```
- *
- * @public
- */
-export interface CompileResult {
-  /**
-   * @summary The parsed messages, by key. A message that does not parse is `null`.
-   */
-  readonly messages: Readonly<Record<string, CompiledMessage | null>>;
-  /**
-   * @summary The errors, one for each message that does not parse.
-   */
-  readonly errors: ReadonlyArray<{ readonly key: string; readonly message: string }>;
-}
+import { parseMessage } from './icu';
+import type { ICompileRequest, ICompileResult, TCompiledMessage } from './translation.types';
 
 /**
  * @summary Parses the messages of a catalog.
@@ -81,13 +43,13 @@ export interface CompileResult {
  * compileCatalog({ messages: { n: 42 as never } }).errors; // [{ key: 'n', message: 'The message is not a string.' }]
  * ```
  *
- * @param {CompileRequest} request The messages.
- * @returns {CompileResult} The parsed messages and the errors.
+ * @param {ICompileRequest} request The messages.
+ * @returns {ICompileResult} The parsed messages and the errors.
  *
  * @public
  */
-export function compileCatalog(request: CompileRequest): CompileResult {
-  const messages: Record<string, CompiledMessage | null> = {};
+export function compileCatalog(request: ICompileRequest): ICompileResult {
+  const messages: Record<string, TCompiledMessage | null> = {};
   const errors: Array<{ key: string; message: string }> = [];
   for (const [key, source] of Object.entries(request.messages ?? {})) {
     if (typeof source !== 'string') {
@@ -120,10 +82,10 @@ export function compileCatalog(request: CompileRequest): CompileResult {
  * load: async () => createCompileProcessor(),
  * ```
  *
- * @returns {IProcessorModule<CompileRequest, CompileResult>} The module.
+ * @returns {IProcessorModule<ICompileRequest, ICompileResult>} The module.
  *
  * @public
  */
-export function createCompileProcessor(): IProcessorModule<CompileRequest, CompileResult> {
-  return defineProcessor<CompileRequest, CompileResult>({ handle: compileCatalog });
+export function createCompileProcessor(): IProcessorModule<ICompileRequest, ICompileResult> {
+  return defineProcessor<ICompileRequest, ICompileResult>({ handle: compileCatalog });
 }
