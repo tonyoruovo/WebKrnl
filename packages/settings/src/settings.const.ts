@@ -49,3 +49,30 @@ export const BANDWIDTH_MODES = Object.freeze(['FULL', 'CONSERVATIVE', 'MINIMAL']
  * @internal
  */
 export const SETTING_KINDS = Object.freeze(['device', 'user'] as const);
+
+/**
+ * @summary The id of the Auth subsystem (`@webkrnl/auth`).
+ * @description `@webkrnl/settings` does not depend on `@webkrnl/auth`, so it keeps its own copy.
+ * It must equal `AUTH_ID` of `@webkrnl/auth`. A test in `@webkrnl/platform` checks this.
+ * @constant
+ * @internal
+ */
+export const AUTH_ID = 'auth';
+
+/**
+ * @summary The id of the Consent subsystem (`@webkrnl/consent`).
+ * @description `@webkrnl/settings` does not depend on `@webkrnl/consent`, so it keeps its own copy.
+ * It must equal `CONSENT_ID` of `@webkrnl/consent`. A test in `@webkrnl/platform` checks this.
+ * @constant
+ * @internal
+ */
+export const CONSENT_ID = 'consent';
+
+/**
+ * @summary The id of the Window transport subsystem (`@webkrnl/hub`).
+ * @description `@webkrnl/settings` does not depend on `@webkrnl/hub`, so it keeps its own copy.
+ * It must equal `WINDOW_TRANSPORT_ID` of `@webkrnl/hub`. A test in `@webkrnl/platform` checks this.
+ * @constant
+ * @internal
+ */
+export const WINDOW_TRANSPORT_ID = 'window';

@@ -38,7 +38,15 @@ import {
 } from '@webkrnl/core';
 
 import { optimisticUpdate } from './optimistic';
-import { SETTINGS_ID, SETTINGS_CHANGED, SETTINGS_SYNC, SETTINGS_STATE } from './settings.const';
+import {
+  SETTINGS_ID,
+  SETTINGS_CHANGED,
+  SETTINGS_SYNC,
+  SETTINGS_STATE,
+  CONSENT_ID,
+  WINDOW_TRANSPORT_ID,
+  AUTH_ID,
+} from './settings.const';
 import { SettingValueError } from './settings.error';
 import { isLocale } from './settings.schema';
 import type {
@@ -228,9 +236,9 @@ export function createSettings(
     scope: 'window',
     kind: 'featurized',
     requires: [
-      { target: 'consent' },
-      { target: 'window', kind: 'optional' },
-      { target: 'auth', kind: 'optional' },
+      { target: CONSENT_ID },
+      { target: WINDOW_TRANSPORT_ID, kind: 'optional' },
+      { target: AUTH_ID, kind: 'optional' },
     ],
     subscribes: [SETTINGS_CHANGED, SETTINGS_SYNC, SETTINGS_STATE],
     state: {
@@ -287,7 +295,7 @@ export function createSettings(
       };
 
       let stopView: (() => void) | undefined;
-      const stopAuth = ctx.watch<IAuthLike>('auth', (auth) => {
+      const stopAuth = ctx.watch<IAuthLike>(AUTH_ID, (auth) => {
         stopView?.();
         stopView = undefined;
         authRunning = typeof auth?.views?.state?.subscribe === 'function';
@@ -344,7 +352,7 @@ export function createSettings(
       if (applied.length > 0) ctx.state.update((s) => void (s.records = records));
     },
     control: (ctx) => {
-      const consent = () => ctx.dependency<IConsentLike>('consent');
+      const consent = () => ctx.dependency<IConsentLike>(CONSENT_ID);
       const valueOf = (records: Readonly<Record<string, ISettingRecord>>, key: string) =>
         records[key] ? records[key].value : definitions[key]!.default;
 
