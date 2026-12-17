@@ -9,5 +9,6 @@ export type {
   TWebStorageKind,
   TWebStorageOpKind,
   TWebStorageSnapshot,
+  TQuotaRecoveryPolicy,
 } from './webstorage.types';
-export { isWebStorageKind } from './webstorage.schema';
+export { isWebStorageKind, isQuotaRecoveryPolicy } from './webstorage.schema';

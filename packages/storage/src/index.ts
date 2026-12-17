@@ -81,6 +81,9 @@ export {
   isTransactionStrength,
   isEvictionPolicy,
   isTransactionOpKind,
+  isStorageChangeOp,
+  isStateStoreKind,
+  isQuotaLevel,
 } from './storage.schema';
 export { createStorage } from './storage';
 export type {
@@ -128,5 +131,8 @@ export type {
   TTransactionStrength,
   TUnderlyingPlatform,
   IWriteOptions,
+  TStorageChangeOp,
+  TStateStoreKind,
+  TQuotaLevel,
 } from './storage.types';
 export { anyNil, sizeOf } from './storage.utils';

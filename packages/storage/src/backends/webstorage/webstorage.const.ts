@@ -30,3 +30,12 @@ export const ENTRY_OVERHEAD_BYTES = 256;
  * @internal
  */
 export const WEB_STORAGE_KINDS = Object.freeze(['localstorage', 'sessionstorage'] as const);
+
+/**
+ * @summary Every quota recovery policy.
+ * @description The values of {@linkcode TQuotaRecoveryPolicy}, in a fixed order. The tuple is frozen.
+ * It is not exported from the package. Use {@linkcode isQuotaRecoveryPolicy} to test a value.
+ * @constant
+ * @internal
+ */
+export const QUOTA_RECOVERY_POLICIES = Object.freeze(['ttl-then-lru', 'none'] as const);

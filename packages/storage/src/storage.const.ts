@@ -139,3 +139,30 @@ export const EVICTION_POLICIES = Object.freeze(['lru', 'lfu', 'fifo', 'user'] as
  * @internal
  */
 export const TRANSACTION_OP_KINDS = Object.freeze(['write', 'delete', 'clear'] as const);
+
+/**
+ * @summary Every storage change op.
+ * @description The values of {@linkcode TStorageChangeOp}, in a fixed order. The tuple is frozen.
+ * It is not exported from the package. Use {@linkcode isStorageChangeOp} to test a value.
+ * @constant
+ * @internal
+ */
+export const STORAGE_CHANGE_OPS = Object.freeze(['set', 'delete', 'clear'] as const);
+
+/**
+ * @summary Every state store kind.
+ * @description The values of {@linkcode TStateStoreKind}, in a fixed order. The tuple is frozen.
+ * It is not exported from the package. Use {@linkcode isStateStoreKind} to test a value.
+ * @constant
+ * @internal
+ */
+export const STATE_STORE_KINDS = Object.freeze(['indexeddb', 'localstorage', 'memory'] as const);
+
+/**
+ * @summary Every quota level.
+ * @description The values of {@linkcode TQuotaLevel}, in a fixed order. The tuple is frozen.
+ * It is not exported from the package. Use {@linkcode isQuotaLevel} to test a value.
+ * @constant
+ * @internal
+ */
+export const QUOTA_LEVELS = Object.freeze(['warning', 'critical'] as const);

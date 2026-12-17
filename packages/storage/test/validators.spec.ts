@@ -5,6 +5,10 @@ import {
   isEvictionPolicy,
   isKeyCheck,
   isOPFSExecutionContext,
+  isQuotaLevel,
+  isQuotaRecoveryPolicy,
+  isStateStoreKind,
+  isStorageChangeOp,
   isTransactionOpKind,
   isTransactionStrength,
   isUnderlyingPlatform,
@@ -49,6 +53,10 @@ describe('the validators of the value lists', () => {
     ['isTransactionOpKind', isTransactionOpKind, ['write', 'delete', 'clear'], 'WRITE'],
     ['isOPFSExecutionContext', isOPFSExecutionContext, ['worker', 'main-thread'], 'WORKER'],
     ['isWebStorageKind', isWebStorageKind, ['localstorage', 'sessionstorage'], 'LOCALSTORAGE'],
+    ['isQuotaRecoveryPolicy', isQuotaRecoveryPolicy, ['ttl-then-lru', 'none'], 'TTL-THEN-LRU'],
+    ['isStorageChangeOp', isStorageChangeOp, ['set', 'delete', 'clear'], 'SET'],
+    ['isStateStoreKind', isStateStoreKind, ['indexeddb', 'localstorage', 'memory'], 'INDEXEDDB'],
+    ['isQuotaLevel', isQuotaLevel, ['warning', 'critical'], 'WARNING'],
   ];
 
   it.each(cases)('%s accepts every known value', (_name, validate, values) => {

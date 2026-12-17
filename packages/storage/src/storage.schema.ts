@@ -12,6 +12,9 @@ import {
   TRANSACTION_STRENGTHS,
   EVICTION_POLICIES,
   TRANSACTION_OP_KINDS,
+  STORAGE_CHANGE_OPS,
+  STATE_STORE_KINDS,
+  QUOTA_LEVELS,
 } from './storage.const';
 import type {
   TKeyCheck,
@@ -20,6 +23,9 @@ import type {
   TTransactionStrength,
   TEvictionPolicy,
   TTransactionOpKind,
+  TStorageChangeOp,
+  TStateStoreKind,
+  TQuotaLevel,
 } from './storage.types';
 
 /**
@@ -176,4 +182,70 @@ export function isEvictionPolicy(value: unknown): value is TEvictionPolicy {
  */
 export function isTransactionOpKind(value: unknown): value is TTransactionOpKind {
   return isOneOf(TRANSACTION_OP_KINDS, value);
+}
+
+/**
+ * @summary Tells whether a value is a storage change op ({@linkcode TStorageChangeOp}).
+ * @description Use it to check a value that comes from outside the program,
+ * for example from a configuration file or a message.
+ * @example
+ * Example 1: A valid value
+ * ```ts
+ * isStorageChangeOp('set'); // true
+ * ```
+ * @example
+ * Example 2: An invalid value
+ * ```ts
+ * isStorageChangeOp('SET'); // false
+ * ```
+ * @param {unknown} value The value to test.
+ * @returns {boolean} `true` when `value` is a {@linkcode TStorageChangeOp}.
+ * @public
+ */
+export function isStorageChangeOp(value: unknown): value is TStorageChangeOp {
+  return isOneOf(STORAGE_CHANGE_OPS, value);
+}
+
+/**
+ * @summary Tells whether a value is a state store kind ({@linkcode TStateStoreKind}).
+ * @description Use it to check a value that comes from outside the program,
+ * for example from a configuration file or a message.
+ * @example
+ * Example 1: A valid value
+ * ```ts
+ * isStateStoreKind('indexeddb'); // true
+ * ```
+ * @example
+ * Example 2: An invalid value
+ * ```ts
+ * isStateStoreKind('INDEXEDDB'); // false
+ * ```
+ * @param {unknown} value The value to test.
+ * @returns {boolean} `true` when `value` is a {@linkcode TStateStoreKind}.
+ * @public
+ */
+export function isStateStoreKind(value: unknown): value is TStateStoreKind {
+  return isOneOf(STATE_STORE_KINDS, value);
+}
+
+/**
+ * @summary Tells whether a value is a quota level ({@linkcode TQuotaLevel}).
+ * @description Use it to check a value that comes from outside the program,
+ * for example from a configuration file or a message.
+ * @example
+ * Example 1: A valid value
+ * ```ts
+ * isQuotaLevel('warning'); // true
+ * ```
+ * @example
+ * Example 2: An invalid value
+ * ```ts
+ * isQuotaLevel('WARNING'); // false
+ * ```
+ * @param {unknown} value The value to test.
+ * @returns {boolean} `true` when `value` is a {@linkcode TQuotaLevel}.
+ * @public
+ */
+export function isQuotaLevel(value: unknown): value is TQuotaLevel {
+  return isOneOf(QUOTA_LEVELS, value);
 }

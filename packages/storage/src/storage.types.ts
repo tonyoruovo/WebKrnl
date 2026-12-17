@@ -15,6 +15,9 @@ import type {
   TRANSACTION_STRENGTHS,
   EVICTION_POLICIES,
   TRANSACTION_OP_KINDS,
+  STORAGE_CHANGE_OPS,
+  STATE_STORE_KINDS,
+  QUOTA_LEVELS,
 } from './storage.const';
 
 /**
@@ -173,6 +176,12 @@ export interface ICollectionDefinition<T> {
 }
 
 /**
+ * @summary The operation of a storage change.
+ * @public
+ */
+export type TStorageChangeOp = (typeof STORAGE_CHANGE_OPS)[number];
+
+/**
  * @summary A change to stored data, in this tab or in another tab.
  * @example
  * Example 1: A write in this tab
@@ -198,7 +207,7 @@ export interface IStorageChange {
   /**
    * @summary What happened.
    */
-  readonly op: 'set' | 'delete' | 'clear';
+  readonly op: TStorageChangeOp;
   /**
    * @summary Tells if another tab made the change.
    */
@@ -769,6 +778,12 @@ export interface IStatePersistenceOptions {
 }
 
 /**
+ * @summary Where the state persistence adapter keeps the state.
+ * @public
+ */
+export type TStateStoreKind = (typeof STATE_STORE_KINDS)[number];
+
+/**
  * @summary A {@linkcode IStatePersistence} that tells where it keeps the state.
  * @public
  */
@@ -782,12 +797,12 @@ export interface IStorageStatePersistence extends IStatePersistence {
    * ```
    * @returns {Promise<'indexeddb' | 'localstorage' | 'memory'>} The kind of store.
    */
-  ready(): Promise<'indexeddb' | 'localstorage' | 'memory'>;
+  ready(): Promise<TStateStoreKind>;
 }
 
 /** @internal */
 export interface IStore {
-  readonly kind: 'indexeddb' | 'localstorage' | 'memory';
+  readonly kind: TStateStoreKind;
   get(id: string): Promise<IPersistedState<object> | undefined>;
   put(id: string, state: IPersistedState<object>): Promise<void>;
 }
@@ -904,6 +919,12 @@ export interface IDecoded {
 export type TKeyCheck = (typeof KEY_CHECKS)[number];
 
 /**
+ * @summary How full the quota is.
+ * @public
+ */
+export type TQuotaLevel = (typeof QUOTA_LEVELS)[number];
+
+/**
  * @summary The payload of `storage:quota`.
  * @example
  * Example 1: Warning
@@ -921,7 +942,7 @@ export interface IQuotaAlert extends IQuotaEstimate {
   /**
    * @summary `warning` or `critical`.
    */
-  readonly level: 'warning' | 'critical';
+  readonly level: TQuotaLevel;
   /**
    * @summary The bytes that an eviction freed, at the critical level.
    */

@@ -126,6 +126,7 @@ import type {
   IWebStorageConfig,
   TWebStorageBufferedOp,
   IWebStorageTransaction,
+  TQuotaRecoveryPolicy,
 } from './webstorage.types';
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -194,7 +195,7 @@ export abstract class WebStorageBackend implements IStorageBackend<string> {
 
   protected readonly _storage: Storage;
   protected readonly _prefix: string;
-  protected readonly _recovery: 'ttl-then-lru' | 'none';
+  protected readonly _recovery: TQuotaRecoveryPolicy;
 
   // ── Runtime state ─────────────────────────────────────────────────────────
 

@@ -32,7 +32,7 @@ import type {
   TTransactionOpKind,
 } from '../../storage.types';
 
-import type { WEB_STORAGE_KINDS } from './webstorage.const';
+import type { WEB_STORAGE_KINDS, QUOTA_RECOVERY_POLICIES } from './webstorage.const';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Storage handle discriminator
@@ -63,6 +63,12 @@ import type { WEB_STORAGE_KINDS } from './webstorage.const';
  * ```
  */
 export type TWebStorageKind = (typeof WEB_STORAGE_KINDS)[number];
+
+/**
+ * @summary What a Web Storage backend does when the quota is full.
+ * @public
+ */
+export type TQuotaRecoveryPolicy = (typeof QUOTA_RECOVERY_POLICIES)[number];
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Backend configuration
@@ -130,7 +136,7 @@ export interface IWebStorageConfig {
    *   immediately.
    * @default `'ttl-then-lru'`
    */
-  quotaRecoveryPolicy?: 'ttl-then-lru' | 'none';
+  quotaRecoveryPolicy?: TQuotaRecoveryPolicy;
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
