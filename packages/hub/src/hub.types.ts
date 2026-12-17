@@ -6,7 +6,7 @@
 
 import type { IPacketEnvelope, IView, IControlInterface, IScopeRelay } from '@webkrnl/core';
 
-import type { HUB_TAG } from './hub.const';
+import type { HUB_TAG, WINDOW_MODES, WINDOW_REACHES, HUB_PARTITIONS } from './hub.const';
 
 /**
  * @summary Carries Window broadcasts between tabs that the hub cannot join (ARCHITECTURE §11.3).
@@ -73,13 +73,13 @@ export interface IWindowRelay {
  * @summary How the client reaches the other tabs.
  * @public
  */
-export type TWindowMode = 'iframe' | 'direct' | 'single-origin';
+export type TWindowMode = (typeof WINDOW_MODES)[number];
 
 /**
  * @summary Which tabs a Window broadcast reaches: the whole site, this origin only, or not known yet.
  * @public
  */
-export type TWindowReach = 'site' | 'origin' | 'unknown';
+export type TWindowReach = (typeof WINDOW_REACHES)[number];
 
 /**
  * @summary The client's status.
@@ -314,7 +314,7 @@ export interface IWindowClient {
  * @summary Whether every framed copy of the hub shares one partition.
  * @public
  */
-export type THubPartition = 'unknown' | 'shared' | 'partitioned';
+export type THubPartition = (typeof HUB_PARTITIONS)[number];
 
 /**
  * @summary Reads and writes `document.cookie`, or a stand-in for tests.

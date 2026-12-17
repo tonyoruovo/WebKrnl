@@ -5,9 +5,10 @@
  */
 
 import type { IPacketEnvelope } from '@webkrnl/core';
+import { isOneOf } from '@webkrnl/core';
 
-import { HUB_TAG } from './hub.const';
-import type { THubMessage } from './hub.types';
+import { HUB_TAG, WINDOW_MODES, WINDOW_REACHES, HUB_PARTITIONS } from './hub.const';
+import type { THubMessage, TWindowMode, TWindowReach, THubPartition } from './hub.types';
 
 /**
  * @summary Whether a value is a hub message.
@@ -75,4 +76,70 @@ export function isWindowBroadcast(value: unknown): value is IPacketEnvelope {
     metadata.scope === 'window' &&
     metadata.target === null
   );
+}
+
+/**
+ * @summary Tells whether a value is a window mode ({@linkcode TWindowMode}).
+ * @description Use it to check a value that comes from outside the program,
+ * for example from a configuration file or a message.
+ * @example
+ * Example 1: A valid value
+ * ```ts
+ * isWindowMode('iframe'); // true
+ * ```
+ * @example
+ * Example 2: An invalid value
+ * ```ts
+ * isWindowMode('IFRAME'); // false
+ * ```
+ * @param {unknown} value The value to test.
+ * @returns {boolean} `true` when `value` is a {@linkcode TWindowMode}.
+ * @public
+ */
+export function isWindowMode(value: unknown): value is TWindowMode {
+  return isOneOf(WINDOW_MODES, value);
+}
+
+/**
+ * @summary Tells whether a value is a window reach ({@linkcode TWindowReach}).
+ * @description Use it to check a value that comes from outside the program,
+ * for example from a configuration file or a message.
+ * @example
+ * Example 1: A valid value
+ * ```ts
+ * isWindowReach('site'); // true
+ * ```
+ * @example
+ * Example 2: An invalid value
+ * ```ts
+ * isWindowReach('SITE'); // false
+ * ```
+ * @param {unknown} value The value to test.
+ * @returns {boolean} `true` when `value` is a {@linkcode TWindowReach}.
+ * @public
+ */
+export function isWindowReach(value: unknown): value is TWindowReach {
+  return isOneOf(WINDOW_REACHES, value);
+}
+
+/**
+ * @summary Tells whether a value is a hub partition ({@linkcode THubPartition}).
+ * @description Use it to check a value that comes from outside the program,
+ * for example from a configuration file or a message.
+ * @example
+ * Example 1: A valid value
+ * ```ts
+ * isHubPartition('unknown'); // true
+ * ```
+ * @example
+ * Example 2: An invalid value
+ * ```ts
+ * isHubPartition('UNKNOWN'); // false
+ * ```
+ * @param {unknown} value The value to test.
+ * @returns {boolean} `true` when `value` is a {@linkcode THubPartition}.
+ * @public
+ */
+export function isHubPartition(value: unknown): value is THubPartition {
+  return isOneOf(HUB_PARTITIONS, value);
 }

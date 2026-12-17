@@ -40,3 +40,30 @@ export const DEFAULT_CHANNEL = '__platform_window';
  * @public
  */
 export const WINDOW_TRANSPORT_ID = 'window';
+
+/**
+ * @summary Every window mode.
+ * @description The values of {@linkcode TWindowMode}, in a fixed order. The tuple is frozen.
+ * It is not exported from the package. Use {@linkcode isWindowMode} to test a value.
+ * @constant
+ * @internal
+ */
+export const WINDOW_MODES = Object.freeze(['iframe', 'direct', 'single-origin'] as const);
+
+/**
+ * @summary Every window reach.
+ * @description The values of {@linkcode TWindowReach}, in a fixed order. The tuple is frozen.
+ * It is not exported from the package. Use {@linkcode isWindowReach} to test a value.
+ * @constant
+ * @internal
+ */
+export const WINDOW_REACHES = Object.freeze(['site', 'origin', 'unknown'] as const);
+
+/**
+ * @summary Every hub partition.
+ * @description The values of {@linkcode THubPartition}, in a fixed order. The tuple is frozen.
+ * It is not exported from the package. Use {@linkcode isHubPartition} to test a value.
+ * @constant
+ * @internal
+ */
+export const HUB_PARTITIONS = Object.freeze(['unknown', 'shared', 'partitioned'] as const);

@@ -56,7 +56,13 @@ export {
   HubScopeError,
   HubUnavailableError,
 } from './hub.error';
-export { isHubMessage, isWindowBroadcast } from './hub.schema';
+export {
+  isHubMessage,
+  isWindowBroadcast,
+  isWindowMode,
+  isWindowReach,
+  isHubPartition,
+} from './hub.schema';
 export type {
   IChannelLinkOptions,
   ICookieJar,
