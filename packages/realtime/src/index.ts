@@ -61,3 +61,4 @@ export type {
   TSocketFactory,
   ISocketLike,
 } from './realtime.types';
+export { isRealtimeStatus } from './realtime.schema';

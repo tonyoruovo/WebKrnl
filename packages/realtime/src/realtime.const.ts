@@ -33,3 +33,18 @@ export const REALTIME_CONNECTION_CHANGED = 'realtime:connection-changed';
  * @public
  */
 export const REALTIME_MESSAGE = 'realtime:message';
+
+/**
+ * @summary Every realtime status.
+ * @description The values of {@linkcode TRealtimeStatus}, in a fixed order. The tuple is frozen.
+ * It is not exported from the package. Use {@linkcode isRealtimeStatus} to test a value.
+ * @constant
+ * @internal
+ */
+export const REALTIME_STATUSES = Object.freeze([
+  'connecting',
+  'open',
+  'closing',
+  'closed',
+  'reconnecting',
+] as const);

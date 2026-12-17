@@ -12,6 +12,8 @@ import type {
   THostKind,
 } from '@webkrnl/core';
 
+import type { REALTIME_STATUSES } from './realtime.const';
+
 /**
  * @summary What the feature needs from the Realtime socket. Realtime gives it.
  * @public
@@ -407,7 +409,7 @@ export type TSocketFactory = (url: string, protocols?: string | string[]) => ISo
  * @summary The status of the socket.
  * @public
  */
-export type TRealtimeStatus = 'connecting' | 'open' | 'closing' | 'closed' | 'reconnecting';
+export type TRealtimeStatus = (typeof REALTIME_STATUSES)[number];
 
 /**
  * @summary The presence of one peer.
