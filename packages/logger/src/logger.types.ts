@@ -6,6 +6,8 @@
 
 import type { IControlInterface, TLogLevel, IFingerprintTrail, IView } from '@webkrnl/core';
 
+import type { EXPORT_FORMATS, TRACE_KINDS } from './logger.const';
+
 /**
  * @summary The part of a Storage collection that the Logger uses.
  * @description The Logger does not import `@webkrnl/storage`. Any control
@@ -192,6 +194,12 @@ export interface ILogOptions {
 }
 
 /**
+ * @summary What a trace record follows: a packet, or a broadcast.
+ * @public
+ */
+export type TTraceKind = (typeof TRACE_KINDS)[number];
+
+/**
  * @summary A packet's trail, as the Logger keeps it.
  *
  * @description
@@ -220,7 +228,7 @@ export interface ITraceRecord {
    * @summary Where the trail comes from.
    * @description `packet` is a packet that the Queue settled. `broadcast` is a fan-out of the Notification Center.
    */
-  readonly kind: 'packet' | 'broadcast';
+  readonly kind: TTraceKind;
   /**
    * @summary The id of the packet.
    */
@@ -568,6 +576,12 @@ export interface ILoggerData {
 }
 
 /**
+ * @summary The format of an export of the log.
+ * @public
+ */
+export type TExportFormat = (typeof EXPORT_FORMATS)[number];
+
+/**
  * @summary The Logger's control interface.
  *
  * @description
@@ -687,7 +701,7 @@ export interface ILoggerControl {
      * @param {ILogQuery} [criteria] The criteria. Without them, all entries are exported.
      * @returns {string} The export.
      */
-    export(format: 'json' | 'text', criteria?: ILogQuery): string;
+    export(format: TExportFormat, criteria?: ILogQuery): string;
     /**
      * @summary Adds a trail from another tab or a server, to join it by `traceId`.
      * @example

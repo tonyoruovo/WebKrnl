@@ -69,6 +69,7 @@ import type {
   ILogStorage,
   ILogQuery,
   ITrace,
+  TExportFormat,
 } from './logger.types';
 import { sanitize } from './sanitize';
 
@@ -339,7 +340,7 @@ export function createLogger(
             records: traces.toArray().filter((r) => r.traceId === traceId),
             entries: entries.toArray().filter((e) => e.traceId === traceId),
           }),
-          export(format: 'json' | 'text', criteria?: ILogQuery) {
+          export(format: TExportFormat, criteria?: ILogQuery) {
             const found = query(criteria);
             return format === 'json'
               ? JSON.stringify(found, null, 2)

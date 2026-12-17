@@ -59,5 +59,8 @@ export type {
   ITrace,
   ITraceRecord,
   ITrailSource,
+  TExportFormat,
+  TTraceKind,
 } from './logger.types';
 export { sanitize } from './sanitize';
+export { isExportFormat, isTraceKind } from './logger.schema';

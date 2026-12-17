@@ -73,3 +73,21 @@ export const DEFAULT_SENSITIVE_PATTERNS: readonly string[] = [
  * @public
  */
 export const REDACTED = '[REDACTED]';
+
+/**
+ * @summary Every export format.
+ * @description The values of {@linkcode TExportFormat}, in a fixed order. The tuple is frozen.
+ * It is not exported from the package. Use {@linkcode isExportFormat} to test a value.
+ * @constant
+ * @internal
+ */
+export const EXPORT_FORMATS = Object.freeze(['json', 'text'] as const);
+
+/**
+ * @summary Every trace kind.
+ * @description The values of {@linkcode TTraceKind}, in a fixed order. The tuple is frozen.
+ * It is not exported from the package. Use {@linkcode isTraceKind} to test a value.
+ * @constant
+ * @internal
+ */
+export const TRACE_KINDS = Object.freeze(['packet', 'broadcast'] as const);
