@@ -6,6 +6,10 @@ The same history, with the reasons for each change, is in [`docs/devlog.md`](doc
 
 ## Unreleased (after 0.1.0-rc.2)
 
+### CI (2026-12-17)
+
+- CI runs `check:docs` and `check:examples`, and a new job builds every package and runs `release:check` and the JSR dry run.
+
 ### Green build of the `core` restructure (2026-12-17)
 
 - **Breaking (types):** `@webkrnl/core` renamed its public types with the `I` and `T` prefixes: `View` is now `IView`, `SubsystemDefinition` is `ISubsystemDefinition`, `LogLevel` is `TLogLevel`, `HostKind` is `THostKind`, and so on. Every package uses the new names. No alias keeps the old names.

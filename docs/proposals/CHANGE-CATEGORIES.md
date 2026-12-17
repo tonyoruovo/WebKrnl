@@ -372,7 +372,7 @@ The owner set the first priority: **the code on the remote compiles, with no err
 ### CC-13: CI checks fixtures, examples and docs. A Deno runner.
 
 - **Source:** Request ("CI must validate fixtures among other things. Deno may need its own runner").
-- **Status:** Decided on 2026-12-17. The work is in M14.
+- **Status:** Partly done on 2026-12-17 (not yet run in CI). `ci.yml` now runs `check:docs` (check job), `check:examples` (browser job), and a new release job with `pnpm build`, `pnpm release:check` and `node scripts/jsr.ts check`. The wire fixtures (`core/test/wire-fixtures.spec.ts`) and the conformance runner against an in-memory server (`realtime/test/conformance.spec.ts`) already run in `test:node`. **Open:** the Deno job, which needs the method decided first. `scripts/jsr.ts check` failed locally on Windows (it could not open a `package.json` it had changed, and left it changed). We expect Linux CI to pass. This is not verified.
 - **Summary:** CI must run every check that `pnpm check` runs, and also the wire fixtures. A second runner must run the tests under Deno.
 - **Context:**
   - The CI workflow runs typecheck, lint, `format:check`, `test:node` and `test:browser`. It does not run `check:docs`, `check:examples`, the end-to-end tests, the build, `release:check` or the JSR check.
