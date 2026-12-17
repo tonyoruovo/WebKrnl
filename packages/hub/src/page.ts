@@ -39,98 +39,11 @@
  * @author MathAid
  */
 
-import { DEFAULT_CHANNEL, isWindowBroadcast, originAllowed, readPartitionId } from './shared';
-
-/**
- * @summary Options for {@linkcode renderHubPage}.
- *
- * @description
- * `allowedOrigins` lists the origins that may frame and talk to the hub
- * (exact origins, or `https://*.example.com`); it must not be empty.
- * `channel` names the `BroadcastChannel` (default `__platform_window`); every
- * client must use the same name.
- *
- * @example
- * Example 1: A site and its subdomains
- * ```ts
- * renderHubPage({ allowedOrigins: ['https://example.com', 'https://*.example.com'] });
- * ```
- *
- * @example
- * Example 2: Two apps sharing one apex, kept apart
- * ```ts
- * renderHubPage({ allowedOrigins: ['https://*.example.com'], channel: 'shop' });
- * ```
- *
- * @public
- */
-export interface HubPageOptions {
-  /**
-   * @summary The origins that can frame the hub and talk to it.
-   * @description Use exact origins or `https://*.example.com` patterns. The list must not be empty.
-   */
-  readonly allowedOrigins: readonly string[];
-  /**
-   * @summary The name of the `BroadcastChannel`.
-   * @description The default is `__platform_window`. All clients must use the same name.
-   */
-  readonly channel?: string;
-}
-
-/**
- * @summary The rendered hub page: its HTML, and the header values to serve it with.
- *
- * @description
- * `html` is the complete file. `csp` is the `Content-Security-Policy` header
- * value: nothing but the inline script (by hash), and `frame-ancestors` from
- * the allowlist. Do not send `X-Frame-Options` for this path.
- *
- * @example
- * Example 1: An nginx location
- * ```ts
- * console.log(`add_header Content-Security-Policy "${page.csp}";`);
- * ```
- *
- * @example
- * Example 2: Checking the hash in a test
- * ```ts
- * expect(page.csp).toContain(page.scriptHash);
- * ```
- *
- * @public
- */
-export interface HubPage {
-  /**
-   * @summary The full HTML file of the hub page.
-   */
-  readonly html: string;
-  /**
-   * @summary The value of the `Content-Security-Policy` header for the page.
-   * @description It allows only the inline script, by hash, and sets
-   * `frame-ancestors` from the allowlist.
-   */
-  readonly csp: string;
-  /**
-   * @summary The hash of the inline script, in CSP form: `'sha256-...'`.
-   * @description The `csp` value contains it. A browser runs the script only when the hash matches.
-   */
-  readonly scriptHash: string;
-}
-
-/**
- * @summary The configuration the hub script receives.
- * @public
- */
-export interface HubConfig {
-  /**
-   * @summary The origins that may connect, with `*` for one subdomain level.
-   */
-  readonly allowedOrigins: readonly string[];
-  /**
-   * @summary The name of the `BroadcastChannel` of the hub.
-   */
-  readonly channel: string;
-}
+import { DEFAULT_CHANNEL } from './hub.const';
+import { HubConfigError } from './hub.error';
+import { isWindowBroadcast } from './hub.schema';
+import type { IHubConfig, IHubPageOptions, IHubPage } from './hub.types';
+import { originAllowed, readPartitionId } from './shared';
 
 /**
  * @summary The hub page's script. Self-contained: rendered into the page with its helpers as arguments.
@@ -151,7 +64,7 @@ export interface HubConfig {
  * hubMain({ allowedOrigins: ['https://*.site.test'], channel: 'test' }, originAllowed, readPartitionId, isWindowBroadcast);
  * ```
  *
- * @param {HubConfig} config The allowlist and channel name.
+ * @param {IHubConfig} config The allowlist and channel name.
  * @param {typeof originAllowed} allowed The origin matcher.
  * @param {typeof readPartitionId} partition The partition id reader.
  * @param {typeof isWindowBroadcast} carried The envelope check.
@@ -159,7 +72,7 @@ export interface HubConfig {
  * @public
  */
 export function hubMain(
-  config: HubConfig,
+  config: IHubConfig,
   allowed: typeof originAllowed,
   partition: typeof readPartitionId,
   carried: typeof isWindowBroadcast,
@@ -213,22 +126,22 @@ export function hubMain(
  * page.csp; // "default-src 'none'; script-src 'sha256-…'; frame-ancestors https://example.com https://*.example.com"
  * ```
  *
- * @param {HubPageOptions} options The allowlist and channel name.
- * @returns {Promise<HubPage>} The page and its header values.
- * @throws {RangeError} When `allowedOrigins` is empty or has an entry that is not an origin pattern.
+ * @param {IHubPageOptions} options The allowlist and channel name.
+ * @returns {Promise<IHubPage>} The page and its header values.
+ * @throws {HubConfigError} When `allowedOrigins` is empty or has an entry that is not an origin pattern.
  *
  * @public
  */
-export async function renderHubPage(options: HubPageOptions): Promise<HubPage> {
+export async function renderHubPage(options: IHubPageOptions): Promise<IHubPage> {
   const { allowedOrigins } = options;
   if (allowedOrigins.length === 0)
-    throw new RangeError('The hub needs at least one allowed origin.');
+    throw new HubConfigError('The hub needs at least one allowed origin.');
   for (const pattern of allowedOrigins) {
     if (!/^https?:\/\/(\*\.)?[a-z0-9.-]+(:\d+)?$/i.test(pattern)) {
-      throw new RangeError(`"${pattern}" is not an origin or an https://*.domain pattern.`);
+      throw new HubConfigError(`"${pattern}" is not an origin or an https://*.domain pattern.`);
     }
   }
-  const config: HubConfig = { allowedOrigins, channel: options.channel ?? DEFAULT_CHANNEL };
+  const config: IHubConfig = { allowedOrigins, channel: options.channel ?? DEFAULT_CHANNEL };
   // JSON in a script: escape '<' so the config can never close the tag.
   const json = JSON.stringify(config).replace(/</g, '\\u003c');
   const script = `(${hubMain.toString()})(${json}, ${originAllowed.toString()}, ${readPartitionId.toString()}, ${isWindowBroadcast.toString()});`;

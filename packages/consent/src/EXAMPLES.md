@@ -170,7 +170,7 @@ import { CONSENT_ID, createConsent, type IConsentControl } from '@webkrnl/consen
 import {
   WINDOW_TRANSPORT_ID,
   createWindowTransport,
-  type WindowTransportControl,
+  type IWindowTransportControl,
 } from '@webkrnl/hub';
 import { createNotificationCenter } from '@webkrnl/notification';
 import { createQueue } from '@webkrnl/queue';
@@ -190,7 +190,7 @@ async function openTab(): Promise<IConsentControl> {
   );
   kernels.push(kernel);
   await kernel.start();
-  const transport = kernel.unit<WindowTransportControl>(WINDOW_TRANSPORT_ID).control!;
+  const transport = kernel.unit<IWindowTransportControl>(WINDOW_TRANSPORT_ID).control!;
   while (transport.views.state.getSnapshot().connection !== 'connected') {
     await new Promise((resolve) => setTimeout(resolve, 5));
   }

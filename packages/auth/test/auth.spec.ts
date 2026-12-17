@@ -4,7 +4,7 @@ import { Kernel, type ISubsystemDefinition } from '@webkrnl/core';
 import {
   WINDOW_TRANSPORT_ID,
   createWindowTransport,
-  type WindowTransportControl,
+  type IWindowTransportControl,
 } from '@webkrnl/hub';
 import { NETWORK_ID, createNetwork, type NetworkControl } from '@webkrnl/network';
 import { createNotificationCenter } from '@webkrnl/notification';
@@ -139,7 +139,7 @@ async function tab(
   const kernel = new Kernel(units, { router: queue.router });
   kernels.push(kernel);
   await kernel.start();
-  const transport = kernel.unit<WindowTransportControl>(WINDOW_TRANSPORT_ID).control!;
+  const transport = kernel.unit<IWindowTransportControl>(WINDOW_TRANSPORT_ID).control!;
   await expect.poll(() => transport.views.state.getSnapshot().connection).toBe('connected');
   return {
     kernel,

@@ -3,7 +3,7 @@ import { createMemoryPersistence } from '@webkrnl/core/testing';
 import {
   WINDOW_TRANSPORT_ID,
   createWindowTransport,
-  type WindowTransportControl,
+  type IWindowTransportControl,
 } from '@webkrnl/hub';
 import { createNotificationCenter } from '@webkrnl/notification';
 import { createQueue } from '@webkrnl/queue';
@@ -42,7 +42,7 @@ async function tab(channel: string, persistence?: IStatePersistence) {
   await kernel.start();
   await vi.waitFor(() =>
     expect(
-      kernel.unit<WindowTransportControl>(WINDOW_TRANSPORT_ID).control!.views.state.getSnapshot()
+      kernel.unit<IWindowTransportControl>(WINDOW_TRANSPORT_ID).control!.views.state.getSnapshot()
         .connection,
     ).toBe('connected'),
   );

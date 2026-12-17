@@ -25,8 +25,8 @@ import { createQueue } from '@webkrnl/queue';
 import {
   WINDOW_TRANSPORT_ID,
   createWindowTransport,
-  type WindowRelay,
-  type WindowTransportControl,
+  type IWindowRelay,
+  type IWindowTransportControl,
 } from '../../src';
 
 interface E2EConfig {
@@ -52,7 +52,7 @@ const config = window.__E2E_CONFIG;
 const heard: unknown[] = [];
 const subscribers = new Map<string, (envelope: IPacketEnvelope) => void>();
 
-const relay: WindowRelay | undefined = config.relay
+const relay: IWindowRelay | undefined = config.relay
   ? {
       publish: (windowId, envelope) => void window.__relayPublish?.(windowId, envelope),
       subscribe(windowId, listener) {
@@ -97,6 +97,6 @@ window.__e2e = {
   ready: kernel.start(),
   send: (payload) => port!.send({ eventId: 'prefs:changed', payload }),
   status: () =>
-    kernel.unit<WindowTransportControl>(WINDOW_TRANSPORT_ID).control?.views.state.getSnapshot(),
+    kernel.unit<IWindowTransportControl>(WINDOW_TRANSPORT_ID).control?.views.state.getSnapshot(),
   relayDeliver: (windowId, envelope) => subscribers.get(windowId)?.(envelope),
 };

@@ -22,7 +22,7 @@ import {
 import {
   WINDOW_TRANSPORT_ID,
   createWindowTransport,
-  type WindowTransportControl,
+  type IWindowTransportControl,
 } from '@webkrnl/hub';
 import { createNotificationCenter } from '@webkrnl/notification';
 import { createQueue } from '@webkrnl/queue';
@@ -75,7 +75,7 @@ async function tab(channel: string, batches: IAnalyticsBatch[]) {
   );
   kernels.push(kernel);
   await kernel.start();
-  const transport = kernel.unit<WindowTransportControl>(WINDOW_TRANSPORT_ID).control!;
+  const transport = kernel.unit<IWindowTransportControl>(WINDOW_TRANSPORT_ID).control!;
   await expect.poll(() => transport.views.state.getSnapshot().connection).toBe('connected');
   return {
     settings: kernel.unit<SettingsControl>(SETTINGS_ID).control!,

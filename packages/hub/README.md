@@ -55,9 +55,9 @@ const kernel = new Kernel(
 Reading the state:
 
 ```ts
-import type { WindowTransportControl } from '@webkrnl/hub';
+import type { IWindowTransportControl } from '@webkrnl/hub';
 
-const { views } = kernel.unit<WindowTransportControl>('window').control!;
+const { views } = kernel.unit<IWindowTransportControl>('window').control!;
 views.state.getSnapshot();
 // { mode: 'iframe', connection: 'connected', hub: 'shared', relay: 'none', reach: 'site', ... }
 ```

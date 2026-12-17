@@ -40,14 +40,14 @@ import {
   launchOptionsFor,
   selectInstallations,
 } from '../../../playwright.config';
-import { renderHubPage, type HubPage } from '../src';
+import { renderHubPage, type IHubPage } from '../src';
 
 const SITE = ['https://site.test', 'https://*.site.test'];
 const HUB = 'https://site.test/__platform/hub.html';
 const OPEN_HUB = 'https://site.test/__platform/hub-open.html';
 
 let bundle = '';
-let hub: HubPage;
+let hub: IHubPage;
 
 beforeAll(async () => {
   const build = await rolldown({

@@ -1,7 +1,7 @@
 import { createEnvelope, type IPacketEnvelope } from '@webkrnl/core';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { createWindowClient, type WindowClientOptions } from '../src';
+import { createWindowClient, type IWindowClientOptions } from '../src';
 
 import { fakeLink, memoryJar, memoryRelay } from './helpers';
 
@@ -10,7 +10,7 @@ const news = (n: number) =>
   createEnvelope({ eventId: 'news', payload: { n } }, { source: 'app', scope: 'window' });
 
 /** Two tabs, on a. and b., sharing cookies (one site) and a relay. */
-function twoTabs(partitioned: boolean, extra: Partial<WindowClientOptions> = {}) {
+function twoTabs(partitioned: boolean, extra: Partial<IWindowClientOptions> = {}) {
   const cookies = memoryJar();
   const relay = memoryRelay();
   const busA = new Set<(envelope: unknown) => void>();

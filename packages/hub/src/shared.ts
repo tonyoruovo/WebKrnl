@@ -10,7 +10,7 @@
  * ```text
  *   originAllowed     origin vs. allowlist ('https://example.com', 'https://*.example.com')
  *   readPartitionId   the hub partition's random id, kept in IndexedDB
- *   HubMessage        client <-> hub messages, tagged so foreign messages are ignored
+ *   THubMessage        client <-> hub messages, tagged so foreign messages are ignored
  *   ```
  *
  * @example
@@ -27,8 +27,6 @@
  *
  * @author MathAid
  */
-
-import type { IPacketEnvelope } from '@webkrnl/core';
 
 /**
  * @summary Whether an origin matches an allowlist.
@@ -122,165 +120,4 @@ export function readPartitionId(factory: IDBFactory): Promise<string> {
       tx.onerror = () => reject(tx.error);
     };
   });
-}
-
-/**
- * @summary The tag every hub message carries, so other `postMessage` traffic is ignored.
- * @constant {'__platform_hub'}
- * @public
- */
-export const HUB_TAG = '__platform_hub';
-
-/**
- * @summary The default `BroadcastChannel` name the hubs share.
- * @constant {'__platform_window'}
- * @public
- */
-export const DEFAULT_CHANNEL = '__platform_window';
-
-/**
- * @summary A message between a client and a hub.
- *
- * @description
- * Client to hub: `hello` (connect), `publish` (an envelope for the other
- * tabs), `ping`. Hub to client: `welcome` (with the hub's partition id),
- * `envelope` (from another tab), `pong`. Every message carries
- * `[HUB_TAG]: 1`.
- *
- * @example
- * Example 1: Connecting
- * ```ts
- * const hello: HubMessage = { [HUB_TAG]: 1, type: 'hello' };
- * ```
- *
- * @example
- * Example 2: Publishing
- * ```ts
- * const message: HubMessage = { [HUB_TAG]: 1, type: 'publish', envelope };
- * ```
- *
- * @public
- */
-export type HubMessage = {
-  /**
-   * @summary The tag that marks a hub message. Its value is always 1.
-   */
-  readonly [HUB_TAG]: 1;
-} & (
-  | {
-      /**
-       * @summary A client asks to connect.
-       */
-      readonly type: 'hello';
-    }
-  | {
-      /**
-       * @summary The hub accepts the connection.
-       */
-      readonly type: 'welcome';
-      /**
-       * @summary The partition id of the hub, or `unavailable` when IndexedDB failed.
-       */
-      readonly partitionId: string;
-    }
-  | {
-      /**
-       * @summary A client sends a broadcast to the other tabs.
-       */
-      readonly type: 'publish';
-      /**
-       * @summary The Window-scope broadcast.
-       */
-      readonly envelope: IPacketEnvelope;
-    }
-  | {
-      /**
-       * @summary The hub delivers a broadcast from another tab.
-       */
-      readonly type: 'envelope';
-      /**
-       * @summary The Window-scope broadcast.
-       */
-      readonly envelope: IPacketEnvelope;
-    }
-  | {
-      /**
-       * @summary A client checks that the hub answers.
-       */
-      readonly type: 'ping';
-    }
-  | {
-      /**
-       * @summary The hub answers a `ping`.
-       */
-      readonly type: 'pong';
-    }
-);
-
-/**
- * @summary Whether a value is a hub message.
- *
- * @example
- * Example 1: Filtering `message` events
- * ```ts
- * addEventListener('message', (e) => { if (isHubMessage(e.data)) handle(e.data); });
- * ```
- *
- * @example
- * Example 2: Foreign traffic
- * ```ts
- * isHubMessage({ type: 'hello' }); // false: no tag
- * ```
- *
- * @param {unknown} value Anything.
- * @returns {boolean} Whether it is a {@linkcode HubMessage}.
- *
- * @public
- */
-export function isHubMessage(value: unknown): value is HubMessage {
-  return (
-    typeof value === 'object' &&
-    value !== null &&
-    (value as Record<string, unknown>)[HUB_TAG] === 1 &&
-    typeof (value as { type?: unknown }).type === 'string'
-  );
-}
-
-/**
- * @summary Whether a value looks like a Window-scope broadcast envelope.
- *
- * @description
- * The hub and the client only carry these: an object with an `eventId`, and
- * metadata with a `messageId`, `scope: 'window'` and `target: null`. Anything
- * else is dropped. Self-contained: the hub page inlines it.
- *
- * @example
- * Example 1: A valid envelope
- * ```ts
- * isWindowBroadcast(createEnvelope({ eventId: 'x', payload: 1 }, { source: 's', scope: 'window' })); // true
- * ```
- *
- * @example
- * Example 2: A request is not carried
- * ```ts
- * isWindowBroadcast({ eventId: 'x', metadata: { messageId: 'm', scope: 'window', target: 'auth' } }); // false
- * ```
- *
- * @param {unknown} value Anything.
- * @returns {boolean} Whether it may cross the hub.
- *
- * @public
- */
-export function isWindowBroadcast(value: unknown): value is IPacketEnvelope {
-  if (typeof value !== 'object' || value === null) return false;
-  const envelope = value as { eventId?: unknown; metadata?: Record<string, unknown> };
-  const metadata = envelope.metadata;
-  return (
-    typeof envelope.eventId === 'string' &&
-    typeof metadata === 'object' &&
-    metadata !== null &&
-    typeof metadata.messageId === 'string' &&
-    metadata.scope === 'window' &&
-    metadata.target === null
-  );
 }

@@ -13,7 +13,7 @@ import { Kernel, defineSubsystem, type IPacketPort } from '@webkrnl/core';
 import {
   WINDOW_TRANSPORT_ID,
   createWindowTransport,
-  type WindowTransportControl,
+  type IWindowTransportControl,
 } from '@webkrnl/hub';
 import { createNotificationCenter } from '@webkrnl/notification';
 import { createQueue } from '@webkrnl/queue';
@@ -42,7 +42,7 @@ async function openTab(name: string) {
     { router: queue.router },
   );
   await kernel.start();
-  const transport = kernel.unit<WindowTransportControl>(WINDOW_TRANSPORT_ID).control!;
+  const transport = kernel.unit<IWindowTransportControl>(WINDOW_TRANSPORT_ID).control!;
   while (transport.views.state.getSnapshot().connection !== 'connected') {
     await new Promise((resolve) => setTimeout(resolve, 5));
   }
@@ -80,13 +80,13 @@ import { Kernel } from '@webkrnl/core';
 import {
   WINDOW_TRANSPORT_ID,
   createWindowTransport,
-  type WindowRelay,
-  type WindowTransportControl,
+  type IWindowRelay,
+  type IWindowTransportControl,
 } from '@webkrnl/hub';
 import { createNotificationCenter } from '@webkrnl/notification';
 import { createQueue } from '@webkrnl/queue';
 
-declare const globalRelay: WindowRelay | undefined; // from the Global transport, when configured
+declare const globalRelay: IWindowRelay | undefined; // from the Global transport, when configured
 
 const notification = createNotificationCenter();
 const queue = createQueue({ fanOut: notification.fanOut });
@@ -103,7 +103,7 @@ const kernel = new Kernel(
 );
 await kernel.start();
 
-const { views } = kernel.unit<WindowTransportControl>(WINDOW_TRANSPORT_ID).control!;
+const { views } = kernel.unit<IWindowTransportControl>(WINDOW_TRANSPORT_ID).control!;
 views.state.subscribe(() => {
   const { connection, hub, reach } = views.state.getSnapshot();
   console.log(`hub ${connection}, partition ${hub}, Window broadcasts reach: ${reach}`);

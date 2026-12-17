@@ -15,8 +15,8 @@ import {
   channelLink,
   createWindowTransport,
   readPartitionId,
-  type WindowClientOptions,
-  type WindowTransportControl,
+  type IWindowClientOptions,
+  type IWindowTransportControl,
 } from '../src';
 
 const scheduler: IScheduler = {
@@ -32,7 +32,7 @@ afterEach(async () => {
 });
 
 /** One tab: the centralized subsystems, the Window transport, and a window-scoped 'prefs'. */
-async function tab(name: string, transport: WindowClientOptions, withQueue = true) {
+async function tab(name: string, transport: IWindowClientOptions, withQueue = true) {
   let port: IPacketPort | undefined;
   const heard: unknown[] = [];
   const prefs: ISubsystemDefinition = {
@@ -59,7 +59,7 @@ async function tab(name: string, transport: WindowClientOptions, withQueue = tru
   );
   kernels.push(kernel);
   await kernel.start();
-  const transportControl = kernel.unit<WindowTransportControl>(WINDOW_TRANSPORT_ID).control!;
+  const transportControl = kernel.unit<IWindowTransportControl>(WINDOW_TRANSPORT_ID).control!;
   await vi.waitFor(() =>
     expect(transportControl.views.state.getSnapshot().connection).toBe('connected'),
   );

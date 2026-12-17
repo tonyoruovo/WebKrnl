@@ -65,8 +65,8 @@ import {
 import {
   WINDOW_TRANSPORT_ID,
   createWindowTransport,
-  type WindowClientOptions,
-  type WindowTransportControl,
+  type IWindowClientOptions,
+  type IWindowTransportControl,
 } from '@webkrnl/hub';
 import { LOGGER_ID, createLogger, type LoggerControl, type LoggerOptions } from '@webkrnl/logger';
 import {
@@ -140,7 +140,7 @@ export interface PlatformControls {
   /**
    * @summary The Window transport (`@webkrnl/hub`).
    */
-  readonly window: WindowTransportControl;
+  readonly window: IWindowTransportControl;
   /**
    * @summary Crypto.
    */
@@ -235,7 +235,7 @@ export interface PlatformOptions {
    * @summary The Window transport. Without `hubUrl`, Window scope covers one origin.
    * @description On by default in a browser. Where there is no `location` (Node), it is on only with options that give an `origin`.
    */
-  readonly hub?: boolean | WindowClientOptions;
+  readonly hub?: boolean | IWindowClientOptions;
   /**
    * @summary Crypto.
    */

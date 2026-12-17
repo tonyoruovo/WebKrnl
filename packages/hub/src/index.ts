@@ -11,7 +11,7 @@
  *   @webkrnl/hub
  *   +-- renderHubPage           the static hub page for the apex, and its CSP
  *   +-- createWindowClient      one tab's connection: iframe | direct | single-origin
- *   |   +-- WindowRelay         the relay where the browser partitions the hub (Global transport, M8)
+ *   |   +-- IWindowRelay         the relay where the browser partitions the hub (Global transport, M8)
  *   +-- createWindowTransport   the subsystem: id 'window', wires the client to the kernel
  *   +-- iframeLink, channelLink how a client reaches the channel
  *   +-- window cookie           window id and partition detection
@@ -40,9 +40,46 @@
  * @author MathAid
  */
 
-export * from './client';
-export * from './cookie';
-export * from './link';
-export * from './page';
-export * from './shared';
-export * from './transport';
+export { createWindowClient } from './client';
+export {
+  channelLink,
+  documentCookies,
+  iframeLink,
+  readWindowCookie,
+  recordConnection,
+  writeWindowCookie,
+} from './hub.io';
+export { DEFAULT_CHANNEL, HUB_TAG, WINDOW_COOKIE, WINDOW_TRANSPORT_ID } from './hub.const';
+export {
+  HubClientClosedError,
+  HubConfigError,
+  HubScopeError,
+  HubUnavailableError,
+} from './hub.error';
+export { isHubMessage, isWindowBroadcast } from './hub.schema';
+export type {
+  IChannelLinkOptions,
+  ICookieJar,
+  IHubConfig,
+  IHubLink,
+  THubMessage,
+  IHubPage,
+  IHubPageOptions,
+  THubPartition,
+  IIframeLinkOptions,
+  IIngestTarget,
+  IRelayHost,
+  IRelaySource,
+  IWindowClient,
+  IWindowClientOptions,
+  IWindowCookie,
+  TWindowMode,
+  TWindowReach,
+  IWindowRelay,
+  IWindowStatus,
+  IWindowTransportControl,
+  IWindowTransportData,
+} from './hub.types';
+export { hubMain, renderHubPage } from './page';
+export { originAllowed, readPartitionId } from './shared';
+export { createWindowTransport } from './transport';

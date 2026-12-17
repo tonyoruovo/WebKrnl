@@ -22,6 +22,8 @@ Each package is split into role files, its types use the `I` and `T` prefixes, i
 
 - `@webkrnl/global-state`: 18 types renamed (`IGlobalStateControl`, `TPlatformStatus`, `ITabCounter`, ...); no thrown errors; the browser environment, Web Locks, channels, page events, `sessionStorage` and timers in `global-state.io.ts` (`createBrowserEnvironment` moved there and stays public); `DEFAULT_TAB_COUNT_INTERVAL_MS`.
 
+- `@webkrnl/hub`: 21 types renamed (`IWindowClient`, `IHubLink`, `THubPartition`, ...); `HubClientClosedError`, `HubScopeError` (a `TypeError`) and `HubConfigError` (a `RangeError`); `cookie.ts` and `link.ts` merged into `hub.io.ts`, with the timers of the client. Exception to C-09: `hubMain` in `page.ts` stays one self-contained function, because `renderHubPage` writes its source into the hub page.
+
 ### `@webkrnl/analytics` follows the conventions (2026-12-17, CC-21)
 
 - **Breaking (types):** `AnalyticsControl`, `AnalyticsData`, `AnalyticsBatch`, `AnalyticsEvent`, `AnalyticsOptions` and `HistogramSummary` are now `IAnalyticsControl`, `IAnalyticsData`, `IAnalyticsBatch`, `IAnalyticsEvent`, `IAnalyticsOptions` and `IHistogramSummary`.

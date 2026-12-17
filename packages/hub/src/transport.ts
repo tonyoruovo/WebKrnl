@@ -25,179 +25,32 @@
  * @example
  * Showing the reach
  * ```ts
- * const { views } = kernel.unit<WindowTransportControl>('window').control!;
+ * const { views } = kernel.unit<IWindowTransportControl>('window').control!;
  * views.state.getSnapshot().reach; // 'site' | 'origin' | 'unknown'
  * ```
  *
  * @author MathAid
  */
 
-import {
-  defineSubsystem,
-  type IControlInterface,
-  type IPacketEnvelope,
-  type IScopeRelay,
-  type ISubsystemDefinition,
-  type IView,
-} from '@webkrnl/core';
+import { defineSubsystem, type ISubsystemDefinition } from '@webkrnl/core';
 
-import {
-  createWindowClient,
-  type WindowClient,
-  type WindowClientOptions,
-  type WindowRelay,
-  type WindowStatus,
-} from './client';
-
-/**
- * @summary The id the Window transport registers under.
- * @constant {'window'}
- * @public
- */
-export const WINDOW_TRANSPORT_ID = 'window';
-
-/**
- * @summary The part of the NotificationCenter's control interface the transport uses.
- * @public
- */
-export interface RelayHost extends IControlInterface {
-  /**
-   * @summary The commands that the transport uses.
-   */
-  readonly commands: {
-    /**
-     * @summary Attaches the Window relay.
-     * @param {IScopeRelay} relay The relay.
-     * @returns {() => void} Detaches the relay.
-     */
-    attachRelay(relay: IScopeRelay): () => void;
-  };
-}
-
-/**
- * @summary The part of Realtime that the window transport uses: the relay of its Global transport.
- * @public
- */
-export interface RelaySource extends IControlInterface {
-  /**
-   * @summary The commands of Realtime.
-   */
-  readonly commands: {
-    /**
-     * @summary Returns the Window relay, or `null` when Realtime has no Global transport.
-     * @example
-     * Reading the relay
-     * ```ts
-     * const relay = realtime.commands.windowRelay();
-     * ```
-     * @returns {WindowRelay | null} The relay.
-     */
-    windowRelay?(): WindowRelay | null;
-  };
-}
-
-/**
- * @summary The part of the Queue's control interface the transport uses.
- * @public
- */
-export interface IngestTarget extends IControlInterface {
-  /**
-   * @summary The commands that the transport uses.
-   */
-  readonly commands: {
-    /**
-     * @summary Admits a broadcast from another tab.
-     * @param {IPacketEnvelope} envelope The broadcast.
-     * @returns {Promise<boolean>} `true` after the fan-out, `false` for a repeat.
-     */
-    ingest(envelope: IPacketEnvelope): Promise<boolean>;
-  };
-}
-
-/**
- * @summary The Window transport's state: the client's status, and counters.
- *
- * @example
- * Example 1: Connected on Chrome
- * ```ts
- * // { mode: 'iframe', connection: 'connected', hub: 'shared', relay: 'none', reach: 'site', windowId: 'w1', sent: 3, received: 5, dropped: 0 }
- * ```
- *
- * @example
- * Example 2: Warning when cross-subdomain delivery is not available
- * ```ts
- * if (state.getSnapshot().reach === 'origin') console.warn('Window scope reaches this origin only.');
- * ```
- *
- * @public
- */
-export interface WindowTransportData extends WindowStatus {
-  /**
-   * @summary The number of Window broadcasts that this tab sent.
-   */
-  sent: number;
-  /**
-   * @summary The number of broadcasts from other tabs that the transport gave to the Queue.
-   */
-  received: number;
-  /**
-   * @summary The number of broadcasts from other tabs that arrived while the Queue did not run.
-   * @description The transport drops these broadcasts.
-   */
-  dropped: number;
-}
-
-/**
- * @summary The Window transport's control interface: its state, and a reconnect command.
- *
- * @example
- * Example 1: A reconnect button
- * ```ts
- * button.onclick = () => commands.reconnect();
- * ```
- *
- * @example
- * Example 2: Watching the connection
- * ```ts
- * views.state.subscribe(() => render(views.state.getSnapshot().connection));
- * ```
- *
- * @public
- */
-export interface WindowTransportControl {
-  /**
-   * @summary The commands of the Window transport.
-   */
-  readonly commands: {
-    /**
-     * @summary Connects the client again now.
-     * @description Use it after a deployment fixed the hub page, instead of waiting for the backoff.
-     * @example
-     * A reconnect button
-     * ```ts
-     * button.onclick = () => commands.reconnect();
-     * ```
-     * @returns {Promise<void>} Resolves when the link is open.
-     * @throws {HubUnavailableError} When the hub does not answer in time.
-     */
-    reconnect(): Promise<void>;
-  };
-  /**
-   * @summary The views of the Window transport.
-   */
-  readonly views: {
-    /**
-     * @summary The state of the transport: the client status and the counters.
-     */
-    readonly state: IView<Partial<WindowTransportData>>;
-  };
-}
+import { createWindowClient } from './client';
+import { WINDOW_TRANSPORT_ID } from './hub.const';
+import type {
+  IWindowClientOptions,
+  IWindowTransportData,
+  IWindowTransportControl,
+  IWindowClient,
+  IIngestTarget,
+  IRelayHost,
+  IRelaySource,
+} from './hub.types';
 
 /**
  * @summary Creates the Window transport subsystem.
  *
  * @description
- * Builds a {@linkcode WindowClient} from `options` each time it starts, and
+ * Builds a {@linkcode IWindowClient} from `options` each time it starts, and
  * connects it without waiting (the client keeps reconnecting in the
  * background, and a failure is reported). Closes it on teardown.
  *
@@ -213,15 +66,15 @@ export interface WindowTransportControl {
  * createWindowTransport({});
  * ```
  *
- * @param {WindowClientOptions} [options] The client's options.
- * @returns {ISubsystemDefinition<WindowTransportData, WindowTransportControl>} The subsystem.
+ * @param {IWindowClientOptions} [options] The client's options.
+ * @returns {ISubsystemDefinition<IWindowTransportData, IWindowTransportControl>} The subsystem.
  *
  * @public
  */
 export function createWindowTransport(
-  options: WindowClientOptions = {},
-): ISubsystemDefinition<WindowTransportData, WindowTransportControl> {
-  let client: WindowClient | null = null;
+  options: IWindowClientOptions = {},
+): ISubsystemDefinition<IWindowTransportData, IWindowTransportControl> {
+  let client: IWindowClient | null = null;
   const readable = { readable: true } as const;
 
   return defineSubsystem({
@@ -244,7 +97,7 @@ export function createWindowTransport(
         sent: 0,
         received: 0,
         dropped: 0,
-      } as WindowTransportData,
+      } as IWindowTransportData,
       policy: {
         mode: readable,
         connection: readable,
@@ -266,7 +119,7 @@ export function createWindowTransport(
       sync();
 
       const stopReceiving = current.onEnvelope((envelope) => {
-        const queue = ctx.dependency<IngestTarget>('queue');
+        const queue = ctx.dependency<IIngestTarget>('queue');
         if (!queue) {
           ctx.state.update((s) => void s.dropped++);
           return;
@@ -276,7 +129,7 @@ export function createWindowTransport(
       });
 
       let detach: (() => void) | undefined;
-      ctx.watch<RelayHost>('notification', (notification) => {
+      ctx.watch<IRelayHost>('notification', (notification) => {
         detach?.();
         detach = notification?.commands.attachRelay({
           scope: 'window',
@@ -288,7 +141,7 @@ export function createWindowTransport(
       });
 
       // The Global transport of Realtime is the relay, when it runs (docs/ARCHITECTURE.md §20.2).
-      ctx.watch<RelaySource>('realtime', (realtime) => {
+      ctx.watch<IRelaySource>('realtime', (realtime) => {
         current.setRelay(realtime?.commands.windowRelay?.() ?? options.relay ?? null);
       });
 

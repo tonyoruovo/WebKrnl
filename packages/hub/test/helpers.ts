@@ -6,10 +6,10 @@
 
 import { createStore, type IPacketEnvelope } from '@webkrnl/core';
 
-import type { CookieJar, HubLink, WindowRelay } from '../src';
+import type { ICookieJar, IHubLink, IWindowRelay } from '../src';
 
 /** A cookie jar that keeps name=value pairs, like a browser for one site. */
-export function memoryJar(): CookieJar & { writes: string[] } {
+export function memoryJar(): ICookieJar & { writes: string[] } {
   const cookies = new Map<string, string>();
   const writes: string[] = [];
   return {
@@ -25,7 +25,7 @@ export function memoryJar(): CookieJar & { writes: string[] } {
 }
 
 /** An in-memory relay: the server double. Delivers to every other subscriber of the window id. */
-export function memoryRelay(): WindowRelay & {
+export function memoryRelay(): IWindowRelay & {
   published: { windowId: string; envelope: IPacketEnvelope }[];
   setConnected(connected: boolean): void;
 } {
@@ -53,7 +53,7 @@ export function memoryRelay(): WindowRelay & {
 export function fakeLink(
   bus: Set<(envelope: unknown) => void>,
   partitionId: string | null,
-): HubLink & { opens: number; alive: boolean; failOpen: boolean } {
+): IHubLink & { opens: number; alive: boolean; failOpen: boolean } {
   let current: ((envelope: unknown) => void) | null = null;
   const link = {
     opens: 0,

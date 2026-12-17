@@ -13,7 +13,7 @@ import {
   recordConnection,
   renderHubPage,
   writeWindowCookie,
-  type CookieJar,
+  type ICookieJar,
 } from '../src';
 
 import { memoryJar } from './helpers';
@@ -70,7 +70,7 @@ describe('readPartitionId', () => {
 });
 
 describe('window cookie', () => {
-  const connect = (jar: CookieJar, partitionId: string, origin: string) =>
+  const connect = (jar: ICookieJar, partitionId: string, origin: string) =>
     recordConnection(jar, { partitionId, origin, domain: 'site.test', newId: () => 'w1' });
 
   it('learns that the hub is shared when a second origin sees the same partition', () => {
