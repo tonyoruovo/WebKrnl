@@ -56,6 +56,7 @@ import {
   pageOrigin,
   readWindowCookie,
   recordConnection,
+  defaultIndexedDB,
 } from './hub.io';
 import { isWindowBroadcast } from './hub.schema';
 import type {
@@ -109,7 +110,7 @@ export function createWindowClient(options: IWindowClientOptions = {}): IWindowC
       ? iframeLink({ hubUrl: hubUrl!.href, timeoutMs: options.timeoutMs })
       : channelLink({
           channel,
-          partition: mode === 'direct' ? () => readPartitionId(indexedDB) : undefined,
+          partition: mode === 'direct' ? () => readPartitionId(defaultIndexedDB()) : undefined,
         }));
 
   const dedupe = createDeduplicator(1000);

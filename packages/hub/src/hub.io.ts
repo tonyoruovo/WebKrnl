@@ -1,6 +1,6 @@
 /**
  * @fileoverview
- * @summary The I/O of `@webkrnl/hub`: the cookie of the Window scope, the iframe link and the channel link.
+ * @summary The I/O of `@webkrnl/hub`: the cookie of the Window scope, the iframe link, the channel link, timers and the IndexedDB factory of the page.
  * @description
  * Every effect outside the process is in this file (conventions, C-09): `document.cookie`,
  * the hidden hub iframe and its `postMessage` link, `BroadcastChannel`, and the timers of
@@ -348,4 +348,13 @@ export function every(ms: number, tick: () => void): () => void {
  */
 export function pageOrigin(): string {
   return location.origin;
+}
+
+/**
+ * @summary The IndexedDB factory of the page.
+ * @returns {IDBFactory} `indexedDB`.
+ * @internal
+ */
+export function defaultIndexedDB(): IDBFactory {
+  return indexedDB;
 }
