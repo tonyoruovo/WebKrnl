@@ -6,6 +6,13 @@ The same history, with the reasons for each change, is in [`docs/devlog.md`](doc
 
 ## Unreleased (after 0.1.0-rc.2)
 
+### `@webkrnl/analytics` follows the conventions (2026-12-17, CC-21)
+
+- **Breaking (types):** `AnalyticsControl`, `AnalyticsData`, `AnalyticsBatch`, `AnalyticsEvent`, `AnalyticsOptions` and `HistogramSummary` are now `IAnalyticsControl`, `IAnalyticsData`, `IAnalyticsBatch`, `IAnalyticsEvent`, `IAnalyticsOptions` and `IHistogramSummary`.
+- `createAnalytics` throws `AnalyticsOptionsError` (a `RangeError`). A failed send gives `AnalyticsSendError`.
+- Added: `isAnalyticsEvent`, `isAnalyticsBatch`, `assertAnalyticsOptions`, `createBatch`, the `DEFAULT_*` constants and `EMPTY_HISTOGRAM_SUMMARY`. Batches read back from Storage are checked before they are sent.
+- The code is split into role files, and all I/O is in `analytics.io.ts`.
+
 ### Structure of `core` (2026-12-17, CC-34)
 
 - Removed 19 files of `core` that had only comments. Every folder under a `src` has an `EXAMPLES.md`, and the examples sit next to the code they show. New examples for the validators, `toPromiseOutcome`, `deepFreeze`, `watchSignOut`, `DependencyGraph` and `canTransition`.

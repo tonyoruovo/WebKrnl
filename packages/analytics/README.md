@@ -35,7 +35,7 @@ It runs on the main thread. The proposal asked for a worker, but the beacon in `
 ## Usage
 
 ```ts
-import { createAnalytics, type AnalyticsControl } from '@webkrnl/analytics';
+import { createAnalytics, type IAnalyticsControl } from '@webkrnl/analytics';
 
 const kernel = new Kernel(
   [
@@ -50,13 +50,13 @@ const kernel = new Kernel(
 );
 await kernel.start();
 
-const analytics = kernel.unit<AnalyticsControl>('analytics').control!;
+const analytics = kernel.unit<IAnalyticsControl>('analytics').control!;
 analytics.commands.increment('page.view');
 analytics.commands.histogram('route.ms', duration);
 analytics.commands.track('purchase', { plan: 'pro' });
 ```
 
-The server gets `POST /t/batch` with an `Idempotency-Key` header and a JSON `AnalyticsBatch`:
+The server gets `POST /t/batch` with an `Idempotency-Key` header and a JSON `IAnalyticsBatch`:
 
 ```json
 {

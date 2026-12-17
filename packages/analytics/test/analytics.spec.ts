@@ -17,9 +17,9 @@ import {
   ANALYTICS_OUTBOX,
   createAnalytics,
   summarize,
-  type AnalyticsBatch,
-  type AnalyticsControl,
-  type AnalyticsOptions,
+  type IAnalyticsBatch,
+  type IAnalyticsControl,
+  type IAnalyticsOptions,
 } from '../src';
 
 const scheduler: IScheduler = {
@@ -61,8 +61,8 @@ function memoryStorage(maps = new Map<string, Map<string, unknown>>()): ISubsyst
   };
 }
 
-async function boot(options: Partial<AnalyticsOptions> = {}, units: ISubsystemDefinition[] = []) {
-  const batches: AnalyticsBatch[] = [];
+async function boot(options: Partial<IAnalyticsOptions> = {}, units: ISubsystemDefinition[] = []) {
+  const batches: IAnalyticsBatch[] = [];
   const errors: unknown[] = [];
   const notification = createNotificationCenter();
   const queue = createQueue({ scheduler, fanOut: notification.fanOut });
@@ -87,7 +87,7 @@ async function boot(options: Partial<AnalyticsOptions> = {}, units: ISubsystemDe
     kernel,
     batches,
     errors,
-    analytics: kernel.unit<AnalyticsControl>(ANALYTICS_ID).control!,
+    analytics: kernel.unit<IAnalyticsControl>(ANALYTICS_ID).control!,
     consent: kernel.unit<ConsentControl>('consent').control!,
   };
 }
@@ -253,7 +253,7 @@ describe('batches', () => {
     analytics.commands.increment('n');
     await analytics.commands.flush();
     expect(requests).toHaveLength(1);
-    const body = (await requests[0]!.json()) as AnalyticsBatch;
+    const body = (await requests[0]!.json()) as IAnalyticsBatch;
     expect(requests[0]!.url).toBe('https://app.test/t/batch');
     expect(requests[0]!.headers.get('idempotency-key')).toBe(body.id);
     expect(body.counters).toEqual({ n: 1 });
@@ -267,11 +267,11 @@ describe('the page hides', () => {
       handlers.set(type, handler),
     );
     vi.stubGlobal('removeEventListener', () => {});
-    const beacons: Array<{ url: string; body: AnalyticsBatch }> = [];
+    const beacons: Array<{ url: string; body: IAnalyticsBatch }> = [];
     const { analytics, consent } = await boot({
       send: undefined,
       endpoint: 'https://t.test/batch',
-      beacon: (url, body) => beacons.push({ url, body: JSON.parse(body) as AnalyticsBatch }) > 0,
+      beacon: (url, body) => beacons.push({ url, body: JSON.parse(body) as IAnalyticsBatch }) > 0,
     });
     consent.commands.grant('analytics');
     await vi.waitFor(() => expect(analytics.views.state.getSnapshot().collecting).toBe(true));

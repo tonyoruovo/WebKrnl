@@ -11,7 +11,7 @@ Before the user decides, nothing is collected. After the grant, a page view, a l
 ```ts file=main.ts
 import { Kernel } from '@webkrnl/core';
 import { createConsent, type ConsentControl } from '@webkrnl/consent';
-import { ANALYTICS_ID, createAnalytics, type AnalyticsControl } from '@webkrnl/analytics';
+import { ANALYTICS_ID, createAnalytics, type IAnalyticsControl } from '@webkrnl/analytics';
 
 const kernel = new Kernel([
   createConsent(),
@@ -27,7 +27,7 @@ const kernel = new Kernel([
 ]);
 await kernel.start();
 const consent = kernel.unit<ConsentControl>('consent').control!;
-const { commands, views } = kernel.unit<AnalyticsControl>(ANALYTICS_ID).control!;
+const { commands, views } = kernel.unit<IAnalyticsControl>(ANALYTICS_ID).control!;
 
 commands.track('before consent');
 console.log('collecting:', views.state.getSnapshot().collecting);
@@ -68,7 +68,7 @@ The server is down for the first send. The batch stays in the outbox and goes ag
 ```ts file=main.ts
 import { Kernel } from '@webkrnl/core';
 import { createConsent, type ConsentControl } from '@webkrnl/consent';
-import { ANALYTICS_ID, createAnalytics, type AnalyticsControl } from '@webkrnl/analytics';
+import { ANALYTICS_ID, createAnalytics, type IAnalyticsControl } from '@webkrnl/analytics';
 
 let up = false;
 const ids: string[] = [];
@@ -84,7 +84,7 @@ const kernel = new Kernel([
 await kernel.start();
 kernel.unit<ConsentControl>('consent').control!.commands.grant('analytics');
 await kernel.settled();
-const { commands, views } = kernel.unit<AnalyticsControl>(ANALYTICS_ID).control!;
+const { commands, views } = kernel.unit<IAnalyticsControl>(ANALYTICS_ID).control!;
 
 commands.track('search', { results: 12 });
 await commands.flush();
@@ -101,4 +101,33 @@ await kernel.stop();
 outbox: 1 - 503 Service Unavailable
 outbox: 0 - sent: 1
 same batch both times: true
+```
+
+## Check a batch on the server
+
+<!-- example id="analytics/check-a-batch" runtime="any" -->
+
+The endpoint that receives batches must not trust the body of a request. `isAnalyticsBatch` checks the shape before the server stores it. `createBatch` makes the same shape, for example in a test of the server.
+
+```ts file=main.ts
+import { createBatch, isAnalyticsBatch } from '@webkrnl/analytics';
+
+const good = createBatch({
+  id: 'b1',
+  sessionId: 's1',
+  createdAt: 1767225600000,
+  counters: new Map([['page.view', 3]]),
+  histograms: new Map([['load.ms', [120, 80, 200]]]),
+});
+console.log('good batch:', isAnalyticsBatch(JSON.parse(JSON.stringify(good))));
+console.log('median load:', good.histograms['load.ms']?.p50);
+
+const forged = { id: 'b2', counters: { 'page.view': 'lots' } };
+console.log('forged batch:', isAnalyticsBatch(forged));
+```
+
+```text output
+good batch: true
+median load: 120
+forged batch: false
 ```

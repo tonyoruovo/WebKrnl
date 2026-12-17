@@ -8,8 +8,8 @@
 import {
   ANALYTICS_ID,
   createAnalytics,
-  type AnalyticsBatch,
-  type AnalyticsControl,
+  type IAnalyticsBatch,
+  type IAnalyticsControl,
 } from '@webkrnl/analytics';
 import { CONSENT_ID, createConsent, type ConsentControl } from '@webkrnl/consent';
 import { Kernel, type ISubsystemDefinition } from '@webkrnl/core';
@@ -33,7 +33,7 @@ afterEach(async () => {
   for (const root of roots.splice(0)) root.remove();
 });
 
-async function tab(channel: string, batches: AnalyticsBatch[]) {
+async function tab(channel: string, batches: IAnalyticsBatch[]) {
   // Each tab gets its own root element: the two kernels share one document here.
   const root = document.createElement('div');
   document.body.append(root);
@@ -76,7 +76,7 @@ async function tab(channel: string, batches: AnalyticsBatch[]) {
   return {
     settings: kernel.unit<SettingsControl>(SETTINGS_ID).control!,
     i18n: kernel.unit<TranslationControl>(TRANSLATION_ID).control!,
-    analytics: kernel.unit<AnalyticsControl>(ANALYTICS_ID).control!,
+    analytics: kernel.unit<IAnalyticsControl>(ANALYTICS_ID).control!,
     consent: kernel.unit<ConsentControl>(CONSENT_ID).control!,
     globalState: kernel.unit<GlobalStateControl>(GLOBAL_STATE_ID).control!,
     root,
@@ -86,7 +86,7 @@ async function tab(channel: string, batches: AnalyticsBatch[]) {
 describe('M9 gate in the browser: two tabs', () => {
   it('a setting in one tab changes the other, and Analytics waits for the grant', async () => {
     const channel = `m9-gate-${crypto.randomUUID()}`;
-    const batchesB: AnalyticsBatch[] = [];
+    const batchesB: IAnalyticsBatch[] = [];
     const a = await tab(channel, []);
     const b = await tab(channel, batchesB);
     await b.i18n.commands.ready();

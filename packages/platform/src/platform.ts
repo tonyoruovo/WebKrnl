@@ -31,8 +31,8 @@
 import {
   ANALYTICS_ID,
   createAnalytics,
-  type AnalyticsControl,
-  type AnalyticsOptions,
+  type IAnalyticsControl,
+  type IAnalyticsOptions,
 } from '@webkrnl/analytics';
 import { AUTH_ID, createAuth, type AuthControl, type AuthOptions } from '@webkrnl/auth';
 import {
@@ -180,7 +180,7 @@ export interface PlatformControls {
   /**
    * @summary Analytics.
    */
-  readonly analytics: AnalyticsControl;
+  readonly analytics: IAnalyticsControl;
   /**
    * @summary The Design System.
    */
@@ -275,7 +275,7 @@ export interface PlatformOptions {
   /**
    * @summary Analytics. Off unless its options (with an endpoint or a send function) are given.
    */
-  readonly analytics?: false | AnalyticsOptions;
+  readonly analytics?: false | IAnalyticsOptions;
   /**
    * @summary The Design System.
    */

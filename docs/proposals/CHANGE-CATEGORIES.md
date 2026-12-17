@@ -553,6 +553,20 @@ The owner set the first priority: **the code on the remote compiles, with no err
 
 - **Source:** Request.
 - **Status:** Open. The work is in M15, the next milestone after CI (M14). The owner asked on 2026-12-17 when it is done: `core` is restructured and committed (CC-33), and the other 19 packages (for example `analytics`, which is still flat and uses names without the `I` and `T` prefixes) follow in M15, one package at a time.
+- **Steps for each package (from the `analytics` pilot, 2026-12-17):**
+  1. Keep the package flat when it serves one ARCHITECTURE section. Use module folders only for more than one section.
+  2. Split the code into role files: `*.const.ts` (ids, defaults), `*.types.ts` (`I` and `T` names, and the internal views of other subsystems marked `@internal`), `*.error.ts` (a class for each thrown error, a subclass of the old built-in class so that `catch` code still works), `*.schema.ts` (`isX`, `assertX`), `*.utils.ts` (constructors and pure helpers), `*.io.ts` (`fetch`, beacons, page events, timers, each returning a cleanup function) and the main file.
+  3. Replace `export *` in `index.ts` with named exports.
+  4. Rename the consumers with the rename script (names imported from the package only), then fix what `tsc` still reports.
+  5. Add tests for the new validators and errors, and an example for each new public function. Keep `pnpm check:structure`, `check:docs` and `check:examples` green.
+- **Progress:**
+
+  | Package                                                                                                                                                                                                  | State                                                                                                                                                                                                                                        |
+  | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+  | `core`                                                                                                                                                                                                   | Done (CC-33, CC-34)                                                                                                                                                                                                                          |
+  | `analytics`                                                                                                                                                                                              | Done (2026-12-17): `IAnalyticsControl` and the other `I` names, `AnalyticsOptionsError`, `AnalyticsSendError`, `isAnalyticsEvent`, `isAnalyticsBatch`, `assertAnalyticsOptions`, `createBatch`, the `DEFAULT_*` constants, `analytics.io.ts` |
+  | `auth`, `consent`, `create`, `crypto`, `design-system`, `global-state`, `hub`, `logger`, `network`, `notification`, `platform`, `queue`, `realtime`, `settings`, `storage`, `sync`, `translation`, `vue` | To do, one package for each commit                                                                                                                                                                                                           |
+
 - **Summary:** The owner restructured `@webkrnl/core` into modules with role files and naming rules. Apply the same structure to all other packages, and update the docs.
 - **Context:**
   - The target is in `old-docs/contr.md`, in the code of `packages/core/src` and in the skill (CC-06).

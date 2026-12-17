@@ -9,8 +9,8 @@ import 'fake-indexeddb/auto';
 import {
   ANALYTICS_ID,
   createAnalytics,
-  type AnalyticsBatch,
-  type AnalyticsControl,
+  type IAnalyticsBatch,
+  type IAnalyticsControl,
 } from '@webkrnl/analytics';
 import { AUTH_ID, createAuth, type AuthControl, type AuthHandlers } from '@webkrnl/auth';
 import { CONSENT_ID, createConsent, type ConsentControl } from '@webkrnl/consent';
@@ -78,7 +78,7 @@ describe('M9 gate: the whole catalogue', () => {
   it('boots, and the product subsystems work together', async () => {
     const stamp = Date.now();
     const userSettings = new Map<string, SettingValue>([['locale', 'fr']]);
-    const batches: AnalyticsBatch[] = [];
+    const batches: IAnalyticsBatch[] = [];
     const handlers: AuthHandlers<{ user: string }> = {
       login: async ({ user }) => ({
         user: { id: user, name: user, roles: [], permissions: [], level: 0 },
@@ -160,7 +160,7 @@ describe('M9 gate: the whole catalogue', () => {
 
     const settings = kernel.unit<SettingsControl>(SETTINGS_ID).control!;
     const i18n = kernel.unit<TranslationControl>(TRANSLATION_ID).control!;
-    const analytics = kernel.unit<AnalyticsControl>(ANALYTICS_ID).control!;
+    const analytics = kernel.unit<IAnalyticsControl>(ANALYTICS_ID).control!;
     const consent = kernel.unit<ConsentControl>(CONSENT_ID).control!;
     const auth = kernel.unit<AuthControl<{ user: string }>>(AUTH_ID).control!;
     await i18n.commands.ready();
