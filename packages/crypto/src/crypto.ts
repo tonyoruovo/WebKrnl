@@ -31,7 +31,7 @@
 
 import { defineSubsystem, type ISubsystemDefinition, type IProcessorDef } from '@webkrnl/core';
 
-import { CRYPTO_ID, CRYPTO_KEYS_CHANGED } from './crypto.const';
+import { CRYPTO_ID, CRYPTO_KEYS_CHANGED, CRYPTO_PROCESSOR_ID } from './crypto.const';
 import { startDedicatedCryptoWorker, startSharedCryptoWorker } from './crypto.io';
 import type {
   ICryptoOptions,
@@ -78,7 +78,7 @@ export function createCrypto(
   const source = options.keys ?? { kind: 'device' };
   const config: ICryptoConfig = { source, database: options.database };
   const processor: IProcessorDef<TCryptoRequest, unknown> = {
-    id: 'crypto',
+    id: CRYPTO_PROCESSOR_ID,
     job: 'sink',
     hosts: options.hosts ?? ['shared', 'dedicated', 'virtual'],
     config,
@@ -110,7 +110,7 @@ export function createCrypto(
       },
     },
     async init(ctx) {
-      const handle = ctx.processor<TCryptoRequest, unknown>('crypto');
+      const handle = ctx.processor<TCryptoRequest, unknown>(CRYPTO_PROCESSOR_ID);
       const syncHost = () =>
         ctx.state.update((s) => void (s.host = handle.status.getSnapshot().host));
       const stop = handle.status.subscribe(syncHost);
@@ -125,7 +125,7 @@ export function createCrypto(
     },
     control: (ctx) => {
       const call = <T>(request: TCryptoRequest) =>
-        ctx.processor<TCryptoRequest, unknown>('crypto').call(request) as Promise<T>;
+        ctx.processor<TCryptoRequest, unknown>(CRYPTO_PROCESSOR_ID).call(request) as Promise<T>;
       const announce = (payload: IKeysChanged) =>
         void ctx.port
           .send({ eventId: CRYPTO_KEYS_CHANGED, payload, importance: 'HIGH' })

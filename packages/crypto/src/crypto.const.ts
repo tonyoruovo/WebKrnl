@@ -55,3 +55,10 @@ export const HASH_ALGORITHMS = Object.freeze(['SHA-256', 'SHA-384', 'SHA-512'] a
  * @internal
  */
 export const KEY_CHANGES = Object.freeze(['rotated', 'forgotten'] as const);
+
+/**
+ * @summary The id of the Crypto processor, which holds the keys in a worker.
+ * @constant
+ * @internal
+ */
+export const CRYPTO_PROCESSOR_ID = 'crypto';
