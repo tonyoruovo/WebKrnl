@@ -44,12 +44,12 @@ DEBUG sync Pull started null
 The Logger observes each packet that the Queue settles. A failed request becomes an `ERROR` entry with the `traceId` of the request, so `trace()` shows the full path of the request and the log entries for it.
 
 ```ts file=main.ts
-import { Kernel, NO_CONTROL, defineSubsystem, type PacketPort } from '@webkrnl/core';
+import { Kernel, NO_CONTROL, defineSubsystem, type IPacketPort } from '@webkrnl/core';
 import { LOGGER_ID, createLogger, type LoggerControl } from '@webkrnl/logger';
 import { createNotificationCenter } from '@webkrnl/notification';
 import { createQueue } from '@webkrnl/queue';
 
-let checkout: PacketPort | undefined;
+let checkout: IPacketPort | undefined;
 const app = defineSubsystem({
   id: 'checkout',
   scope: 'tab',

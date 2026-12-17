@@ -94,17 +94,19 @@ const kernel = new Kernel([queue.subsystem, notification.subsystem, createConsen
 await kernel.start();
 const consent = kernel.unit<ConsentControl>(CONSENT_ID).control!;
 const tracker = kernel.unit<ReturnType<typeof analytics.control>>('analytics').control!;
+// Waits until the Queue has delivered every packet (here: the consent change).
+const delivered = () => queue.router(kernel).idle?.();
 
 tracker.commands.track('page_view');
 console.log('events before consent:', tracker.commands.count());
 
 consent.commands.grant('analytics');
-await new Promise((resolve) => setTimeout(resolve, 0));
+await delivered();
 tracker.commands.track('page_view');
 console.log('events after consent:', tracker.commands.count());
 
 consent.commands.revoke('analytics');
-await new Promise((resolve) => setTimeout(resolve, 0));
+await delivered();
 console.log('events after revoke:', tracker.commands.count());
 await kernel.stop();
 ```
@@ -124,11 +126,11 @@ events after revoke: 0
 Decisions persist across visits. When the legal team publishes version 2 of the policy, the old decisions stop counting and the banner asks again.
 
 ```ts file=main.ts
-import { Kernel, type PersistedState, type StatePersistence } from '@webkrnl/core';
+import { Kernel, type IPersistedState, type IStatePersistence } from '@webkrnl/core';
 import { CONSENT_ID, createConsent, type ConsentControl } from '@webkrnl/consent';
 
-const disk = new Map<string, PersistedState<object>>();
-const persistence: StatePersistence = {
+const disk = new Map<string, IPersistedState<object>>();
+const persistence: IStatePersistence = {
   load: (id) => disk.get(id),
   save: (id, state) => void disk.set(id, state),
 };

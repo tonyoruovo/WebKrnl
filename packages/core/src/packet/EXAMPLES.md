@@ -9,9 +9,9 @@ Sending a 1-to-1 request and a broadcast with the packet port.
 Subsystems talk through packets. `request` sends a 1-to-1 packet and returns the reply. `send` without a target is a broadcast to every subscriber.
 
 ```ts file=main.ts
-import { Kernel, NO_CONTROL, defineSubsystem, type PacketPort } from '@webkrnl/core';
+import { Kernel, NO_CONTROL, defineSubsystem, type IPacketPort } from '@webkrnl/core';
 
-let authPort: PacketPort | undefined;
+let authPort: IPacketPort | undefined;
 
 const users = defineSubsystem({
   id: 'users',

@@ -245,11 +245,21 @@ export interface IWireVersion {
 }
 
 /**
- * @summary A version-1 wire envelope: a {@linkcode PacketEnvelope} plus `v: 1`.
+ * @summary A version-1 wire envelope: a {@linkcode IPacketEnvelope} plus `v: 1`.
  * @public
  */
 export type TWireEnvelope = IPacketEnvelope & IWireVersion;
 
+/**
+ * @summary A parser that checks a value against the wire schema, without throwing.
+ * @description {@linkcode WireEnvelopeSchema} implements it. A server can give its own parser, for example a Zod schema.
+ * @public
+ */
 export interface IWireParser<T = unknown> {
+  /**
+   * @summary Checks a value and returns the envelope, or the list of issues.
+   * @param {T} value The value to check.
+   * @returns {TWireParseResult<TWireEnvelope>} `success: true` with the envelope, or `success: false` with the issues.
+   */
   safeParse(value: T): TWireParseResult<TWireEnvelope>;
 }

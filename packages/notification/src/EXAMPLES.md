@@ -9,7 +9,7 @@ The Notification Center routes broadcasts. It keeps a registry of events with ac
 Only Auth may announce `auth:login`. When another subsystem tries, the broadcast is refused and recorded, and the real subscribers never see it.
 
 ```ts file=main.ts
-import { Kernel, NO_CONTROL, defineSubsystem, type PacketPort } from '@webkrnl/core';
+import { Kernel, NO_CONTROL, defineSubsystem, type IPacketPort } from '@webkrnl/core';
 import {
   BroadcastRejectedError,
   NOTIFICATION_ID,
@@ -18,7 +18,7 @@ import {
 } from '@webkrnl/notification';
 import { createQueue } from '@webkrnl/queue';
 
-const ports: Record<string, PacketPort> = {};
+const ports: Record<string, IPacketPort> = {};
 const sender = (id: string) =>
   defineSubsystem({
     id,
@@ -76,7 +76,7 @@ history: ["auth:fanned-out","ads:rejected"]
 A toast component listens to `sync:done` without being a subsystem. The filter skips empty syncs, and `maxExecutions` removes the subscription after the first toast.
 
 ```ts file=main.ts
-import { Kernel, NO_CONTROL, defineSubsystem, type PacketPort } from '@webkrnl/core';
+import { Kernel, NO_CONTROL, defineSubsystem, type IPacketPort } from '@webkrnl/core';
 import {
   NOTIFICATION_ID,
   createNotificationCenter,
@@ -84,7 +84,7 @@ import {
 } from '@webkrnl/notification';
 import { createQueue } from '@webkrnl/queue';
 
-let syncPort: PacketPort | undefined;
+let syncPort: IPacketPort | undefined;
 const sync = defineSubsystem({
   id: 'sync',
   scope: 'tab',
@@ -128,7 +128,7 @@ toast: 3 changes synced
 A chat widget throws while its server is down. After two failures in a row, its circuit opens and the center skips it, so each broadcast does not wait for a broken subscriber. After the reset time, the center tries it again.
 
 ```ts file=main.ts
-import { Kernel, NO_CONTROL, defineSubsystem, type PacketPort } from '@webkrnl/core';
+import { Kernel, NO_CONTROL, defineSubsystem, type IPacketPort } from '@webkrnl/core';
 import {
   NOTIFICATION_ID,
   createNotificationCenter,
@@ -138,7 +138,7 @@ import { createQueue } from '@webkrnl/queue';
 
 let now = 0;
 let serverDown = true;
-let presencePort: PacketPort | undefined;
+let presencePort: IPacketPort | undefined;
 const presence = defineSubsystem({
   id: 'presence',
   scope: 'tab',

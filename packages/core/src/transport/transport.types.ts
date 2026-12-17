@@ -140,31 +140,66 @@ export interface IPortLike {
   close?(): void;
 }
 
+/**
+ * @summary A request of the RPC protocol. The other side answers with a response that has the same `id`.
+ * @internal
+ */
 export interface IRpcRequest {
+  /** @summary The protocol marker: always `1`. */
   rpc: 1;
+  /** @summary The kind of message: a request. */
   k: 'req';
+  /** @summary The number of the request. The response carries the same number. */
   id: number;
+  /** @summary The name of the operation. */
   op: string;
+  /** @summary The argument of the operation. It must be structured-cloneable. */
   data: unknown;
 }
+/**
+ * @summary A response of the RPC protocol when the operation succeeded.
+ * @internal
+ */
 export interface IRpcOkResponse {
+  /** @summary The protocol marker: always `1`. */
   rpc: 1;
+  /** @summary The kind of message: a response. */
   k: 'res';
+  /** @summary The number of the request that this response answers. */
   id: number;
+  /** @summary `true`: the operation succeeded. */
   ok: true;
+  /** @summary The result of the operation. */
   value: unknown;
 }
+/**
+ * @summary A response of the RPC protocol when the operation failed.
+ * @internal
+ */
 export interface IRpcErrorResponse {
+  /** @summary The protocol marker: always `1`. */
   rpc: 1;
+  /** @summary The kind of message: a response. */
   k: 'res';
+  /** @summary The number of the request that this response answers. */
   id: number;
+  /** @summary `false`: the operation failed. */
   ok: false;
+  /** @summary The error, in a form that can cross a realm. */
   error: SerializedError;
 }
+/**
+ * @summary A one-way note of the RPC protocol. It gets no response.
+ * @internal
+ */
 export interface IRpcNote {
+  /** @summary The protocol marker: always `1`. */
   rpc: 1;
+  /** @summary The kind of message: a one-way note. */
   k: 'note';
+  /** @summary The name of the operation. */
   op: string;
+  /** @summary The argument of the operation. It must be structured-cloneable. */
   data: unknown;
 }
 
@@ -190,9 +225,14 @@ export type TRpcMessage = IRpcRequest | IRpcOkResponse | IRpcErrorResponse | IRp
  */
 export type TEnvelopeHandler = (envelope: IPacketEnvelope, expectsReply: boolean) => unknown;
 
+/**
+ * @summary Options of one request through a transport.
+ * @public
+ */
 export interface ITransportRequestOptions {
   /**
-   * How long to wait (port transports only)
+   * @summary How long to wait for the reply, in milliseconds.
+   * @description Only the port transports use it.
    */
   timeoutMs?: number;
 }

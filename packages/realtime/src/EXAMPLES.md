@@ -149,7 +149,7 @@ socket 2: orders
 The user changes a setting on the laptop. The phone gets the change. Each device runs Realtime with the option `global`; the fake server forwards `platform:global` to the other sockets and acknowledges each envelope, as [the wire protocol](../../../docs/WIRE-PROTOCOL.md) says.
 
 ```ts file=main.ts
-import { Kernel, NO_CONTROL, type PacketPort, type SubsystemDefinition } from '@webkrnl/core';
+import { Kernel, NO_CONTROL, type IPacketPort, type ISubsystemDefinition } from '@webkrnl/core';
 import { createNotificationCenter } from '@webkrnl/notification';
 import { createQueue } from '@webkrnl/queue';
 import {
@@ -195,8 +195,8 @@ function connect(): SocketLike {
 }
 
 async function device(name: string) {
-  let port: PacketPort | undefined;
-  const settings: SubsystemDefinition = {
+  let port: IPacketPort | undefined;
+  const settings: ISubsystemDefinition = {
     id: 'settings',
     scope: 'global',
     kind: 'featurized',
@@ -219,7 +219,7 @@ async function device(name: string) {
         global: {},
       }),
       settings,
-    ] as SubsystemDefinition[],
+    ] as ISubsystemDefinition[],
     { router: queue.router },
   );
   await kernel.start();

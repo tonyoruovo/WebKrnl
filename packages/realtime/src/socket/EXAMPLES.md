@@ -9,7 +9,7 @@
 `setup` takes the configuration, `handle` takes one request at a time, and the processor posts notes back with `scope.post`. A fake server here echoes a publish back as a message of the same topic.
 
 ```ts file=main.ts
-import type { ProcessorScope } from '@webkrnl/core';
+import type { IProcessorScope } from '@webkrnl/core';
 import { createSocketProcessor, type SocketFactory, type SocketLike } from '@webkrnl/realtime';
 
 class FakeSocket implements SocketLike {
@@ -44,7 +44,7 @@ const socket: SocketFactory = (url) => new FakeSocket(url);
 
 const processor = createSocketProcessor({ socket });
 const posts: unknown[] = [];
-const scope: ProcessorScope = {
+const scope: IProcessorScope = {
   host: 'virtual',
   shouldYield: () => false,
   yield: async () => {},
@@ -84,7 +84,7 @@ posts: [{"note":"status","status":"connecting","attempts":0,"lastError":null,"dr
 The Global transport's own outbox (ARCHITECTURE §20.1) keeps every envelope until the server acknowledges it, so it publishes with `buffer: false`: the result says whether the frame went out at once, and the outbox — not the socket processor's own buffer — decides whether to send it again. A default `publish` buffers instead, and always returns the status, never `true` or `false`.
 
 ```ts file=main.ts
-import type { ProcessorScope } from '@webkrnl/core';
+import type { IProcessorScope } from '@webkrnl/core';
 import { createSocketProcessor, type SocketLike } from '@webkrnl/realtime';
 
 class SlowSocket implements SocketLike {
@@ -98,7 +98,7 @@ class SlowSocket implements SocketLike {
   close() {}
 }
 const processor = createSocketProcessor({ socket: (url): SocketLike => new SlowSocket(url) });
-const scope: ProcessorScope = {
+const scope: IProcessorScope = {
   host: 'virtual',
   shouldYield: () => false,
   yield: async () => {},

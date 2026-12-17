@@ -9,7 +9,7 @@ Window scope: broadcasts that reach every tab of a site, across its subdomains. 
 A single-origin app needs no hub page. Without `hubUrl`, the Window transport uses a `BroadcastChannel` on the origin of the app. A theme change in one tab reaches the other tab. This example runs two kernels in one page as two tabs.
 
 ```ts file=main.ts
-import { Kernel, defineSubsystem, type PacketPort } from '@webkrnl/core';
+import { Kernel, defineSubsystem, type IPacketPort } from '@webkrnl/core';
 import {
   WINDOW_TRANSPORT_ID,
   createWindowTransport,
@@ -19,7 +19,7 @@ import { createNotificationCenter } from '@webkrnl/notification';
 import { createQueue } from '@webkrnl/queue';
 
 async function openTab(name: string) {
-  let port: PacketPort | undefined;
+  let port: IPacketPort | undefined;
   const theme = defineSubsystem({
     id: 'theme',
     scope: 'window', // its broadcasts reach every tab

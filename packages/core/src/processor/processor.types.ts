@@ -811,6 +811,9 @@ export interface ISchedulerHost {
  * @public
  */
 export interface ISchedulerEnvironment {
+  /**
+   * @summary The Prioritized Task Scheduling API (`globalThis.scheduler`), the first choice.
+   */
   readonly scheduler?: ISchedulerHost;
   /**
    * @summary The `MessageChannel` constructor, for the first fallback.

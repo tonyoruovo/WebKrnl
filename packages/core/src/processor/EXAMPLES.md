@@ -9,7 +9,7 @@ Running work in a processor: on the main thread here, in a worker in a real app.
 A processor is one module that runs in a shared worker, a dedicated worker, or on the main thread. This example uses the main thread (`virtual`), which is always available, and yields between items so the page stays responsive.
 
 ```ts file=main.ts
-import { Kernel, defineProcessor, defineSubsystem, type ProcessorDef } from '@webkrnl/core';
+import { Kernel, defineProcessor, defineSubsystem, type IProcessorDef } from '@webkrnl/core';
 
 const thumbnailer = defineProcessor<{ sizes: number[] }, string[]>({
   async handle({ sizes }, scope) {
@@ -22,7 +22,7 @@ const thumbnailer = defineProcessor<{ sizes: number[] }, string[]>({
   },
 });
 
-const processor: ProcessorDef<{ sizes: number[] }, string[]> = {
+const processor: IProcessorDef<{ sizes: number[] }, string[]> = {
   id: 'thumbnails',
   job: 'scheduler',
   hosts: ['virtual'], // add 'dedicated' or 'shared' before it to use a worker

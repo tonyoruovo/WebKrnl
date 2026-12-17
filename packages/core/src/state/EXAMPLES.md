@@ -9,10 +9,15 @@ Keeping a unit's state across reloads with the kernel's persistence.
 The kernel saves the persisted keys of each unit at teardown and loads them at the next start. This example uses a `Map` in place of `localStorage`. Only the `draft` key is persisted. The `typing` key stays private.
 
 ```ts file=main.ts
-import { Kernel, defineSubsystem, type PersistedState, type StatePersistence } from '@webkrnl/core';
+import {
+  Kernel,
+  defineSubsystem,
+  type IPersistedState,
+  type IStatePersistence,
+} from '@webkrnl/core';
 
-const disk = new Map<string, PersistedState<object>>();
-const persistence: StatePersistence = {
+const disk = new Map<string, IPersistedState<object>>();
+const persistence: IStatePersistence = {
   load: (unitId) => disk.get(unitId),
   save: (unitId, state) => void disk.set(unitId, state),
 };
