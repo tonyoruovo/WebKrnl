@@ -32,6 +32,7 @@
 import { defineSubsystem, type ISubsystemDefinition, type IProcessorDef } from '@webkrnl/core';
 
 import { CRYPTO_ID, CRYPTO_KEYS_CHANGED } from './crypto.const';
+import { startDedicatedCryptoWorker, startSharedCryptoWorker } from './crypto.io';
 import type {
   ICryptoOptions,
   ICryptoData,
@@ -82,12 +83,8 @@ export function createCrypto(
     hosts: options.hosts ?? ['shared', 'dedicated', 'virtual'],
     config,
     load: async () => createCryptoProcessor({ indexedDB: options.indexedDB }),
-    shared: () =>
-      new SharedWorker(new URL('./crypto.worker.ts', import.meta.url), {
-        type: 'module',
-        name: `platform-crypto:${options.database ?? '__platform_crypto'}`,
-      }),
-    dedicated: () => new Worker(new URL('./crypto.worker.ts', import.meta.url), { type: 'module' }),
+    shared: () => startSharedCryptoWorker(options.database ?? '__platform_crypto'),
+    dedicated: startDedicatedCryptoWorker,
   };
   const readable = { readable: true } as const;
 

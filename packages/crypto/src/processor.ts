@@ -40,6 +40,7 @@ import { defineProcessor, type IProcessorModule } from '@webkrnl/core';
 
 import { encryptText, decryptText, hmacText, verifyHmacText } from './cipher';
 import { CryptoFormatError, CryptoProcessorError } from './crypto.error';
+import { defaultIndexedDB } from './crypto.io';
 import type {
   ICryptoProcessorOptions,
   TCryptoRequest,
@@ -86,9 +87,7 @@ export function createCryptoProcessor(
   let keys: KeyStore | null = null;
   let config: ICryptoConfig = { source: { kind: 'device' } };
   const factory =
-    options.indexedDB === null
-      ? undefined
-      : (options.indexedDB ?? (typeof indexedDB === 'undefined' ? undefined : indexedDB));
+    options.indexedDB === null ? undefined : (options.indexedDB ?? defaultIndexedDB());
 
   const store = () => {
     if (!keys) throw new CryptoProcessorError('The Crypto processor is not set up.');

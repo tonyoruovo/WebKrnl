@@ -1,6 +1,6 @@
 /**
  * @fileoverview
- * @summary The I/O of `@webkrnl/crypto`: the IndexedDB key database and the key URL.
+ * @summary The I/O of `@webkrnl/crypto`: the workers, the IndexedDB key database and the key URL.
  * @description Every effect outside the process is in this file (conventions, C-09).
  * @author MathAid
  */
@@ -45,4 +45,35 @@ export async function fetchMaterial(
     throw new KeyMaterialError('The key response has no "encrypt" key material.');
   }
   return material;
+}
+
+/**
+ * @summary Starts the Crypto processor in a SharedWorker.
+ * @param {string} database The key database name. It is part of the worker name.
+ * @returns {SharedWorker} The worker.
+ * @internal
+ */
+export function startSharedCryptoWorker(database: string): SharedWorker {
+  return new SharedWorker(new URL('./crypto.worker.ts', import.meta.url), {
+    type: 'module',
+    name: `platform-crypto:${database}`,
+  });
+}
+
+/**
+ * @summary Starts the Crypto processor in a dedicated Worker.
+ * @returns {Worker} The worker.
+ * @internal
+ */
+export function startDedicatedCryptoWorker(): Worker {
+  return new Worker(new URL('./crypto.worker.ts', import.meta.url), { type: 'module' });
+}
+
+/**
+ * @summary The IndexedDB factory of this context, or `undefined` without one.
+ * @returns {IDBFactory | undefined} `indexedDB`.
+ * @internal
+ */
+export function defaultIndexedDB(): IDBFactory | undefined {
+  return typeof indexedDB === 'undefined' ? undefined : indexedDB;
 }
