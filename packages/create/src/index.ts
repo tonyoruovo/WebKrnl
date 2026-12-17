@@ -32,4 +32,7 @@
  * @author MathAid
  */
 
-export * from './scaffold.ts';
+export { HELP, TEMPLATES } from './create.const.ts';
+export type { IScaffoldOptions, IScaffoldResult, TTemplate } from './create.types.ts';
+export { nextSteps, parseArguments, scaffold } from './scaffold.ts';
+export { CreateUsageError, ScaffoldError } from './create.error.ts';

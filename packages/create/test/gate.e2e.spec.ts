@@ -27,18 +27,18 @@ import {
   launchOptionsFor,
   selectInstallations,
 } from '../../../playwright.config';
-import { scaffold, type Template } from '../src/scaffold.ts';
+import { scaffold, type TTemplate } from '../src/index.ts';
 
 const REPO = fileURLToPath(new URL('../../../', import.meta.url));
 const ROOT = join(tmpdir(), `webkrnl-gate-${Date.now()}`);
-const TEMPLATES: readonly Template[] = ['vue', 'vanilla'];
-const PORTS: Record<Template, number> = { vue: 41730, vanilla: 41731 };
+const TEMPLATES: readonly TTemplate[] = ['vue', 'vanilla'];
+const PORTS: Record<TTemplate, number> = { vue: 41730, vanilla: 41731 };
 
 interface PreviewServer {
   close(): Promise<void>;
 }
 const servers: PreviewServer[] = [];
-const results = new Map<Template, { test: number; build: number; output: string }>();
+const results = new Map<TTemplate, { test: number; build: number; output: string }>();
 
 /** Runs pnpm in a folder; returns the exit code and the output. */
 function pnpm(cwd: string, args: string[]) {

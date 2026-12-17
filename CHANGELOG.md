@@ -14,6 +14,8 @@ Each package is split into role files, its types use the `I` and `T` prefixes, i
 
 - `@webkrnl/consent`: 5 types renamed (`IConsentControl`, `IConsentRecord`, `TConsentChange`, ...); `ConsentCategoryError` (a `RangeError`) for unknown categories; no I/O of its own.
 
+- `@webkrnl/create`: 3 types renamed (`TTemplate`, `IScaffoldOptions`, `IScaffoldResult`); `ScaffoldError` and `CreateUsageError` replace seven bare `Error`s; the file-system calls in `create.io.ts`; imports keep the `.ts` extension, because Node runs the CLI directly.
+
 ### `@webkrnl/analytics` follows the conventions (2026-12-17, CC-21)
 
 - **Breaking (types):** `AnalyticsControl`, `AnalyticsData`, `AnalyticsBatch`, `AnalyticsEvent`, `AnalyticsOptions` and `HistogramSummary` are now `IAnalyticsControl`, `IAnalyticsData`, `IAnalyticsBatch`, `IAnalyticsEvent`, `IAnalyticsOptions` and `IHistogramSummary`.

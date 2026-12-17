@@ -17,7 +17,8 @@
  * @author MathAid
  */
 
-import { HELP, nextSteps, parseArguments, scaffold } from './scaffold.ts';
+import { HELP } from './create.const.ts';
+import { parseArguments, scaffold, nextSteps } from './scaffold.ts';
 
 try {
   const options = parseArguments(process.argv.slice(2));

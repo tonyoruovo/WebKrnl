@@ -1,0 +1,74 @@
+/**
+ * @fileoverview
+ * @summary The types of `@webkrnl/create`.
+ * @author MathAid
+ */
+
+/**
+ * @summary The templates: a Vue app, or a plain TypeScript app.
+ * @public
+ */
+export type TTemplate = 'vue' | 'vanilla';
+
+/**
+ * @summary Options of {@linkcode scaffold}.
+ *
+ * @example
+ * Example 1: A Vue app
+ * ```ts
+ * const options: IScaffoldOptions = { directory: 'shop', template: 'vue' };
+ * ```
+ *
+ * @example
+ * Example 2: Against a local checkout of WebKrnl
+ * ```ts
+ * const options: IScaffoldOptions = { directory: 'try', template: 'vanilla', local: '../webkrnl' };
+ * ```
+ *
+ * @public
+ */
+export interface IScaffoldOptions {
+  /**
+   * @summary The folder of the new app. It must not exist, or be empty.
+   */
+  readonly directory: string;
+  /**
+   * @summary The template. The default is `vue`.
+   */
+  readonly template?: TTemplate;
+  /**
+   * @summary The package name of the app. The default is the name of the folder.
+   */
+  readonly name?: string;
+  /**
+   * @summary A local checkout of the WebKrnl monorepo: the app links its packages (`link:`) instead of the registry.
+   */
+  readonly local?: string;
+  /**
+   * @summary The version of the `@webkrnl/*` packages. The default is the version of the scaffolder.
+   */
+  readonly version?: string;
+}
+
+/**
+ * @summary What {@linkcode scaffold} wrote.
+ * @public
+ */
+export interface IScaffoldResult {
+  /**
+   * @summary The absolute folder of the app.
+   */
+  readonly directory: string;
+  /**
+   * @summary The package name of the app.
+   */
+  readonly name: string;
+  /**
+   * @summary The template.
+   */
+  readonly template: TTemplate;
+  /**
+   * @summary The files written, relative to the folder, sorted.
+   */
+  readonly files: readonly string[];
+}

@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { nextSteps, parseArguments, scaffold, TEMPLATES } from '../src/scaffold.ts';
+import { nextSteps, parseArguments, scaffold, TEMPLATES } from '../src/index.ts';
 
 const REPO = fileURLToPath(new URL('../../../', import.meta.url));
 const folders: string[] = [];
