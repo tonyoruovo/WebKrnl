@@ -128,3 +128,13 @@ export function every(ms: number, tick: () => void): () => void {
 export function later(run: () => void): void {
   setTimeout(run, 0);
 }
+
+/**
+ * @summary Waits for a delay.
+ * @param {number} ms The delay, in milliseconds.
+ * @returns {Promise<void>} Resolves after the delay.
+ * @internal
+ */
+export function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}

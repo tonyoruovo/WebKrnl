@@ -39,7 +39,7 @@
  */
 
 import { STORAGE_KEY, TAB_IDENTITY_CHANNEL } from './global-state.const';
-import { defaultSessionStorage, openChannel } from './global-state.io';
+import { defaultSessionStorage, openChannel, sleep } from './global-state.io';
 import type {
   TTabIdStorage,
   ITabIdentityOptions,
@@ -119,7 +119,7 @@ export async function resolveTabIdentity(options: ITabIdentityOptions = {}): Pro
   // A stored id may belong to the tab this one was duplicated from.
   if (!minted) {
     channel.postMessage({ type: 'probe', id, nonce } satisfies TProbeMessage);
-    await new Promise((resolve) => setTimeout(resolve, options.probeTimeoutMs ?? 100));
+    await sleep(options.probeTimeoutMs ?? 100);
     if (taken) {
       id = ids();
       storage.setItem(STORAGE_KEY, id);
