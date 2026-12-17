@@ -91,3 +91,30 @@ export const WINDOW_CONNECTIONS = Object.freeze([
  * @internal
  */
 export const RELAY_STATUSES = Object.freeze(['none', 'connected', 'disconnected'] as const);
+
+/**
+ * @summary The id of the Notification subsystem (`@webkrnl/notification`).
+ * @description `@webkrnl/hub` does not depend on `@webkrnl/notification`, so it keeps its own copy.
+ * It must equal `NOTIFICATION_ID` of `@webkrnl/notification`. A test in `@webkrnl/platform` checks this.
+ * @constant
+ * @internal
+ */
+export const NOTIFICATION_ID = 'notification';
+
+/**
+ * @summary The id of the Queue subsystem (`@webkrnl/queue`).
+ * @description `@webkrnl/hub` does not depend on `@webkrnl/queue`, so it keeps its own copy.
+ * It must equal `QUEUE_ID` of `@webkrnl/queue`. A test in `@webkrnl/platform` checks this.
+ * @constant
+ * @internal
+ */
+export const QUEUE_ID = 'queue';
+
+/**
+ * @summary The id of the Realtime subsystem (`@webkrnl/realtime`).
+ * @description `@webkrnl/hub` does not depend on `@webkrnl/realtime`, so it keeps its own copy.
+ * It must equal `REALTIME_ID` of `@webkrnl/realtime`. A test in `@webkrnl/platform` checks this.
+ * @constant
+ * @internal
+ */
+export const REALTIME_ID = 'realtime';

@@ -35,7 +35,7 @@
 import { defineSubsystem, type ISubsystemDefinition } from '@webkrnl/core';
 
 import { createWindowClient } from './client';
-import { WINDOW_TRANSPORT_ID } from './hub.const';
+import { WINDOW_TRANSPORT_ID, QUEUE_ID, NOTIFICATION_ID, REALTIME_ID } from './hub.const';
 import type {
   IWindowClientOptions,
   IWindowTransportData,
@@ -82,9 +82,9 @@ export function createWindowTransport(
     scope: 'tab',
     kind: 'featurized',
     requires: [
-      { target: 'queue', kind: 'optional' },
-      { target: 'notification', kind: 'optional' },
-      { target: 'realtime', kind: 'optional' },
+      { target: QUEUE_ID, kind: 'optional' },
+      { target: NOTIFICATION_ID, kind: 'optional' },
+      { target: REALTIME_ID, kind: 'optional' },
     ],
     state: {
       initial: {
@@ -119,7 +119,7 @@ export function createWindowTransport(
       sync();
 
       const stopReceiving = current.onEnvelope((envelope) => {
-        const queue = ctx.dependency<IIngestTarget>('queue');
+        const queue = ctx.dependency<IIngestTarget>(QUEUE_ID);
         if (!queue) {
           ctx.state.update((s) => void s.dropped++);
           return;
@@ -129,7 +129,7 @@ export function createWindowTransport(
       });
 
       let detach: (() => void) | undefined;
-      ctx.watch<IRelayHost>('notification', (notification) => {
+      ctx.watch<IRelayHost>(NOTIFICATION_ID, (notification) => {
         detach?.();
         detach = notification?.commands.attachRelay({
           scope: 'window',
@@ -141,7 +141,7 @@ export function createWindowTransport(
       });
 
       // The Global transport of Realtime is the relay, when it runs (docs/ARCHITECTURE.md §20.2).
-      ctx.watch<IRelaySource>('realtime', (realtime) => {
+      ctx.watch<IRelaySource>(REALTIME_ID, (realtime) => {
         current.setRelay(realtime?.commands.windowRelay?.() ?? options.relay ?? null);
       });
 
