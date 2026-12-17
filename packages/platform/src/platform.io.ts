@@ -13,3 +13,12 @@
 export function hasIndexedDB(): boolean {
   return typeof indexedDB !== 'undefined';
 }
+
+/**
+ * @summary Tells if the code runs in a page (a `location` exists).
+ * @returns {boolean} `true` if `location` is defined.
+ * @internal
+ */
+export function hasPageLocation(): boolean {
+  return typeof location !== 'undefined';
+}

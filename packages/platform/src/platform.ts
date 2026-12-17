@@ -47,7 +47,7 @@ import { SYNC_ID, createSync } from '@webkrnl/sync';
 import { TRANSLATION_ID, createTranslation } from '@webkrnl/translation';
 
 import { PlatformUnitIdError } from './platform.error';
-import { hasIndexedDB } from './platform.io';
+import { hasIndexedDB, hasPageLocation } from './platform.io';
 import type { IPlatformOptions, IPlatform } from './platform.types';
 
 /** The ids of the catalogue, which the units of the app must not use. */
@@ -126,7 +126,7 @@ export function createPlatform(options: IPlatformOptions = {}): IPlatform {
 
   const designSystem = on(options.designSystem);
   // The Window transport needs an origin: the page's, or one in the options (Node).
-  const hub = options.hub === undefined && typeof location === 'undefined' ? null : on(options.hub);
+  const hub = options.hub === undefined && !hasPageLocation() ? null : on(options.hub);
   const crypto = on(options.crypto);
   const storage = on(options.storage);
   const consent = on(options.consent);
