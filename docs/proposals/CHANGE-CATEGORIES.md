@@ -308,7 +308,7 @@ The owner set the first priority: **the code on the remote compiles, with no err
 ### CC-09: Merge variables that do the same thing
 
 - **Source:** Request ("Merge variables that do the same thing within a subsystem").
-- **Status:** Approved on 2026-12-17. The owner accepts an audit. The work is in M15, with CC-21.
+- **Status:** The audit report is ready for the owner: [`CC-09-AUDIT.md`](CC-09-AUDIT.md) (2026-12-17). No merge is made before the owner decides items 1.1 to 1.5 of the report. Before: approved on 2026-12-17. The owner accepts an audit. The work is in M15, with CC-21.
 - **Summary:** Inside one subsystem, two variables (or two state fields, or two options) can hold the same information. Merge each pair into one.
 - **Context:** The owner gave no list. Examples to check: the two `online` values in the notes app (`state.online` of Global State and `snapshot.online` of the online probe), and the options that several subsystems repeat (`now`, `ids`, retry counts).
 - **Required result:** A short audit report: for each subsystem, the pairs that we found and the decision (merge or keep, with the reason). Then the merges.
