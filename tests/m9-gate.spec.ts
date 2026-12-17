@@ -26,7 +26,7 @@ import {
   GLOBAL_STATE_ID,
   createGlobalState,
   createStaticEnvironment,
-  type GlobalStateControl,
+  type IGlobalStateControl,
 } from '@webkrnl/global-state';
 import { createWindowTransport } from '@webkrnl/hub';
 import { createLogger } from '@webkrnl/logger';
@@ -154,7 +154,7 @@ describe('M9 gate: the whole catalogue', () => {
       ([, s]) => !['READY', 'BUSY'].includes(s.status),
     );
     expect(notRunning).toEqual([]);
-    const globalState = kernel.unit<GlobalStateControl>(GLOBAL_STATE_ID).control!;
+    const globalState = kernel.unit<IGlobalStateControl>(GLOBAL_STATE_ID).control!;
     await vi.waitFor(() => expect(globalState.views.state.getSnapshot().status).toBe('IDLE'));
     expect(globalState.views.state.getSnapshot().tabs).toBeGreaterThanOrEqual(1);
 

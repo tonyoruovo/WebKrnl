@@ -128,7 +128,7 @@ import {
   GLOBAL_STATE_ID,
   createGlobalState,
   createStaticEnvironment,
-  type GlobalStateControl,
+  type IGlobalStateControl,
 } from '@webkrnl/global-state';
 import { QueueRejectedError, createQueue } from '@webkrnl/queue';
 
@@ -167,7 +167,7 @@ const kernel = new Kernel(
 await kernel.start();
 
 // A long import is in progress: with a threshold of 0, the platform is BUSY.
-const global = kernel.unit<GlobalStateControl>(GLOBAL_STATE_ID).control!;
+const global = kernel.unit<IGlobalStateControl>(GLOBAL_STATE_ID).control!;
 global.commands.beginWork({ id: 'import', subsystemId: 'app', importance: 'CRITICAL' });
 
 for (const [eventId, importance] of [

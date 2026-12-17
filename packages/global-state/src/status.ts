@@ -37,77 +37,9 @@
  * @author MathAid
  */
 
-import type { TImportance, ILifecycleSnapshot } from '@webkrnl/core';
+import type { ILifecycleSnapshot } from '@webkrnl/core';
 
-/**
- * @summary The status of the whole platform.
- * @description
- * - `INITIALIZING`: some unit is still starting.
- * - `IDLE`: everything runs and there is spare capacity.
- * - `BUSY`: some unit is busy, or too much work is pending; only `CRITICAL` work is admitted.
- * - `DEGRADED`: some unit failed, is degraded, or waits for a missing dependency; `LOW` work is refused.
- * - `STOPPED`: the platform shut down; nothing is admitted.
- *
- * @public
- */
-export type PlatformStatus = 'INITIALIZING' | 'IDLE' | 'BUSY' | 'DEGRADED' | 'STOPPED';
-
-/**
- * @summary Counts of units by condition, as used to derive the platform status.
- *
- * @description
- * `total` counts every unit considered (destroyed units are left out).
- * `running` counts `READY`, `BUSY` and `DEGRADED` units; `busy`, `degraded`
- * and `failed` count those statuses; `waiting` counts units held back by a
- * dependency; `initializing` counts units starting, or not started yet.
- *
- * Exposed in Global State's view so a UI can explain the platform's state.
- *
- * @example
- * Example 1: A healthy platform
- * ```ts
- * // { total: 6, running: 6, busy: 0, degraded: 0, failed: 0, waiting: 0, initializing: 0 }
- * ```
- *
- * @example
- * Example 2: A missing optional package
- * ```ts
- * // { total: 6, running: 5, ..., waiting: 1 }  -> the platform is DEGRADED
- * ```
- *
- * @public
- */
-export interface UnitSummary {
-  /**
-   * @summary The number of units that the summary counts.
-   * @description Global State leaves out itself and the destroyed units.
-   */
-  readonly total: number;
-  /**
-   * @summary The number of units that run: `READY`, `BUSY` or `DEGRADED`.
-   */
-  readonly running: number;
-  /**
-   * @summary The number of `BUSY` units.
-   */
-  readonly busy: number;
-  /**
-   * @summary The number of `DEGRADED` units.
-   */
-  readonly degraded: number;
-  /**
-   * @summary The number of `FAILED` units.
-   */
-  readonly failed: number;
-  /**
-   * @summary The number of units that wait for a dependency.
-   */
-  readonly waiting: number;
-  /**
-   * @summary The number of `INITIALIZING` units.
-   */
-  readonly initializing: number;
-}
+import type { IUnitSummary, TPlatformStatus } from './global-state.types';
 
 /**
  * @summary Counts units by condition.
@@ -131,14 +63,14 @@ export interface UnitSummary {
  *
  * @param {Readonly<Record<string, ILifecycleSnapshot>>} statuses Every unit's lifecycle, by id.
  * @param {string} [excludeId] A unit to leave out.
- * @returns {UnitSummary} The counts.
+ * @returns {IUnitSummary} The counts.
  *
  * @public
  */
 export function summarizeUnits(
   statuses: Readonly<Record<string, ILifecycleSnapshot>>,
   excludeId?: string,
-): UnitSummary {
+): IUnitSummary {
   const summary = {
     total: 0,
     running: 0,
@@ -183,51 +115,20 @@ export function summarizeUnits(
  * derivePlatformStatus({ ...healthySummary, failed: 1, busy: 2 }, 0, 50); // 'DEGRADED'
  * ```
  *
- * @param {UnitSummary} summary The unit counts.
+ * @param {IUnitSummary} summary The unit counts.
  * @param {number} pendingWork Work items in progress.
  * @param {number} busyThreshold Pending work above which the platform is `BUSY`.
- * @returns {PlatformStatus} The status. Never `STOPPED`: that is set on shutdown.
+ * @returns {TPlatformStatus} The status. Never `STOPPED`: that is set on shutdown.
  *
  * @public
  */
 export function derivePlatformStatus(
-  summary: UnitSummary,
+  summary: IUnitSummary,
   pendingWork: number,
   busyThreshold: number,
-): PlatformStatus {
+): TPlatformStatus {
   if (summary.initializing > 0) return 'INITIALIZING';
   if (summary.failed > 0 || summary.degraded > 0 || summary.waiting > 0) return 'DEGRADED';
   if (summary.busy > 0 || pendingWork > busyThreshold) return 'BUSY';
   return 'IDLE';
-}
-
-/**
- * @summary Tells whether work of an importance is admitted in a platform status.
- *
- * @example
- * Example 1: Critical work always passes (until shutdown)
- * ```ts
- * canAccept('BUSY', 'CRITICAL'); // true
- * canAccept('STOPPED', 'CRITICAL'); // false
- * ```
- *
- * @example
- * Example 2: Low-priority work waits out a degraded platform
- * ```ts
- * canAccept('DEGRADED', 'LOW'); // false
- * canAccept('DEGRADED', 'MEDIUM'); // true
- * ```
- *
- * @param {PlatformStatus} status The platform status.
- * @param {TImportance} importance The work's importance.
- * @returns {boolean} `true` when the work is admitted.
- *
- * @public
- */
-export function canAccept(status: PlatformStatus, importance: TImportance): boolean {
-  if (status === 'STOPPED') return false;
-  if (importance === 'CRITICAL') return true;
-  if (status === 'BUSY') return false;
-  if (status === 'DEGRADED' && importance === 'LOW') return false;
-  return true;
 }

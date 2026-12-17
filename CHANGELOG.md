@@ -20,6 +20,8 @@ Each package is split into role files, its types use the `I` and `T` prefixes, i
 
 - `@webkrnl/design-system`: 12 types renamed (`IDesignSystemControl`, `IAppearancePreferences`, `IResolvedTheme`, ...); `DesignTokenError` and `AppearanceValueError` (both `RangeError`s) and `DesignSystemNotRunningError`; the browser defaults in `design-system.io.ts`.
 
+- `@webkrnl/global-state`: 18 types renamed (`IGlobalStateControl`, `TPlatformStatus`, `ITabCounter`, ...); no thrown errors; the browser environment, Web Locks, channels, page events, `sessionStorage` and timers in `global-state.io.ts` (`createBrowserEnvironment` moved there and stays public); `DEFAULT_TAB_COUNT_INTERVAL_MS`.
+
 ### `@webkrnl/analytics` follows the conventions (2026-12-17, CC-21)
 
 - **Breaking (types):** `AnalyticsControl`, `AnalyticsData`, `AnalyticsBatch`, `AnalyticsEvent`, `AnalyticsOptions` and `HistogramSummary` are now `IAnalyticsControl`, `IAnalyticsData`, `IAnalyticsBatch`, `IAnalyticsEvent`, `IAnalyticsOptions` and `IHistogramSummary`.

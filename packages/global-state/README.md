@@ -43,9 +43,9 @@ await kernel.start();
 Read the status, pending work and environment from its view:
 
 ```ts
-import type { GlobalStateControl } from '@webkrnl/global-state';
+import type { IGlobalStateControl } from '@webkrnl/global-state';
 
-const state = kernel.unit<GlobalStateControl>('global-state').control!.views.state;
+const state = kernel.unit<IGlobalStateControl>('global-state').control!.views.state;
 state.subscribe(() => {
   const { status, pending, online } = state.getSnapshot();
   statusBar.textContent = `${status}, ${pending?.length ?? 0} pending${online ? '' : ', offline'}`;

@@ -28,8 +28,8 @@ import {
 import {
   GLOBAL_STATE_ID,
   createGlobalState,
-  type EnvironmentSource as GlobalEnvironment,
-  type GlobalStateControl,
+  type IEnvironmentSource as GlobalEnvironment,
+  type IGlobalStateControl,
 } from '@webkrnl/global-state';
 import {
   NOTIFICATION_ID,
@@ -112,7 +112,7 @@ export async function runFlows(environment: GlobalEnvironment): Promise<void> {
 
   const queueControl = kernel.unit<QueueControl>(QUEUE_ID).control!;
   const notificationControl = kernel.unit<NotificationControl>(NOTIFICATION_ID).control!;
-  const globalState = kernel.unit<GlobalStateControl>(GLOBAL_STATE_ID).control!;
+  const globalState = kernel.unit<IGlobalStateControl>(GLOBAL_STATE_ID).control!;
   const ui = vi.fn();
   notificationControl.commands.subscribe('auth:login', ui, { subscriber: 'ui' });
 

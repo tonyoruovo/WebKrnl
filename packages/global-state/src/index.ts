@@ -22,11 +22,11 @@
  * Booting the platform with Global State
  * ```ts
  * import { Kernel } from '@webkrnl/core';
- * import { createGlobalState, type GlobalStateControl } from '@webkrnl/global-state';
+ * import { createGlobalState, type IGlobalStateControl } from '@webkrnl/global-state';
  *
  * const kernel = new Kernel([createGlobalState(), ...subsystems]);
  * await kernel.start();
- * kernel.unit<GlobalStateControl>('global-state').control?.views.state.getSnapshot().status; // 'IDLE'
+ * kernel.unit<IGlobalStateControl>('global-state').control?.views.state.getSnapshot().status; // 'IDLE'
  * ```
  *
  * @example
@@ -45,8 +45,29 @@
  * @author MathAid
  */
 
-export * from './environment';
-export * from './global-state';
-export * from './status';
-export * from './tab-count';
-export * from './tab-identity';
+export { createStaticEnvironment } from './environment';
+export { createBrowserEnvironment } from './global-state.io';
+export { DEFAULT_TAB_COUNT_INTERVAL_MS, GLOBAL_STATE_ID } from './global-state.const';
+export { canAccept } from './global-state.schema';
+export { createGlobalState } from './global-state';
+export type {
+  IEnvironmentSource,
+  IGlobalStateControl,
+  IGlobalStateData,
+  IGlobalStateOptions,
+  IPendingWork,
+  TPlatformStatus,
+  IStaticEnvironment,
+  ITabChannel,
+  ITabCountOptions,
+  ITabCounter,
+  TTabIdStorage,
+  ITabIdentity,
+  ITabIdentityOptions,
+  ITabLocks,
+  ITabPage,
+  IUnitSummary,
+} from './global-state.types';
+export { derivePlatformStatus, summarizeUnits } from './status';
+export { createTabCounter } from './tab-count';
+export { resolveTabIdentity } from './tab-identity';

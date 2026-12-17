@@ -14,7 +14,7 @@ import {
   GLOBAL_STATE_ID,
   createGlobalState,
   createStaticEnvironment,
-  type GlobalStateControl,
+  type IGlobalStateControl,
 } from '@webkrnl/global-state';
 import { createNetwork } from '@webkrnl/network';
 import { SYNC_ID, createSync, type SyncControl } from '@webkrnl/sync';
@@ -41,7 +41,7 @@ const kernel = new Kernel([
 ]);
 await kernel.start();
 const sync = kernel.unit<SyncControl>(SYNC_ID).control!;
-const globalState = kernel.unit<GlobalStateControl>(GLOBAL_STATE_ID).control!;
+const globalState = kernel.unit<IGlobalStateControl>(GLOBAL_STATE_ID).control!;
 
 const todos = sync.commands.entity<{ title: string }>({
   name: 'todos',

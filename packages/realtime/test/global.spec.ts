@@ -13,7 +13,7 @@ import { createTestAuth } from '@webkrnl/core/testing';
 import {
   createGlobalState,
   createStaticEnvironment,
-  type StaticEnvironment,
+  type IStaticEnvironment,
 } from '@webkrnl/global-state';
 import { createNetwork } from '@webkrnl/network';
 import { createNotificationCenter } from '@webkrnl/notification';
@@ -36,7 +36,7 @@ afterEach(async () => {
 });
 
 interface DeviceOptions {
-  readonly environment?: StaticEnvironment;
+  readonly environment?: IStaticEnvironment;
   readonly global?: GlobalOptions;
   readonly network?: boolean;
   readonly extra?: ISubsystemDefinition[];

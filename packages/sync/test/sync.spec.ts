@@ -5,7 +5,7 @@ import { createTestPlatform } from '@webkrnl/core/testing';
 import {
   createGlobalState,
   createStaticEnvironment,
-  type StaticEnvironment,
+  type IStaticEnvironment,
 } from '@webkrnl/global-state';
 import { createNetwork } from '@webkrnl/network';
 import { createStorage } from '@webkrnl/storage';
@@ -35,7 +35,7 @@ interface Todo {
 
 async function tab(
   server: FakeServer,
-  options: { environment?: StaticEnvironment; database?: string } = {},
+  options: { environment?: IStaticEnvironment; database?: string } = {},
 ) {
   const events: SyncFailed[] = [];
   const listener: ISubsystemDefinition = {

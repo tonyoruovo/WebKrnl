@@ -10,8 +10,8 @@ import {
   derivePlatformStatus,
   resolveTabIdentity,
   summarizeUnits,
-  type GlobalStateControl,
-  type TabIdStorage,
+  type IGlobalStateControl,
+  type TTabIdStorage,
 } from '../src';
 
 const healthy = summarizeUnits({});
@@ -28,7 +28,7 @@ const subsystem = (
   ...extra,
 });
 
-function memoryStorage(): TabIdStorage {
+function memoryStorage(): TTabIdStorage {
   const map = new Map<string, string>();
   return { getItem: (k) => map.get(k) ?? null, setItem: (k, v) => void map.set(k, v) };
 }
@@ -145,7 +145,7 @@ describe('Global State subsystem', () => {
   const create = (extra = {}) =>
     createGlobalState({ environment: createStaticEnvironment(), tabIdentity: false, ...extra });
   const control = (platform: ReturnType<typeof createTestPlatform>) =>
-    platform.unit<GlobalStateControl>(GLOBAL_STATE_ID).control!;
+    platform.unit<IGlobalStateControl>(GLOBAL_STATE_ID).control!;
 
   it('derives IDLE once every unit runs, and DEGRADED while one waits', async () => {
     const platform = createTestPlatform([

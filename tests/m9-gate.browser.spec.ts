@@ -14,7 +14,11 @@ import {
 import { CONSENT_ID, createConsent, type IConsentControl } from '@webkrnl/consent';
 import { Kernel, type ISubsystemDefinition } from '@webkrnl/core';
 import { APPEARANCE_SETTINGS, createDesignSystem } from '@webkrnl/design-system';
-import { createGlobalState, GLOBAL_STATE_ID, type GlobalStateControl } from '@webkrnl/global-state';
+import {
+  createGlobalState,
+  GLOBAL_STATE_ID,
+  type IGlobalStateControl,
+} from '@webkrnl/global-state';
 import {
   WINDOW_TRANSPORT_ID,
   createWindowTransport,
@@ -78,7 +82,7 @@ async function tab(channel: string, batches: IAnalyticsBatch[]) {
     i18n: kernel.unit<TranslationControl>(TRANSLATION_ID).control!,
     analytics: kernel.unit<IAnalyticsControl>(ANALYTICS_ID).control!,
     consent: kernel.unit<IConsentControl>(CONSENT_ID).control!,
-    globalState: kernel.unit<GlobalStateControl>(GLOBAL_STATE_ID).control!,
+    globalState: kernel.unit<IGlobalStateControl>(GLOBAL_STATE_ID).control!,
     root,
   };
 }

@@ -6,7 +6,7 @@ import {
   GLOBAL_STATE_ID,
   createGlobalState,
   createStaticEnvironment,
-  type GlobalStateControl,
+  type IGlobalStateControl,
 } from '@webkrnl/global-state';
 import { createStorage } from '@webkrnl/storage';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -374,7 +374,7 @@ describe('circuit breaker, interceptors and pending work', () => {
     const { network, platform } = await start({ fetch }, [
       createGlobalState({ environment: createStaticEnvironment() }) as ISubsystemDefinition,
     ]);
-    const globalState = platform.unit<GlobalStateControl>(GLOBAL_STATE_ID).control!;
+    const globalState = platform.unit<IGlobalStateControl>(GLOBAL_STATE_ID).control!;
     const shown = network.commands.get('/a');
     const hidden = network.commands.get('/b', { background: true });
     await new Promise((resolve) => setTimeout(resolve, 5));

@@ -27,121 +27,22 @@
  * @author MathAid
  */
 
-import { createStore, type IView } from '@webkrnl/core';
+import { createStore } from '@webkrnl/core';
 
-import type { TabChannel } from './tab-identity';
-
-/** @summary The prefix of the lock of each tab. @internal */
-const LOCK_PREFIX = 'platform:tab:';
-
-/** @summary The channel tabs tell each other about changes on. @internal */
-const CHANNEL_NAME = 'platform:tabs';
-
-/**
- * @summary The parts of `navigator.locks` that the tab count needs.
- * @public
- */
-export interface TabLocks {
-  /**
-   * @summary Takes a lock and holds it until the callback's promise settles.
-   * @param {string} name The name of the lock.
-   * @param {() => Promise<void>} callback Runs when the lock is held.
-   * @returns {Promise<void>} Settles when the lock is released.
-   */
-  request(name: string, callback: () => Promise<void>): Promise<void>;
-  /**
-   * @summary Lists the held and waiting locks of this origin.
-   * @returns {Promise<{ held?: ReadonlyArray<{ name?: string }> }>} The locks.
-   */
-  query(): Promise<{ held?: ReadonlyArray<{ name?: string }> }>;
-}
-
-/**
- * @summary The page events that the tab count follows.
- * @public
- */
-export interface TabPage {
-  /**
-   * @summary Adds a listener.
-   * @param {'pagehide' | 'pageshow' | 'visibilitychange'} type The event.
-   * @param {() => void} listener The listener.
-   * @returns {void}
-   */
-  addEventListener(type: 'pagehide' | 'pageshow' | 'visibilitychange', listener: () => void): void;
-  /**
-   * @summary Removes a listener.
-   * @param {'pagehide' | 'pageshow' | 'visibilitychange'} type The event.
-   * @param {() => void} listener The listener.
-   * @returns {void}
-   */
-  removeEventListener(
-    type: 'pagehide' | 'pageshow' | 'visibilitychange',
-    listener: () => void,
-  ): void;
-}
-
-/**
- * @summary Options for {@linkcode createTabCounter}. Every option replaces a browser API, for tests.
- *
- * @example
- * Example 1: Without Web Locks
- * ```ts
- * createTabCounter('tab_1', { locks: null });
- * ```
- *
- * @example
- * Example 2: Counting more often
- * ```ts
- * createTabCounter('tab_1', { intervalMs: 5000 });
- * ```
- *
- * @public
- */
-export interface TabCountOptions {
-  /**
-   * @summary The Web Locks. The default is `navigator.locks`; `null` uses the channel only.
-   */
-  readonly locks?: TabLocks | null;
-  /**
-   * @summary Opens the channel. The default opens a `BroadcastChannel`; returning `null` disables it.
-   * @returns {TabChannel | null} The channel.
-   */
-  channel?(): TabChannel | null;
-  /**
-   * @summary The page events. The default is `globalThis` when it has `addEventListener`.
-   */
-  readonly page?: TabPage | null;
-  /**
-   * @summary Tells if the page is visible. The default reads `document.visibilityState`.
-   * @returns {boolean} `true` when visible.
-   */
-  visible?(): boolean;
-  /**
-   * @summary The time between counts while the page is visible, in milliseconds. The default is 30 000.
-   * @description It finds tabs that crashed. Messages on the channel make the other counts at once.
-   */
-  readonly intervalMs?: number;
-}
-
-/**
- * @summary A running tab count.
- * @public
- */
-export interface TabCounter {
-  /**
-   * @summary The number of tabs of this origin with the platform open and shown, this tab included.
-   */
-  readonly count: IView<number>;
-  /**
-   * @summary Releases the lock, tells the other tabs, and stops.
-   * @returns {void}
-   */
-  close(): void;
-}
-
-/** A message on the channel. */
-type Message =
-  { readonly type: 'changed' } | { readonly type: 'hello' | 'here' | 'bye'; readonly id: string };
+import {
+  DEFAULT_TAB_COUNT_INTERVAL_MS,
+  LOCK_PREFIX,
+  TAB_COUNT_CHANNEL,
+} from './global-state.const';
+import {
+  defaultTabLocks,
+  defaultTabPage,
+  every,
+  isDocumentVisible,
+  later,
+  openChannel,
+} from './global-state.io';
+import type { ITabCountOptions, ITabCounter, TMessage } from './global-state.types';
 
 /**
  * @summary Starts counting the tabs of this origin.
@@ -160,36 +61,21 @@ type Message =
  * ```
  *
  * @param {string} tabId The id of this tab (unique among open tabs).
- * @param {TabCountOptions} [options] Replacements of the browser APIs.
- * @returns {TabCounter} The counter.
+ * @param {ITabCountOptions} [options] Replacements of the browser APIs.
+ * @returns {ITabCounter} The counter.
  *
  * @public
  */
-export function createTabCounter(tabId: string, options: TabCountOptions = {}): TabCounter {
-  const locks =
-    options.locks !== undefined
-      ? options.locks
-      : typeof navigator !== 'undefined' && navigator.locks
-        ? (navigator.locks as unknown as TabLocks)
-        : null;
-  const channel = (
-    options.channel ??
-    (() => (typeof BroadcastChannel === 'function' ? new BroadcastChannel(CHANNEL_NAME) : null))
-  )();
-  const page =
-    options.page !== undefined
-      ? options.page
-      : typeof globalThis.addEventListener === 'function'
-        ? (globalThis as unknown as TabPage)
-        : null;
-  const visible =
-    options.visible ??
-    (() => typeof document === 'undefined' || document.visibilityState !== 'hidden');
+export function createTabCounter(tabId: string, options: ITabCountOptions = {}): ITabCounter {
+  const locks = options.locks !== undefined ? options.locks : defaultTabLocks();
+  const channel = (options.channel ?? (() => openChannel(TAB_COUNT_CHANNEL)))();
+  const page = options.page !== undefined ? options.page : defaultTabPage();
+  const visible = options.visible ?? isDocumentVisible;
   const count = createStore(1);
   const set = (n: number) => {
     if (!closed && count.view.getSnapshot() !== n) count.set(n);
   };
-  const post = (message: Message) => {
+  const post = (message: TMessage) => {
     try {
       channel?.postMessage(message);
     } catch {
@@ -247,7 +133,7 @@ export function createTabCounter(tabId: string, options: TabCountOptions = {}): 
   };
 
   const onMessage = (event: MessageEvent) => {
-    const message = event.data as Message;
+    const message = event.data as TMessage;
     if (!message || typeof message !== 'object') return;
     if (message.type === 'changed') return void recount();
     if (locks || message.id === tabId) return;
@@ -269,12 +155,11 @@ export function createTabCounter(tabId: string, options: TabCountOptions = {}): 
   page?.addEventListener('pagehide', hide);
   page?.addEventListener('pageshow', show);
   page?.addEventListener('visibilitychange', onVisibility);
-  const timer = locks
-    ? setInterval(() => {
+  const stopTimer = locks
+    ? every(options.intervalMs ?? DEFAULT_TAB_COUNT_INTERVAL_MS, () => {
         if (visible()) void recount();
-      }, options.intervalMs ?? 30_000)
+      })
     : undefined;
-  (timer as { unref?: () => void } | undefined)?.unref?.();
 
   show();
 
@@ -284,13 +169,13 @@ export function createTabCounter(tabId: string, options: TabCountOptions = {}): 
       if (closed) return;
       hide();
       closed = true;
-      clearInterval(timer);
+      stopTimer?.();
       page?.removeEventListener('pagehide', hide);
       page?.removeEventListener('pageshow', show);
       page?.removeEventListener('visibilitychange', onVisibility);
       channel?.removeEventListener('message', onMessage);
       // Let the last message leave before the channel closes.
-      setTimeout(() => channel?.close(), 0);
+      later(() => channel?.close());
     },
   };
 }

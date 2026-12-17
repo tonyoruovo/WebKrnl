@@ -12,7 +12,7 @@ import {
   GLOBAL_STATE_ID,
   createGlobalState,
   createStaticEnvironment,
-  type GlobalStateControl,
+  type IGlobalStateControl,
 } from '@webkrnl/global-state';
 import {
   NOTIFICATION_ID,
@@ -310,7 +310,7 @@ describe('admission', () => {
       busyThreshold: 1,
     });
     const { kernel, port, control, release } = await setup({ extra: [globalState] });
-    const global = kernel.unit<GlobalStateControl>(GLOBAL_STATE_ID).control!;
+    const global = kernel.unit<IGlobalStateControl>(GLOBAL_STATE_ID).control!;
 
     const blocked = port.send({ eventId: 'block', payload: null, target: 'echo' });
     await vi.waitFor(() => expect(global.views.state.getSnapshot().pending).toHaveLength(1));

@@ -10,12 +10,12 @@ import {
   createGlobalState,
   createStaticEnvironment,
   createTabCounter,
-  type GlobalStateControl,
-  type TabCounter,
-  type TabPage,
+  type IGlobalStateControl,
+  type ITabCounter,
+  type ITabPage,
 } from '../src';
 
-const counters: TabCounter[] = [];
+const counters: ITabCounter[] = [];
 const kernels: Kernel[] = [];
 afterEach(async () => {
   for (const counter of counters.splice(0)) counter.close();
@@ -26,7 +26,7 @@ afterEach(async () => {
 /** A page whose events the test fires. */
 function fakePage() {
   const target = new EventTarget();
-  const page: TabPage & { fire(type: 'pagehide' | 'pageshow'): void } = {
+  const page: ITabPage & { fire(type: 'pagehide' | 'pageshow'): void } = {
     addEventListener: (type, listener) => target.addEventListener(type, listener),
     removeEventListener: (type, listener) => target.removeEventListener(type, listener),
     fire: (type) => void target.dispatchEvent(new Event(type)),
@@ -40,7 +40,7 @@ const counter = (options: Parameters<typeof createTabCounter>[1] = {}) => {
   counters.push(created);
   return created;
 };
-const counts = (list: TabCounter[]) => list.map((c) => c.count.getSnapshot());
+const counts = (list: ITabCounter[]) => list.map((c) => c.count.getSnapshot());
 
 describe('with Web Locks', () => {
   it('counts the open tabs, and follows a tab that closes', async () => {
@@ -96,7 +96,7 @@ describe('in Global State', () => {
       ]);
       kernels.push(kernel);
       await kernel.start();
-      return kernel.unit<GlobalStateControl>(GLOBAL_STATE_ID).control!.views.state;
+      return kernel.unit<IGlobalStateControl>(GLOBAL_STATE_ID).control!.views.state;
     };
     const a = await boot();
     const b = await boot();
@@ -110,7 +110,7 @@ describe('in Global State', () => {
     kernels.push(off);
     await off.start();
     expect(
-      off.unit<GlobalStateControl>(GLOBAL_STATE_ID).control!.views.state.getSnapshot().tabs,
+      off.unit<IGlobalStateControl>(GLOBAL_STATE_ID).control!.views.state.getSnapshot().tabs,
     ).toBe(1);
   });
 });

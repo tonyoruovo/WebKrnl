@@ -14,7 +14,7 @@ import {
   GLOBAL_STATE_ID,
   createGlobalState,
   createStaticEnvironment,
-  type GlobalStateControl,
+  type IGlobalStateControl,
 } from '@webkrnl/global-state';
 
 const kernel = new Kernel([
@@ -25,7 +25,7 @@ const kernel = new Kernel([
   }),
 ]);
 await kernel.start();
-const { commands, views } = kernel.unit<GlobalStateControl>(GLOBAL_STATE_ID).control!;
+const { commands, views } = kernel.unit<IGlobalStateControl>(GLOBAL_STATE_ID).control!;
 const show = (label: string) => console.log(label, views.state.getSnapshot().status);
 
 show('after boot:');
@@ -61,14 +61,14 @@ import {
   GLOBAL_STATE_ID,
   createGlobalState,
   createStaticEnvironment,
-  type GlobalStateControl,
+  type IGlobalStateControl,
 } from '@webkrnl/global-state';
 
 const environment = createStaticEnvironment({ online: true });
 const kernel = new Kernel([createGlobalState({ environment, tabIdentity: false })]);
 await kernel.start();
 
-const { views } = kernel.unit<GlobalStateControl>(GLOBAL_STATE_ID).control!;
+const { views } = kernel.unit<IGlobalStateControl>(GLOBAL_STATE_ID).control!;
 let bannerShown = false;
 views.state.subscribe(() => {
   const offline = views.state.getSnapshot().online === false;
@@ -96,11 +96,11 @@ hide banner
 A draft editor keys each draft by tab, so two tabs do not overwrite each other. The id survives a reload. A duplicated tab copies the stored id, so it asks the open tabs and gets a new id when the old one is taken.
 
 ```ts file=main.ts
-import { resolveTabIdentity, type TabIdStorage } from '@webkrnl/global-state';
+import { resolveTabIdentity, type TTabIdStorage } from '@webkrnl/global-state';
 
 // sessionStorage of the first tab. A duplicated tab starts with a copy of it.
 const values = new Map<string, string>();
-const storage: TabIdStorage = {
+const storage: TTabIdStorage = {
   getItem: (key) => values.get(key) ?? null,
   setItem: (key, value) => void values.set(key, value),
 };

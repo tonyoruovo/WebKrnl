@@ -59,8 +59,8 @@ import {
 import {
   GLOBAL_STATE_ID,
   createGlobalState,
-  type GlobalStateControl,
-  type GlobalStateOptions,
+  type IGlobalStateControl,
+  type IGlobalStateOptions,
 } from '@webkrnl/global-state';
 import {
   WINDOW_TRANSPORT_ID,
@@ -124,7 +124,7 @@ export interface PlatformControls {
   /**
    * @summary Global State.
    */
-  readonly 'global-state': GlobalStateControl;
+  readonly 'global-state': IGlobalStateControl;
   /**
    * @summary The Queue.
    */
@@ -218,7 +218,7 @@ export interface PlatformOptions {
   /**
    * @summary The options of Global State.
    */
-  readonly globalState?: GlobalStateOptions;
+  readonly globalState?: IGlobalStateOptions;
   /**
    * @summary The options of the Queue (the fan-out comes from the Notification Center).
    */

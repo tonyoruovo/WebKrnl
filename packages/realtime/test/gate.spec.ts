@@ -9,7 +9,7 @@ import { Kernel, NO_CONTROL, type IPacketPort, type ISubsystemDefinition } from 
 import {
   createGlobalState,
   createStaticEnvironment,
-  type StaticEnvironment,
+  type IStaticEnvironment,
 } from '@webkrnl/global-state';
 import { createNotificationCenter } from '@webkrnl/notification';
 import { createQueue } from '@webkrnl/queue';
@@ -26,7 +26,7 @@ afterEach(async () => {
 });
 
 /** One device: the centralized subsystems, Storage, Realtime with Global, a sender and a receiver. */
-async function device(server: GlobalServer, database: string, environment: StaticEnvironment) {
+async function device(server: GlobalServer, database: string, environment: IStaticEnvironment) {
   let port: IPacketPort | undefined;
   const received: unknown[] = [];
   const notes: ISubsystemDefinition = {

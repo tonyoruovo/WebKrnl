@@ -10,7 +10,7 @@ import {
   GLOBAL_STATE_ID,
   createGlobalState,
   createStaticEnvironment,
-  type GlobalStateControl,
+  type IGlobalStateControl,
 } from '@webkrnl/global-state';
 import { createNetwork } from '@webkrnl/network';
 import { createNotificationCenter } from '@webkrnl/notification';
@@ -56,7 +56,7 @@ describe('M7 gate: offline to online', () => {
     );
     kernels.push(kernel);
     await kernel.start();
-    const globalState = kernel.unit<GlobalStateControl>(GLOBAL_STATE_ID).control!;
+    const globalState = kernel.unit<IGlobalStateControl>(GLOBAL_STATE_ID).control!;
     const sync = kernel.unit<SyncControl>(SYNC_ID).control!;
 
     // The invariant: what the user sees as pending is what really waits in the outbox.
