@@ -4,11 +4,13 @@
  * @author MathAid
  */
 
+import type { TEMPLATES } from './create.const.ts';
+
 /**
  * @summary The templates: a Vue app, or a plain TypeScript app.
  * @public
  */
-export type TTemplate = 'vue' | 'vanilla';
+export type TTemplate = (typeof TEMPLATES)[number];
 
 /**
  * @summary Options of {@linkcode scaffold}.

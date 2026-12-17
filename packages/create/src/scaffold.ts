@@ -28,6 +28,7 @@ import { basename, join, relative, resolve } from 'node:path';
 import { TEMPLATES } from './create.const.ts';
 import { CreateUsageError, ScaffoldError } from './create.error.ts';
 import { copyFile, exists, isNotEmpty, list, ownVersion, TEMPLATES_DIR } from './create.io.ts';
+import { isTemplate } from './create.schema.ts';
 import type { IScaffoldOptions, IScaffoldResult, TTemplate } from './create.types.ts';
 
 /**
@@ -59,7 +60,7 @@ import type { IScaffoldOptions, IScaffoldResult, TTemplate } from './create.type
  */
 export async function scaffold(options: IScaffoldOptions): Promise<IScaffoldResult> {
   const template = options.template ?? 'vue';
-  if (!TEMPLATES.includes(template)) {
+  if (!isTemplate(template)) {
     throw new ScaffoldError(`Unknown template "${template}". Use one of: ${TEMPLATES.join(', ')}.`);
   }
   const directory = resolve(options.directory);

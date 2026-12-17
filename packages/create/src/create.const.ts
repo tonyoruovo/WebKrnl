@@ -4,13 +4,14 @@
  * @author MathAid
  */
 
-import type { TTemplate } from './create.types.ts';
-
 /**
  * @summary The templates that exist.
+ * @description The values of {@linkcode TTemplate}, in a fixed order. The tuple is
+ * public, so it is frozen. Use {@linkcode isTemplate} to test a value.
+ * @constant
  * @public
  */
-export const TEMPLATES: readonly TTemplate[] = ['vue', 'vanilla'];
+export const TEMPLATES = Object.freeze(['vue', 'vanilla'] as const);
 
 /**
  * @summary The help of the command.
