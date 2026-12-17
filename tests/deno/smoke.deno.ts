@@ -11,7 +11,7 @@
  * needs the same flags as `scripts/jsr.ts`:
  *
  * ```text
- *   deno test --allow-all --unstable-sloppy-imports --unstable-byonm \
+ *   deno test --no-check --allow-all --unstable-sloppy-imports --unstable-byonm \
  *     --unstable-bare-node-builtins tests/deno/smoke.deno.ts
  *   ```
  *

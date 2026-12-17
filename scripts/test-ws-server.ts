@@ -23,7 +23,7 @@ import type { Duplex } from 'node:stream';
 
 import type { TestProject } from 'vitest/node';
 
-import { decodeWire } from '../packages/core/src/scope/wire';
+import { decodeWire } from '../packages/core/src/scope';
 
 declare module 'vitest' {
   export interface ProvidedContext {
