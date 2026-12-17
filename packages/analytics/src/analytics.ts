@@ -41,7 +41,7 @@ import {
   DEFAULT_MAX_STORED,
   DEFAULT_SAMPLE_RATE,
 } from './analytics.const';
-import { every, postBatch, sendBeacon, watchPage } from './analytics.io';
+import { every, postBatch, sendBeacon, watchPage, browserOnline } from './analytics.io';
 import { assertAnalyticsOptions, isAnalyticsBatch } from './analytics.schema';
 import type {
   IAnalyticsBatch,
@@ -171,7 +171,7 @@ export function createAnalytics(
           .dependency<IOnlineSource>('global-state')
           ?.views.state.getSnapshot().online;
         if (typeof fromState === 'boolean') return fromState;
-        return typeof navigator === 'undefined' || navigator.onLine !== false;
+        return browserOnline();
       };
       const saving = () => {
         const values = ctx.dependency<ISettingsLike>('settings')?.views.values.getSnapshot();

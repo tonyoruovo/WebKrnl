@@ -1,6 +1,6 @@
 /**
  * @fileoverview
- * @summary The I/O of the Analytics subsystem: the HTTP send, the beacon, the page events and the timer.
+ * @summary The I/O of the Analytics subsystem: the HTTP send, the beacon, the page events, the online state of the browser and the timer.
  * @description
  * Every effect outside the process is in this file (conventions, C-09). A
  * function that starts something returns the function that stops it.
@@ -95,4 +95,13 @@ export function watchPage(handlers: { onOnline(): void; onHide(): void }): () =>
 export function every(ms: number, tick: () => void): () => void {
   const timer = setInterval(tick, ms);
   return () => clearInterval(timer);
+}
+
+/**
+ * @summary The online state of the browser. Outside a browser it is `true`.
+ * @returns {boolean} `false` only if `navigator.onLine` is `false`.
+ * @internal
+ */
+export function browserOnline(): boolean {
+  return typeof navigator === 'undefined' || navigator.onLine !== false;
 }
