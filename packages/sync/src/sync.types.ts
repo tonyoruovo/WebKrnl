@@ -6,6 +6,8 @@
 
 import type { IControlInterface, TImportance, IView } from '@webkrnl/core';
 
+import type { CHANGE_OPS, CHANGE_STATES, CONFLICT_STRATEGIES, SYNC_STATUSES } from './sync.const';
+
 /**
  * @summary The part of a Storage collection that the outbox uses.
  * @description Sync does not import `@webkrnl/storage`. Any object with this shape works.
@@ -137,13 +139,13 @@ export interface IStorageLike extends IControlInterface {
  * @summary The kinds of change.
  * @public
  */
-export type TChangeOp = 'create' | 'update' | 'delete';
+export type TChangeOp = (typeof CHANGE_OPS)[number];
 
 /**
  * @summary Where a change is: waiting to be sent, failed for good, or in a conflict that waits for a choice.
  * @public
  */
-export type TChangeState = 'waiting' | 'failed' | 'conflict';
+export type TChangeState = (typeof CHANGE_STATES)[number];
 
 /**
  * @summary One change in the outbox.
@@ -264,7 +266,7 @@ export type TPushResult<T> = void | {
  * - `manual`: keep the change in `conflicts` until `resolve`.
  * @public
  */
-export type TConflictStrategy = 'server-wins' | 'client-wins' | 'merge' | 'manual';
+export type TConflictStrategy = (typeof CONFLICT_STRATEGIES)[number];
 
 /**
  * @summary The part of the Network control that Sync gives to handlers.
@@ -467,7 +469,7 @@ export interface IEntityHandle<T> {
  * @summary The status of Sync.
  * @public
  */
-export type TSyncStatus = 'IDLE' | 'SYNCING' | 'OFFLINE' | 'PAUSED' | 'ERROR';
+export type TSyncStatus = (typeof SYNC_STATUSES)[number];
 
 /**
  * @summary The result of one sync run.

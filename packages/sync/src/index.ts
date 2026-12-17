@@ -35,7 +35,13 @@
 
 export { Outbox, byOrder, mergeOps } from './outbox';
 export { SYNC_COMPLETED, SYNC_FAILED, SYNC_ID } from './sync.const';
-export { isPermanent } from './sync.schema';
+export {
+  isPermanent,
+  isChangeOp,
+  isChangeState,
+  isConflictStrategy,
+  isSyncStatus,
+} from './sync.schema';
 export { createSync } from './sync';
 export type {
   IChange,
