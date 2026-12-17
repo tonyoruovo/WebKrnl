@@ -1,57 +1,79 @@
 /**
  * @fileoverview
- * @summary The Queue's public types: options, records, state, control interface and errors.
- * @description
- * Declarations shared by `queue.ts` and its users. The Queue does not import
- * `@webkrnl/global-state` or `@webkrnl/notification`: it describes the
- * parts of them it uses ({@linkcode AdmissionControl}, {@linkcode FanOut}),
- * so the three packages stay independent.
- *
- * ```text
- *   QueueOptions --> createQueue() --> Queue { subsystem, router }
- *   every settled packet --> SettledPacket (in views.trails)
- *   every undeliverable packet --> DeadLetter (in views.deadLetters, and the late-bound sink)
- *   ```
- *
- * @example
- * Typing a Queue's control interface
- * ```ts
- * import type { QueueControl } from '@webkrnl/queue';
- *
- * const queue = kernel.unit<QueueControl>('queue').control!;
- * queue.views.state.getSnapshot(); // { depth, inFlight, completed, ... }
- * ```
- *
- * @example
- * Telling rejections apart
- * ```ts
- * import { QueueRejectedError } from '@webkrnl/queue';
- *
- * catch (error) {
- *   if (error instanceof QueueRejectedError && error.reason === 'admission') showBusyNotice();
- * }
- * ```
- *
+ * @summary The types of `@webkrnl/queue`.
  * @author MathAid
  */
 
 import type {
-  TBackoffStrategy,
-  IControlInterface,
-  IFingerprintTrail,
-  TImportance,
+  ISubsystemDefinition,
   Kernel,
+  IPacketRouter,
   IPacketEnvelope,
-  IScheduler,
+  TImportance,
   IView,
+  TBackoffStrategy,
+  IScheduler,
+  IFingerprintTrail,
+  IControlInterface,
 } from '@webkrnl/core';
 
 /**
- * @summary The id the Queue registers under.
- * @constant {'queue'}
+ * @summary The Queue: its subsystem and the router to give the kernel.
+ *
+ * @description
+ * `subsystem` is the centralized, tab-scoped subsystem to register.
+ * `router` is the kernel's `router` option. Both share one queue.
+ *
+ * @example
+ * Example 1: Registering
+ * ```ts
+ * const queue = createQueue();
+ * new Kernel([queue.subsystem, ...subsystems], { router: queue.router });
+ * ```
+ *
+ * @example
+ * Example 2: Reading the counters
+ * ```ts
+ * kernel.unit<IQueueControl>('queue').control!.views.state.getSnapshot().depth;
+ * ```
+ *
  * @public
  */
-export const QUEUE_ID = 'queue';
+export interface IQueue {
+  /**
+   * @summary The subsystem to register with the kernel: id `queue`, centralized, Tab scope.
+   */
+  readonly subsystem: ISubsystemDefinition<IQueueData, IQueueControl>;
+  /**
+   * @summary Builds the packet router of the kernel.
+   * @description Give it to the kernel as the `router` option. The kernel calls it one time.
+   * @example
+   * Wiring the Queue
+   * ```ts
+   * new Kernel([queue.subsystem, ...subsystems], { router: queue.router });
+   * ```
+   * @param {Kernel} kernel The kernel that will route through it.
+   * @returns {IPacketRouter} The router.
+   */
+  router(kernel: Kernel): IPacketRouter;
+}
+
+/** @summary A packet held by the Queue. @internal */
+export interface IItem {
+  envelope: IPacketEnvelope;
+  readonly expectReply: boolean;
+  readonly resolve: (value: unknown) => void;
+  readonly reject: (error: unknown) => void;
+  readonly kernel: Kernel;
+  /** Came from another tab through `ingest`. */
+  readonly remote: boolean;
+  attempts: number;
+  previousWait: number;
+
+  /** @summary Cancels the scheduled retry, while one is scheduled. */
+
+  cancelRetry: (() => void) | null;
+}
 
 /**
  * @summary The parts of Global State's control interface the Queue uses.
@@ -73,7 +95,7 @@ export const QUEUE_ID = 'queue';
  * @example
  * Example 2: A stand-in for tests
  * ```ts
- * const admission: AdmissionControl = {
+ * const admission: IAdmissionControl = {
  *   commands: { canAccept: () => true, beginWork: () => true, endWork: () => {} },
  *   views: {},
  * };
@@ -81,7 +103,7 @@ export const QUEUE_ID = 'queue';
  *
  * @public
  */
-export interface AdmissionControl {
+export interface IAdmissionControl {
   /**
    * @summary The admission commands that the Queue calls.
    */
@@ -130,10 +152,10 @@ export interface AdmissionControl {
 
 /**
  * @summary How a broadcast reached this tab: `remote: true` for one from another tab.
- * @description The same shape as `@webkrnl/notification`'s `FanOutOptions`.
+ * @description The same shape as `@webkrnl/notification`'s `IFanOutOptions`.
  * @public
  */
-export interface FanOutOptions {
+export interface IFanOutOptions {
   /**
    * @summary Marks a broadcast that came from another tab.
    * @description The default is `false`.
@@ -147,10 +169,10 @@ export interface FanOutOptions {
  * the Queue uses the kernel's direct broadcast.
  * @public
  */
-export type FanOut = (
+export type TFanOut = (
   kernel: Kernel,
   envelope: IPacketEnvelope,
-  options?: FanOutOptions,
+  options?: IFanOutOptions,
 ) => Promise<void>;
 
 /**
@@ -182,12 +204,12 @@ export type FanOut = (
  *
  * @public
  */
-export interface QueueOptions {
+export interface IQueueOptions {
   /**
    * @summary Where broadcasts go: the `fanOut` of the Notification Center.
    * @description Without it, the Queue uses the direct broadcast of the kernel.
    */
-  readonly fanOut?: FanOut;
+  readonly fanOut?: TFanOut;
   /**
    * @summary The number of retries for a packet whose target does not run.
    * @description The default is 3. After the last retry, the packet becomes a dead letter.
@@ -266,53 +288,7 @@ export interface QueueOptions {
  *
  * @public
  */
-export type RejectionReason = 'scope' | 'admission' | 'overflow' | 'stopped';
-
-/**
- * @summary Thrown when the Queue refuses a packet.
- *
- * @example
- * Example 1: Backing off while the platform is busy
- * ```ts
- * try {
- *   await ctx.port.send({ eventId: 'analytics:batch', payload, importance: 'LOW' });
- * } catch (error) {
- *   if (error instanceof QueueRejectedError && error.reason === 'admission') retryLater();
- * }
- * ```
- *
- * @example
- * Example 2: The message
- * ```ts
- * new QueueRejectedError('overflow', 'm-1').message; // 'Packet m-1 refused by the Queue: overflow.'
- * ```
- *
- * @public
- */
-export class QueueRejectedError extends Error {
-  /**
-   * @summary The name of the error class: `'QueueRejectedError'`.
-   */
-  override readonly name = 'QueueRejectedError';
-
-  /**
-   * @summary Creates the error for one refused packet.
-   * @param {RejectionReason} reason The reason.
-   * @param {string} messageId The id of the refused packet.
-   */
-  constructor(
-    /**
-     * @summary Why the Queue refused the packet.
-     */
-    readonly reason: RejectionReason,
-    /**
-     * @summary The id of the refused packet.
-     */
-    readonly messageId: string,
-  ) {
-    super(`Packet ${messageId} refused by the Queue: ${reason}.`);
-  }
-}
+export type TRejectionReason = 'scope' | 'admission' | 'overflow' | 'stopped';
 
 /**
  * @summary A packet the Queue could not deliver.
@@ -340,7 +316,7 @@ export class QueueRejectedError extends Error {
  *
  * @public
  */
-export interface DeadLetter {
+export interface IDeadLetter {
   /**
    * @summary The packet, with its fingerprint trail.
    */
@@ -384,7 +360,7 @@ export interface DeadLetter {
  *
  * @public
  */
-export interface SettledPacket {
+export interface ISettledPacket {
   /**
    * @summary The id of the packet.
    */
@@ -438,7 +414,7 @@ export interface SettledPacket {
  *
  * @public
  */
-export interface QueueData {
+export interface IQueueData {
   /**
    * @summary The number of waiting packets, including the packets that wait to retry.
    */
@@ -501,7 +477,7 @@ export interface QueueData {
  *
  * @public
  */
-export interface QueueControl {
+export interface IQueueControl {
   /**
    * @summary The commands of the Queue.
    */
@@ -528,10 +504,10 @@ export interface QueueControl {
      * ```ts
      * await commands.bindDeadLetterSink((letter) => myLog.write(letter));
      * ```
-     * @param {(letter: DeadLetter) => void | Promise<void>} sink Receives each dead letter.
+     * @param {(letter: IDeadLetter) => void | Promise<void>} sink Receives each dead letter.
      * @returns {Promise<void>} Resolves after the buffer drains.
      */
-    bindDeadLetterSink(sink: (letter: DeadLetter) => void | Promise<void>): Promise<void>;
+    bindDeadLetterSink(sink: (letter: IDeadLetter) => void | Promise<void>): Promise<void>;
     /**
      * @summary Stops the sink. New dead letters go to the buffer again.
      * @example
@@ -550,10 +526,10 @@ export interface QueueControl {
      * ```ts
      * const stop = commands.observe((settled) => archive(settled));
      * ```
-     * @param {(settled: SettledPacket) => void} observer Called with each settled packet.
+     * @param {(settled: ISettledPacket) => void} observer Called with each settled packet.
      * @returns {() => void} Stops the observer.
      */
-    observe(observer: (settled: SettledPacket) => void): () => void;
+    observe(observer: (settled: ISettledPacket) => void): () => void;
     /**
      * @summary Admits a Window or Global broadcast from another tab.
      * @description The Queue drops a repeat, starts a new span on the same
@@ -576,24 +552,18 @@ export interface QueueControl {
     /**
      * @summary The counters of the Queue.
      */
-    readonly state: IView<Partial<QueueData>>;
+    readonly state: IView<Partial<IQueueData>>;
     /**
      * @summary The last settled packets, oldest first.
      * @description The view keeps `trailHistory` packets.
      */
-    readonly trails: IView<readonly SettledPacket[]>;
+    readonly trails: IView<readonly ISettledPacket[]>;
     /**
      * @summary The dead letters in memory, oldest first.
      */
-    readonly deadLetters: IView<readonly DeadLetter[]>;
+    readonly deadLetters: IView<readonly IDeadLetter[]>;
   };
 }
-
-/**
- * @summary The name of the Storage collection that keeps the dead letters.
- * @public
- */
-export const DEAD_LETTER_COLLECTION = 'queue.dead-letters';
 
 /**
  * @summary The part of a Storage collection that the Queue uses.
@@ -602,7 +572,7 @@ export const DEAD_LETTER_COLLECTION = 'queue.dead-letters';
  * @template T The type of the values.
  * @public
  */
-export interface StoredCollection<T> {
+export interface IStoredCollection<T> {
   /**
    * @summary Writes a value.
    * @example
@@ -653,16 +623,16 @@ export interface StoredCollection<T> {
  * @example
  * Example 1: Watching Storage
  * ```ts
- * ctx.watch<CollectionSource>('storage', (storage) => storage?.commands.collection({ name: 'x' }));
+ * ctx.watch<ICollectionSource>('storage', (storage) => storage?.commands.collection({ name: 'x' }));
  * ```
  * @example
  * Example 2: A fake for a test
  * ```ts
- * const source: CollectionSource = { commands: { collection: () => memoryCollection() }, views: {} };
+ * const source: ICollectionSource = { commands: { collection: () => memoryCollection() }, views: {} };
  * ```
  * @public
  */
-export interface CollectionSource extends IControlInterface {
+export interface ICollectionSource extends IControlInterface {
   /**
    * @summary The commands that the Queue uses.
    */
@@ -672,11 +642,11 @@ export interface CollectionSource extends IControlInterface {
      * @example
      * Getting the collection of dead letters
      * ```ts
-     * storage.commands.collection<DeadLetter>({ name: DEAD_LETTER_COLLECTION, maxEntries: 100 });
+     * storage.commands.collection<IDeadLetter>({ name: DEAD_LETTER_COLLECTION, maxEntries: 100 });
      * ```
      * @param definition The name and the largest number of entries.
-     * @returns {StoredCollection<T>} The collection.
+     * @returns {IStoredCollection<T>} The collection.
      */
-    collection<T>(definition: { name: string; maxEntries?: number }): StoredCollection<T>;
+    collection<T>(definition: { name: string; maxEntries?: number }): IStoredCollection<T>;
   };
 }

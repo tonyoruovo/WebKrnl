@@ -6,7 +6,7 @@ import {
   type ISubsystemDefinition,
 } from '@webkrnl/core';
 import { createNotificationCenter } from '@webkrnl/notification';
-import { createQueue, type QueueControl } from '@webkrnl/queue';
+import { createQueue, type IQueueControl } from '@webkrnl/queue';
 import { IDBFactory } from 'fake-indexeddb';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -81,7 +81,7 @@ describe('Window transport', () => {
     expect(a.transport.views.state.getSnapshot().sent).toBe(1);
     expect(b.transport.views.state.getSnapshot().received).toBe(1);
 
-    const queueB = b.kernel.unit<QueueControl>('queue').control!;
+    const queueB = b.kernel.unit<IQueueControl>('queue').control!;
     const [settled] = queueB.views.trails.getSnapshot();
     expect(settled).toMatchObject({ outcome: 'completed', source: 'prefs', target: null });
     expect(settled.trail.entries[0].actionName).toBe('ingested');

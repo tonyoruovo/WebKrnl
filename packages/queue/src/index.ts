@@ -12,8 +12,8 @@
  *   |   subsystem: id 'queue', centralized, Tab scope
  *   |   router:    the kernel's `router` option; every packet goes through it
  *   +-- QueueRejectedError   scope | admission | overflow | stopped
- *   +-- types                QueueOptions, QueueControl, QueueData, SettledPacket, DeadLetter,
- *                            AdmissionControl, FanOut, RejectionReason
+ *   +-- types                IQueueOptions, IQueueControl, IQueueData, ISettledPacket, IDeadLetter,
+ *                            IAdmissionControl, TFanOut, TRejectionReason
  *   ```
  *
  * @example
@@ -35,29 +35,29 @@
  * @example
  * Watching dead letters
  * ```ts
- * import type { QueueControl } from '@webkrnl/queue';
+ * import type { IQueueControl } from '@webkrnl/queue';
  *
- * const { views } = kernel.unit<QueueControl>('queue').control!;
+ * const { views } = kernel.unit<IQueueControl>('queue').control!;
  * views.deadLetters.subscribe(() => console.warn(views.deadLetters.getSnapshot()));
  * ```
  *
  * @author MathAid
  */
 
-export { createQueue, type Queue } from './queue';
-export {
-  DEAD_LETTER_COLLECTION,
-  QUEUE_ID,
-  QueueRejectedError,
-  type AdmissionControl,
-  type CollectionSource,
-  type DeadLetter,
-  type FanOut,
-  type FanOutOptions,
-  type QueueControl,
-  type QueueData,
-  type QueueOptions,
-  type RejectionReason,
-  type SettledPacket,
-  type StoredCollection,
-} from './types';
+export { DEAD_LETTER_COLLECTION, QUEUE_ID } from './queue.const';
+export { QueueRejectedError } from './queue.error';
+export { createQueue } from './queue';
+export type {
+  IAdmissionControl,
+  ICollectionSource,
+  IDeadLetter,
+  TFanOut,
+  IFanOutOptions,
+  IQueue,
+  IQueueControl,
+  IQueueData,
+  IQueueOptions,
+  TRejectionReason,
+  ISettledPacket,
+  IStoredCollection,
+} from './queue.types';

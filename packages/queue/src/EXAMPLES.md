@@ -68,7 +68,7 @@ The Queue retries a packet while its target is suspended. After the last retry, 
 
 ```ts file=main.ts
 import { Kernel, NO_CONTROL, defineSubsystem, type IPacketPort } from '@webkrnl/core';
-import { QUEUE_ID, createQueue, type QueueControl } from '@webkrnl/queue';
+import { QUEUE_ID, createQueue, type IQueueControl } from '@webkrnl/queue';
 
 let app: IPacketPort | undefined;
 const sender = defineSubsystem({
@@ -91,7 +91,7 @@ const orders = defineSubsystem({
 const queue = createQueue({ maxRetries: 2, retryBaseMs: 5, retryStrategy: 'exponential' });
 const kernel = new Kernel([queue.subsystem, sender, orders], { router: queue.router });
 await kernel.start();
-const { commands, views } = kernel.unit<QueueControl>(QUEUE_ID).control!;
+const { commands, views } = kernel.unit<IQueueControl>(QUEUE_ID).control!;
 
 await kernel.unit('orders').suspend('Database migration.');
 try {
@@ -196,7 +196,7 @@ A payment request fails while the billing service is down, and the user reloads 
 
 ```ts file=main.ts
 import { Kernel, NO_CONTROL, defineSubsystem, type IPacketPort } from '@webkrnl/core';
-import { QUEUE_ID, createQueue, type QueueControl } from '@webkrnl/queue';
+import { QUEUE_ID, createQueue, type IQueueControl } from '@webkrnl/queue';
 import { createStorage } from '@webkrnl/storage';
 
 async function pageLoad() {
@@ -221,7 +221,7 @@ async function pageLoad() {
   const storage = createStorage({ domain: 'shop', hosts: ['virtual'], keys: null, quota: false });
   const kernel = new Kernel([queue.subsystem, storage, app, billing], { router: queue.router });
   await kernel.start();
-  return { kernel, port: port!, queue: kernel.unit<QueueControl>(QUEUE_ID).control! };
+  return { kernel, port: port!, queue: kernel.unit<IQueueControl>(QUEUE_ID).control! };
 }
 
 const first = await pageLoad();

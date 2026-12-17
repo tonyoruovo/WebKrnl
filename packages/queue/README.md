@@ -64,9 +64,9 @@ await ctx.port.send({
 Application code watches and steers it through the control interface:
 
 ```ts
-import type { QueueControl } from '@webkrnl/queue';
+import type { IQueueControl } from '@webkrnl/queue';
 
-const { commands, views } = kernel.unit<QueueControl>('queue').control!;
+const { commands, views } = kernel.unit<IQueueControl>('queue').control!;
 views.state.subscribe(() => console.log(views.state.getSnapshot())); // depth, inFlight, ...
 await commands.bindDeadLetterSink((letter) => storage.commands.append('dead-letters', letter));
 commands.replay(messageId);

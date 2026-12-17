@@ -32,6 +32,8 @@ Each package is split into role files, its types use the `I` and `T` prefixes, i
 
 - `@webkrnl/platform`: 3 types renamed (`IPlatform`, `IPlatformOptions`, `IPlatformControls`); `PlatformUnitIdError` (a `RangeError`) for an app unit with the id of a subsystem; the IndexedDB check in `platform.io.ts`.
 
+- `@webkrnl/queue`: 13 types renamed (`IQueueControl`, `IDeadLetter`, `TRejectionReason`, ...); the typed errors already existed; the retry timer in `queue.io.ts`.
+
 ### `@webkrnl/analytics` follows the conventions (2026-12-17, CC-21)
 
 - **Breaking (types):** `AnalyticsControl`, `AnalyticsData`, `AnalyticsBatch`, `AnalyticsEvent`, `AnalyticsOptions` and `HistogramSummary` are now `IAnalyticsControl`, `IAnalyticsData`, `IAnalyticsBatch`, `IAnalyticsEvent`, `IAnalyticsOptions` and `IHistogramSummary`.

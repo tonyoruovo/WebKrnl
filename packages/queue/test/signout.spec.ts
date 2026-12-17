@@ -8,7 +8,7 @@ import {
 import { createTestAuth } from '@webkrnl/core/testing';
 import { describe, expect, it } from 'vitest';
 
-import { QUEUE_ID, createQueue, type QueueControl, type StoredCollection } from '../src';
+import { QUEUE_ID, createQueue, type IQueueControl, type IStoredCollection } from '../src';
 
 const scheduler: IScheduler = {
   kind: 'timeout',
@@ -20,7 +20,7 @@ const scheduler: IScheduler = {
 describe('Queue sign-out (ARCHITECTURE §5.1)', () => {
   it('wipes the dead letters in memory and in Storage', async () => {
     const stored = new Map<string, unknown>();
-    const collection: StoredCollection<unknown> = {
+    const collection: IStoredCollection<unknown> = {
       set: async (key, value) => void stored.set(key, value),
       delete: async (key) => void stored.delete(key),
       entries: async () => [...stored].map(([key, value]) => ({ key, value })),
@@ -57,7 +57,7 @@ describe('Queue sign-out (ARCHITECTURE §5.1)', () => {
       { router: queue.router },
     );
     await kernel.start();
-    const control = kernel.unit<QueueControl>(QUEUE_ID).control!;
+    const control = kernel.unit<IQueueControl>(QUEUE_ID).control!;
     auth.signIn('u1');
     await kernel.settled();
 

@@ -3,7 +3,7 @@
  * @summary The Queue: the kernel's packet router, with admission, priorities, ordering, retries and dead letters.
  * @description
  * Implements the Queue of docs/ARCHITECTURE.md §10 and §10.1. Every packet a
- * port produces reaches {@linkcode Queue.router}; the Queue owns scheduling,
+ * port produces reaches {@linkcode IQueue.router}; the Queue owns scheduling,
  * the kernel owns delivery, and the Notification Center owns broadcast fan-out.
  *
  * ```text
@@ -46,7 +46,7 @@
  * @example
  * Following a packet
  * ```ts
- * const { views } = kernel.unit<QueueControl>('queue').control!;
+ * const { views } = kernel.unit<IQueueControl>('queue').control!;
  * views.trails.getSnapshot().find((p) => p.messageId === id)?.trail.entries;
  * ```
  *
@@ -55,118 +55,50 @@
  */
 
 import {
-  LateBinding,
-  watchSignOut,
-  PacketExpiredError,
-  UnitUnavailableError,
-  appendFingerprint,
-  assertSendAllowed,
-  computeBackoff,
+  createScheduler,
   createDeduplicator,
   createRingBuffer,
-  createScheduler,
   createStore,
-  defineSubsystem,
+  LateBinding,
   makeFingerprint,
-  type IFingerprint,
-  type IFingerprintTrail,
+  appendFingerprint,
+  assertSendAllowed,
+  PacketExpiredError,
+  UnitUnavailableError,
+  computeBackoff,
+  defineSubsystem,
+  watchSignOut,
   type TImportance,
-  type Kernel,
-  type IPacketEnvelope,
-  type IPacketRouter,
-  type ISubsystemDefinition,
-  type TTaskPriority,
   type IUnitContext,
+  type Kernel,
+  type IFingerprint,
+  type IPacketEnvelope,
+  type IFingerprintTrail,
 } from '@webkrnl/core';
 
-import {
-  DEAD_LETTER_COLLECTION,
-  QUEUE_ID,
-  QueueRejectedError,
-  type AdmissionControl,
-  type CollectionSource,
-  type DeadLetter,
-  type FanOut,
-  type FanOutOptions,
-  type QueueControl,
-  type QueueData,
-  type QueueOptions,
-  type RejectionReason,
-  type SettledPacket,
-  type StoredCollection,
-} from './types';
-
-/**
- * @summary The Queue: its subsystem and the router to give the kernel.
- *
- * @description
- * `subsystem` is the centralized, tab-scoped subsystem to register.
- * `router` is the kernel's `router` option. Both share one queue.
- *
- * @example
- * Example 1: Registering
- * ```ts
- * const queue = createQueue();
- * new Kernel([queue.subsystem, ...subsystems], { router: queue.router });
- * ```
- *
- * @example
- * Example 2: Reading the counters
- * ```ts
- * kernel.unit<QueueControl>('queue').control!.views.state.getSnapshot().depth;
- * ```
- *
- * @public
- */
-export interface Queue {
-  /**
-   * @summary The subsystem to register with the kernel: id `queue`, centralized, Tab scope.
-   */
-  readonly subsystem: ISubsystemDefinition<QueueData, QueueControl>;
-  /**
-   * @summary Builds the packet router of the kernel.
-   * @description Give it to the kernel as the `router` option. The kernel calls it one time.
-   * @example
-   * Wiring the Queue
-   * ```ts
-   * new Kernel([queue.subsystem, ...subsystems], { router: queue.router });
-   * ```
-   * @param {Kernel} kernel The kernel that will route through it.
-   * @returns {IPacketRouter} The router.
-   */
-  router(kernel: Kernel): IPacketRouter;
-}
-
-/** @summary Priority tiers, highest first. @internal */
-const TIERS: readonly TImportance[] = ['CRITICAL', 'HIGH', 'MEDIUM', 'LOW'];
-
-/** @summary Scheduler priority per tier (CRITICAL never goes through the scheduler). @internal */
-const TASK_PRIORITY: Readonly<Record<TImportance, TTaskPriority>> = {
-  CRITICAL: 'user-blocking',
-  HIGH: 'user-blocking',
-  MEDIUM: 'user-visible',
-  LOW: 'background',
-};
+import { TIERS, QUEUE_ID, TASK_PRIORITY, DEAD_LETTER_COLLECTION } from './queue.const';
+import { QueueRejectedError } from './queue.error';
+import { after } from './queue.io';
+import type {
+  IQueueOptions,
+  IQueue,
+  TFanOut,
+  IItem,
+  ISettledPacket,
+  IDeadLetter,
+  IQueueData,
+  IStoredCollection,
+  IAdmissionControl,
+  TRejectionReason,
+  ICollectionSource,
+  IFanOutOptions,
+} from './queue.types';
 
 /** @summary Statuses of a target that may still come to run: worth a retry. @internal */
 const RETRYABLE = new Set(['UNINITIALIZED', 'INITIALIZING', 'SUSPENDED', 'FAILED']);
 
 /** @summary Statuses of a target that will never run again. @internal */
 const FINAL = new Set(['DESTROYING', 'DESTROYED']);
-
-/** @summary A packet held by the Queue. @internal */
-interface Item {
-  envelope: IPacketEnvelope;
-  readonly expectReply: boolean;
-  readonly resolve: (value: unknown) => void;
-  readonly reject: (error: unknown) => void;
-  readonly kernel: Kernel;
-  /** Came from another tab through `ingest`. */
-  readonly remote: boolean;
-  attempts: number;
-  previousWait: number;
-  timer: ReturnType<typeof setTimeout> | null;
-}
 
 /**
  * @summary Creates the Queue.
@@ -186,16 +118,16 @@ interface Item {
  * @example
  * Example 2: Persisting dead letters once Storage runs
  * ```ts
- * const { commands } = kernel.unit<QueueControl>('queue').control!;
+ * const { commands } = kernel.unit<IQueueControl>('queue').control!;
  * await commands.bindDeadLetterSink((letter) => storage.commands.append('dead-letters', letter));
  * ```
  *
- * @param {QueueOptions} [options] Fan-out, retries, limits, history sizes, scheduler, clock and jitter source.
- * @returns {Queue} The subsystem and its router.
+ * @param {IQueueOptions} [options] Fan-out, retries, limits, history sizes, scheduler, clock and jitter source.
+ * @returns {IQueue} The subsystem and its router.
  *
  * @public
  */
-export function createQueue(options: QueueOptions = {}): Queue {
+export function createQueue(options: IQueueOptions = {}): IQueue {
   const now = options.now ?? Date.now;
   const maxRetries = options.maxRetries ?? 3;
   const retryBaseMs = options.retryBaseMs ?? 100;
@@ -207,26 +139,26 @@ export function createQueue(options: QueueOptions = {}): Queue {
   const scheduler = options.scheduler ?? createScheduler();
   const ids = options.ids ?? (() => crypto.randomUUID());
   const dedupe = createDeduplicator(options.dedupeCapacity ?? 1000);
-  const fanOut: FanOut = options.fanOut ?? directFanOut;
+  const fanOut: TFanOut = options.fanOut ?? directFanOut;
 
-  const tiers = new Map<TImportance, Item[]>(TIERS.map((tier) => [tier, []]));
-  const retrying = new Set<Item>();
+  const tiers = new Map<TImportance, IItem[]>(TIERS.map((tier) => [tier, []]));
+  const retrying = new Set<IItem>();
   const busyKeys = new Set<string>();
-  const trails = createRingBuffer<SettledPacket>(trailHistory);
-  const observers = new Set<(settled: SettledPacket) => void>();
-  const deadLetters = createStore<readonly DeadLetter[]>([]);
-  const sink = new LateBinding<DeadLetter>({ capacity: deadLetterCapacity });
-  let context: IUnitContext<QueueData> | null = null;
+  const trails = createRingBuffer<ISettledPacket>(trailHistory);
+  const observers = new Set<(settled: ISettledPacket) => void>();
+  const deadLetters = createStore<readonly IDeadLetter[]>([]);
+  const sink = new LateBinding<IDeadLetter>({ capacity: deadLetterCapacity });
+  let context: IUnitContext<IQueueData> | null = null;
   let suspended = false;
   let stopped = false;
   let active = 0;
   /** The kernel routing through the Queue, for replays. */
   let lastKernel: Kernel | null = null;
   // The Storage collection of dead letters, while Storage runs.
-  let stored: StoredCollection<DeadLetter> | null = null;
+  let stored: IStoredCollection<IDeadLetter> | null = null;
 
   const waiting = () => TIERS.reduce((sum, tier) => sum + tiers.get(tier)!.length, 0);
-  const counters = (update?: (s: QueueData) => void) =>
+  const counters = (update?: (s: IQueueData) => void) =>
     context?.state.update((s) => {
       update?.(s);
       s.depth = waiting() + retrying.size;
@@ -238,7 +170,7 @@ export function createQueue(options: QueueOptions = {}): Queue {
   const fingerprint = (actionName: string, extra: Partial<IFingerprint> = {}) =>
     makeFingerprint(QUEUE_ID, actionName, { timestamp: now(), ...extra });
 
-  const stamp = (item: Item, actionName: string, extra: Partial<IFingerprint> = {}) => {
+  const stamp = (item: IItem, actionName: string, extra: Partial<IFingerprint> = {}) => {
     item.envelope = {
       ...item.envelope,
       fingerprints: appendFingerprint(item.envelope.fingerprints, fingerprint(actionName, extra)),
@@ -252,12 +184,12 @@ export function createQueue(options: QueueOptions = {}): Queue {
 
   const record = (
     envelope: IPacketEnvelope,
-    outcome: SettledPacket['outcome'],
+    outcome: ISettledPacket['outcome'],
     reason: string | null,
     trail: IFingerprintTrail = envelope.fingerprints,
   ) => {
     const { messageId, traceId, source, target } = envelope.metadata;
-    const settled: SettledPacket = {
+    const settled: ISettledPacket = {
       messageId,
       traceId,
       eventId: envelope.eventId,
@@ -277,9 +209,9 @@ export function createQueue(options: QueueOptions = {}): Queue {
     }
   };
 
-  const admission = () => context?.dependency<AdmissionControl>('global-state');
+  const admission = () => context?.dependency<IAdmissionControl>('global-state');
 
-  function refuse(envelope: IPacketEnvelope, reason: RejectionReason, detail?: string): never {
+  function refuse(envelope: IPacketEnvelope, reason: TRejectionReason, detail?: string): never {
     const message = detail ?? reason;
     const trail = appendFingerprint(
       envelope.fingerprints,
@@ -320,7 +252,7 @@ export function createQueue(options: QueueOptions = {}): Queue {
     }
 
     return new Promise((resolve, reject) => {
-      const item: Item = {
+      const item: IItem = {
         envelope,
         expectReply,
         resolve,
@@ -329,7 +261,7 @@ export function createQueue(options: QueueOptions = {}): Queue {
         remote,
         attempts: 0,
         previousWait: retryBaseMs,
-        timer: null,
+        cancelRetry: null,
       };
       stamp(item, remote ? 'ingested' : 'enqueued');
       control?.commands.beginWork({
@@ -345,7 +277,7 @@ export function createQueue(options: QueueOptions = {}): Queue {
   }
 
   /** Takes the next item that may run: highest tier first, skipping busy ordering keys. */
-  function next(): Item | undefined {
+  function next(): IItem | undefined {
     for (const tier of TIERS) {
       const list = tiers.get(tier)!;
       const index = list.findIndex((item) => {
@@ -381,7 +313,7 @@ export function createQueue(options: QueueOptions = {}): Queue {
     checkIdle();
   }
 
-  async function dispatch(item: Item): Promise<void> {
+  async function dispatch(item: IItem): Promise<void> {
     const { metadata } = item.envelope;
     item.attempts += 1;
     try {
@@ -407,7 +339,7 @@ export function createQueue(options: QueueOptions = {}): Queue {
     }
   }
 
-  function failed(item: Item, error: unknown): void {
+  function failed(item: IItem, error: unknown): void {
     const message = error instanceof Error ? error.message : String(error);
     if (error instanceof UnitUnavailableError && RETRYABLE.has(error.status)) {
       if (item.attempts <= maxRetries) return retry(item, message);
@@ -424,7 +356,7 @@ export function createQueue(options: QueueOptions = {}): Queue {
     item.reject(error);
   }
 
-  function retry(item: Item, message: string): void {
+  function retry(item: IItem, message: string): void {
     const wait = computeBackoff({
       base: retryBaseMs,
       attempts: item.attempts,
@@ -436,20 +368,20 @@ export function createQueue(options: QueueOptions = {}): Queue {
     stamp(item, 'retry-scheduled', { level: 'WARN', counter: item.attempts, message });
     active -= 1; // keeps its ordering key, so later packets with that key stay behind it
     retrying.add(item);
-    item.timer = setTimeout(() => {
-      item.timer = null;
+    item.cancelRetry = after(wait, () => {
+      item.cancelRetry = null;
       retrying.delete(item);
       const key = item.envelope.metadata.orderingKey;
       if (key !== undefined) busyKeys.delete(key);
       tiers.get(item.envelope.importance)!.unshift(item);
       pump();
-    }, wait);
+    });
     pump();
   }
 
-  function deadLetter(item: Item, reason: DeadLetter['reason'], error: Error): void {
+  function deadLetter(item: IItem, reason: IDeadLetter['reason'], error: Error): void {
     stamp(item, 'dead-lettered', { level: 'ERROR', message: error.message });
-    const letter: DeadLetter = {
+    const letter: IDeadLetter = {
       envelope: item.envelope,
       reason,
       attempts: item.attempts,
@@ -465,7 +397,7 @@ export function createQueue(options: QueueOptions = {}): Queue {
   }
 
   /** Releases an item that left the Queue: work tracking, ordering key, slot, trail. */
-  function settle(item: Item, outcome: SettledPacket['outcome'], reason: string | null): void {
+  function settle(item: IItem, outcome: ISettledPacket['outcome'], reason: string | null): void {
     const { messageId, orderingKey } = item.envelope.metadata;
     admission()?.commands.endWork(messageId);
     if (orderingKey !== undefined) busyKeys.delete(orderingKey);
@@ -478,7 +410,7 @@ export function createQueue(options: QueueOptions = {}): Queue {
   function drain(): void {
     const pending = [...TIERS.flatMap((tier) => tiers.get(tier)!.splice(0)), ...retrying];
     for (const item of pending) {
-      if (item.timer !== null) clearTimeout(item.timer);
+      item.cancelRetry?.();
       admission()?.commands.endWork(item.envelope.metadata.messageId);
       const trail = appendFingerprint(
         item.envelope.fingerprints,
@@ -511,7 +443,7 @@ export function createQueue(options: QueueOptions = {}): Queue {
         failed: 0,
         rejected: 0,
         duplicates: 0,
-      } as QueueData,
+      } as IQueueData,
       policy: {
         depth: readable,
         inFlight: readable,
@@ -532,14 +464,14 @@ export function createQueue(options: QueueOptions = {}): Queue {
       const stopStorage =
         options.persistDeadLetters === false
           ? () => {}
-          : ctx.watch<CollectionSource>('storage', (storage) => {
+          : ctx.watch<ICollectionSource>('storage', (storage) => {
               // A unit with the id `storage` that is not Storage (a test double) has no collections.
               if (typeof storage?.commands?.collection !== 'function') {
                 stored = null;
                 sink.unbind();
                 return;
               }
-              const collection = storage.commands.collection<DeadLetter>({
+              const collection = storage.commands.collection<IDeadLetter>({
                 name: DEAD_LETTER_COLLECTION,
                 maxEntries: deadLetterCapacity,
               });
@@ -607,7 +539,7 @@ export function createQueue(options: QueueOptions = {}): Queue {
           route(kernel, envelope, false).catch(() => undefined);
           return true;
         },
-        bindDeadLetterSink: (deadLetterSink: (letter: DeadLetter) => void | Promise<void>) =>
+        bindDeadLetterSink: (deadLetterSink: (letter: IDeadLetter) => void | Promise<void>) =>
           sink.bind(deadLetterSink),
         unbindDeadLetterSink: () => sink.unbind(),
         async ingest(envelope: IPacketEnvelope): Promise<boolean> {
@@ -631,7 +563,7 @@ export function createQueue(options: QueueOptions = {}): Queue {
           await route(kernel, received, false, true);
           return true;
         },
-        observe(observer: (settled: SettledPacket) => void) {
+        observe(observer: (settled: ISettledPacket) => void) {
           observers.add(observer);
           return () => void observers.delete(observer);
         },
@@ -664,7 +596,7 @@ export function createQueue(options: QueueOptions = {}): Queue {
 async function directFanOut(
   kernel: Kernel,
   envelope: IPacketEnvelope,
-  options?: FanOutOptions,
+  options?: IFanOutOptions,
 ): Promise<void> {
   if (!options?.remote) return kernel.broadcast(envelope);
   for (const id of kernel.subscribers(envelope.eventId)) {

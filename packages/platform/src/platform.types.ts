@@ -21,7 +21,7 @@ import type { IWindowTransportControl, IWindowClientOptions } from '@webkrnl/hub
 import type { ILoggerControl, ILoggerOptions } from '@webkrnl/logger';
 import type { INetworkControl, INetworkOptions } from '@webkrnl/network';
 import type { INotificationControl, INotificationOptions } from '@webkrnl/notification';
-import type { QueueControl, QueueOptions } from '@webkrnl/queue';
+import type { IQueueControl, IQueueOptions } from '@webkrnl/queue';
 import type { RealtimeControl, RealtimeOptions } from '@webkrnl/realtime';
 import type { SettingsControl, SettingsOptions } from '@webkrnl/settings';
 import type { StorageControl, StorageOptions } from '@webkrnl/storage';
@@ -47,7 +47,7 @@ export interface IPlatformControls {
   /**
    * @summary The Queue.
    */
-  readonly queue: QueueControl;
+  readonly queue: IQueueControl;
   /**
    * @summary The Notification Center.
    */
@@ -141,7 +141,7 @@ export interface IPlatformOptions {
   /**
    * @summary The options of the Queue (the fan-out comes from the Notification Center).
    */
-  readonly queue?: Omit<QueueOptions, 'fanOut'>;
+  readonly queue?: Omit<IQueueOptions, 'fanOut'>;
   /**
    * @summary The options of the Notification Center.
    */

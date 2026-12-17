@@ -25,9 +25,9 @@ import {
   QUEUE_ID,
   QueueRejectedError,
   createQueue,
-  type DeadLetter,
-  type QueueControl,
-  type QueueOptions,
+  type IDeadLetter,
+  type IQueueControl,
+  type IQueueOptions,
 } from '../src';
 
 /** Runs tasks in a microtask: fast and ordered. */
@@ -42,7 +42,7 @@ const actions = (trail: { entries: readonly { actionName: string; subsystemId: s
   trail.entries.map((e) => `${e.actionName}:${e.subsystemId}`);
 
 interface Setup {
-  readonly options?: QueueOptions;
+  readonly options?: IQueueOptions;
   readonly extra?: ISubsystemDefinition[];
   readonly echo?: Partial<ISubsystemDefinition>;
   readonly now?: () => number;
@@ -95,7 +95,7 @@ async function setup({ options = {}, extra = [], echo = {}, now }: Setup = {}) {
     ...(now ? { now } : {}),
   });
   await kernel.start();
-  const control = kernel.unit<QueueControl>(QUEUE_ID).control!;
+  const control = kernel.unit<IQueueControl>(QUEUE_ID).control!;
   return { kernel, queue, control, port: port!, received, release, errors };
 }
 
@@ -266,7 +266,7 @@ describe('retries and dead letters', () => {
 
   it('dead-letters after the last retry, writes the sink, and replays', async () => {
     const { kernel, port, control } = await setup({ options: { maxRetries: 2 } });
-    const early: DeadLetter[] = [];
+    const early: IDeadLetter[] = [];
     await kernel.unit('echo').suspend();
 
     await expect(port.send({ eventId: 'ping', payload: 1, target: 'echo' })).rejects.toThrow(

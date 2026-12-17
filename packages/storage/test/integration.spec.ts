@@ -12,7 +12,7 @@ import {
   type ISubsystemDefinition,
 } from '@webkrnl/core';
 import { LOGGER_ID, createLogger, type ILoggerControl } from '@webkrnl/logger';
-import { QUEUE_ID, createQueue, type QueueControl } from '@webkrnl/queue';
+import { QUEUE_ID, createQueue, type IQueueControl } from '@webkrnl/queue';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { STORAGE_ID, createStorage, type StorageControl } from '../src';
@@ -64,7 +64,7 @@ async function session(database: string) {
   return {
     kernel,
     port: port!,
-    queue: kernel.unit<QueueControl>(QUEUE_ID).control!,
+    queue: kernel.unit<IQueueControl>(QUEUE_ID).control!,
     logger: kernel.unit<ILoggerControl>(LOGGER_ID).control!,
     storage: kernel.unit<StorageControl>(STORAGE_ID).control!,
   };

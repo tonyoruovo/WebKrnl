@@ -7,8 +7,8 @@
  * real scheduler, then:
  *
  * ```text
- *   1-to-1    auth --request storage:get--> Queue --> storage --reply--> auth
- *   1-to-many auth --broadcast auth:login--> Queue --> Notification Center --> audit, analytics, ui
+ *   1-to-1    auth --request storage:get--> IQueue --> storage --reply--> auth
+ *   1-to-many auth --broadcast auth:login--> IQueue --> Notification Center --> audit, analytics, ui
  *   ```
  *
  * and checks every trail, the counters, and that Global State's pending
@@ -38,7 +38,7 @@ import {
 } from '@webkrnl/notification';
 import { expect, vi } from 'vitest';
 
-import { QUEUE_ID, createQueue, type QueueControl } from '../src';
+import { QUEUE_ID, createQueue, type IQueueControl } from '../src';
 
 /** `action:subsystem[/component]` for each entry. */
 const read = (trail: IFingerprintTrail) =>
@@ -110,7 +110,7 @@ export async function runFlows(environment: GlobalEnvironment): Promise<void> {
   );
   await kernel.start();
 
-  const queueControl = kernel.unit<QueueControl>(QUEUE_ID).control!;
+  const queueControl = kernel.unit<IQueueControl>(QUEUE_ID).control!;
   const notificationControl = kernel.unit<INotificationControl>(NOTIFICATION_ID).control!;
   const globalState = kernel.unit<IGlobalStateControl>(GLOBAL_STATE_ID).control!;
   const ui = vi.fn();
