@@ -38,9 +38,17 @@ import {
   type IUnitContext,
   type IView,
 } from '@webkrnl/core';
+import { NETWORK_ID } from '@webkrnl/network';
 
 import { Outbox, mergeOps } from './outbox';
-import { SYNC_ID, SYNC_FAILED, SYNC_COMPLETED } from './sync.const';
+import {
+  SYNC_ID,
+  SYNC_FAILED,
+  SYNC_COMPLETED,
+  GLOBAL_STATE_ID,
+  STORAGE_ID,
+  AUTH_ID,
+} from './sync.const';
 import { SyncNetworkUnavailableError } from './sync.error';
 import {
   after,
@@ -115,7 +123,7 @@ export function createSync(
     const waiting = outbox.list().filter((c) => c.state === 'waiting');
     const counts = new Map<string, number>();
     for (const change of waiting) counts.set(change.entity, (counts.get(change.entity) ?? 0) + 1);
-    const globalState = ctx.dependency<IGlobalStateLike>('global-state');
+    const globalState = ctx.dependency<IGlobalStateLike>(GLOBAL_STATE_ID);
     for (const entity of new Set([...shown.keys(), ...counts.keys()])) {
       const count = counts.get(entity) ?? 0;
       if (shown.get(entity) === count) continue;
@@ -149,7 +157,7 @@ export function createSync(
     const control = context?.dependency<{
       commands: ISyncNetwork['commands'];
       views: Record<string, IView<unknown>>;
-    }>('network');
+    }>(NETWORK_ID);
     if (!control) throw new SyncNetworkUnavailableError();
     return { commands: control.commands } as ISyncNetwork;
   };
@@ -385,10 +393,10 @@ export function createSync(
     scope: 'tab',
     kind: 'featurized',
     requires: [
-      { target: 'network', kind: 'required' },
-      { target: 'global-state', kind: 'optional' },
-      { target: 'storage', kind: 'optional' },
-      { target: 'auth', kind: 'optional' },
+      { target: NETWORK_ID, kind: 'required' },
+      { target: GLOBAL_STATE_ID, kind: 'optional' },
+      { target: STORAGE_ID, kind: 'optional' },
+      { target: AUTH_ID, kind: 'optional' },
     ],
     state: {
       initial: {
@@ -422,7 +430,7 @@ export function createSync(
       };
       let fromGlobal = false;
       let stopView: (() => void) | undefined;
-      const stopGlobal = ctx.watch<IGlobalStateLike>('global-state', (globalState) => {
+      const stopGlobal = ctx.watch<IGlobalStateLike>(GLOBAL_STATE_ID, (globalState) => {
         stopView?.();
         stopView = undefined;
         shown.clear();
@@ -442,7 +450,7 @@ export function createSync(
       const stopBrowser = watchBrowserOnline(onBrowser);
 
       let stopRemote: (() => void) | undefined;
-      const stopStorage = ctx.watch<IStorageLike>('storage', (storage) => {
+      const stopStorage = ctx.watch<IStorageLike>(STORAGE_ID, (storage) => {
         stopRemote?.();
         stopRemote = undefined;
         if (!storage) {
@@ -496,7 +504,7 @@ export function createSync(
         stopTimer?.();
         cancelRetry?.();
         stopBrowser();
-        const globalState = ctx.dependency<IGlobalStateLike>('global-state');
+        const globalState = ctx.dependency<IGlobalStateLike>(GLOBAL_STATE_ID);
         for (const entity of shown.keys()) globalState?.commands.endWork(`sync:${entity}`);
         shown.clear();
         context = null;
