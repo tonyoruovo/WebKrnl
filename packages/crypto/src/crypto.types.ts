@@ -6,6 +6,8 @@
 
 import type { THostKind, IView } from '@webkrnl/core';
 
+import type { KEY_PURPOSES, HASH_ALGORITHMS } from './crypto.const';
+
 /**
  * @summary The payload of {@linkcode CRYPTO_KEYS_CHANGED}.
  *
@@ -281,7 +283,7 @@ export interface ICryptoControl {
  * @summary What a key is for.
  * @public
  */
-export type TKeyPurpose = 'encrypt' | 'hmac' | 'sign';
+export type TKeyPurpose = (typeof KEY_PURPOSES)[number];
 
 /**
  * @summary The raw key material that an app gives to Crypto, as base64 text.
@@ -456,7 +458,7 @@ export interface IKeyRecord {
  * @summary The digest algorithms of `hash`.
  * @public
  */
-export type THashAlgorithm = 'SHA-256' | 'SHA-384' | 'SHA-512';
+export type THashAlgorithm = (typeof HASH_ALGORITHMS)[number];
 
 /**
  * @summary One request to the Crypto processor.

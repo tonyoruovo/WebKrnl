@@ -28,3 +28,21 @@ export const ALGORITHMS = {
   hmac: { name: 'HMAC', hash: 'SHA-256' } as const,
   sign: { name: 'ECDSA', namedCurve: 'P-256' } as const,
 };
+
+/**
+ * @summary Every key purpose.
+ * @description The values of {@linkcode TKeyPurpose}, in a fixed order. The tuple is frozen.
+ * It is not exported from the package. Use {@linkcode isKeyPurpose} to test a value.
+ * @constant
+ * @internal
+ */
+export const KEY_PURPOSES = Object.freeze(['encrypt', 'hmac', 'sign'] as const);
+
+/**
+ * @summary Every hash algorithm.
+ * @description The values of {@linkcode THashAlgorithm}, in a fixed order. The tuple is frozen.
+ * It is not exported from the package. Use {@linkcode isHashAlgorithm} to test a value.
+ * @constant
+ * @internal
+ */
+export const HASH_ALGORITHMS = Object.freeze(['SHA-256', 'SHA-384', 'SHA-512'] as const);

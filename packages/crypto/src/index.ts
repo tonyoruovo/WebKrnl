@@ -65,3 +65,4 @@ export type {
 export { fromBase64Url, fromUtf8, toBase64Url, toHex, utf8 } from './encoding';
 export { KeyStore } from './keys';
 export { createCryptoProcessor } from './processor';
+export { isKeyPurpose, isHashAlgorithm } from './crypto.schema';
