@@ -16,6 +16,8 @@ Each package is split into role files, its types use the `I` and `T` prefixes, i
 
 - `@webkrnl/create`: 3 types renamed (`TTemplate`, `IScaffoldOptions`, `IScaffoldResult`); `ScaffoldError` and `CreateUsageError` replace seven bare `Error`s; the file-system calls in `create.io.ts`; imports keep the `.ts` extension, because Node runs the CLI directly.
 
+- `@webkrnl/crypto`: 13 types renamed (`ICryptoControl`, `TKeyPurpose`, `IKeyRecord`, ...); `CryptoFormatError`, `KeyStoreClosedError`, `KeyMaterialError` and `CryptoProcessorError` replace eight bare `Error`s; the key database and the key URL in `crypto.io.ts`.
+
 ### `@webkrnl/analytics` follows the conventions (2026-12-17, CC-21)
 
 - **Breaking (types):** `AnalyticsControl`, `AnalyticsData`, `AnalyticsBatch`, `AnalyticsEvent`, `AnalyticsOptions` and `HistogramSummary` are now `IAnalyticsControl`, `IAnalyticsData`, `IAnalyticsBatch`, `IAnalyticsEvent`, `IAnalyticsOptions` and `IHistogramSummary`.

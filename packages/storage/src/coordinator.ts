@@ -35,7 +35,7 @@ import {
   type IProcessorModule,
   type IProcessorScope,
 } from '@webkrnl/core';
-import { KeyStore, type CryptoConfig } from '@webkrnl/crypto';
+import { KeyStore, type ICryptoConfig } from '@webkrnl/crypto';
 
 import { CacheBackend } from './backends/cache';
 import { IDBBackend } from './backends/idb';
@@ -142,7 +142,7 @@ export interface CoordinatorConfig {
   /**
    * @summary The key store of `@webkrnl/crypto` to open, or `null` for no encryption.
    */
-  readonly keys: CryptoConfig | null;
+  readonly keys: ICryptoConfig | null;
 }
 
 /**

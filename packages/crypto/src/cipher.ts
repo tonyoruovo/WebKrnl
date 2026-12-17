@@ -24,27 +24,13 @@
  * @author MathAid
  */
 
-import { fromBase64Url, fromUtf8, toBase64Url, utf8 } from './encoding';
-import type { KeyPurpose, KeyRecord, KeyStore } from './keys';
+import { CryptoFormatError } from './crypto.error';
+import { UnknownKeyError } from './crypto.error';
+import type { TKeyPurpose, IKeyRecord } from './crypto.types';
+import { utf8, toBase64Url, fromBase64Url, fromUtf8 } from './encoding';
+import type { KeyStore } from './keys';
 
-/**
- * @summary A token or tag names a key that the key store does not have.
- * @description It happens after `forget`, or with data from another device.
- * @example
- * Telling a lost key from a changed token
- * ```ts
- * try { await decryptText(keys, token); } catch (error) { if (error instanceof UnknownKeyError) eraseIt(); }
- * ```
- * @public
- */
-export class UnknownKeyError extends Error {
-  /**
-   * @summary The name of the error: `UnknownKeyError`.
-   */
-  override readonly name = 'UnknownKeyError';
-}
-
-function named(keys: KeyStore, id: string, purpose: KeyPurpose): KeyRecord {
+function named(keys: KeyStore, id: string, purpose: TKeyPurpose): IKeyRecord {
   const record = keys.get(id);
   if (!record || record.purpose !== purpose) {
     throw new UnknownKeyError(`No ${purpose} key "${id}".`);
@@ -82,13 +68,14 @@ export async function encryptText(keys: KeyStore, text: string): Promise<string>
  * @param {string} token The token.
  * @returns {Promise<string>} The text.
  * @throws {UnknownKeyError} When the key store does not have the key of the token.
- * @throws {Error} When the token has a wrong format or was changed.
+ * @throws {CryptoFormatError} When the token has a wrong format.
+ * @throws {DOMException} When the token was changed (WebCrypto refuses to decrypt it).
  * @public
  */
 export async function decryptText(keys: KeyStore, token: string): Promise<string> {
   const [version, id, iv, ciphertext] = token.split('.');
   if (version !== 'v1' || !id || !iv || !ciphertext) {
-    throw new Error('The token is not in the "v1.<keyId>.<iv>.<ciphertext>" format.');
+    throw new CryptoFormatError('The token is not in the "v1.<keyId>.<iv>.<ciphertext>" format.');
   }
   const { key } = named(keys, id, 'encrypt');
   const plain = await crypto.subtle.decrypt(

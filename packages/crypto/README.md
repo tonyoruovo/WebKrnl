@@ -34,12 +34,12 @@ The package starts its worker with `new SharedWorker(new URL('./crypto.worker.ts
 ## Usage
 
 ```ts
-import { createCrypto, type CryptoControl } from '@webkrnl/crypto';
+import { createCrypto, type ICryptoControl } from '@webkrnl/crypto';
 
 const kernel = new Kernel([...centralized, createCrypto()], { router: queue.router });
 await kernel.start();
 
-const { commands } = kernel.unit<CryptoControl>('crypto').control!;
+const { commands } = kernel.unit<ICryptoControl>('crypto').control!;
 const token = await commands.encrypt('card ending 4242'); // 'v1.<keyId>.<iv>.<ciphertext>'
 await commands.decrypt(token); // 'card ending 4242'
 

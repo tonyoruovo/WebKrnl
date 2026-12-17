@@ -6,7 +6,7 @@ import 'fake-indexeddb/auto';
 
 import type { ISubsystemDefinition } from '@webkrnl/core';
 import { createTestPlatform } from '@webkrnl/core/testing';
-import { CRYPTO_ID, createCrypto, type CryptoControl } from '@webkrnl/crypto';
+import { CRYPTO_ID, createCrypto, type ICryptoControl } from '@webkrnl/crypto';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import {
@@ -50,7 +50,7 @@ async function tab(options: StorageOptions & { cryptoDatabase?: string } = {}) {
   return {
     platform,
     storage: platform.unit<StorageControl>(STORAGE_ID).control!,
-    crypto: cryptoDatabase ? platform.unit<CryptoControl>(CRYPTO_ID).control! : undefined,
+    crypto: cryptoDatabase ? platform.unit<ICryptoControl>(CRYPTO_ID).control! : undefined,
   };
 }
 

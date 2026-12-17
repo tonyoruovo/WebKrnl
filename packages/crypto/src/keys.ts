@@ -34,198 +34,20 @@
  * @author MathAid
  */
 
-import { fromBase64Url, toHex, utf8 } from './encoding';
-
-/**
- * @summary What a key is for.
- * @public
- */
-export type KeyPurpose = 'encrypt' | 'hmac' | 'sign';
-
-/**
- * @summary The raw key material that an app gives to Crypto, as base64 text.
- *
- * @description
- * `encrypt` is a 32-byte AES-256 key. `hmac` is an HMAC-SHA-256 key of any
- * length. Without it, Crypto makes a device HMAC key. `previousEncrypt`
- * lists older encryption keys, so data that they encrypted still decrypts
- * after a server rotates the key.
- *
- * @example
- * Example 1: One key
- * ```ts
- * const material: KeyMaterial = { encrypt: 'q83vEjRWeJCrze8SNFZ4kKvN7xI0VniQq83vEjRWeJA=' };
- * ```
- *
- * @example
- * Example 2: After a rotation on the server
- * ```ts
- * const material: KeyMaterial = { encrypt: newKey, hmac: tagKey, previousEncrypt: [oldKey] };
- * ```
- *
- * @public
- */
-export interface KeyMaterial {
-  /**
-   * @summary The active AES-256 key: 32 bytes, as base64 or base64url text.
-   */
-  readonly encrypt: string;
-  /**
-   * @summary The HMAC-SHA-256 key, as base64 or base64url text.
-   * @description Without it, Crypto makes a device key for HMAC tags.
-   */
-  readonly hmac?: string;
-  /**
-   * @summary Older AES-256 keys that still decrypt, as base64 or base64url text.
-   */
-  readonly previousEncrypt?: readonly string[];
-}
-
-/**
- * @summary Where Crypto gets its encryption and HMAC keys.
- *
- * @description
- * - `device` (the default): Crypto makes the keys on first use and keeps them in IndexedDB.
- * - `material`: the app injects the keys, for example from its server-rendered config.
- * - `fetch`: Crypto gets the keys at boot from `url`, which returns {@linkcode KeyMaterial} as JSON.
- *
- * @example
- * Example 1: Keys bound to this browser
- * ```ts
- * const source: KeySource = { kind: 'device' };
- * ```
- *
- * @example
- * Example 2: Keys from the server
- * ```ts
- * const source: KeySource = { kind: 'fetch', url: '/api/keys', headers: { 'X-CSRF': token } };
- * ```
- *
- * @public
- */
-export type KeySource =
-  | {
-      /**
-       * @summary Makes the keys on first use and keeps them in IndexedDB.
-       */
-      readonly kind: 'device';
-    }
-  | ({
-      /**
-       * @summary Uses keys that the app injects.
-       */
-      readonly kind: 'material';
-    } & KeyMaterial)
-  | {
-      /**
-       * @summary Gets the keys from a URL at boot.
-       */
-      readonly kind: 'fetch';
-      /**
-       * @summary The URL that returns the key material as JSON.
-       */
-      readonly url: string;
-      /**
-       * @summary Extra request headers, for example for authentication.
-       */
-      readonly headers?: Readonly<Record<string, string>>;
-    };
-
-/**
- * @summary The configuration of the Crypto processor.
- *
- * @example
- * Example 1: The default
- * ```ts
- * const config: CryptoConfig = { source: { kind: 'device' }, database: '__platform_crypto' };
- * ```
- *
- * @example
- * Example 2: A separate database for tests
- * ```ts
- * const config: CryptoConfig = { source: { kind: 'device' }, database: 'crypto-test' };
- * ```
- *
- * @public
- */
-export interface CryptoConfig {
-  /**
-   * @summary Where the encryption and HMAC keys come from.
-   */
-  readonly source: KeySource;
-  /**
-   * @summary The name of the IndexedDB database that keeps the keys.
-   * @description The default is `__platform_crypto`.
-   */
-  readonly database?: string;
-}
-
-/**
- * @summary One key in the store.
- *
- * @example
- * Example 1: An encryption key
- * ```ts
- * // { id: '3f9a1c2b7d4e5f60', purpose: 'encrypt', key: CryptoKey, createdAt: 1700000000000, active: true }
- * ```
- *
- * @example
- * Example 2: Finding the active signing key
- * ```ts
- * const record = keys.records().find((r) => r.purpose === 'sign' && r.active);
- * ```
- *
- * @public
- */
-export interface KeyRecord {
-  /**
-   * @summary The id of the key. Tokens, tags and signatures carry it.
-   */
-  readonly id: string;
-  /**
-   * @summary What the key is for.
-   */
-  readonly purpose: KeyPurpose;
-  /**
-   * @summary The key. It is not extractable.
-   * @description For `sign`, it is the private key.
-   */
-  readonly key: CryptoKey;
-  /**
-   * @summary The public key of a `sign` key pair. It is extractable.
-   */
-  readonly publicKey?: CryptoKey;
-  /**
-   * @summary The time when the key was made or imported, in Unix milliseconds.
-   */
-  readonly createdAt: number;
-  /**
-   * @summary Tells if this is the key that new operations use.
-   * @description Each purpose has one active key. Inactive keys only decrypt and verify.
-   */
-  active: boolean;
-  /**
-   * @summary Tells if the key is kept in IndexedDB.
-   * @description Injected and fetched keys are not kept: the app gives them again at each boot.
-   */
-  readonly persisted: boolean;
-}
-
-/** @summary The default IndexedDB database of the keys. @internal */
-const DEFAULT_DATABASE = '__platform_crypto';
-
-/** @summary The algorithms of each purpose, for generation and import. @internal */
-const ALGORITHMS = {
-  encrypt: { name: 'AES-GCM', length: 256 } as const,
-  hmac: { name: 'HMAC', hash: 'SHA-256' } as const,
-  sign: { name: 'ECDSA', namedCurve: 'P-256' } as const,
-};
+import { DEFAULT_DATABASE, ALGORITHMS } from './crypto.const';
+import { KeyMaterialError, KeyStoreClosedError } from './crypto.error';
+import { done, fetchMaterial, openDatabase } from './crypto.io';
+import type { TKeyPurpose, IKeyRecord, ICryptoConfig, IKeyMaterial } from './crypto.types';
+import { toHex, utf8, fromBase64Url } from './encoding';
 
 /** @summary A new random key id: 16 hex digits. @internal */
 const randomId = () => toHex(crypto.getRandomValues(new Uint8Array(8)));
 
 /** @summary A key id derived from key material, stable across sessions. @internal */
-async function materialId(purpose: KeyPurpose, material: Uint8Array<ArrayBuffer>): Promise<string> {
+async function materialId(
+  purpose: TKeyPurpose,
+  material: Uint8Array<ArrayBuffer>,
+): Promise<string> {
   const digest = new Uint8Array(
     await crypto.subtle.digest('SHA-256', new Uint8Array([...utf8(purpose), ...material])),
   );
@@ -268,15 +90,15 @@ const request = <T>(req: IDBRequest<T>) =>
  * @public
  */
 export class KeyStore {
-  readonly #records = new Map<string, KeyRecord>();
+  readonly #records = new Map<string, IKeyRecord>();
   #database: IDBDatabase | null;
 
   /**
    * @summary Creates a store. Use {@linkcode KeyStore.open} instead.
    * @param {IDBDatabase | null} database The open database, or `null` without IndexedDB.
-   * @param {KeyRecord[]} records The keys that are already loaded.
+   * @param {IKeyRecord[]} records The keys that are already loaded.
    */
-  private constructor(database: IDBDatabase | null, records: KeyRecord[]) {
+  private constructor(database: IDBDatabase | null, records: IKeyRecord[]) {
     this.#database = database;
     for (const record of records) this.#records.set(record.id, record);
   }
@@ -304,18 +126,18 @@ export class KeyStore {
    * keys.persistent; // false
    * ```
    *
-   * @param {CryptoConfig} config The key source and the database name.
+   * @param {ICryptoConfig} config The key source and the database name.
    * @param {IDBFactory | undefined} factory The IndexedDB factory, or `undefined` to keep keys in memory.
    * @returns {Promise<KeyStore>} The open store.
-   * @throws {Error} When the fetch fails, or the key material is not valid.
+   * @throws {KeyMaterialError} When the fetch fails, or the key material is not valid.
    */
-  static async open(config: CryptoConfig, factory: IDBFactory | undefined): Promise<KeyStore> {
+  static async open(config: ICryptoConfig, factory: IDBFactory | undefined): Promise<KeyStore> {
     const database = factory
       ? await openDatabase(factory, config.database ?? DEFAULT_DATABASE)
       : null;
     const persisted = database
       ? await request(
-          database.transaction('keys').objectStore('keys').getAll() as IDBRequest<KeyRecord[]>,
+          database.transaction('keys').objectStore('keys').getAll() as IDBRequest<IKeyRecord[]>,
         )
       : [];
     const store = new KeyStore(database, persisted);
@@ -349,15 +171,15 @@ export class KeyStore {
    * ```ts
    * const { id, key } = keys.active('encrypt');
    * ```
-   * @param {KeyPurpose} purpose The purpose.
-   * @returns {KeyRecord} The active key.
-   * @throws {Error} When the store was cleared.
+   * @param {TKeyPurpose} purpose The purpose.
+   * @returns {IKeyRecord} The active key.
+   * @throws {KeyStoreClosedError} When the store was cleared.
    */
-  active(purpose: KeyPurpose): KeyRecord {
+  active(purpose: TKeyPurpose): IKeyRecord {
     for (const record of this.#records.values()) {
       if (record.purpose === purpose && record.active) return record;
     }
-    throw new Error(`No active ${purpose} key. The key store is closed.`);
+    throw new KeyStoreClosedError(`No active ${purpose} key. The key store is closed.`);
   }
 
   /**
@@ -368,9 +190,9 @@ export class KeyStore {
    * const record = keys.get(token.split('.')[1]);
    * ```
    * @param {string} id The id of the key.
-   * @returns {KeyRecord | undefined} The key, or `undefined` for an unknown id.
+   * @returns {IKeyRecord | undefined} The key, or `undefined` for an unknown id.
    */
-  get(id: string): KeyRecord | undefined {
+  get(id: string): IKeyRecord | undefined {
     return this.#records.get(id);
   }
 
@@ -381,9 +203,9 @@ export class KeyStore {
    * ```ts
    * keys.records().length;
    * ```
-   * @returns {KeyRecord[]} The keys.
+   * @returns {IKeyRecord[]} The keys.
    */
-  records(): KeyRecord[] {
+  records(): IKeyRecord[] {
     return [...this.#records.values()].sort((a, b) => a.createdAt - b.createdAt);
   }
 
@@ -394,10 +216,10 @@ export class KeyStore {
    * ```ts
    * const id = await keys.rotate('encrypt');
    * ```
-   * @param {KeyPurpose} purpose The purpose.
+   * @param {TKeyPurpose} purpose The purpose.
    * @returns {Promise<string>} The id of the new key.
    */
-  async rotate(purpose: KeyPurpose): Promise<string> {
+  async rotate(purpose: TKeyPurpose): Promise<string> {
     const record = await generate(purpose, this.persistent);
     for (const old of this.#records.values()) if (old.purpose === purpose) old.active = false;
     this.#records.set(record.id, record);
@@ -445,7 +267,7 @@ export class KeyStore {
   }
 
   /** @summary Makes and persists an active key for a purpose, unless one exists. */
-  async #ensure(purpose: KeyPurpose): Promise<void> {
+  async #ensure(purpose: TKeyPurpose): Promise<void> {
     if ([...this.#records.values()].some((r) => r.purpose === purpose && r.active)) return;
     const candidate = await generate(purpose, this.persistent);
     if (!this.#database) {
@@ -455,7 +277,7 @@ export class KeyStore {
     // Another tab may have made one meanwhile: check and insert in one transaction.
     const tx = this.#database.transaction('keys', 'readwrite');
     const keys = tx.objectStore('keys');
-    const all = await request(keys.getAll() as IDBRequest<KeyRecord[]>);
+    const all = await request(keys.getAll() as IDBRequest<IKeyRecord[]>);
     const existing = all.find((r) => r.purpose === purpose && r.active);
     if (!existing) keys.put({ ...candidate });
     await done(tx);
@@ -464,11 +286,11 @@ export class KeyStore {
   }
 
   /** @summary Imports injected or fetched material as the active encryption and HMAC keys. */
-  async #importMaterial(material: KeyMaterial): Promise<void> {
+  async #importMaterial(material: IKeyMaterial): Promise<void> {
     const add = async (purpose: 'encrypt' | 'hmac', text: string, active: boolean) => {
       const bytes = fromBase64Url(text);
       if (purpose === 'encrypt' && bytes.length !== 32) {
-        throw new Error('The encryption key material must be 32 bytes (AES-256).');
+        throw new KeyMaterialError('The encryption key material must be 32 bytes (AES-256).');
       }
       const id = await materialId(purpose, bytes);
       const usages: KeyUsage[] =
@@ -485,7 +307,7 @@ export class KeyStore {
 }
 
 /** @summary Makes a new active key of a purpose. @internal */
-async function generate(purpose: KeyPurpose, persisted: boolean): Promise<KeyRecord> {
+async function generate(purpose: TKeyPurpose, persisted: boolean): Promise<IKeyRecord> {
   const id = randomId();
   const createdAt = Date.now();
   if (purpose === 'sign') {
@@ -503,37 +325,4 @@ async function generate(purpose: KeyPurpose, persisted: boolean): Promise<KeyRec
   const usages: KeyUsage[] = purpose === 'encrypt' ? ['encrypt', 'decrypt'] : ['sign', 'verify'];
   const key = (await crypto.subtle.generateKey(ALGORITHMS[purpose], false, usages)) as CryptoKey;
   return { id, purpose, key, createdAt, active: true, persisted };
-}
-
-/** @summary Opens the key database, creating the `keys` store. @internal */
-function openDatabase(factory: IDBFactory, name: string): Promise<IDBDatabase> {
-  return new Promise((resolve, reject) => {
-    const open = factory.open(name, 1);
-    open.onupgradeneeded = () => open.result.createObjectStore('keys', { keyPath: 'id' });
-    open.onsuccess = () => resolve(open.result);
-    open.onerror = () => reject(open.error);
-  });
-}
-
-/** @summary Resolves when an IndexedDB transaction completes. @internal */
-function done(tx: IDBTransaction): Promise<void> {
-  return new Promise((resolve, reject) => {
-    tx.oncomplete = () => resolve();
-    tx.onerror = () => reject(tx.error);
-    tx.onabort = () => reject(tx.error ?? new Error('The key transaction was aborted.'));
-  });
-}
-
-/** @summary Gets key material from a URL. @internal */
-async function fetchMaterial(
-  url: string,
-  headers: Readonly<Record<string, string>> | undefined,
-): Promise<KeyMaterial> {
-  const response = await fetch(url, { headers, credentials: 'same-origin' });
-  if (!response.ok) throw new Error(`The key request failed with HTTP ${response.status}.`);
-  const material = (await response.json()) as KeyMaterial;
-  if (typeof material?.encrypt !== 'string') {
-    throw new Error('The key response has no "encrypt" key material.');
-  }
-  return material;
 }

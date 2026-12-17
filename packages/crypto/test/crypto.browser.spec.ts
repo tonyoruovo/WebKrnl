@@ -5,18 +5,18 @@
 import { createTestPlatform } from '@webkrnl/core/testing';
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { CRYPTO_ID, createCrypto, type CryptoControl, type CryptoOptions } from '../src';
+import { CRYPTO_ID, createCrypto, type ICryptoControl, type ICryptoOptions } from '../src';
 
 const platforms: ReturnType<typeof createTestPlatform>[] = [];
 afterEach(async () => {
   for (const p of platforms.splice(0)) await p.stop();
 });
 
-async function start(options: CryptoOptions) {
+async function start(options: ICryptoOptions) {
   const platform = createTestPlatform([createCrypto(options)]);
   platforms.push(platform);
   await platform.start();
-  return platform.unit<CryptoControl>(CRYPTO_ID).control!;
+  return platform.unit<ICryptoControl>(CRYPTO_ID).control!;
 }
 
 describe('Crypto in the browser', () => {

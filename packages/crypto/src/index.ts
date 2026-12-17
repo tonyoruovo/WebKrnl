@@ -11,7 +11,7 @@
  *   +-- createCrypto            the subsystem: id 'crypto', featurized, Tab scope
  *   +-- createCryptoProcessor   the processor module (shared worker, dedicated worker, main thread)
  *   +-- KeyStore                non-extractable keys, persisted in IndexedDB
- *   +-- KeySource, KeyMaterial  device keys, injected keys, fetched keys
+ *   +-- TKeySource, IKeyMaterial  device keys, injected keys, fetched keys
  *   +-- cipher functions        encryptText, decryptText, hmacText, verifyHmacText (Storage uses them)
  *   +-- encodings               utf8, base64url, hex
  *   @webkrnl/crypto/worker     the worker entry that serves the processor
@@ -29,16 +29,39 @@
  * @example
  * Using it from another subsystem
  * ```ts
- * import type { CryptoControl } from '@webkrnl/crypto';
+ * import type { ICryptoControl } from '@webkrnl/crypto';
  *
- * const token = await ctx.dependency<CryptoControl>('crypto')?.commands.encrypt(secret);
+ * const token = await ctx.dependency<ICryptoControl>('crypto')?.commands.encrypt(secret);
  * ```
  *
  * @author MathAid
  */
 
-export * from './cipher';
-export * from './crypto';
-export * from './encoding';
-export * from './keys';
-export * from './processor';
+export { decryptText, encryptText, hmacText, verifyHmacText } from './cipher';
+export { CRYPTO_ID, CRYPTO_KEYS_CHANGED } from './crypto.const';
+export {
+  CryptoFormatError,
+  CryptoProcessorError,
+  KeyMaterialError,
+  KeyStoreClosedError,
+  UnknownKeyError,
+} from './crypto.error';
+export { createCrypto } from './crypto';
+export type {
+  ICryptoConfig,
+  ICryptoControl,
+  ICryptoData,
+  ICryptoOptions,
+  ICryptoProcessorOptions,
+  TCryptoRequest,
+  ICryptoStatus,
+  THashAlgorithm,
+  IKeyMaterial,
+  TKeyPurpose,
+  IKeyRecord,
+  TKeySource,
+  IKeysChanged,
+} from './crypto.types';
+export { fromBase64Url, fromUtf8, toBase64Url, toHex, utf8 } from './encoding';
+export { KeyStore } from './keys';
+export { createCryptoProcessor } from './processor';

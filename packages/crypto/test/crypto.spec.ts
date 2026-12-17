@@ -11,9 +11,9 @@ import {
   createCrypto,
   fromBase64Url,
   toBase64Url,
-  type CryptoControl,
-  type CryptoOptions,
-  type KeysChanged,
+  type ICryptoControl,
+  type ICryptoOptions,
+  type IKeysChanged,
 } from '../src';
 
 const platforms: ReturnType<typeof createTestPlatform>[] = [];
@@ -23,21 +23,21 @@ afterEach(async () => {
 });
 
 /** One "session": a platform with Crypto on the main thread, and a listener of key changes. */
-async function session(options: CryptoOptions) {
-  const changes: KeysChanged[] = [];
+async function session(options: ICryptoOptions) {
+  const changes: IKeysChanged[] = [];
   const listener: ISubsystemDefinition = {
     id: 'listener',
     scope: 'tab',
     kind: 'featurized',
     state: { initial: {} },
     subscribes: [CRYPTO_KEYS_CHANGED],
-    receive: (packet) => void changes.push(packet.take() as KeysChanged),
+    receive: (packet) => void changes.push(packet.take() as IKeysChanged),
     control: () => NO_CONTROL,
   };
   const platform = createTestPlatform([createCrypto({ hosts: ['virtual'], ...options }), listener]);
   platforms.push(platform);
   await platform.start();
-  return { platform, crypto: platform.unit<CryptoControl>(CRYPTO_ID).control!, changes };
+  return { platform, crypto: platform.unit<ICryptoControl>(CRYPTO_ID).control!, changes };
 }
 
 const material = toBase64Url(new Uint8Array(32).fill(7));

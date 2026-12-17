@@ -48,7 +48,7 @@ import {
   type IStatePersistence,
   type ISubsystemDefinition,
 } from '@webkrnl/core';
-import { CRYPTO_ID, createCrypto, type CryptoControl, type CryptoOptions } from '@webkrnl/crypto';
+import { CRYPTO_ID, createCrypto, type ICryptoControl, type ICryptoOptions } from '@webkrnl/crypto';
 import {
   APPEARANCE_SETTINGS,
   DESIGN_SYSTEM_ID,
@@ -144,7 +144,7 @@ export interface PlatformControls {
   /**
    * @summary Crypto.
    */
-  readonly crypto: CryptoControl;
+  readonly crypto: ICryptoControl;
   /**
    * @summary Storage.
    */
@@ -239,7 +239,7 @@ export interface PlatformOptions {
   /**
    * @summary Crypto.
    */
-  readonly crypto?: boolean | CryptoOptions;
+  readonly crypto?: boolean | ICryptoOptions;
   /**
    * @summary Storage. The default database is `<appName>-data`.
    */

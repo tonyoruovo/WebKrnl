@@ -5,7 +5,7 @@
  * Implements the processor `crypto` of docs/ARCHITECTURE.md §18.1. The same
  * module runs in a shared worker, a dedicated worker or on the main thread.
  * `setup` opens the {@linkcode KeyStore} with the configuration of the
- * processor definition. `handle` runs one {@linkcode CryptoRequest}.
+ * processor definition. `handle` runs one {@linkcode TCryptoRequest}.
  *
  * ```text
  *   encrypt  text  --> 'v1.<keyId>.<iv>.<ciphertext>'     AES-GCM 256, a new 12-byte IV each time
@@ -38,150 +38,21 @@
 
 import { defineProcessor, type IProcessorModule } from '@webkrnl/core';
 
-import { decryptText, encryptText, hmacText, verifyHmacText } from './cipher';
-import { fromBase64Url, toBase64Url, toHex, utf8 } from './encoding';
-import { KeyStore, type CryptoConfig, type KeyPurpose } from './keys';
-
-/**
- * @summary The digest algorithms of `hash`.
- * @public
- */
-export type HashAlgorithm = 'SHA-256' | 'SHA-384' | 'SHA-512';
-
-/**
- * @summary One request to the Crypto processor.
- *
- * @example
- * Example 1: Encrypting
- * ```ts
- * const request: CryptoRequest = { op: 'encrypt', data: 'card ending 4242' };
- * ```
- *
- * @example
- * Example 2: Verifying a tag
- * ```ts
- * const request: CryptoRequest = { op: 'verify-hmac', data: payload, tag };
- * ```
- *
- * @public
- */
-export type CryptoRequest =
-  | {
-      /** @summary Encrypts `data` with the active encryption key. */
-      readonly op: 'encrypt';
-      /** @summary The text to encrypt. */
-      readonly data: string;
-    }
-  | {
-      /** @summary Decrypts a token from `encrypt`. */
-      readonly op: 'decrypt';
-      /** @summary The token. */
-      readonly token: string;
-    }
-  | {
-      /** @summary Computes an HMAC tag with the active HMAC key. */
-      readonly op: 'hmac';
-      /** @summary The text to tag. */
-      readonly data: string;
-    }
-  | {
-      /** @summary Checks an HMAC tag. */
-      readonly op: 'verify-hmac';
-      /** @summary The text that was tagged. */
-      readonly data: string;
-      /** @summary The tag from `hmac`. */
-      readonly tag: string;
-    }
-  | {
-      /** @summary Signs `data` with the active signing key. */
-      readonly op: 'sign';
-      /** @summary The text to sign. */
-      readonly data: string;
-    }
-  | {
-      /** @summary Checks a signature. */
-      readonly op: 'verify';
-      /** @summary The text that was signed. */
-      readonly data: string;
-      /** @summary The signature from `sign`. */
-      readonly signature: string;
-    }
-  | {
-      /** @summary Returns the public key of the active signing key as a JWK. */
-      readonly op: 'public-key';
-    }
-  | {
-      /** @summary Computes a digest. */
-      readonly op: 'hash';
-      /** @summary The text to hash. */
-      readonly data: string;
-      /** @summary The algorithm. The default is `SHA-256`. */
-      readonly algorithm?: HashAlgorithm;
-    }
-  | {
-      /** @summary Makes a new active key for a purpose. */
-      readonly op: 'rotate';
-      /** @summary The purpose of the new key. */
-      readonly purpose: KeyPurpose;
-    }
-  | {
-      /** @summary Deletes every persisted key, then makes new keys. */
-      readonly op: 'forget';
-    }
-  | {
-      /** @summary Returns the status of the key store. */
-      readonly op: 'status';
-    };
-
-/**
- * @summary The status of the key store of the processor.
- *
- * @example
- * Example 1: A device key store
- * ```ts
- * // { persistent: true, keys: 3, active: { encrypt: 'a1…', hmac: 'b2…', sign: 'c3…' } }
- * ```
- *
- * @example
- * Example 2: Warning about data that does not survive a reload
- * ```ts
- * if (!status.persistent) console.warn('Encrypted data will not survive a reload.');
- * ```
- *
- * @public
- */
-export interface CryptoStatus {
-  /**
-   * @summary Tells if the keys are kept in IndexedDB.
-   */
-  readonly persistent: boolean;
-  /**
-   * @summary The number of keys, active and old.
-   */
-  readonly keys: number;
-  /**
-   * @summary The id of the active key of each purpose.
-   */
-  readonly active: Readonly<Record<KeyPurpose, string>>;
-}
-
-/**
- * @summary Options for {@linkcode createCryptoProcessor}.
- * @public
- */
-export interface CryptoProcessorOptions {
-  /**
-   * @summary The IndexedDB factory that keeps the keys.
-   * @description The default is the global `indexedDB`. Pass `null` to keep keys in memory only.
-   * Tests pass `new IDBFactory()` from `fake-indexeddb`.
-   */
-  readonly indexedDB?: IDBFactory | null;
-}
+import { encryptText, decryptText, hmacText, verifyHmacText } from './cipher';
+import { CryptoFormatError, CryptoProcessorError } from './crypto.error';
+import type {
+  ICryptoProcessorOptions,
+  TCryptoRequest,
+  ICryptoConfig,
+  ICryptoStatus,
+} from './crypto.types';
+import { utf8, toBase64Url, fromBase64Url, toHex } from './encoding';
+import { KeyStore } from './keys';
 
 /** @summary Splits `<keyId>.<value>` and returns both parts. @internal */
 function split(text: string, what: string): [string, string] {
   const at = text.indexOf('.');
-  if (at <= 0) throw new Error(`The ${what} is not in the "<keyId>.<value>" format.`);
+  if (at <= 0) throw new CryptoFormatError(`The ${what} is not in the "<keyId>.<value>" format.`);
   return [text.slice(0, at), text.slice(at + 1)];
 }
 
@@ -204,28 +75,28 @@ function split(text: string, what: string): [string, string] {
  * createCryptoProcessor({ indexedDB: null });
  * ```
  *
- * @param {CryptoProcessorOptions} [options] The IndexedDB factory.
- * @returns {IProcessorModule<CryptoRequest, unknown>} The processor module.
+ * @param {ICryptoProcessorOptions} [options] The IndexedDB factory.
+ * @returns {IProcessorModule<TCryptoRequest, unknown>} The processor module.
  *
  * @public
  */
 export function createCryptoProcessor(
-  options: CryptoProcessorOptions = {},
-): IProcessorModule<CryptoRequest, unknown> {
+  options: ICryptoProcessorOptions = {},
+): IProcessorModule<TCryptoRequest, unknown> {
   let keys: KeyStore | null = null;
-  let config: CryptoConfig = { source: { kind: 'device' } };
+  let config: ICryptoConfig = { source: { kind: 'device' } };
   const factory =
     options.indexedDB === null
       ? undefined
       : (options.indexedDB ?? (typeof indexedDB === 'undefined' ? undefined : indexedDB));
 
   const store = () => {
-    if (!keys) throw new Error('The Crypto processor is not set up.');
+    if (!keys) throw new CryptoProcessorError('The Crypto processor is not set up.');
     return keys;
   };
-  return defineProcessor<CryptoRequest, unknown>({
+  return defineProcessor<TCryptoRequest, unknown>({
     async setup(_scope, value) {
-      config = (value as CryptoConfig | undefined) ?? { source: { kind: 'device' } };
+      config = (value as ICryptoConfig | undefined) ?? { source: { kind: 'device' } };
       keys = await KeyStore.open(config, factory);
     },
 
@@ -288,10 +159,12 @@ export function createCryptoProcessor(
               hmac: current.active('hmac').id,
               sign: current.active('sign').id,
             },
-          } satisfies CryptoStatus;
+          } satisfies ICryptoStatus;
         }
         default:
-          throw new Error(`Unknown Crypto operation "${(request as { op: string }).op}".`);
+          throw new CryptoProcessorError(
+            `Unknown Crypto operation "${(request as { op: string }).op}".`,
+          );
       }
     },
 

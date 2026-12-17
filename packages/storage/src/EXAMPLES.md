@@ -407,17 +407,17 @@ Storage must use the keys of Crypto, so that `crypto.forget()` also erases the e
 
 ```ts file=main.ts
 import { Kernel } from '@webkrnl/core';
-import { createCrypto, toBase64Url, type KeySource } from '@webkrnl/crypto';
+import { createCrypto, toBase64Url, type TKeySource } from '@webkrnl/crypto';
 import { STORAGE_ID, createStorage, type StorageControl } from '@webkrnl/storage';
 
 // In an app, this material comes from your server. Each key is 32 random bytes.
-const source: KeySource = {
+const source: TKeySource = {
   kind: 'material',
   encrypt: toBase64Url(new Uint8Array(32).fill(1)),
   hmac: toBase64Url(new Uint8Array(32).fill(2)),
 };
 
-async function start(storageSource: KeySource) {
+async function start(storageSource: TKeySource) {
   const kernel = new Kernel([
     createCrypto({ hosts: ['virtual'], indexedDB: null, keys: source }),
     createStorage({

@@ -10,11 +10,11 @@ A notes app encrypts a note before it leaves the main thread. The token names it
 
 ```ts file=main.ts
 import { Kernel } from '@webkrnl/core';
-import { CRYPTO_ID, createCrypto, type CryptoControl } from '@webkrnl/crypto';
+import { CRYPTO_ID, createCrypto, type ICryptoControl } from '@webkrnl/crypto';
 
 const kernel = new Kernel([createCrypto({ hosts: ['virtual'], indexedDB: null })]);
 await kernel.start();
-const { commands } = kernel.unit<CryptoControl>(CRYPTO_ID).control!;
+const { commands } = kernel.unit<ICryptoControl>(CRYPTO_ID).control!;
 
 const note = 'Door code: 4512';
 const first = await commands.encrypt(note);
@@ -40,11 +40,11 @@ The device sends its public key to the server one time. After that, it signs eac
 
 ```ts file=main.ts
 import { Kernel } from '@webkrnl/core';
-import { CRYPTO_ID, createCrypto, type CryptoControl } from '@webkrnl/crypto';
+import { CRYPTO_ID, createCrypto, type ICryptoControl } from '@webkrnl/crypto';
 
 const kernel = new Kernel([createCrypto({ hosts: ['virtual'], indexedDB: null })]);
 await kernel.start();
-const { commands } = kernel.unit<CryptoControl>(CRYPTO_ID).control!;
+const { commands } = kernel.unit<ICryptoControl>(CRYPTO_ID).control!;
 
 const publicKey = await commands.publicKey(); // POST it to /api/devices
 console.log('public key:', publicKey.kty, publicKey.crv, 'private part sent:', 'd' in publicKey);
@@ -70,11 +70,11 @@ A security policy asks for a new key every quarter. After `rotate`, new tokens u
 
 ```ts file=main.ts
 import { Kernel } from '@webkrnl/core';
-import { CRYPTO_ID, createCrypto, type CryptoControl } from '@webkrnl/crypto';
+import { CRYPTO_ID, createCrypto, type ICryptoControl } from '@webkrnl/crypto';
 
 const kernel = new Kernel([createCrypto({ hosts: ['virtual'], indexedDB: null })]);
 await kernel.start();
-const { commands, views } = kernel.unit<CryptoControl>(CRYPTO_ID).control!;
+const { commands, views } = kernel.unit<ICryptoControl>(CRYPTO_ID).control!;
 
 const old = await commands.encrypt('Q3 report');
 const newKeyId = await commands.rotate('encrypt');
@@ -100,7 +100,7 @@ Two devices of one user must read the same encrypted data, so the server gives t
 
 ```ts file=main.ts
 import { Kernel } from '@webkrnl/core';
-import { CRYPTO_ID, createCrypto, toBase64Url, type CryptoControl } from '@webkrnl/crypto';
+import { CRYPTO_ID, createCrypto, toBase64Url, type ICryptoControl } from '@webkrnl/crypto';
 
 // In an app, this comes from your server. It must be 32 random bytes.
 const encrypt = toBase64Url(new Uint8Array(32).fill(42));
@@ -110,7 +110,7 @@ async function device() {
     createCrypto({ hosts: ['virtual'], indexedDB: null, keys: { kind: 'material', encrypt } }),
   ]);
   await kernel.start();
-  return { kernel, crypto: kernel.unit<CryptoControl>(CRYPTO_ID).control! };
+  return { kernel, crypto: kernel.unit<ICryptoControl>(CRYPTO_ID).control! };
 }
 
 const laptop = await device();
@@ -139,11 +139,11 @@ When a user closes the account, `forget` deletes the keys and makes new ones. Ev
 
 ```ts file=main.ts
 import { Kernel } from '@webkrnl/core';
-import { CRYPTO_ID, UnknownKeyError, createCrypto, type CryptoControl } from '@webkrnl/crypto';
+import { CRYPTO_ID, UnknownKeyError, createCrypto, type ICryptoControl } from '@webkrnl/crypto';
 
 const kernel = new Kernel([createCrypto({ hosts: ['virtual'], indexedDB: null })]);
 await kernel.start();
-const { commands } = kernel.unit<CryptoControl>(CRYPTO_ID).control!;
+const { commands } = kernel.unit<ICryptoControl>(CRYPTO_ID).control!;
 
 const token = await commands.encrypt('Medical history');
 await commands.forget();
@@ -171,11 +171,11 @@ A cache keys large queries by their digest, so the cache key has a fixed length.
 
 ```ts file=main.ts
 import { Kernel } from '@webkrnl/core';
-import { CRYPTO_ID, createCrypto, type CryptoControl } from '@webkrnl/crypto';
+import { CRYPTO_ID, createCrypto, type ICryptoControl } from '@webkrnl/crypto';
 
 const kernel = new Kernel([createCrypto({ hosts: ['virtual'], indexedDB: null })]);
 await kernel.start();
-const { commands } = kernel.unit<CryptoControl>(CRYPTO_ID).control!;
+const { commands } = kernel.unit<ICryptoControl>(CRYPTO_ID).control!;
 
 const query = JSON.stringify({ table: 'orders', where: { status: 'open' }, order: 'date' });
 const key = await commands.hash(query);

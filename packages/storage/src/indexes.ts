@@ -23,7 +23,7 @@
  * @author MathAid
  */
 
-import { toBase64Url, utf8, type KeyRecord, type KeyStore } from '@webkrnl/crypto';
+import { toBase64Url, utf8, type IKeyRecord, type KeyStore } from '@webkrnl/crypto';
 
 /**
  * @summary A value that an index function can return: one value, or several for a multi-entry index.
@@ -82,7 +82,7 @@ export function reverseKey(key: string): string {
   return `${REVERSE_PREFIX}${encodeURIComponent(key)}`;
 }
 
-async function hmacPart(record: KeyRecord, json: string): Promise<string> {
+async function hmacPart(record: IKeyRecord, json: string): Promise<string> {
   const tag = await crypto.subtle.sign('HMAC', record.key, utf8(json));
   return toBase64Url(new Uint8Array(tag));
 }

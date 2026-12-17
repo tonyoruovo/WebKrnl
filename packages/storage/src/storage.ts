@@ -38,8 +38,8 @@ import {
 import {
   CRYPTO_ID,
   CRYPTO_KEYS_CHANGED,
-  type CryptoConfig,
-  type CryptoControl,
+  type ICryptoConfig,
+  type ICryptoControl,
 } from '@webkrnl/crypto';
 
 import {
@@ -207,7 +207,7 @@ export interface StorageOptions {
    * @summary The key store of `@webkrnl/crypto`, or `null` for no encryption.
    * @description Give the same source as `createCrypto`. The default is the device keys.
    */
-  readonly keys?: CryptoConfig | null;
+  readonly keys?: ICryptoConfig | null;
   /**
    * @summary The quota monitor, or `false` to turn it off.
    */
@@ -471,7 +471,7 @@ export function createStorage(
 
       // The key check (docs/ARCHITECTURE.md §18.3): compare key ids, never key sources.
       checkKeys = async () => {
-        const crypto = ctx.dependency<CryptoControl>(CRYPTO_ID);
+        const crypto = ctx.dependency<ICryptoControl>(CRYPTO_ID);
         const active = crypto?.views.state.getSnapshot().active;
         let result: KeyCheck = 'unchecked';
         if (config.keys !== null && active) {
@@ -492,7 +492,7 @@ export function createStorage(
           );
         }
       };
-      const stopCrypto = ctx.watch<CryptoControl>(CRYPTO_ID, () => {
+      const stopCrypto = ctx.watch<ICryptoControl>(CRYPTO_ID, () => {
         checkKeys?.().catch((error: unknown) => ctx.report(error));
       });
 
