@@ -41,6 +41,7 @@ import {
 } from 'vue';
 import type { Router } from 'vue-router';
 
+import { TRANSLATION_ID } from './vue.const';
 import { WebKrnlNotInstalledError } from './vue.error';
 import type { ITranslationLike, IWebKrnlPluginOptions } from './vue.types';
 
@@ -185,7 +186,7 @@ export function useT(
   options: { namespace?: string; platform?: IPlatform } = {},
 ): (key: string, params?: Readonly<Record<string, unknown>>) => string {
   const platform = options.platform ?? usePlatform();
-  const unit = useUnit<ITranslationLike>('translation', platform);
+  const unit = useUnit<ITranslationLike>(TRANSLATION_ID, platform);
   const version = shallowRef(0);
   let followed: ITranslationLike | undefined;
   let stop: (() => void) | undefined;
