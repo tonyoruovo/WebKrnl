@@ -8,33 +8,34 @@ import { createMemoryPersistence, createTestPlatform } from '@webkrnl/core/testi
 import { describe, expect, it, vi } from 'vitest';
 
 import {
+  ConsentCategoryError,
   CONSENT_CHANGED,
   CONSENT_ID,
   DEFAULT_CATEGORIES,
   createConsent,
   isConsentGranted,
   mergeConsentRecords,
-  type ConsentChange,
-  type ConsentControl,
-  type ConsentOptions,
+  type TConsentChange,
+  type IConsentControl,
+  type IConsentOptions,
 } from '../src';
 
-async function setup(options: ConsentOptions = {}, persistence?: IStatePersistence) {
-  const heard: ConsentChange[][] = [];
+async function setup(options: IConsentOptions = {}, persistence?: IStatePersistence) {
+  const heard: TConsentChange[][] = [];
   const analytics: ISubsystemDefinition = {
     id: 'analytics',
     scope: 'tab',
     kind: 'featurized',
     state: { initial: {} },
     subscribes: [CONSENT_CHANGED],
-    receive: (packet) => void heard.push(packet.take() as ConsentChange[]),
+    receive: (packet) => void heard.push(packet.take() as TConsentChange[]),
     control: () => NO_CONTROL,
   };
   const platform = createTestPlatform([createConsent({ now: () => 5, ...options }), analytics], {
     persistence,
   });
   await platform.start();
-  const consent = platform.unit<ConsentControl>(CONSENT_ID).control!;
+  const consent = platform.unit<IConsentControl>(CONSENT_ID).control!;
   return { platform, consent, heard };
 }
 
@@ -89,6 +90,8 @@ describe('Consent', () => {
   it('refuses unknown categories, and categories without necessary', async () => {
     const { consent } = await setup();
     expect(() => consent.commands.grant('telepathy')).toThrow(RangeError);
+    expect(() => consent.commands.grant('telepathy')).toThrow(ConsentCategoryError);
+    expect(() => createConsent({ categories: ['analytics'] })).toThrow(ConsentCategoryError);
     expect(() => createConsent({ categories: ['analytics'] })).toThrow('necessary');
   });
 
@@ -122,7 +125,7 @@ describe('Consent', () => {
       onError: (error) => errors.push(error),
     });
     await kernel.start();
-    const control = kernel.unit<ConsentControl>(CONSENT_ID).control!;
+    const control = kernel.unit<IConsentControl>(CONSENT_ID).control!;
     await vi.waitFor(() => expect(errors).toHaveLength(1)); // the startup consent:sync
     expect(control.commands.grant('analytics')).toBe(true);
     await vi.waitFor(() => expect(errors).toEqual([new Error('refused'), new Error('refused')]));

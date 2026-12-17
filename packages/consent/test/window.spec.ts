@@ -9,7 +9,7 @@ import { createNotificationCenter } from '@webkrnl/notification';
 import { createQueue } from '@webkrnl/queue';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { CONSENT_ID, createConsent, type ConsentControl } from '../src';
+import { CONSENT_ID, createConsent, type IConsentControl } from '../src';
 
 const scheduler: IScheduler = {
   kind: 'timeout',
@@ -46,7 +46,7 @@ async function tab(channel: string, persistence?: IStatePersistence) {
         .connection,
     ).toBe('connected'),
   );
-  return kernel.unit<ConsentControl>(CONSENT_ID).control!;
+  return kernel.unit<IConsentControl>(CONSENT_ID).control!;
 }
 
 describe('Consent in Window scope', () => {

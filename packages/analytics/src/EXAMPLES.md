@@ -10,7 +10,7 @@ Before the user decides, nothing is collected. After the grant, a page view, a l
 
 ```ts file=main.ts
 import { Kernel } from '@webkrnl/core';
-import { createConsent, type ConsentControl } from '@webkrnl/consent';
+import { createConsent, type IConsentControl } from '@webkrnl/consent';
 import { ANALYTICS_ID, createAnalytics, type IAnalyticsControl } from '@webkrnl/analytics';
 
 const kernel = new Kernel([
@@ -26,7 +26,7 @@ const kernel = new Kernel([
   }),
 ]);
 await kernel.start();
-const consent = kernel.unit<ConsentControl>('consent').control!;
+const consent = kernel.unit<IConsentControl>('consent').control!;
 const { commands, views } = kernel.unit<IAnalyticsControl>(ANALYTICS_ID).control!;
 
 commands.track('before consent');
@@ -67,7 +67,7 @@ The server is down for the first send. The batch stays in the outbox and goes ag
 
 ```ts file=main.ts
 import { Kernel } from '@webkrnl/core';
-import { createConsent, type ConsentControl } from '@webkrnl/consent';
+import { createConsent, type IConsentControl } from '@webkrnl/consent';
 import { ANALYTICS_ID, createAnalytics, type IAnalyticsControl } from '@webkrnl/analytics';
 
 let up = false;
@@ -82,7 +82,7 @@ const kernel = new Kernel([
   }),
 ]);
 await kernel.start();
-kernel.unit<ConsentControl>('consent').control!.commands.grant('analytics');
+kernel.unit<IConsentControl>('consent').control!.commands.grant('analytics');
 await kernel.settled();
 const { commands, views } = kernel.unit<IAnalyticsControl>(ANALYTICS_ID).control!;
 

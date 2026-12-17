@@ -2,7 +2,7 @@
  * The Analytics subsystem (docs/ARCHITECTURE.md §21.3): consent first,
  * session sampling, batches, the outbox, the beacon and the sign-out wipe.
  */
-import { createConsent, type ConsentControl } from '@webkrnl/consent';
+import { createConsent, type IConsentControl } from '@webkrnl/consent';
 import { Kernel, type IScheduler, type ISubsystemDefinition } from '@webkrnl/core';
 import { createTestAuth } from '@webkrnl/core/testing';
 import { createGlobalState, createStaticEnvironment } from '@webkrnl/global-state';
@@ -88,7 +88,7 @@ async function boot(options: Partial<IAnalyticsOptions> = {}, units: ISubsystemD
     batches,
     errors,
     analytics: kernel.unit<IAnalyticsControl>(ANALYTICS_ID).control!,
-    consent: kernel.unit<ConsentControl>('consent').control!,
+    consent: kernel.unit<IConsentControl>('consent').control!,
   };
 }
 

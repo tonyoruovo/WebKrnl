@@ -13,7 +13,7 @@ import {
   type IAnalyticsControl,
 } from '@webkrnl/analytics';
 import { AUTH_ID, createAuth, type IAuthControl, type IAuthHandlers } from '@webkrnl/auth';
-import { CONSENT_ID, createConsent, type ConsentControl } from '@webkrnl/consent';
+import { CONSENT_ID, createConsent, type IConsentControl } from '@webkrnl/consent';
 import { Kernel, type ISubsystemDefinition } from '@webkrnl/core';
 import { createCrypto } from '@webkrnl/crypto';
 import {
@@ -161,7 +161,7 @@ describe('M9 gate: the whole catalogue', () => {
     const settings = kernel.unit<SettingsControl>(SETTINGS_ID).control!;
     const i18n = kernel.unit<TranslationControl>(TRANSLATION_ID).control!;
     const analytics = kernel.unit<IAnalyticsControl>(ANALYTICS_ID).control!;
-    const consent = kernel.unit<ConsentControl>(CONSENT_ID).control!;
+    const consent = kernel.unit<IConsentControl>(CONSENT_ID).control!;
     const auth = kernel.unit<IAuthControl<{ user: string }>>(AUTH_ID).control!;
     await i18n.commands.ready();
     expect(i18n.commands.t('cart', { n: 2 })).toBe('2 items');

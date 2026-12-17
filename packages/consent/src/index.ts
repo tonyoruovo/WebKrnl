@@ -14,7 +14,7 @@
  *   +-- CONSENT_CHANGED    'consent:changed', broadcast with every change
  *   +-- CONSENT_SYNC, CONSENT_STATE, mergeConsentRecords   sharing decisions between tabs
  *   +-- NECESSARY, DEFAULT_CATEGORIES
- *   +-- types              ConsentControl, ConsentData, ConsentRecord, ConsentChange, ConsentOptions
+ *   +-- types              IConsentControl, IConsentData, IConsentRecord, TConsentChange, IConsentOptions
  *   ```
  *
  * @example
@@ -28,12 +28,28 @@
  * @example
  * Gating on it
  * ```ts
- * import type { ConsentControl } from '@webkrnl/consent';
+ * import type { IConsentControl } from '@webkrnl/consent';
  *
- * ctx.dependency<ConsentControl>('consent')?.commands.isGranted('analytics');
+ * ctx.dependency<IConsentControl>('consent')?.commands.isGranted('analytics');
  * ```
  *
  * @author MathAid
  */
 
-export * from './consent';
+export {
+  CONSENT_CHANGED,
+  CONSENT_ID,
+  CONSENT_STATE,
+  CONSENT_SYNC,
+  NECESSARY,
+} from './consent.const';
+export { isConsentGranted } from './consent.schema';
+export { DEFAULT_CATEGORIES, createConsent, mergeConsentRecords } from './consent';
+export type {
+  TConsentChange,
+  IConsentControl,
+  IConsentData,
+  IConsentOptions,
+  IConsentRecord,
+} from './consent.types';
+export { ConsentCategoryError } from './consent.error';

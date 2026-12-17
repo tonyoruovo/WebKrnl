@@ -38,8 +38,8 @@ import { AUTH_ID, createAuth, type IAuthControl, type IAuthOptions } from '@webk
 import {
   CONSENT_ID,
   createConsent,
-  type ConsentControl,
-  type ConsentOptions,
+  type IConsentControl,
+  type IConsentOptions,
 } from '@webkrnl/consent';
 import {
   Kernel,
@@ -152,7 +152,7 @@ export interface PlatformControls {
   /**
    * @summary Consent.
    */
-  readonly consent: ConsentControl;
+  readonly consent: IConsentControl;
   /**
    * @summary Settings.
    */
@@ -247,7 +247,7 @@ export interface PlatformOptions {
   /**
    * @summary Consent.
    */
-  readonly consent?: boolean | ConsentOptions;
+  readonly consent?: boolean | IConsentOptions;
   /**
    * @summary Settings. With the Design System, its appearance settings are added.
    */

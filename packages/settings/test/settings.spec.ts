@@ -2,7 +2,7 @@
  * Settings in one tab (docs/ARCHITECTURE.md §21.1): values, checks,
  * persistence, the server handlers with rollback, and the sign-out wipe.
  */
-import { createConsent, type ConsentControl } from '@webkrnl/consent';
+import { createConsent, type IConsentControl } from '@webkrnl/consent';
 import { Kernel, type IScheduler, type ISubsystemDefinition } from '@webkrnl/core';
 import { createMemoryPersistence, createTestAuth } from '@webkrnl/core/testing';
 import { createNotificationCenter } from '@webkrnl/notification';
@@ -61,7 +61,7 @@ async function boot(
     kernel,
     errors,
     settings: kernel.unit<SettingsControl>(SETTINGS_ID).control!,
-    consent: kernel.unit<ConsentControl>('consent').control!,
+    consent: kernel.unit<IConsentControl>('consent').control!,
   };
 }
 

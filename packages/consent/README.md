@@ -44,9 +44,9 @@ const kernel = new Kernel([...centralized, createConsent({ policyVersion: 2 }), 
 A consent banner:
 
 ```ts
-import type { ConsentControl } from '@webkrnl/consent';
+import type { IConsentControl } from '@webkrnl/consent';
 
-const { commands, views } = kernel.unit<ConsentControl>('consent').control!;
+const { commands, views } = kernel.unit<IConsentControl>('consent').control!;
 
 views.pending.subscribe(() => (banner.hidden = views.pending.getSnapshot().length === 0));
 acceptAll.onclick = () => commands.grantAll();

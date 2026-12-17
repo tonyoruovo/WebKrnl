@@ -11,7 +11,7 @@ import {
   type IAnalyticsBatch,
   type IAnalyticsControl,
 } from '@webkrnl/analytics';
-import { CONSENT_ID, createConsent, type ConsentControl } from '@webkrnl/consent';
+import { CONSENT_ID, createConsent, type IConsentControl } from '@webkrnl/consent';
 import { Kernel, type ISubsystemDefinition } from '@webkrnl/core';
 import { APPEARANCE_SETTINGS, createDesignSystem } from '@webkrnl/design-system';
 import { createGlobalState, GLOBAL_STATE_ID, type GlobalStateControl } from '@webkrnl/global-state';
@@ -77,7 +77,7 @@ async function tab(channel: string, batches: IAnalyticsBatch[]) {
     settings: kernel.unit<SettingsControl>(SETTINGS_ID).control!,
     i18n: kernel.unit<TranslationControl>(TRANSLATION_ID).control!,
     analytics: kernel.unit<IAnalyticsControl>(ANALYTICS_ID).control!,
-    consent: kernel.unit<ConsentControl>(CONSENT_ID).control!,
+    consent: kernel.unit<IConsentControl>(CONSENT_ID).control!,
     globalState: kernel.unit<GlobalStateControl>(GLOBAL_STATE_ID).control!,
     root,
   };

@@ -10,11 +10,11 @@ The banner shows while a category has no decision. The user accepts functional c
 
 ```ts file=main.ts
 import { Kernel } from '@webkrnl/core';
-import { CONSENT_ID, createConsent, type ConsentControl } from '@webkrnl/consent';
+import { CONSENT_ID, createConsent, type IConsentControl } from '@webkrnl/consent';
 
 const kernel = new Kernel([createConsent()]);
 await kernel.start();
-const { commands, views } = kernel.unit<ConsentControl>(CONSENT_ID).control!;
+const { commands, views } = kernel.unit<IConsentControl>(CONSENT_ID).control!;
 
 console.log('ask about:', JSON.stringify(views.pending.getSnapshot()));
 
@@ -46,8 +46,8 @@ import {
   CONSENT_CHANGED,
   CONSENT_ID,
   createConsent,
-  type ConsentChange,
-  type ConsentControl,
+  type TConsentChange,
+  type IConsentControl,
 } from '@webkrnl/consent';
 import { createNotificationCenter } from '@webkrnl/notification';
 import { createQueue } from '@webkrnl/queue';
@@ -60,13 +60,13 @@ const analytics = defineSubsystem({
   subscribes: [CONSENT_CHANGED],
   state: { initial: { collecting: false, events: [] as string[] } },
   init: (ctx) => {
-    const consent = ctx.dependency<ConsentControl>('consent');
+    const consent = ctx.dependency<IConsentControl>('consent');
     ctx.state.update(
       (s) => void (s.collecting = consent?.commands.isGranted('analytics') ?? false),
     );
   },
   receive: (packet, ctx) => {
-    for (const change of packet.take() as ConsentChange[]) {
+    for (const change of packet.take() as TConsentChange[]) {
       if (change.category !== 'analytics') continue;
       ctx.state.update((s) => {
         s.collecting = change.granted;
@@ -92,7 +92,7 @@ const kernel = new Kernel([queue.subsystem, notification.subsystem, createConsen
   router: queue.router,
 });
 await kernel.start();
-const consent = kernel.unit<ConsentControl>(CONSENT_ID).control!;
+const consent = kernel.unit<IConsentControl>(CONSENT_ID).control!;
 const tracker = kernel.unit<ReturnType<typeof analytics.control>>('analytics').control!;
 // Waits until the Queue has delivered every packet (here: the consent change).
 const delivered = () => queue.router(kernel).idle?.();
@@ -127,7 +127,7 @@ Decisions persist across visits. When the legal team publishes version 2 of the 
 
 ```ts file=main.ts
 import { Kernel, type IPersistedState, type IStatePersistence } from '@webkrnl/core';
-import { CONSENT_ID, createConsent, type ConsentControl } from '@webkrnl/consent';
+import { CONSENT_ID, createConsent, type IConsentControl } from '@webkrnl/consent';
 
 const disk = new Map<string, IPersistedState<object>>();
 const persistence: IStatePersistence = {
@@ -135,10 +135,10 @@ const persistence: IStatePersistence = {
   save: (id, state) => void disk.set(id, state),
 };
 
-async function visit(policyVersion: number, action?: (c: ConsentControl) => void) {
+async function visit(policyVersion: number, action?: (c: IConsentControl) => void) {
   const kernel = new Kernel([createConsent({ policyVersion })], { persistence });
   await kernel.start();
-  const consent = kernel.unit<ConsentControl>(CONSENT_ID).control!;
+  const consent = kernel.unit<IConsentControl>(CONSENT_ID).control!;
   console.log(
     `policy v${policyVersion}: analytics=${consent.commands.isGranted('analytics')},`,
     `ask about [${consent.views.pending.getSnapshot().join(', ')}]`,
@@ -166,7 +166,7 @@ Consent is Window-scoped. A decision in one tab reaches the other tabs, and a ta
 
 ```ts file=main.ts
 import { Kernel } from '@webkrnl/core';
-import { CONSENT_ID, createConsent, type ConsentControl } from '@webkrnl/consent';
+import { CONSENT_ID, createConsent, type IConsentControl } from '@webkrnl/consent';
 import {
   WINDOW_TRANSPORT_ID,
   createWindowTransport,
@@ -176,7 +176,7 @@ import { createNotificationCenter } from '@webkrnl/notification';
 import { createQueue } from '@webkrnl/queue';
 
 const kernels: Kernel[] = [];
-async function openTab(): Promise<ConsentControl> {
+async function openTab(): Promise<IConsentControl> {
   const notification = createNotificationCenter();
   const queue = createQueue({ fanOut: notification.fanOut });
   const kernel = new Kernel(
@@ -194,7 +194,7 @@ async function openTab(): Promise<ConsentControl> {
   while (transport.views.state.getSnapshot().connection !== 'connected') {
     await new Promise((resolve) => setTimeout(resolve, 5));
   }
-  return kernel.unit<ConsentControl>(CONSENT_ID).control!;
+  return kernel.unit<IConsentControl>(CONSENT_ID).control!;
 }
 const settle = () => new Promise((resolve) => setTimeout(resolve, 500));
 

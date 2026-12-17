@@ -32,56 +32,38 @@
  * @example
  * Gating analytics
  * ```ts
- * const consent = ctx.dependency<ConsentControl>('consent');
+ * const consent = ctx.dependency<IConsentControl>('consent');
  * if (consent?.commands.isGranted('analytics')) track(event);
  * ```
  *
  * @example
  * Showing the banner when a decision is needed
  * ```ts
- * const { views } = kernel.unit<ConsentControl>('consent').control!;
+ * const { views } = kernel.unit<IConsentControl>('consent').control!;
  * views.pending.subscribe(() => (banner.hidden = views.pending.getSnapshot().length === 0));
  * ```
  *
  * @author MathAid
  */
 
-import { defineSubsystem, deriveView, type ISubsystemDefinition, type IView } from '@webkrnl/core';
+import { defineSubsystem, deriveView, type ISubsystemDefinition } from '@webkrnl/core';
 
-/**
- * @summary The id the Consent subsystem registers under.
- * @constant {'consent'}
- * @public
- */
-export const CONSENT_ID = 'consent';
-
-/**
- * @summary The event broadcast after every change, with the {@linkcode ConsentChange}s as payload.
- * @constant {'consent:changed'}
- * @public
- */
-export const CONSENT_CHANGED = 'consent:changed';
-
-/**
- * @summary The event a starting Consent broadcasts to ask the other tabs for their decisions.
- * @constant {'consent:sync'}
- * @public
- */
-export const CONSENT_SYNC = 'consent:sync';
-
-/**
- * @summary The event other tabs answer `consent:sync` with: their records, as {@linkcode ConsentRecord}s.
- * @constant {'consent:state'}
- * @public
- */
-export const CONSENT_STATE = 'consent:state';
-
-/**
- * @summary The category that is always granted: essential use never depends on consent.
- * @constant {'necessary'}
- * @public
- */
-export const NECESSARY = 'necessary';
+import {
+  NECESSARY,
+  CONSENT_ID,
+  CONSENT_CHANGED,
+  CONSENT_SYNC,
+  CONSENT_STATE,
+} from './consent.const';
+import { ConsentCategoryError } from './consent.error';
+import { isConsentGranted } from './consent.schema';
+import type {
+  IConsentRecord,
+  IConsentOptions,
+  IConsentData,
+  IConsentControl,
+  TConsentChange,
+} from './consent.types';
 
 /**
  * @summary The default categories.
@@ -94,293 +76,6 @@ export const DEFAULT_CATEGORIES: readonly string[] = [
   'analytics',
   'marketing',
 ];
-
-/**
- * @summary One decision: granted or revoked, when, and under which policy version.
- *
- * @example
- * Example 1: A grant
- * ```ts
- * // { category: 'analytics', granted: true, timestamp: 1700000000000, policyVersion: 2 }
- * ```
- *
- * @example
- * Example 2: Is it current?
- * ```ts
- * record.policyVersion === state.getSnapshot().policyVersion;
- * ```
- *
- * @public
- */
-export interface ConsentRecord {
-  /**
-   * @summary The category of the decision, for example `analytics`.
-   */
-  readonly category: string;
-  /**
-   * @summary Tells if the user granted the category.
-   */
-  readonly granted: boolean;
-  /**
-   * @summary The time of the decision, in Unix milliseconds.
-   * @description When two tabs disagree, the newer decision wins.
-   */
-  readonly timestamp: number;
-  /**
-   * @summary The policy version under which the user decided.
-   * @description A decision under another version does not count.
-   */
-  readonly policyVersion: number;
-}
-
-/**
- * @summary One change, as broadcast in `consent:changed`.
- * @description The same fields as a {@linkcode ConsentRecord}.
- * @public
- */
-export type ConsentChange = ConsentRecord;
-
-/**
- * @summary Options for {@linkcode createConsent}.
- *
- * @description
- * `policyVersion` (default 1): raise it when the policy changes, and every
- * earlier decision stops counting. `categories` (default
- * {@linkcode DEFAULT_CATEGORIES}) must include `necessary`. `now` replaces the clock.
- *
- * @example
- * Example 1: A new policy
- * ```ts
- * createConsent({ policyVersion: 3 });
- * ```
- *
- * @example
- * Example 2: Custom categories
- * ```ts
- * createConsent({ categories: ['necessary', 'analytics', 'personalization'] });
- * ```
- *
- * @public
- */
-export interface ConsentOptions {
-  /**
-   * @summary The current version of the policy.
-   * @description The default is 1. Increase it when the policy changes: the
-   * earlier decisions stop counting, and `pending` lists all categories again.
-   */
-  readonly policyVersion?: number;
-  /**
-   * @summary The categories that the user can decide on.
-   * @description The default is {@linkcode DEFAULT_CATEGORIES}. The list must include `necessary`.
-   */
-  readonly categories?: readonly string[];
-  /**
-   * @summary The clock, in Unix milliseconds.
-   * @description The default is `Date.now`.
-   */
-  readonly now?: () => number;
-}
-
-/**
- * @summary The Consent subsystem's state.
- *
- * @description
- * `records` (persisted) holds the last decision per category; `necessary` is
- * never stored. `policyVersion` and `categories` come from the options.
- *
- * @example
- * Example 1: After accepting analytics
- * ```ts
- * // { policyVersion: 1, categories: [...], records: { analytics: { granted: true, ... } } }
- * ```
- *
- * @example
- * Example 2: Listing decisions
- * ```ts
- * Object.values(state.getSnapshot().records ?? {});
- * ```
- *
- * @public
- */
-export interface ConsentData {
-  /**
-   * @summary The current version of the policy.
-   */
-  policyVersion: number;
-  /**
-   * @summary The categories that the user can decide on.
-   */
-  categories: string[];
-  /**
-   * @summary The last decision for each category.
-   * @description The kernel persists this key. `necessary` is never in it.
-   */
-  records: Record<string, ConsentRecord>;
-}
-
-/**
- * @summary The Consent subsystem's control interface.
- *
- * @description
- * - `isGranted(category)`: the gate. Unknown categories are not granted.
- * - `grant(category)` / `revoke(category)`: one decision; `false` when nothing changed.
- * - `set(decisions)`: several decisions at once (a banner's "save"), one broadcast.
- * - `grantAll()` / `revokeAll()`: every category (`necessary` stays granted).
- *
- * Changing an unknown category throws `RangeError`. Views: `state`, `grants`
- * (effective grant per category) and `pending` (categories to ask about).
- *
- * @example
- * Example 1: A banner's buttons
- * ```ts
- * acceptAll.onclick = () => commands.grantAll();
- * save.onclick = () => commands.set({ analytics: analyticsBox.checked, marketing: false });
- * ```
- *
- * @example
- * Example 2: Binding the grants in Vue
- * ```ts
- * const grants = shallowRef(views.grants.getSnapshot());
- * onScopeDispose(views.grants.subscribe(() => (grants.value = views.grants.getSnapshot())));
- * ```
- *
- * @public
- */
-export interface ConsentControl {
-  /**
-   * @summary The commands of Consent.
-   */
-  readonly commands: {
-    /**
-     * @summary Tells if a category is granted now.
-     * @description `necessary` is always granted. Other categories need a grant
-     * under the current policy version. An unknown category is not granted.
-     * @example
-     * Gating analytics
-     * ```ts
-     * if (commands.isGranted('analytics')) track(event);
-     * ```
-     * @param {string} category The category.
-     * @returns {boolean} `true` when the category is granted.
-     */
-    isGranted(category: string): boolean;
-    /**
-     * @summary Grants one category.
-     * @description Consent records the decision and broadcasts `consent:changed` when the gate changes.
-     * @example
-     * A switch in the settings page
-     * ```ts
-     * analyticsSwitch.onchange = () => commands.grant('analytics');
-     * ```
-     * @param {string} category The category.
-     * @returns {boolean} `true` when the gate changed.
-     * @throws {RangeError} For a category that is not in `categories`.
-     */
-    grant(category: string): boolean;
-    /**
-     * @summary Revokes one category.
-     * @description Revoking `necessary` has no effect.
-     * @example
-     * Turning marketing off
-     * ```ts
-     * commands.revoke('marketing');
-     * ```
-     * @param {string} category The category.
-     * @returns {boolean} `true` when the gate changed.
-     * @throws {RangeError} For a category that is not in `categories`.
-     */
-    revoke(category: string): boolean;
-    /**
-     * @summary Records several decisions with one broadcast.
-     * @description An explicit "no" for an undecided category is recorded but
-     * not broadcast, because the gate does not change.
-     * @example
-     * The "save" button of a consent banner
-     * ```ts
-     * save.onclick = () => commands.set({ analytics: analyticsBox.checked, marketing: false });
-     * ```
-     * @param {Readonly<Record<string, boolean>>} decisions The decision for each category.
-     * @returns {ConsentChange[]} The changes of the gate.
-     * @throws {RangeError} For a category that is not in `categories`.
-     */
-    set(decisions: Readonly<Record<string, boolean>>): ConsentChange[];
-    /**
-     * @summary Grants all categories.
-     * @example
-     * The "accept all" button
-     * ```ts
-     * acceptAll.onclick = () => commands.grantAll();
-     * ```
-     * @returns {ConsentChange[]} The changes of the gate.
-     */
-    grantAll(): ConsentChange[];
-    /**
-     * @summary Revokes all categories. `necessary` stays granted.
-     * @example
-     * The "reject all" button
-     * ```ts
-     * rejectAll.onclick = () => commands.revokeAll();
-     * ```
-     * @returns {ConsentChange[]} The changes of the gate.
-     */
-    revokeAll(): ConsentChange[];
-  };
-  /**
-   * @summary The views of Consent.
-   */
-  readonly views: {
-    /**
-     * @summary The state of Consent: the policy version, the categories and the records.
-     */
-    readonly state: IView<Partial<ConsentData>>;
-    /**
-     * @summary The current gate of each category: `true` when it is granted.
-     */
-    readonly grants: IView<Readonly<Record<string, boolean>>>;
-    /**
-     * @summary The categories to ask the user about.
-     * @description A category is pending when it has no decision under the current policy version.
-     */
-    readonly pending: IView<readonly string[]>;
-  };
-}
-
-/**
- * @summary Whether a category is granted, given the records and the current policy version.
- *
- * @description
- * The rule every consent check uses: `necessary` always; otherwise a record
- * that is granted and was made under `policyVersion`. Exported so code
- * holding a copy of the records (a server, a worker) applies the same rule.
- *
- * @example
- * Example 1: A stale grant
- * ```ts
- * isConsentGranted({ analytics: { category: 'analytics', granted: true, timestamp: 0, policyVersion: 1 } }, 'analytics', 2); // false
- * ```
- *
- * @example
- * Example 2: Necessary
- * ```ts
- * isConsentGranted({}, 'necessary', 1); // true
- * ```
- *
- * @param {Readonly<Record<string, ConsentRecord>>} records The decisions.
- * @param {string} category The category.
- * @param {number} policyVersion The current policy version.
- * @returns {boolean} Whether it is granted.
- *
- * @public
- */
-export function isConsentGranted(
-  records: Readonly<Record<string, ConsentRecord>>,
-  category: string,
-  policyVersion: number,
-): boolean {
-  if (category === NECESSARY) return true;
-  const record = records[category];
-  return record !== undefined && record.granted && record.policyVersion === policyVersion;
-}
 
 /**
  * @summary Merges decisions from another tab: per category, the newer decision wins.
@@ -403,20 +98,20 @@ export function isConsentGranted(
  * mergeConsentRecords({ analytics: newer }, [older], ['analytics']).applied; // []
  * ```
  *
- * @param {Readonly<Record<string, ConsentRecord>>} local This tab's records.
- * @param {readonly ConsentRecord[]} incoming Records from another tab.
+ * @param {Readonly<Record<string, IConsentRecord>>} local This tab's records.
+ * @param {readonly IConsentRecord[]} incoming Records from another tab.
  * @param {readonly string[]} categories The known categories.
- * @returns {{ records: Record<string, ConsentRecord>; applied: ConsentRecord[] }} The merge and the records that won.
+ * @returns {{ records: Record<string, IConsentRecord>; applied: IConsentRecord[] }} The merge and the records that won.
  *
  * @public
  */
 export function mergeConsentRecords(
-  local: Readonly<Record<string, ConsentRecord>>,
-  incoming: readonly ConsentRecord[],
+  local: Readonly<Record<string, IConsentRecord>>,
+  incoming: readonly IConsentRecord[],
   categories: readonly string[],
-): { records: Record<string, ConsentRecord>; applied: ConsentRecord[] } {
+): { records: Record<string, IConsentRecord>; applied: IConsentRecord[] } {
   const records = { ...local };
-  const applied: ConsentRecord[] = [];
+  const applied: IConsentRecord[] = [];
   for (const record of incoming) {
     if (record.category === NECESSARY || !categories.includes(record.category)) continue;
     const current = records[record.category];
@@ -450,25 +145,25 @@ export function mergeConsentRecords(
  * defineSubsystem({
  *   id: 'analytics',
  *   subscribes: ['consent:changed'],
- *   receive: (packet) => applyConsent(packet.take() as ConsentChange[]),
+ *   receive: (packet) => applyConsent(packet.take() as TConsentChange[]),
  *   // ...
  * });
  * ```
  *
- * @param {ConsentOptions} [options] Policy version, categories and clock.
- * @returns {ISubsystemDefinition<ConsentData, ConsentControl>} The subsystem.
- * @throws {RangeError} When `categories` does not include `necessary`.
+ * @param {IConsentOptions} [options] Policy version, categories and clock.
+ * @returns {ISubsystemDefinition<IConsentData, IConsentControl>} The subsystem.
+ * @throws {ConsentCategoryError} When `categories` does not include `necessary`. It extends `RangeError`.
  *
  * @public
  */
 export function createConsent(
-  options: ConsentOptions = {},
-): ISubsystemDefinition<ConsentData, ConsentControl> {
+  options: IConsentOptions = {},
+): ISubsystemDefinition<IConsentData, IConsentControl> {
   const now = options.now ?? Date.now;
   const policyVersion = options.policyVersion ?? 1;
   const categories = [...(options.categories ?? DEFAULT_CATEGORIES)];
   if (!categories.includes(NECESSARY)) {
-    throw new RangeError(`Consent categories must include "${NECESSARY}".`);
+    throw new ConsentCategoryError(`Consent categories must include "${NECESSARY}".`);
   }
 
   return defineSubsystem({
@@ -478,7 +173,7 @@ export function createConsent(
     requires: [{ target: 'window', kind: 'optional' }],
     subscribes: [CONSENT_CHANGED, CONSENT_SYNC, CONSENT_STATE],
     state: {
-      initial: { policyVersion, categories, records: {} } as ConsentData,
+      initial: { policyVersion, categories, records: {} } as IConsentData,
       policy: {
         policyVersion: { readable: true },
         categories: { readable: true },
@@ -506,7 +201,7 @@ export function createConsent(
       if (!Array.isArray(incoming)) return;
       const { records, applied } = mergeConsentRecords(
         ctx.state.get().records,
-        incoming as ConsentRecord[],
+        incoming as IConsentRecord[],
         categories,
       );
       if (applied.length > 0) ctx.state.update((s) => void (s.records = records));
@@ -516,16 +211,16 @@ export function createConsent(
       const granted = (category: string) => isConsentGranted(records(), category, policyVersion);
 
       /** Applies decisions, broadcasts the changes, and returns them. */
-      const decide = (decisions: Readonly<Record<string, boolean>>): ConsentChange[] => {
+      const decide = (decisions: Readonly<Record<string, boolean>>): TConsentChange[] => {
         for (const category of Object.keys(decisions)) {
           if (!categories.includes(category)) {
-            throw new RangeError(`Unknown consent category "${category}".`);
+            throw new ConsentCategoryError(`Unknown consent category "${category}".`);
           }
         }
         const timestamp = now();
         // Record every decision that is new, different, or made under an older policy:
         // an explicit "no" clears `pending` even though nothing effective changes.
-        const recorded: ConsentRecord[] = Object.entries(decisions)
+        const recorded: IConsentRecord[] = Object.entries(decisions)
           .filter(([category, value]) => {
             const record = records()[category];
             return (
