@@ -6,7 +6,13 @@
 
 import type { THostKind, IView } from '@webkrnl/core';
 
-import type { KEY_PURPOSES, HASH_ALGORITHMS } from './crypto.const';
+import type { KEY_PURPOSES, HASH_ALGORITHMS, KEY_CHANGES } from './crypto.const';
+
+/**
+ * @summary What happened to the keys: new keys replaced them, or they were deleted.
+ * @public
+ */
+export type TKeyChange = (typeof KEY_CHANGES)[number];
 
 /**
  * @summary The payload of {@linkcode CRYPTO_KEYS_CHANGED}.
@@ -29,7 +35,7 @@ export interface IKeysChanged {
   /**
    * @summary What changed: a new active key, or all keys deleted.
    */
-  readonly change: 'rotated' | 'forgotten';
+  readonly change: TKeyChange;
   /**
    * @summary The purpose of the new key, or `null` after `forget`.
    */

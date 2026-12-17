@@ -5,8 +5,8 @@
  */
 import { isOneOf } from '@webkrnl/core';
 
-import { KEY_PURPOSES, HASH_ALGORITHMS } from './crypto.const';
-import type { TKeyPurpose, THashAlgorithm } from './crypto.types';
+import { KEY_PURPOSES, HASH_ALGORITHMS, KEY_CHANGES } from './crypto.const';
+import type { TKeyPurpose, THashAlgorithm, TKeyChange } from './crypto.types';
 
 /**
  * @summary Tells whether a value is a key purpose ({@linkcode TKeyPurpose}).
@@ -50,4 +50,26 @@ export function isKeyPurpose(value: unknown): value is TKeyPurpose {
  */
 export function isHashAlgorithm(value: unknown): value is THashAlgorithm {
   return isOneOf(HASH_ALGORITHMS, value);
+}
+
+/**
+ * @summary Tells whether a value is a key change ({@linkcode TKeyChange}).
+ * @description Use it to check a value that comes from outside the program,
+ * for example from a configuration file or a message.
+ * @example
+ * Example 1: A valid value
+ * ```ts
+ * isKeyChange('rotated'); // true
+ * ```
+ * @example
+ * Example 2: An invalid value
+ * ```ts
+ * isKeyChange('ROTATED'); // false
+ * ```
+ * @param {unknown} value The value to test.
+ * @returns {boolean} `true` when `value` is a {@linkcode TKeyChange}.
+ * @public
+ */
+export function isKeyChange(value: unknown): value is TKeyChange {
+  return isOneOf(KEY_CHANGES, value);
 }

@@ -46,3 +46,12 @@ export const KEY_PURPOSES = Object.freeze(['encrypt', 'hmac', 'sign'] as const);
  * @internal
  */
 export const HASH_ALGORITHMS = Object.freeze(['SHA-256', 'SHA-384', 'SHA-512'] as const);
+
+/**
+ * @summary Every key change.
+ * @description The values of {@linkcode TKeyChange}, in a fixed order. The tuple is frozen.
+ * It is not exported from the package. Use {@linkcode isKeyChange} to test a value.
+ * @constant
+ * @internal
+ */
+export const KEY_CHANGES = Object.freeze(['rotated', 'forgotten'] as const);
