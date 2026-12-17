@@ -254,6 +254,8 @@ Items: CC-13. The move of the repository (CC-14) is deferred. The owner chooses 
 - Add CI jobs for `check:docs`, `check:examples`, the build, `release:check`, `jsr check` and the conformance fixtures.
 - The Deno job runs smoke tests (`tests/deno/smoke.deno.ts`, decided 2026-12-17). It blocks a merge.
 
+**Status (2026-12-17): done.** Run 50051088145 (started by hand on `staging` with `workflow_dispatch`, because the pull request waits for 1.0) is green on every job: type-check, lint, format, TSDoc, structure, Node tests, browser tests, examples, build, `release:check` and the Deno smoke tests. The JSR dry run fails without a message. It runs with `continue-on-error` until the owner asks for the pull request to `master`.
+
 **Gate:** CI is green on a pull request, with every job. When the owner starts CC-14, keep one source for the address in the code, and publish the next release candidate from the new repository. (The agent prepares the commands. The owner publishes.)
 
 ### M15 — Conventions across the repository

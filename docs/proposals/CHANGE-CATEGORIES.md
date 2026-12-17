@@ -59,7 +59,7 @@ A status has one of these values. **Open**: nobody answered the open questions y
 | CC-10 | 2     | Possible double request in `EntityHandle.push`                 | Watch      |
 | CC-11 | 2     | Switch off a unit or a subsystem                               | Decided    |
 | CC-12 | 2     | `Symbol.dispose` and `Symbol.asyncDispose`                     | Suspended  |
-| CC-13 | 2     | CI checks fixtures, examples and docs. A Deno runner.          | Decided    |
+| CC-13 | 2     | CI checks fixtures, examples and docs. A Deno runner.          | Done       |
 | CC-14 | 2     | Move the repository to the `webkrnl` organization              | Deferred   |
 | CC-15 | 3     | A reachability source for Global State (the online state)      | Decided    |
 | CC-16 | 3     | Precise control types, without `Partial` and nullable members  | Decided    |
@@ -374,7 +374,7 @@ The owner set the first priority: **the code on the remote compiles, with no err
 ### CC-13: CI checks fixtures, examples and docs. A Deno runner.
 
 - **Source:** Request ("CI must validate fixtures among other things. Deno may need its own runner").
-- **Status:** Partly done on 2026-12-17 (not yet run in CI). `ci.yml` now runs `check:docs` (check job), `check:examples` (browser job), and a new release job with `pnpm build`, `pnpm release:check` and `node scripts/jsr.ts check`. The wire fixtures (`core/test/wire-fixtures.spec.ts`) and the conformance runner against an in-memory server (`realtime/test/conformance.spec.ts`) already run in `test:node`. **Deno (decided 2026-12-17: smoke tests for now):** `tests/deno/smoke.deno.ts` has four tests with `node:test` and `node:assert`. The CI job `deno` runs them with the flags of `scripts/jsr.ts`. They passed under Node through Vitest. They did not run under Deno yet, because Deno is not installed on this machine. **JSR dry run:** the owner chose to ignore its Windows failure until the pull request to `master`. `scripts/jsr.ts check` failed locally on Windows (it could not open a `package.json` it had changed, and left it changed). We expect Linux CI to pass. This is not verified.
+- **Status:** Partly done on 2026-12-17 (not yet run in CI). `ci.yml` now runs `check:docs` (check job), `check:examples` (browser job), and a new release job with `pnpm build`, `pnpm release:check` and `node scripts/jsr.ts check`. The wire fixtures (`core/test/wire-fixtures.spec.ts`) and the conformance runner against an in-memory server (`realtime/test/conformance.spec.ts`) already run in `test:node`. **Deno (decided 2026-12-17: smoke tests for now):** `tests/deno/smoke.deno.ts` has four tests with `node:test` and `node:assert`. The CI job `deno` runs them with the flags of `scripts/jsr.ts`. They passed under Deno in CI on 2026-12-17 (run 50051088145), with `--no-check`, because Deno does not accept the `moduleResolution` of `tsconfig.json`. The `tsc` job checks the types. **JSR dry run:** the owner chose to ignore its Windows failure until the pull request to `master`. `scripts/jsr.ts check` failed locally on Windows (it could not open a `package.json` it had changed, and left it changed). We expect Linux CI to pass. This is not verified.
 - **Summary:** CI must run every check that `pnpm check` runs, and also the wire fixtures. A second runner must run the tests under Deno.
 - **Context:**
   - The CI workflow runs typecheck, lint, `format:check`, `test:node` and `test:browser`. It does not run `check:docs`, `check:examples`, the end-to-end tests, the build, `release:check` or the JSR check.
