@@ -1,4 +1,4 @@
-import { Kernel, type Scheduler, type StatePersistence } from '@webkrnl/core';
+import { Kernel, type IScheduler, type IStatePersistence } from '@webkrnl/core';
 import { createMemoryPersistence } from '@webkrnl/core/testing';
 import {
   WINDOW_TRANSPORT_ID,
@@ -11,7 +11,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { CONSENT_ID, createConsent, type ConsentControl } from '../src';
 
-const scheduler: Scheduler = {
+const scheduler: IScheduler = {
   kind: 'timeout',
   postTask: (task) => Promise.resolve().then(task),
   yield: () => Promise.resolve(),
@@ -26,7 +26,7 @@ afterEach(async () => {
 let clock = 1_000;
 
 /** One tab: the centralized subsystems, the Window transport (one origin, one channel), and Consent. */
-async function tab(channel: string, persistence?: StatePersistence) {
+async function tab(channel: string, persistence?: IStatePersistence) {
   const notification = createNotificationCenter();
   const queue = createQueue({ scheduler, fanOut: notification.fanOut });
   const kernel = new Kernel(

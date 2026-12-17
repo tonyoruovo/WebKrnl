@@ -17,7 +17,7 @@
  * @author MathAid
  */
 
-import type { Importance, View } from '@webkrnl/core';
+import type { TImportance, IView } from '@webkrnl/core';
 
 /**
  * @summary The HTTP methods.
@@ -143,7 +143,7 @@ export interface RequestConfig {
   /**
    * @summary The importance. Higher importance runs first when requests wait. The default is `MEDIUM`.
    */
-  readonly importance?: Importance;
+  readonly importance?: TImportance;
   /**
    * @summary Does not show the request as pending work in Global State.
    */
@@ -628,6 +628,6 @@ export interface NetworkControl {
     /**
      * @summary The state of the subsystem.
      */
-    readonly state: View<Partial<NetworkData>>;
+    readonly state: IView<Partial<NetworkData>>;
   };
 }

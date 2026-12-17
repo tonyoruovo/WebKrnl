@@ -3,7 +3,7 @@
  * persistence, the server handlers with rollback, and the sign-out wipe.
  */
 import { createConsent, type ConsentControl } from '@webkrnl/consent';
-import { Kernel, type Scheduler, type SubsystemDefinition } from '@webkrnl/core';
+import { Kernel, type IScheduler, type ISubsystemDefinition } from '@webkrnl/core';
 import { createMemoryPersistence, createTestAuth } from '@webkrnl/core/testing';
 import { createNotificationCenter } from '@webkrnl/notification';
 import { createQueue } from '@webkrnl/queue';
@@ -17,7 +17,7 @@ import {
   type SettingsOptions,
 } from '../src';
 
-const scheduler: Scheduler = {
+const scheduler: IScheduler = {
   kind: 'timeout',
   postTask: (task) => Promise.resolve().then(task),
   yield: () => Promise.resolve(),
@@ -35,7 +35,7 @@ async function boot(
   options: SettingsOptions = {},
   extra: {
     persistence?: ReturnType<typeof createMemoryPersistence>;
-    units?: SubsystemDefinition[];
+    units?: ISubsystemDefinition[];
   } = {},
 ) {
   const errors: unknown[] = [];
@@ -48,7 +48,7 @@ async function boot(
       createConsent(),
       createSettings({ now: () => ++clock, ...options }),
       ...(extra.units ?? []),
-    ] as SubsystemDefinition[],
+    ] as ISubsystemDefinition[],
     {
       router: queue.router,
       persistence: extra.persistence,

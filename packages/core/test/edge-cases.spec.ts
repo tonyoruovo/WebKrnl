@@ -10,12 +10,15 @@ import {
   Lifecycle,
   NO_CONTROL,
   defineUnit,
-  type SubsystemDefinition,
-  type UnitDefinition,
+  type ISubsystemDefinition,
+  type IUnitDefinition,
 } from '../src';
 import { createTestPlatform } from '../src/testing';
 
-const subsystem = (id: string, extra: Partial<SubsystemDefinition> = {}): SubsystemDefinition => ({
+const subsystem = (
+  id: string,
+  extra: Partial<ISubsystemDefinition> = {},
+): ISubsystemDefinition => ({
   id,
   scope: 'tab',
   kind: 'featurized',
@@ -24,7 +27,7 @@ const subsystem = (id: string, extra: Partial<SubsystemDefinition> = {}): Subsys
   ...extra,
 });
 
-const feature = (id: string, extra: Partial<UnitDefinition> = {}): UnitDefinition => ({
+const feature = (id: string, extra: Partial<IUnitDefinition> = {}): IUnitDefinition => ({
   id,
   state: { initial: {} },
   control: () => NO_CONTROL,

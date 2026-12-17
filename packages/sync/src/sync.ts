@@ -33,11 +33,11 @@
 import {
   computeBackoff,
   defineSubsystem,
-  type ControlInterface,
-  type Importance,
-  type SubsystemDefinition,
-  type UnitContext,
-  type View,
+  type IControlInterface,
+  type TImportance,
+  type ISubsystemDefinition,
+  type IUnitContext,
+  type IView,
   watchSignOut,
 } from '@webkrnl/core';
 
@@ -97,18 +97,18 @@ export function isPermanent(error: unknown): boolean {
 }
 
 /** The part of Global State that Sync uses. It does not import the package. */
-interface GlobalStateLike extends ControlInterface {
+interface GlobalStateLike extends IControlInterface {
   readonly commands: {
     beginWork(work: {
       id: string;
       subsystemId: string;
-      importance: Importance;
+      importance: TImportance;
       label?: string;
     }): boolean;
     endWork(id: string): void;
   };
   readonly views: {
-    readonly state: View<{ readonly online?: boolean; readonly visible?: boolean }>;
+    readonly state: IView<{ readonly online?: boolean; readonly visible?: boolean }>;
   };
 }
 
@@ -125,7 +125,7 @@ interface CursorStore {
 }
 
 /** The part of Storage that Sync uses. */
-interface StorageLike extends ControlInterface {
+interface StorageLike extends IControlInterface {
   readonly commands: {
     collection(definition: { name: string }): unknown;
   };
@@ -147,17 +147,17 @@ interface StorageLike extends ControlInterface {
  * ```
  *
  * @param {SyncOptions} [options] The interval, the backoff, the name of the outbox, the clock and the ids.
- * @returns {SubsystemDefinition<SyncData, SyncControl>} The definition, for the kernel.
+ * @returns {ISubsystemDefinition<SyncData, SyncControl>} The definition, for the kernel.
  * @public
  */
-export function createSync(options: SyncOptions = {}): SubsystemDefinition<SyncData, SyncControl> {
+export function createSync(options: SyncOptions = {}): ISubsystemDefinition<SyncData, SyncControl> {
   const now = options.now ?? Date.now;
   const ids = options.ids ?? (() => crypto.randomUUID());
   const name = options.name ?? 'default';
   const entities = new Map<string, EntityDefinition<unknown>>();
   const cursors = new Map<string, string | null>();
   let cursorStore: CursorStore | null = null;
-  let context: UnitContext<SyncData> | null = null;
+  let context: IUnitContext<SyncData> | null = null;
   let online = true;
   let visible = true;
   let paused = false;
@@ -208,7 +208,7 @@ export function createSync(options: SyncOptions = {}): SubsystemDefinition<SyncD
   const network = () => {
     const control = context?.dependency<{
       commands: SyncNetwork['commands'];
-      views: Record<string, View<unknown>>;
+      views: Record<string, IView<unknown>>;
     }>('network');
     if (!control) throw new Error('[sync] The Network does not run.');
     return { commands: control.commands } as SyncNetwork;

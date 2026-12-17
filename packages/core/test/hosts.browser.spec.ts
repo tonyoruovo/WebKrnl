@@ -4,7 +4,7 @@
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { ProcessorRunner, WorkerBudget, type HostKind, type ProcessorDef } from '../src';
+import { ProcessorRunner, WorkerBudget, type THostKind, type IProcessorDef } from '../src';
 import { TEST_HANDSHAKE_TIMEOUT_MS } from '../src/testing';
 
 import { configured, type ConfiguredConfig } from './browser/configured.processor';
@@ -21,7 +21,7 @@ const sharedWorker = () =>
 
 const runners: ProcessorRunner<DoublerInput, number | string>[] = [];
 
-function runner(overrides: Partial<ProcessorDef<DoublerInput, number | string>>) {
+function runner(overrides: Partial<IProcessorDef<DoublerInput, number | string>>) {
   const r = new ProcessorRunner<DoublerInput, number | string>(
     {
       id: 'doubler',
@@ -47,7 +47,7 @@ describe('one processor on every host', () => {
   const inputs = [0, 1, 2, 21, -7, 0.5];
 
   it('gives identical results on shared, dedicated and virtual hosts', async () => {
-    const results: Partial<Record<HostKind, unknown[]>> = {};
+    const results: Partial<Record<THostKind, unknown[]>> = {};
     for (const kind of ['shared', 'dedicated', 'virtual'] as const) {
       const r = runner({ hosts: kind === 'virtual' ? ['virtual'] : [kind, 'virtual'] });
       await r.start();
@@ -120,7 +120,7 @@ describe('failover triggers', () => {
 });
 
 describe('processor configuration (ARCHITECTURE §8.7)', () => {
-  const configuredRunner = (config: ConfiguredConfig, hosts: HostKind[]) => {
+  const configuredRunner = (config: ConfiguredConfig, hosts: THostKind[]) => {
     const r = new ProcessorRunner<null, { label: string | null; host: string | null }>(
       {
         id: 'configured',

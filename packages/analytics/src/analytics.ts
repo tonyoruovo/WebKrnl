@@ -3,7 +3,7 @@
  * @summary The Analytics subsystem: metrics and events, only with consent, sent in batches.
  * @description
  * Implements docs/ARCHITECTURE.md §21.3 (amended proposal:
- * `docs/proposals/analytics_PROPOSAL.md`). Analytics is the sink of the platform:
+ * `old-docs/proposals/analytics_PROPOSAL.md`). Analytics is the sink of the platform:
  * other units report to it, and no unit depends on it. Telemetry never slows
  * the app: it is sampled, batched, and gated on consent.
  *
@@ -33,9 +33,9 @@
 import {
   defineSubsystem,
   watchSignOut,
-  type ControlInterface,
-  type SubsystemDefinition,
-  type View,
+  type IControlInterface,
+  type ISubsystemDefinition,
+  type IView,
 } from '@webkrnl/core';
 
 /**
@@ -386,16 +386,16 @@ export interface AnalyticsControl {
     /**
      * @summary The state: collecting, the buffer, the outbox and the counts.
      */
-    readonly state: View<Partial<AnalyticsData>>;
+    readonly state: IView<Partial<AnalyticsData>>;
   };
 }
 
 /** The parts of other subsystems that Analytics uses. It imports none of them. */
-interface ConsentLike extends ControlInterface {
+interface ConsentLike extends IControlInterface {
   readonly commands: { isGranted(category: string): boolean };
-  readonly views: { readonly grants: View<Readonly<Record<string, boolean>>> };
+  readonly views: { readonly grants: IView<Readonly<Record<string, boolean>>> };
 }
-interface NetworkLike extends ControlInterface {
+interface NetworkLike extends IControlInterface {
   readonly commands: {
     request(config: {
       url: string;
@@ -407,11 +407,11 @@ interface NetworkLike extends ControlInterface {
     }): Promise<unknown>;
   };
 }
-interface OnlineSource extends ControlInterface {
-  readonly views: { readonly state: View<{ readonly online?: boolean }> };
+interface OnlineSource extends IControlInterface {
+  readonly views: { readonly state: IView<{ readonly online?: boolean }> };
 }
-interface SettingsLike extends ControlInterface {
-  readonly views: { readonly values: View<Readonly<Record<string, unknown>>> };
+interface SettingsLike extends IControlInterface {
+  readonly views: { readonly values: IView<Readonly<Record<string, unknown>>> };
 }
 interface StoredOutbox {
   set(key: string, value: AnalyticsBatch): Promise<void>;
@@ -419,7 +419,7 @@ interface StoredOutbox {
   entries(): Promise<Array<{ key: string; value: AnalyticsBatch }>>;
   clear(): Promise<void>;
 }
-interface StorageLike extends ControlInterface {
+interface StorageLike extends IControlInterface {
   readonly commands: {
     collection(definition: { name: string; maxEntries?: number }): StoredOutbox;
   };
@@ -483,14 +483,14 @@ export function summarize(values: readonly number[]): HistogramSummary {
  * ```
  *
  * @param {AnalyticsOptions} options The endpoint or the send function, the batch rules and the sampling.
- * @returns {SubsystemDefinition<AnalyticsData, AnalyticsControl>} The subsystem.
+ * @returns {ISubsystemDefinition<AnalyticsData, AnalyticsControl>} The subsystem.
  * @throws {RangeError} Without `endpoint` and without `send`, or for a `sampleRate` outside 0 to 1.
  *
  * @public
  */
 export function createAnalytics(
   options: AnalyticsOptions,
-): SubsystemDefinition<AnalyticsData, AnalyticsControl> {
+): ISubsystemDefinition<AnalyticsData, AnalyticsControl> {
   if (!options.endpoint && !options.send) {
     throw new RangeError('Analytics needs an endpoint or a send function.');
   }

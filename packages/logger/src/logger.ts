@@ -3,7 +3,7 @@
  * @summary The Logger: sanitized, level-filtered log entries and packet trails, joined by `traceId`.
  * @description
  * Implements the Logger of docs/ARCHITECTURE.md §13 (amended proposal:
- * `docs/proposals/logger_PROPOSAL.md`). It has no required dependency, so it runs
+ * `old-docs/proposals/logger_PROPOSAL.md`). It has no required dependency, so it runs
  * from the start of boot, and it follows the Queue, the Notification Center
  * and its sink as they come and go (late binding, §7.2).
  *
@@ -45,11 +45,11 @@ import {
   watchSignOut,
   createRingBuffer,
   defineSubsystem,
-  type ControlInterface,
-  type FingerprintTrail,
-  type LogLevel,
-  type SubsystemDefinition,
-  type View,
+  type IControlInterface,
+  type IFingerprintTrail,
+  type TLogLevel,
+  type ISubsystemDefinition,
+  type IView,
 } from '@webkrnl/core';
 
 import { sanitize, type SanitizeOptions } from './sanitize';
@@ -122,7 +122,7 @@ export interface StoredLog {
  * ```
  * @public
  */
-export interface LogStorage extends ControlInterface {
+export interface LogStorage extends IControlInterface {
   /**
    * @summary The commands that the Logger uses.
    */
@@ -143,10 +143,10 @@ export interface LogStorage extends ControlInterface {
 
 /**
  * @summary The rank of each level: an entry is kept when its rank is at least the threshold's.
- * @constant {Readonly<Record<LogLevel, number>>}
+ * @constant {Readonly<Record<TLogLevel, number>>}
  * @public
  */
-export const LEVEL_RANK: Readonly<Record<LogLevel, number>> = {
+export const LEVEL_RANK: Readonly<Record<TLogLevel, number>> = {
   DEBUG: 0,
   INFO: 1,
   WARN: 2,
@@ -186,7 +186,7 @@ export interface LogEntry {
   /**
    * @summary The level of the entry.
    */
-  readonly level: LogLevel;
+  readonly level: TLogLevel;
   /**
    * @summary The text of the entry.
    */
@@ -322,7 +322,7 @@ export interface TraceRecord {
   /**
    * @summary The full fingerprint trail of the packet.
    */
-  readonly trail: FingerprintTrail;
+  readonly trail: IFingerprintTrail;
   /**
    * @summary The time when the Logger got the record, in Unix milliseconds.
    */
@@ -387,7 +387,7 @@ export interface LogQuery {
   /**
    * @summary Keeps the entries with one of these levels.
    */
-  readonly levels?: readonly LogLevel[];
+  readonly levels?: readonly TLogLevel[];
   /**
    * @summary Keeps the entries from one of these subsystems.
    */
@@ -448,7 +448,7 @@ export interface ObservedPacket {
   /**
    * @summary The full fingerprint trail of the packet.
    */
-  readonly trail: FingerprintTrail;
+  readonly trail: IFingerprintTrail;
   /**
    * @summary The deliveries of a broadcast.
    * @description Only broadcast records have them.
@@ -486,7 +486,7 @@ export interface ObservedPacket {
  *
  * @public
  */
-export interface TrailSource extends ControlInterface {
+export interface TrailSource extends IControlInterface {
   /**
    * @summary The commands that the Logger uses.
    */
@@ -530,7 +530,7 @@ export interface LoggerOptions {
    * @summary The global level until `setLevel` changes it.
    * @description The default is `INFO`. A change with `setLevel` is persisted and wins over this option.
    */
-  readonly minLevel?: LogLevel;
+  readonly minLevel?: TLogLevel;
   /**
    * @summary The number of entries that the Logger keeps.
    * @description The default is 1000.
@@ -560,14 +560,14 @@ export interface LoggerOptions {
         /**
          * @summary The lowest level to store. The default is `INFO`.
          */
-        readonly minLevel?: LogLevel;
+        readonly minLevel?: TLogLevel;
       }
     | false;
   /**
    * @summary Writes the entries at or above this level to the console as well.
    * @description The default is `false`: no console output.
    */
-  readonly console?: LogLevel | false;
+  readonly console?: TLogLevel | false;
   /**
    * @summary Extra sensitive patterns, or another depth, for the sanitizer.
    */
@@ -612,12 +612,12 @@ export interface LoggerData {
    * @summary The global level.
    * @description The kernel persists this key.
    */
-  minLevel: LogLevel;
+  minLevel: TLogLevel;
   /**
    * @summary The level of each subsystem that has its own level.
    * @description The kernel persists this key.
    */
-  levels: Record<string, LogLevel>;
+  levels: Record<string, TLogLevel>;
   /**
    * @summary The id of the session.
    */
@@ -685,12 +685,12 @@ export interface LoggerControl {
      * ```ts
      * commands.log('WARN', 'Quota low', { subsystemId: 'storage', componentId: 'idb', context: { used } });
      * ```
-     * @param {LogLevel} level The level of the entry.
+     * @param {TLogLevel} level The level of the entry.
      * @param {string} message The text of the entry.
      * @param {LogOptions} [options] The subsystem, feature, context and trace of the entry.
      * @returns {LogEntry | null} The entry, or `null` when the level filtered it out.
      */
-    log(level: LogLevel, message: string, options?: LogOptions): LogEntry | null;
+    log(level: TLogLevel, message: string, options?: LogOptions): LogEntry | null;
     /**
      * @summary Tells if `log` keeps an entry of this level from this subsystem.
      * @description Use it to skip building a costly context.
@@ -699,11 +699,11 @@ export interface LoggerControl {
      * ```ts
      * if (commands.isEnabled('DEBUG', 'sync')) commands.log('DEBUG', 'State', { subsystemId: 'sync', context: dump() });
      * ```
-     * @param {LogLevel} level The level.
+     * @param {TLogLevel} level The level.
      * @param {string} [subsystemId] The id of the subsystem. The default is `app`.
      * @returns {boolean} `true` when the entry is kept.
      */
-    isEnabled(level: LogLevel, subsystemId?: string): boolean;
+    isEnabled(level: TLogLevel, subsystemId?: string): boolean;
     /**
      * @summary Sets the global level, or the level of one subsystem.
      * @description The kernel persists the levels.
@@ -713,10 +713,10 @@ export interface LoggerControl {
      * commands.setLevel('WARN');
      * commands.setLevel('DEBUG', 'sync');
      * ```
-     * @param {LogLevel} level The new level.
+     * @param {TLogLevel} level The new level.
      * @param {string} [subsystemId] The subsystem. Without it, the global level changes.
      */
-    setLevel(level: LogLevel, subsystemId?: string): void;
+    setLevel(level: TLogLevel, subsystemId?: string): void;
     /**
      * @summary Removes the level of one subsystem, so it uses the global level again.
      * @example
@@ -823,20 +823,20 @@ export interface LoggerControl {
     /**
      * @summary The state of the Logger: levels, session and counters.
      */
-    readonly state: View<Partial<LoggerData>>;
+    readonly state: IView<Partial<LoggerData>>;
     /**
      * @summary The entries in the ring, oldest first.
      */
-    readonly entries: View<readonly LogEntry[]>;
+    readonly entries: IView<readonly LogEntry[]>;
     /**
      * @summary The trace records in the ring, oldest first.
      */
-    readonly traces: View<readonly TraceRecord[]>;
+    readonly traces: IView<readonly TraceRecord[]>;
   };
 }
 
 /** @summary Console methods per level. @internal */
-const CONSOLE_METHOD: Readonly<Record<LogLevel, 'debug' | 'info' | 'warn' | 'error'>> = {
+const CONSOLE_METHOD: Readonly<Record<TLogLevel, 'debug' | 'info' | 'warn' | 'error'>> = {
   DEBUG: 'debug',
   INFO: 'info',
   WARN: 'warn',
@@ -845,7 +845,7 @@ const CONSOLE_METHOD: Readonly<Record<LogLevel, 'debug' | 'info' | 'warn' | 'err
 };
 
 /** @summary Log levels for packet outcomes worth an entry. @internal */
-const OUTCOME_LEVEL: Readonly<Record<string, LogLevel>> = {
+const OUTCOME_LEVEL: Readonly<Record<string, TLogLevel>> = {
   failed: 'ERROR',
   'dead-lettered': 'ERROR',
   rejected: 'WARN',
@@ -902,13 +902,13 @@ export function formatEntry(entry: LogEntry): string {
  * ```
  *
  * @param {LoggerOptions} [options] Threshold, ring sizes, console mirror, sanitizing, session id and clock.
- * @returns {SubsystemDefinition<LoggerData, LoggerControl>} The subsystem.
+ * @returns {ISubsystemDefinition<LoggerData, LoggerControl>} The subsystem.
  *
  * @public
  */
 export function createLogger(
   options: LoggerOptions = {},
-): SubsystemDefinition<LoggerData, LoggerControl> {
+): ISubsystemDefinition<LoggerData, LoggerControl> {
   const now = options.now ?? Date.now;
   const mirror = options.console ?? false;
   const entries = createRingBuffer<LogEntry>(options.maxEntries ?? 1000);
@@ -921,8 +921,8 @@ export function createLogger(
   let nextId = 0;
   /** The running Logger's internals, shared by `init` and `control`. */
   let api: {
-    log(level: LogLevel, message: string, options?: LogOptions): LogEntry | null;
-    enabled(level: LogLevel, subsystemId: string): boolean;
+    log(level: TLogLevel, message: string, options?: LogOptions): LogEntry | null;
+    enabled(level: TLogLevel, subsystemId: string): boolean;
   } | null = null;
 
   const readable = { readable: true } as const;
@@ -1001,12 +1001,12 @@ export function createLogger(
         return () => stop?.();
       };
 
-      const enabled = (level: LogLevel, subsystemId: string) => {
+      const enabled = (level: TLogLevel, subsystemId: string) => {
         const { minLevel, levels } = ctx.state.get();
         return LEVEL_RANK[level] >= LEVEL_RANK[levels[subsystemId] ?? minLevel];
       };
 
-      function log(level: LogLevel, message: string, logOptions: LogOptions = {}) {
+      function log(level: TLogLevel, message: string, logOptions: LogOptions = {}) {
         const subsystemId = logOptions.subsystemId ?? 'app';
         if (!enabled(level, subsystemId)) return null;
         const entry: LogEntry = {
@@ -1100,10 +1100,10 @@ export function createLogger(
       };
       return {
         commands: {
-          log: (level: LogLevel, message: string, logOptions?: LogOptions) =>
+          log: (level: TLogLevel, message: string, logOptions?: LogOptions) =>
             api!.log(level, message, logOptions),
-          isEnabled: (level: LogLevel, subsystemId = 'app') => api!.enabled(level, subsystemId),
-          setLevel(level: LogLevel, subsystemId?: string) {
+          isEnabled: (level: TLogLevel, subsystemId = 'app') => api!.enabled(level, subsystemId),
+          setLevel(level: TLogLevel, subsystemId?: string) {
             ctx.state.update((s) => {
               if (subsystemId === undefined) s.minLevel = level;
               else s.levels[subsystemId] = level;

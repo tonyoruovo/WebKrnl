@@ -6,13 +6,13 @@ import {
   TRANSITIONS,
   UNIT_STATUSES,
   canTransition,
-  type UnitStatus,
+  type TUnitStatus,
 } from '../src';
 
 /** Shortest path of transitions from UNINITIALIZED to `target`. */
-function pathTo(target: UnitStatus): UnitStatus[] {
-  const previous = new Map<UnitStatus, UnitStatus | null>([['UNINITIALIZED', null]]);
-  const queue: UnitStatus[] = ['UNINITIALIZED'];
+function pathTo(target: TUnitStatus): TUnitStatus[] {
+  const previous = new Map<TUnitStatus, TUnitStatus | null>([['UNINITIALIZED', null]]);
+  const queue: TUnitStatus[] = ['UNINITIALIZED'];
   while (queue.length) {
     const status = queue.shift()!;
     if (status === target) break;
@@ -23,14 +23,14 @@ function pathTo(target: UnitStatus): UnitStatus[] {
       }
     }
   }
-  const path: UnitStatus[] = [];
-  for (let s: UnitStatus | null = target; s && s !== 'UNINITIALIZED'; s = previous.get(s)!) {
+  const path: TUnitStatus[] = [];
+  for (let s: TUnitStatus | null = target; s && s !== 'UNINITIALIZED'; s = previous.get(s)!) {
     path.unshift(s);
   }
   return path;
 }
 
-function lifecycleAt(status: UnitStatus): Lifecycle {
+function lifecycleAt(status: TUnitStatus): Lifecycle {
   const lifecycle = new Lifecycle('unit');
   for (const step of pathTo(status)) lifecycle.transition(step);
   return lifecycle;

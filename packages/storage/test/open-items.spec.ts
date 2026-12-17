@@ -4,7 +4,7 @@
  */
 import 'fake-indexeddb/auto';
 
-import type { SubsystemDefinition } from '@webkrnl/core';
+import type { ISubsystemDefinition } from '@webkrnl/core';
 import { createTestPlatform } from '@webkrnl/core/testing';
 import { CRYPTO_ID, createCrypto, type CryptoControl } from '@webkrnl/crypto';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -28,7 +28,7 @@ const fresh = () => `open-${Date.now()}-${++counter}`;
 /** A tab with Storage, and Crypto when `cryptoDatabase` is given. */
 async function tab(options: StorageOptions & { cryptoDatabase?: string } = {}) {
   const { cryptoDatabase, ...storageOptions } = options;
-  const units: SubsystemDefinition[] = [
+  const units: ISubsystemDefinition[] = [
     createStorage({
       domain: 'shop',
       hosts: ['virtual'],
@@ -36,11 +36,11 @@ async function tab(options: StorageOptions & { cryptoDatabase?: string } = {}) {
       keys: null,
       database: fresh(),
       ...storageOptions,
-    }) as SubsystemDefinition,
+    }) as ISubsystemDefinition,
   ];
   if (cryptoDatabase) {
     units.push(
-      createCrypto({ hosts: ['virtual'], database: cryptoDatabase }) as SubsystemDefinition,
+      createCrypto({ hosts: ['virtual'], database: cryptoDatabase }) as ISubsystemDefinition,
     );
   }
   const platform = createTestPlatform(units);

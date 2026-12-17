@@ -5,17 +5,17 @@ import {
   createChannelTransportPair,
   createEnvelope,
   createInRealmTransportPair,
-  type PacketEnvelope,
-  type Transport,
+  type IPacketEnvelope,
+  type ITransport,
 } from '../src';
 
 const envelope = (payload: unknown, target: string | null = 'b') =>
   createEnvelope(
     { eventId: 'test', payload, target: target ?? undefined },
     { source: 'a', scope: 'tab' },
-  ) as PacketEnvelope;
+  ) as IPacketEnvelope;
 
-const pairs: [string, () => [Transport, Transport]][] = [
+const pairs: [string, () => [ITransport, ITransport]][] = [
   ['in-realm', createInRealmTransportPair],
   ['MessageChannel', createChannelTransportPair],
 ];

@@ -5,7 +5,7 @@
  */
 import 'fake-indexeddb/auto';
 
-import { Kernel, type SubsystemDefinition } from '@webkrnl/core';
+import { Kernel, type ISubsystemDefinition } from '@webkrnl/core';
 import {
   GLOBAL_STATE_ID,
   createGlobalState,
@@ -51,7 +51,7 @@ describe('M7 gate: offline to online', () => {
         }),
         createNetwork({ fetch: server.fetch, retryBaseMs: 1, retries: 3 }),
         createSync({ intervalMs: false, retryBaseMs: 1 }),
-      ] as SubsystemDefinition[],
+      ] as ISubsystemDefinition[],
       { router: queue.router },
     );
     kernels.push(kernel);

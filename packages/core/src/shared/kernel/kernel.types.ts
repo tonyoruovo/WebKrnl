@@ -1,0 +1,653 @@
+import type { IPacketEnvelope, IPacketPort, Packet } from '../../packet';
+import type { IProcessorHandle, IProcessorRunnerOptions } from '../../processor';
+import type { IRouteSource, TScope } from '../../scope';
+import type { IPersistedState, IStateCell, IView, TSchedule } from '../../state';
+import type { ILifecycleSnapshot, IUnitDefinition } from '../../unit';
+import type { TIdFactory } from '../types';
+
+import type { Kernel, UnitRuntime } from './kernel';
+
+/**
+ * @summary Options for a {@linkcode Kernel}.
+ *
+ * @description
+ * Every option is optional. `router` replaces packet delivery, `persistence`
+ * restores and saves unit state, `onError` receives errors that have no caller
+ * to throw to, `ids` and `now` replace the id source and the clock (useful in
+ * tests), `schedule` replaces view notification scheduling, and `processors`
+ * sets the scheduler, worker budget and slice budget shared by every
+ * processor.
+ *
+ * @example
+ * Example 1: Production defaults with persistence and error reporting
+ * ```ts
+ * const kernel = new Kernel(subsystems, {
+ *   persistence,
+ *   onError: (error, unitId) => errorTracker.capture(error, { unitId }),
+ * });
+ * ```
+ *
+ * @example
+ * Example 2: A small worker budget on low-end devices
+ * ```ts
+ * const kernel = new Kernel(subsystems, {
+ *   processors: { budget: new WorkerBudget(1), sliceBudgetMs: 4 },
+ * });
+ * ```
+ *
+ * @public
+ */
+export interface IKernelOptions {
+  /**
+   * @summary Builds the packet router from the kernel.
+   * @description The default is {@linkcode directRouter}. An application gives `queue.router` here.
+   */
+  readonly router?: (kernel: Kernel) => IPacketRouter;
+  /**
+   * @summary Loads and saves the persisted state of units.
+   * @description The kernel loads the state before `init` and saves it at
+   * teardown. Without it, no state survives a reload.
+   */
+  readonly persistence?: IStatePersistence;
+  /**
+   * @summary Receives the errors that have no caller to go to.
+   * @description Examples are a subscriber that throws, a failed `init`, and
+   * `ctx.report`. The default writes to `console.error`.
+   */
+  readonly onError?: (error: unknown, unitId: string) => void;
+  /**
+   * @summary Makes the ids of packets and spans.
+   * @description The default is `crypto.randomUUID`. Tests give a counter to get stable ids.
+   */
+  readonly ids?: TIdFactory;
+  /**
+   * @summary The clock, in Unix milliseconds.
+   * @description The default is `Date.now`.
+   */
+  readonly now?: () => number;
+  /**
+   * @summary Schedules the notifications of views.
+   * @description The default is `queueMicrotask`, so a view notifies one time for each task.
+   */
+  readonly schedule?: TSchedule;
+  /**
+   * @summary The scheduler, worker budget and slice budget for all processors (ARCHITECTURE §8).
+   */
+  readonly processors?: IProcessorRunnerOptions;
+  /**
+   * @summary Tells the kernel when the path changes, so Page scope ends (ARCHITECTURE §11.2.1, §22.1).
+   * @description The default is `createBrowserRouteSource()` in a browser, and
+   * nothing elsewhere. `null` turns it off. A router adapter gives its own,
+   * for example the `vue-router` source of `@webkrnl/vue`.
+   */
+  readonly routes?: IRouteSource | null;
+}
+
+/**
+ * @summary A handle on one unit, for applications and the platform.
+ *
+ * @description
+ * Exposes the unit's `id`, its observable `lifecycle`, its `control`
+ * interface (only while running), and lifecycle commands: `restart` (from
+ * `FAILED`, or a waiting unit), `suspend`, `resume` and `destroy`. Every
+ * command resolves after the kernel has reconciled dependencies.
+ *
+ * Returned by {@linkcode Kernel.unit}. Framework adapters and the
+ * orchestrator build on it.
+ *
+ * @example
+ * Example 1: Suspending work while the page is hidden
+ * ```ts
+ * document.addEventListener('visibilitychange', () => {
+ *   const sync = kernel.unit('sync');
+ *   void (document.hidden ? sync.suspend('Page hidden.') : sync.resume());
+ * });
+ * ```
+ *
+ * @example
+ * Example 2: A retry button for a failed unit
+ * ```ts
+ * retryButton.onclick = () => kernel.unit('storage/idb').restart();
+ * ```
+ *
+ * @template C The unit's control interface type.
+ * @public
+ */
+export interface IUnitHandle<C extends IControlInterface = IControlInterface> {
+  /**
+   * @summary The full id of the unit: `subsystem` or `subsystem/feature`.
+   */
+  readonly id: string;
+  /**
+   * @summary The lifecycle of the unit, as a view.
+   * @description The snapshot holds the `status`, the `reason`, the
+   * dependencies that the unit waits for, and the features that are off.
+   */
+  readonly lifecycle: IView<ILifecycleSnapshot>;
+  /**
+   * @summary The control interface of the unit, or `undefined` while it does not run.
+   * @description Read it again after a restart: the unit then has a new control interface.
+   */
+  readonly control: C | undefined;
+  /**
+   * @summary Starts a `FAILED` unit again, or a unit that waits.
+   * @description The promise resolves after the kernel reconciles the
+   * dependencies. A unit that still has unmet dependencies stays waiting.
+   * @example
+   * A retry button for a failed feature
+   * ```ts
+   * retryButton.onclick = () => kernel.unit('storage/idb').restart();
+   * ```
+   * @returns {Promise<void>} Resolves after the restart.
+   */
+  restart(): Promise<void>;
+  /**
+   * @summary Suspends a running unit, for example when the page is hidden.
+   * @description The kernel calls the `suspend` hook of the unit. The Queue
+   * holds packets for a suspended target and retries them.
+   * @example
+   * Suspending while the page is hidden
+   * ```ts
+   * document.addEventListener('visibilitychange', () => {
+   *   if (document.hidden) void kernel.unit('sync').suspend('Page hidden.');
+   * });
+   * ```
+   * @param {string} [reason='Suspended.'] The lifecycle reason.
+   * @returns {Promise<void>} Resolves after the unit is `SUSPENDED`.
+   */
+  suspend(reason?: string): Promise<void>;
+  /**
+   * @summary Resumes a suspended unit.
+   * @description The kernel calls the `resume` hook of the unit. If the hook
+   * throws, the unit goes to `FAILED`.
+   * @example
+   * Resuming when the page is visible again
+   * ```ts
+   * if (!document.hidden) await kernel.unit('sync').resume();
+   * ```
+   * @returns {Promise<void>} Resolves after the unit runs again.
+   */
+  resume(): Promise<void>;
+  /**
+   * @summary Destroys the unit. `DESTROYED` is final.
+   * @description The kernel runs the disposers of the unit and saves its
+   * persisted state. Units that need it are suspended.
+   * @example
+   * Removing a feature that the user turned off
+   * ```ts
+   * await kernel.unit('analytics/heatmap').destroy();
+   * ```
+   * @returns {Promise<void>} Resolves after the unit is `DESTROYED`.
+   * @throws {Error} For a centralized subsystem: only the platform destroys those.
+   */
+  destroy(): Promise<void>;
+}
+
+/**
+ * @summary Moves envelopes between subsystems.
+ *
+ * @description
+ * One method, `route`, which delivers an envelope and, for a request
+ * (`expectReply: true`), resolves with the reply. A broadcast has
+ * `metadata.target === null`.
+ *
+ * The kernel sends every packet a port produces through its router. The
+ * default is {@linkcode directRouter}; the Queue (M3) replaces it to add
+ * admission, priorities, retries and cross-realm delivery.
+ *
+ * @example
+ * Example 1: A router that logs, then delivers directly
+ * ```ts
+ * const kernel = new Kernel(subsystems, {
+ *   router: (k) => {
+ *     const direct = directRouter(k);
+ *     return {
+ *       route(envelope, expectReply) {
+ *         console.debug('route', envelope.eventId);
+ *         return direct.route(envelope, expectReply);
+ *       },
+ *     };
+ *   },
+ * });
+ * ```
+ *
+ * @example
+ * Example 2: A router that forwards requests to another realm
+ * ```ts
+ * const router: IPacketRouter = {
+ *   route: (envelope, expectReply) =>
+ *     expectReply ? transport.request(envelope) : Promise.resolve(transport.send(envelope)),
+ * };
+ * ```
+ *
+ * @public
+ */
+export interface IPacketRouter {
+  /**
+   * @summary Routes an envelope.
+   * @param {IPacketEnvelope} envelope The envelope; `metadata.target` is `null` for a broadcast.
+   * @param {boolean} expectReply `true` for a request: resolve with the reply.
+   * @returns {Promise<unknown>} The reply for a request; anything for the rest.
+   */
+  route(envelope: IPacketEnvelope, expectReply: boolean): Promise<unknown>;
+  /**
+   * @summary Resolves when the router delivers nothing now (packets that wait for a retry do not count).
+   * @description The kernel waits for it at stop, after the featurized
+   * subsystems and before the centralized ones, so a packet that is being
+   * delivered does not meet a stopped Notification Center.
+   * @returns {Promise<void>} Resolves when nothing is being delivered.
+   */
+  idle?(): Promise<void>;
+}
+
+/**
+ * @summary Loads and saves units' persisted state (ARCHITECTURE §5).
+ *
+ * @description
+ * `load` returns a unit's {@linkcode IPersistedState} (or `undefined`) and is
+ * called once, before the unit's first start. `save` receives the state when
+ * the unit is destroyed. Both may be asynchronous. Only keys marked
+ * `persisted` are ever saved or restored, and only from a matching schema
+ * version.
+ *
+ * Pass one to the kernel as `persistence`. Until the Storage subsystem is
+ * ported (M6), a simple adapter over `localStorage` or IndexedDB will do.
+ *
+ * @example
+ * Example 1: localStorage
+ * ```ts
+ * const persistence: IStatePersistence = {
+ *   load: (id) => JSON.parse(localStorage.getItem(`unit:${id}`) ?? 'null') ?? undefined,
+ *   save: (id, state) => localStorage.setItem(`unit:${id}`, JSON.stringify(state)),
+ * };
+ * ```
+ *
+ * @example
+ * Example 2: In memory, for tests
+ * ```ts
+ * import { createMemoryPersistence } from '@webkrnl/core/testing';
+ * const persistence = createMemoryPersistence({ prefs: { version: 1, data: { theme: 'dark' } } });
+ * ```
+ *
+ * @public
+ */
+export interface IStatePersistence {
+  /**
+   * @summary Returns a unit's persisted state.
+   * @param {string} unitId The unit's full id.
+   * @returns The persisted state, or `undefined` when there is none.
+   */
+  load(
+    unitId: string,
+  ): IPersistedState<object> | undefined | Promise<IPersistedState<object> | undefined>;
+  /**
+   * @summary Saves the persisted state of a unit.
+   * @description The kernel calls it when it tears the unit down.
+   * @example
+   * Saving to Web Storage
+   * ```ts
+   * save: (unitId, state) => localStorage.setItem(`state:${unitId}`, JSON.stringify(state)),
+   * ```
+   * @param {string} unitId The full id of the unit.
+   * @param {IPersistedState<object>} state The persisted keys and their schema version.
+   * @returns {void | Promise<void>} Resolves when the state is saved.
+   */
+  save(unitId: string, state: IPersistedState<object>): void | Promise<void>;
+}
+
+/**
+ * @summary What a {@linkcode UnitRuntime} needs from the kernel.
+ *
+ * @description
+ * Dependency checks (`unmet`), lookups (`runtime`), change notification
+ * (`changed`, which can ask for dependency reconciliation), error reporting
+ * (`reportError`), packet ports (`port`), and the shared options for
+ * persistence, processors and view scheduling.
+ *
+ * @example
+ * Example 1: The kernel implements it
+ * ```ts
+ * const host: IRuntimeHost = { unmet, runtime, changed, reportError, port, persistence };
+ * ```
+ *
+ * @example
+ * Example 2: A minimal host for a runtime test
+ * ```ts
+ * const host: IRuntimeHost = {
+ *   unmet: () => [], runtime: () => undefined, changed: () => {},
+ *   reportError: console.error, port: () => fakePort,
+ * };
+ * ```
+ *
+ * @internal
+ */
+export interface IRuntimeHost {
+  /** Required dependencies (and the parent, for features) that are not met. */
+  unmet(runtime: UnitRuntime): string[];
+  /** Looks up any unit by full id. */
+  runtime(id: string): UnitRuntime | undefined;
+  /** Called after every change; `reconcile` asks the kernel to re-check dependencies. */
+  changed(runtime: UnitRuntime, reconcile: boolean): void;
+  /** Reports an error that has no caller to throw to. */
+  reportError(error: unknown, unitId: string): void;
+  /** The packet port for this runtime. */
+  port(runtime: UnitRuntime): IPacketPort;
+  /** Loads and saves persisted state. */
+  readonly persistence?: IStatePersistence;
+  /** Scheduler, worker budget and slice budget shared by every processor. */
+  readonly processors?: IProcessorRunnerOptions;
+  /** View notification scheduling. */
+  readonly schedule?: TSchedule;
+  /** Every unit's lifecycle snapshot, for `ctx.statuses`. */
+  readonly statuses: IView<Readonly<Record<string, ILifecycleSnapshot>>>;
+}
+
+/**
+ * @summary A unit's public surface: commands it performs on itself, and read-only views (ARCHITECTURE §6).
+ *
+ * @description
+ * `commands` are functions the unit runs on its own behalf; "setters" are
+ * commands too, so the unit validates and applies every change itself.
+ * `views` are {@linkcode IView}s of state the unit chooses to expose. Callers
+ * never get a mutable reference to the unit's state.
+ *
+ * A unit builds it in `control(ctx)`. Other units reach it through
+ * `ctx.dependency(id)` and `ctx.sibling(id)`; applications reach it through
+ * `kernel.unit(id).control`.
+ *
+ * @example
+ * Example 1: A settings control interface
+ * ```ts
+ * control: (ctx) => ({
+ *   commands: {
+ *     setTheme: (theme: 'light' | 'dark') => ctx.state.update((s) => void (s.theme = theme)),
+ *   },
+ *   views: { state: ctx.state.readable },
+ * }),
+ * ```
+ *
+ * @example
+ * Example 2: Using another unit's control interface
+ * ```ts
+ * const storage = ctx.dependency<StorageControl>('storage');
+ * await storage?.commands.put('theme', 'dark');
+ * ```
+ *
+ * @public
+ * @see {@linkcode NO_CONTROL}
+ */
+export interface IControlInterface {
+  /**
+   * @summary The commands that the unit does on itself, by name.
+   * @description A command validates its arguments and changes the state of
+   * its own unit (amendment A9). Other units never get a mutable reference to that state.
+   */
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  readonly commands: Readonly<Record<string, (...args: any[]) => unknown>>;
+  /**
+   * @summary The read-only views of the unit's state, by name.
+   * @description Most units give `state`, which is `ctx.state.readable`. Framework bindings use these views.
+   */
+  readonly views: Readonly<Record<string, IView<unknown>>>;
+}
+
+/**
+ * @summary What the kernel gives a unit while it runs.
+ *
+ * @description
+ * Holds the unit's full `id`, its own {@linkcode IStateCell} (`state`), an
+ * `AbortSignal` aborted on teardown (`signal`), and its packet `port`. Its
+ * methods reach other units (`dependency`, `sibling`) and processors
+ * (`processor`), and report the unit's condition (`busy`, `fail`).
+ *
+ * The kernel passes it to `init`, `suspend`, `resume`, `control` and
+ * `receive`. It is the only way a unit touches the platform, which keeps
+ * units testable with `@webkrnl/core/testing`.
+ *
+ * @example
+ * Example 1: Cancelling work on teardown
+ * ```ts
+ * init: (ctx) => {
+ *   void fetch('/config', { signal: ctx.signal }).then(applyConfig);
+ * },
+ * ```
+ *
+ * @example
+ * Example 2: Reporting a runtime failure
+ * ```ts
+ * init: (ctx) => {
+ *   socket.addEventListener('error', (event) => ctx.fail(new Error('socket failed')));
+ * },
+ * ```
+ *
+ * @example
+ * Example 3: Signalling heavy work
+ * ```ts
+ * ctx.busy(true);
+ * try { await reindex(); } finally { ctx.busy(false); }
+ * ```
+ *
+ * @template S The unit's state shape.
+ * @public
+ */
+export interface IUnitContext<S> {
+  /**
+   * @summary The full id of the unit: `subsystem` or `subsystem/feature`.
+   */
+  readonly id: string;
+  /**
+   * @summary The state of the unit.
+   * @description Only this unit can change it, with `ctx.state.update`. Give
+   * `ctx.state.readable` to other units through a view.
+   */
+  readonly state: IStateCell<S>;
+  /**
+   * @summary A signal that aborts when the kernel tears the unit down.
+   * @description Teardown occurs when the unit is destroyed or fails, or when
+   * its parent stops. Pass the signal to `fetch` and timers to stop their work.
+   */
+  readonly signal: AbortSignal;
+  /**
+   * @summary The packet port of the unit.
+   * @description A feature uses the port of its parent subsystem.
+   */
+  readonly port: IPacketPort;
+  /**
+   * @summary Returns the control interface of a declared dependency.
+   * @description The value is `undefined` while the dependency does not run.
+   * Read it again each time: the dependency gets a new control interface when it restarts.
+   * @example
+   * Writing through Storage when it runs
+   * ```ts
+   * await ctx.dependency<StorageControl>('storage')?.commands.put('theme', 'dark');
+   * ```
+   * @template C The dependency's control interface type.
+   * @param {string} target A target listed in this unit's `requires`.
+   * @returns {C | undefined} The control interface, or `undefined` while the dependency is not running.
+   * @throws {Error} When `target` is not one of this unit's declared dependencies.
+   */
+  dependency<C extends IControlInterface = IControlInterface>(target: string): C | undefined;
+  /**
+   * @summary Follows a declared dependency as it starts and stops (late binding, ARCHITECTURE §7.2).
+   * @description
+   * Calls `listener` at once with the dependency's control interface (or
+   * `undefined` while it is not running), then again whenever that changes:
+   * it starts, stops, or restarts with a new control interface. Stops by
+   * itself when the unit is torn down. An error thrown by `listener` is
+   * reported, not propagated.
+   * @example
+   * Binding a sink when Storage starts
+   * ```ts
+   * ctx.watch<StorageControl>('storage', (storage) => {
+   *   if (storage) void sink.bind((entry) => storage.commands.append('logs', entry));
+   *   else sink.unbind();
+   * });
+   * ```
+   * @template C The dependency's control interface type.
+   * @param {string} target A target listed in this unit's `requires`.
+   * @param {(control: C | undefined) => void} listener Called with each new control interface, or `undefined`.
+   * @returns {() => void} Stops following earlier.
+   * @throws {Error} When `target` is not one of this unit's declared dependencies.
+   */
+  watch<C extends IControlInterface = IControlInterface>(
+    target: string,
+    listener: (control: C | undefined) => void,
+  ): () => void;
+  /**
+   * @summary Reports an error the unit recovered from.
+   * @description The error goes to the `onError` option of the kernel, with
+   * the id of this unit. The lifecycle of the unit does not change. Use `fail`
+   * for an error that the unit cannot recover from.
+   * @example
+   * Reporting a failed write that the unit retries later
+   * ```ts
+   * sink.write(entry).catch((error) => ctx.report(error));
+   * ```
+   * @param {unknown} error What went wrong.
+   */
+  report(error: unknown): void;
+  /**
+   * @summary Returns the control interface of a sibling feature (ARCHITECTURE §3.1).
+   * @description Only a feature has siblings: the other features of its parent.
+   * @example
+   * The `sync` feature reads the queue of its `outbox` sibling
+   * ```ts
+   * const outbox = ctx.sibling<OutboxControl>('outbox');
+   * ```
+   * @template C The sibling's control interface type.
+   * @param {string} featureId The sibling's id inside the parent.
+   * @returns {C | undefined} The control interface, or `undefined` while the sibling is not running.
+   * @throws {Error} When called from a subsystem, or for an unknown sibling.
+   */
+  sibling<C extends IControlInterface = IControlInterface>(featureId: string): C | undefined;
+  /**
+   * @summary Marks the unit busy or idle (`READY` <-> `BUSY`).
+   * @description Global State counts busy units to find the platform status.
+   * The call has no effect in other statuses.
+   * @example
+   * Marking heavy work
+   * ```ts
+   * ctx.busy(true);
+   * try { await reindex(); } finally { ctx.busy(false); }
+   * ```
+   * @param {boolean} isBusy `true` during heavy work, `false` after it.
+   */
+  busy(isBusy: boolean): void;
+  /**
+   * @summary Reports a failure at runtime.
+   * @description The kernel tears the unit down and moves it to `FAILED`. A
+   * failed feature makes its parent `DEGRADED` (ARCHITECTURE §3.1). The call
+   * has no effect when the unit does not run. During `init`, throw instead.
+   * @example
+   * Failing when a socket breaks
+   * ```ts
+   * socket.addEventListener('error', () => ctx.fail(new Error('Socket failed.')));
+   * ```
+   * @param {unknown} error What went wrong. Its message becomes the lifecycle reason.
+   */
+  fail(error: unknown): void;
+  /**
+   * @summary Returns one of the processors of this unit (ARCHITECTURE §8).
+   * @example
+   * Running a job on the best available host
+   * ```ts
+   * const total = await ctx.processor<{ items: number[] }, number>('sum').run({ items });
+   * ```
+   * @template In The processor's message type.
+   * @template Out The processor's result type.
+   * @param {string} id The processor's id.
+   * @returns {IProcessorHandle<In, Out>} The processor handle.
+   * @throws {Error} For an id the unit does not declare.
+   */
+  processor<In = unknown, Out = unknown>(id: string): IProcessorHandle<In, Out>;
+  /**
+   * @summary Every unit's lifecycle snapshot, keyed by full id. Read-only.
+   * @description The same view as `kernel.statuses`. Global State derives the
+   * platform status from it; other units can use it to adapt to the rest of
+   * the platform.
+   */
+  readonly statuses: IView<Readonly<Record<string, ILifecycleSnapshot>>>;
+}
+
+/**
+ * @summary A subsystem: a unit with an identity, a scope and a packet port.
+ *
+ * @description
+ * Adds to {@linkcode IUnitDefinition} the subsystem's `scope` (how far its
+ * broadcasts reach), its `kind` (`centralized` subsystems are destroyed only
+ * by the platform), the event ids it `subscribes` to, and `receive`, which
+ * handles packets addressed or broadcast to it and returns the reply.
+ *
+ * Every package that provides a subsystem exports one, usually written with
+ * {@linkcode defineSubsystem}. The kernel takes a list of them.
+ *
+ * @example
+ * Example 1: A subsystem that answers requests
+ * ```ts
+ * const echo: ISubsystemDefinition = {
+ *   id: 'echo',
+ *   scope: 'tab',
+ *   kind: 'featurized',
+ *   state: { initial: {} },
+ *   receive: (packet) => packet.take(),
+ *   control: () => NO_CONTROL,
+ * };
+ * ```
+ *
+ * @example
+ * Example 2: A subsystem that listens to broadcasts
+ * ```ts
+ * const audit: ISubsystemDefinition = {
+ *   id: 'audit',
+ *   scope: 'tab',
+ *   kind: 'featurized',
+ *   subscribes: ['auth:login', 'auth:logout'],
+ *   state: { initial: {} },
+ *   receive: (packet) => record(packet.header.eventId, packet.take()),
+ *   control: () => NO_CONTROL,
+ * };
+ * ```
+ *
+ * @template S The state shape.
+ * @template C The control interface type.
+ * @public
+ */
+export interface ISubsystemDefinition<
+  S extends object = object,
+  C extends IControlInterface = IControlInterface,
+> extends IUnitDefinition<S, C> {
+  /**
+   * @summary The scope of the subsystem: how far its broadcasts go (ARCHITECTURE §11).
+   * @description A broadcast always has the scope of its sender. Requests can go to any scope.
+   */
+  readonly scope: TScope;
+  /**
+   * @summary The kind of the subsystem.
+   * @description The kernel boots `centralized` subsystems first, and only the
+   * platform destroys them (ARCHITECTURE §2). All other subsystems are `featurized`.
+   */
+  readonly kind: 'centralized' | 'featurized';
+  /**
+   * @summary The event ids of the broadcasts that this subsystem receives.
+   * @description The subsystem must also have a `receive` handler.
+   */
+  readonly subscribes?: readonly string[];
+  /**
+   * @summary Handles a packet that is addressed or broadcast to this subsystem.
+   * @description For a request, the return value is the reply. For a
+   * broadcast, the kernel ignores the return value. A throw goes back to the
+   * requester, or into the trail of the broadcast.
+   * @example
+   * Answering a request
+   * ```ts
+   * receive: (packet) => {
+   *   const { key } = packet.take() as { key: string };
+   *   return read(key);
+   * },
+   * ```
+   * @param {Packet} packet The packet. Its payload can be taken once.
+   * @param {IUnitContext<S>} ctx The subsystem's context.
+   * @returns {unknown} The reply, for a request. Ignored for broadcasts.
+   */
+  receive?(packet: Packet, ctx: IUnitContext<S>): unknown;
+}

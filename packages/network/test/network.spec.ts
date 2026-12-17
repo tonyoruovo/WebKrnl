@@ -1,6 +1,6 @@
 import 'fake-indexeddb/auto';
 
-import type { SubsystemDefinition } from '@webkrnl/core';
+import type { ISubsystemDefinition } from '@webkrnl/core';
 import { createTestPlatform } from '@webkrnl/core/testing';
 import {
   GLOBAL_STATE_ID,
@@ -46,14 +46,14 @@ function server(handler: Handler) {
   return { calls, fetch: fetch as typeof globalThis.fetch };
 }
 
-async function start(options: NetworkOptions, extra: SubsystemDefinition[] = []) {
+async function start(options: NetworkOptions, extra: ISubsystemDefinition[] = []) {
   const platform = createTestPlatform([
     createNetwork({
       baseUrl: 'https://api.test/',
       retryBaseMs: 1,
       random: () => 0,
       ...options,
-    }) as SubsystemDefinition,
+    }) as ISubsystemDefinition,
     ...extra,
   ]);
   platforms.push(platform);
@@ -213,7 +213,7 @@ describe('cache', () => {
     );
     const environment = createStaticEnvironment();
     const { network, platform } = await start({ fetch, retries: 0 }, [
-      createGlobalState({ environment }) as SubsystemDefinition,
+      createGlobalState({ environment }) as ISubsystemDefinition,
     ]);
     await network.commands.get('/feed', { cache: 'network-first' });
     up = false;
@@ -248,7 +248,7 @@ describe('cache', () => {
       hosts: ['virtual'],
       keys: encryption ? { source: { kind: 'device' }, database: `${database}-keys` } : null,
       quota: false,
-    }) as SubsystemDefinition;
+    }) as ISubsystemDefinition;
 
   it('keeps cached responses in Storage, encrypted by default, so a reload can use them', async () => {
     const database = `net-${Date.now()}`;
@@ -372,7 +372,7 @@ describe('circuit breaker, interceptors and pending work', () => {
       return Response.json('ok');
     });
     const { network, platform } = await start({ fetch }, [
-      createGlobalState({ environment: createStaticEnvironment() }) as SubsystemDefinition,
+      createGlobalState({ environment: createStaticEnvironment() }) as ISubsystemDefinition,
     ]);
     const globalState = platform.unit<GlobalStateControl>(GLOBAL_STATE_ID).control!;
     const shown = network.commands.get('/a');

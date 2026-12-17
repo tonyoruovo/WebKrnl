@@ -36,14 +36,14 @@
  */
 
 import type {
-  BackoffStrategy,
-  ControlInterface,
-  FingerprintTrail,
-  Importance,
+  TBackoffStrategy,
+  IControlInterface,
+  IFingerprintTrail,
+  TImportance,
   Kernel,
-  PacketEnvelope,
-  Scheduler,
-  View,
+  IPacketEnvelope,
+  IScheduler,
+  IView,
 } from '@webkrnl/core';
 
 /**
@@ -88,10 +88,10 @@ export interface AdmissionControl {
   readonly commands: {
     /**
      * @summary Tells if the platform accepts a packet of this importance now.
-     * @param {Importance} importance The importance of the packet.
+     * @param {TImportance} importance The importance of the packet.
      * @returns {boolean} `true` when the packet is accepted.
      */
-    canAccept(importance: Importance): boolean;
+    canAccept(importance: TImportance): boolean;
     /**
      * @summary Records a packet as work in progress.
      * @param {object} work The `id`, `subsystemId`, `importance` and optional `label` of the work.
@@ -109,7 +109,7 @@ export interface AdmissionControl {
       /**
        * @summary The importance of the packet.
        */
-      readonly importance: Importance;
+      readonly importance: TImportance;
       /**
        * @summary A short text for the user: the event id of the packet.
        */
@@ -125,7 +125,7 @@ export interface AdmissionControl {
    * @summary The views of the control interface.
    * @description The Queue does not use them. They are here because every control interface has views.
    */
-  readonly views: Readonly<Record<string, View<unknown>>>;
+  readonly views: Readonly<Record<string, IView<unknown>>>;
 }
 
 /**
@@ -149,7 +149,7 @@ export interface FanOutOptions {
  */
 export type FanOut = (
   kernel: Kernel,
-  envelope: PacketEnvelope,
+  envelope: IPacketEnvelope,
   options?: FanOutOptions,
 ) => Promise<void>;
 
@@ -202,7 +202,7 @@ export interface QueueOptions {
    * @summary The backoff formula for retries.
    * @description The default is `exponential-jitter`.
    */
-  readonly retryStrategy?: BackoffStrategy;
+  readonly retryStrategy?: TBackoffStrategy;
   /**
    * @summary The number of waiting packets above which the Queue refuses new ones.
    * @description The default is 1000. `CRITICAL` packets are never refused for depth.
@@ -233,7 +233,7 @@ export interface QueueOptions {
    * @summary Runs the non-critical deliveries.
    * @description The default is a scheduler from `createScheduler`.
    */
-  readonly scheduler?: Scheduler;
+  readonly scheduler?: IScheduler;
   /**
    * @summary The clock, in Unix milliseconds.
    * @description The default is `Date.now`.
@@ -344,7 +344,7 @@ export interface DeadLetter {
   /**
    * @summary The packet, with its fingerprint trail.
    */
-  readonly envelope: PacketEnvelope;
+  readonly envelope: IPacketEnvelope;
   /**
    * @summary Why the Queue gave the packet up.
    * @description `undeliverable` means that the target did not run after the
@@ -418,7 +418,7 @@ export interface SettledPacket {
   /**
    * @summary The full fingerprint trail of the packet.
    */
-  readonly trail: FingerprintTrail;
+  readonly trail: IFingerprintTrail;
 }
 
 /**
@@ -563,11 +563,11 @@ export interface QueueControl {
      * ```ts
      * client.onEnvelope((envelope) => void commands.ingest(envelope));
      * ```
-     * @param {PacketEnvelope} envelope The envelope from the other tab.
+     * @param {IPacketEnvelope} envelope The envelope from the other tab.
      * @returns {Promise<boolean>} `true` after the fan-out, `false` for a repeat.
      * @throws {QueueRejectedError} For a request or a Page or Tab broadcast (`scope`), or when the Queue refuses it.
      */
-    ingest(envelope: PacketEnvelope): Promise<boolean>;
+    ingest(envelope: IPacketEnvelope): Promise<boolean>;
   };
   /**
    * @summary The views of the Queue.
@@ -576,16 +576,16 @@ export interface QueueControl {
     /**
      * @summary The counters of the Queue.
      */
-    readonly state: View<Partial<QueueData>>;
+    readonly state: IView<Partial<QueueData>>;
     /**
      * @summary The last settled packets, oldest first.
      * @description The view keeps `trailHistory` packets.
      */
-    readonly trails: View<readonly SettledPacket[]>;
+    readonly trails: IView<readonly SettledPacket[]>;
     /**
      * @summary The dead letters in memory, oldest first.
      */
-    readonly deadLetters: View<readonly DeadLetter[]>;
+    readonly deadLetters: IView<readonly DeadLetter[]>;
   };
 }
 
@@ -662,7 +662,7 @@ export interface StoredCollection<T> {
  * ```
  * @public
  */
-export interface CollectionSource extends ControlInterface {
+export interface CollectionSource extends IControlInterface {
   /**
    * @summary The commands that the Queue uses.
    */

@@ -54,6 +54,31 @@ describe('sanitize', () => {
     expect(() => structuredClone(result)).not.toThrow();
   });
 
+  it('describes a function by its name and never by its source', () => {
+    function retry() {
+      return 'secret-token-in-source';
+    }
+    const backoff = () => 1;
+    class Client {}
+    const result = sanitize({
+      retry: () => {},
+      onError: retry,
+      wait: backoff,
+      ctor: Client,
+      bound: retry.bind(null),
+      list: [retry, () => 2],
+    });
+    expect(result).toEqual({
+      retry: '[Function]',
+      onError: '[Function retry]',
+      wait: '[Function backoff]',
+      ctor: '[Function Client]',
+      bound: '[Function bound retry]',
+      list: ['[Function retry]', '[Function]'],
+    });
+    expect(JSON.stringify(result)).not.toContain('secret-token-in-source');
+  });
+
   it('honours custom patterns and depth', () => {
     expect(sanitize({ ssn: '1', token: 't' }, { patterns: ['SSN'] })).toEqual({
       ssn: REDACTED,

@@ -34,11 +34,11 @@
 import {
   computeBackoff,
   defineSubsystem,
-  type ControlInterface,
-  type Importance,
-  type SubsystemDefinition,
-  type UnitContext,
-  type View,
+  type IControlInterface,
+  type TImportance,
+  type ISubsystemDefinition,
+  type IUnitContext,
+  type IView,
   watchSignOut,
 } from '@webkrnl/core';
 
@@ -76,24 +76,24 @@ export const NETWORK_ID = 'network';
 export const RETRYABLE_STATUSES: ReadonlySet<number> = new Set([408, 425, 429, 500, 502, 503, 504]);
 
 const IDEMPOTENT: ReadonlySet<HttpMethod> = new Set(['GET', 'HEAD', 'PUT', 'DELETE', 'OPTIONS']);
-const RANK: Readonly<Record<Importance, number>> = { CRITICAL: 0, HIGH: 1, MEDIUM: 2, LOW: 3 };
+const RANK: Readonly<Record<TImportance, number>> = { CRITICAL: 0, HIGH: 1, MEDIUM: 2, LOW: 3 };
 
 /** The part of Global State that the Network uses. It does not import the package. */
-interface GlobalStateLike extends ControlInterface {
+interface GlobalStateLike extends IControlInterface {
   readonly commands: {
     beginWork(work: {
       id: string;
       subsystemId: string;
-      importance: Importance;
+      importance: TImportance;
       label?: string;
     }): boolean;
     endWork(id: string): void;
   };
-  readonly views: { readonly state: View<{ readonly online?: boolean }> };
+  readonly views: { readonly state: IView<{ readonly online?: boolean }> };
 }
 
 /** The part of Storage that the Network uses. */
-interface StorageLike extends ControlInterface {
+interface StorageLike extends IControlInterface {
   readonly commands: {
     collection(definition: {
       name: string;
@@ -164,12 +164,12 @@ function sleep(ms: number, signal: AbortSignal): Promise<void> {
  * ```
  *
  * @param {NetworkOptions} [options] The base URL, timeouts, retries, cache, breaker and `fetch`.
- * @returns {SubsystemDefinition<NetworkData, NetworkControl>} The definition, for the kernel.
+ * @returns {ISubsystemDefinition<NetworkData, NetworkControl>} The definition, for the kernel.
  * @public
  */
 export function createNetwork(
   options: NetworkOptions = {},
-): SubsystemDefinition<NetworkData, NetworkControl> {
+): ISubsystemDefinition<NetworkData, NetworkControl> {
   const now = options.now ?? Date.now;
   const base =
     options.baseUrl ??
@@ -198,7 +198,7 @@ export function createNetwork(
   let active = 0;
   let counter = 0;
   let online = true;
-  let context: UnitContext<NetworkData> | null = null;
+  let context: IUnitContext<NetworkData> | null = null;
 
   const doFetch = (input: string, init: RequestInit) =>
     (options.fetch ?? globalThis.fetch)(input, init);

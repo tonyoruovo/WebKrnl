@@ -54,7 +54,9 @@ const toggleLanguage = () =>
   </section>
   <div class="actions">
     <button data-test="add-note" @click="addNote">{{ t('addNote') }}</button>
-    <button data-test="theme" @click="toggleTheme">{{ t('theme') }}</button>
+    <button data-test="theme" @click="toggleTheme">
+      {{ t('theme', { theme: String(designSystem.views.theme.getSnapshot().colorScheme) }) }}
+    </button>
     <button data-test="language" @click="toggleLanguage">{{ t('language') }}</button>
   </div>
 </template>

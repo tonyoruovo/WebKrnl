@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { createBrowserRouteSource, createMemoryRouteSource, type RouteWindow } from '../src';
+import { createBrowserRouteSource, createMemoryRouteSource, type IRouteWindow } from '../src';
 
 /** A fake window whose history updates location.pathname, like a browser. */
 function fakeWindow(withNavigation: boolean) {
@@ -11,13 +11,13 @@ function fakeWindow(withNavigation: boolean) {
     if (url) location.pathname = new URL(String(url), 'https://app.test').pathname;
   };
   const history = { pushState: vi.fn(setPath), replaceState: vi.fn(setPath) };
-  const navigation: RouteWindow['navigation'] = {
-    addEventListener: (_type, listener) => navigatesuccess.add(listener),
-    removeEventListener: (_type, listener) => navigatesuccess.delete(listener),
-  };
-  const win: RouteWindow = {
+  const navigation = {
+    addEventListener: (_type: string, listener: () => void) => navigatesuccess.add(listener),
+    removeEventListener: (_type: string, listener: () => void) => navigatesuccess.delete(listener),
+  } as unknown as IRouteWindow['navigation'];
+  const win: IRouteWindow = {
     location,
-    history: history as unknown as RouteWindow['history'],
+    history: history as unknown as IRouteWindow['history'],
     addEventListener: (_type, listener) => popstate.add(listener),
     removeEventListener: (_type, listener) => popstate.delete(listener),
     navigation: withNavigation ? navigation : undefined,

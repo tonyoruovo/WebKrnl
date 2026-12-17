@@ -34,11 +34,11 @@
 
 import {
   defineSubsystem,
-  type ControlInterface,
-  type PacketEnvelope,
-  type ScopeRelay,
-  type SubsystemDefinition,
-  type View,
+  type IControlInterface,
+  type IPacketEnvelope,
+  type IScopeRelay,
+  type ISubsystemDefinition,
+  type IView,
 } from '@webkrnl/core';
 
 import {
@@ -60,17 +60,17 @@ export const WINDOW_TRANSPORT_ID = 'window';
  * @summary The part of the NotificationCenter's control interface the transport uses.
  * @public
  */
-export interface RelayHost extends ControlInterface {
+export interface RelayHost extends IControlInterface {
   /**
    * @summary The commands that the transport uses.
    */
   readonly commands: {
     /**
      * @summary Attaches the Window relay.
-     * @param {ScopeRelay} relay The relay.
+     * @param {IScopeRelay} relay The relay.
      * @returns {() => void} Detaches the relay.
      */
-    attachRelay(relay: ScopeRelay): () => void;
+    attachRelay(relay: IScopeRelay): () => void;
   };
 }
 
@@ -78,7 +78,7 @@ export interface RelayHost extends ControlInterface {
  * @summary The part of Realtime that the window transport uses: the relay of its Global transport.
  * @public
  */
-export interface RelaySource extends ControlInterface {
+export interface RelaySource extends IControlInterface {
   /**
    * @summary The commands of Realtime.
    */
@@ -100,17 +100,17 @@ export interface RelaySource extends ControlInterface {
  * @summary The part of the Queue's control interface the transport uses.
  * @public
  */
-export interface IngestTarget extends ControlInterface {
+export interface IngestTarget extends IControlInterface {
   /**
    * @summary The commands that the transport uses.
    */
   readonly commands: {
     /**
      * @summary Admits a broadcast from another tab.
-     * @param {PacketEnvelope} envelope The broadcast.
+     * @param {IPacketEnvelope} envelope The broadcast.
      * @returns {Promise<boolean>} `true` after the fan-out, `false` for a repeat.
      */
-    ingest(envelope: PacketEnvelope): Promise<boolean>;
+    ingest(envelope: IPacketEnvelope): Promise<boolean>;
   };
 }
 
@@ -189,7 +189,7 @@ export interface WindowTransportControl {
     /**
      * @summary The state of the transport: the client status and the counters.
      */
-    readonly state: View<Partial<WindowTransportData>>;
+    readonly state: IView<Partial<WindowTransportData>>;
   };
 }
 
@@ -214,13 +214,13 @@ export interface WindowTransportControl {
  * ```
  *
  * @param {WindowClientOptions} [options] The client's options.
- * @returns {SubsystemDefinition<WindowTransportData, WindowTransportControl>} The subsystem.
+ * @returns {ISubsystemDefinition<WindowTransportData, WindowTransportControl>} The subsystem.
  *
  * @public
  */
 export function createWindowTransport(
   options: WindowClientOptions = {},
-): SubsystemDefinition<WindowTransportData, WindowTransportControl> {
+): ISubsystemDefinition<WindowTransportData, WindowTransportControl> {
   let client: WindowClient | null = null;
   const readable = { readable: true } as const;
 

@@ -6,8 +6,8 @@ import {
   Kernel,
   NO_CONTROL,
   createEnvelope,
-  type PacketPort,
-  type SubsystemDefinition,
+  type IPacketPort,
+  type ISubsystemDefinition,
 } from '@webkrnl/core';
 import { createTestAuth } from '@webkrnl/core/testing';
 import {
@@ -39,25 +39,25 @@ interface DeviceOptions {
   readonly environment?: StaticEnvironment;
   readonly global?: GlobalOptions;
   readonly network?: boolean;
-  readonly extra?: SubsystemDefinition[];
+  readonly extra?: ISubsystemDefinition[];
   readonly socket?: (url: string) => ReturnType<GlobalServer['connect']>;
 }
 
 async function device(server: GlobalServer, options: DeviceOptions = {}) {
-  let port: PacketPort | undefined;
+  let port: IPacketPort | undefined;
   const received: unknown[] = [];
   const errors: unknown[] = [];
-  const units: SubsystemDefinition[] = [
+  const units: ISubsystemDefinition[] = [
     createGlobalState({
       environment: options.environment ?? createStaticEnvironment(),
-    }) as SubsystemDefinition,
+    }) as ISubsystemDefinition,
     createRealtime({
       url: 'wss://rt.test/socket',
       hosts: ['virtual'],
       socket: options.socket ?? server.connect,
       retryBaseMs: 5,
       global: { ackTimeoutMs: 60, ...options.global },
-    }) as SubsystemDefinition,
+    }) as ISubsystemDefinition,
     {
       id: 'sender',
       scope: 'global',
@@ -83,13 +83,13 @@ async function device(server: GlobalServer, options: DeviceOptions = {}) {
         fetch: server.fetch,
         retryBaseMs: 1,
         baseUrl: 'https://rt.test/',
-      }) as SubsystemDefinition,
+      }) as ISubsystemDefinition,
     );
   }
   const notification = createNotificationCenter();
   const queue = createQueue({ fanOut: notification.fanOut });
   const kernel = new Kernel(
-    [queue.subsystem, notification.subsystem, ...units] as SubsystemDefinition[],
+    [queue.subsystem, notification.subsystem, ...units] as ISubsystemDefinition[],
     {
       router: queue.router,
       onError: (error) => void errors.push(error),

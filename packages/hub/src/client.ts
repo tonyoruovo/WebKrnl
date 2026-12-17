@@ -42,8 +42,8 @@ import {
   computeBackoff,
   createDeduplicator,
   createStore,
-  type PacketEnvelope,
-  type View,
+  type IPacketEnvelope,
+  type IView,
 } from '@webkrnl/core';
 
 import {
@@ -75,7 +75,7 @@ import { DEFAULT_CHANNEL, isWindowBroadcast, readPartitionId } from './shared';
  * @example
  * Example 2: An in-memory relay for tests
  * ```ts
- * const listeners = new Map<string, Set<(e: PacketEnvelope) => void>>();
+ * const listeners = new Map<string, Set<(e: IPacketEnvelope) => void>>();
  * const relay: WindowRelay = {
  *   publish: (w, e) => listeners.get(w)?.forEach((l) => l(e)),
  *   subscribe: (w, l) => { ... },
@@ -95,9 +95,9 @@ export interface WindowRelay {
    * relay.publish(windowId, envelope);
    * ```
    * @param {string} windowId The window id of this browser session.
-   * @param {PacketEnvelope} envelope The broadcast.
+   * @param {IPacketEnvelope} envelope The broadcast.
    */
-  publish(windowId: string, envelope: PacketEnvelope): void;
+  publish(windowId: string, envelope: IPacketEnvelope): void;
   /**
    * @summary Receives the Window broadcasts that other connections of the same window send.
    * @example
@@ -106,15 +106,15 @@ export interface WindowRelay {
    * const stop = relay.subscribe(windowId, onEnvelope);
    * ```
    * @param {string} windowId The window id of this browser session.
-   * @param {(envelope: PacketEnvelope) => void} listener Called with each broadcast.
+   * @param {(envelope: IPacketEnvelope) => void} listener Called with each broadcast.
    * @returns {() => void} Stops the listener.
    */
-  subscribe(windowId: string, listener: (envelope: PacketEnvelope) => void): () => void;
+  subscribe(windowId: string, listener: (envelope: IPacketEnvelope) => void): () => void;
   /**
    * @summary Tells if the relay can reach the server now, as a view.
    * @description The client counts a connected relay as `site` reach.
    */
-  readonly connected: View<boolean>;
+  readonly connected: IView<boolean>;
 }
 
 /**
@@ -294,7 +294,7 @@ export interface WindowClient {
   /**
    * @summary The status of the client, as a view.
    */
-  readonly status: View<WindowStatus>;
+  readonly status: IView<WindowStatus>;
   /**
    * @summary Opens the link to the hub.
    * @description After a failure, the client also reconnects with backoff.
@@ -318,10 +318,10 @@ export interface WindowClient {
    * ```ts
    * client.publish(envelope);
    * ```
-   * @param {PacketEnvelope} envelope A Window-scope broadcast.
+   * @param {IPacketEnvelope} envelope A Window-scope broadcast.
    * @throws {TypeError} When the envelope is not a Window-scope broadcast.
    */
-  publish(envelope: PacketEnvelope): void;
+  publish(envelope: IPacketEnvelope): void;
   /**
    * @summary Receives the broadcasts of the other tabs, one time each.
    * @example
@@ -329,10 +329,10 @@ export interface WindowClient {
    * ```ts
    * client.onEnvelope((envelope) => void queue.commands.ingest(envelope));
    * ```
-   * @param {(envelope: PacketEnvelope) => void} listener Called with each broadcast.
+   * @param {(envelope: IPacketEnvelope) => void} listener Called with each broadcast.
    * @returns {() => void} Stops the listener.
    */
-  onEnvelope(listener: (envelope: PacketEnvelope) => void): () => void;
+  onEnvelope(listener: (envelope: IPacketEnvelope) => void): () => void;
   /**
    * @summary Disconnects for good.
    * @description The client stops its timers, removes the link and drops the buffer. `connect` then throws.
@@ -402,8 +402,8 @@ export function createWindowClient(options: WindowClientOptions = {}): WindowCli
         }));
 
   const dedupe = createDeduplicator(1000);
-  const listeners = new Set<(envelope: PacketEnvelope) => void>();
-  const buffer: PacketEnvelope[] = [];
+  const listeners = new Set<(envelope: IPacketEnvelope) => void>();
+  const buffer: IPacketEnvelope[] = [];
   const store = createStore<WindowStatus>({
     mode,
     connection: 'idle',

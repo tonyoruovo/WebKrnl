@@ -33,12 +33,12 @@ import {
   defineUnit,
   encodeWire,
   watchSignOut,
-  type ControlInterface,
-  type PacketEnvelope,
-  type ScopeRelay,
-  type UnitContext,
-  type UnitDefinition,
-  type View,
+  type IControlInterface,
+  type IPacketEnvelope,
+  type IScopeRelay,
+  type IUnitContext,
+  type IUnitDefinition,
+  type IView,
 } from '@webkrnl/core';
 
 import type { RealtimeStatus } from './types';
@@ -78,7 +78,7 @@ export interface SocketBridge {
   /**
    * @summary The status of the socket.
    */
-  readonly status: View<RealtimeStatus>;
+  readonly status: IView<RealtimeStatus>;
   /**
    * @summary Sends a frame on a topic, without the publish buffer.
    * @example
@@ -130,10 +130,10 @@ export interface GlobalWindowRelay {
    * relay.publish(windowId, envelope);
    * ```
    * @param {string} windowId The window id.
-   * @param {PacketEnvelope} envelope The envelope.
+   * @param {IPacketEnvelope} envelope The envelope.
    * @returns {void}
    */
-  publish(windowId: string, envelope: PacketEnvelope): void;
+  publish(windowId: string, envelope: IPacketEnvelope): void;
   /**
    * @summary Receives the Window envelopes of a window id.
    * @example
@@ -145,11 +145,11 @@ export interface GlobalWindowRelay {
    * @param {Function} listener Gets each envelope.
    * @returns {() => void} Stops receiving.
    */
-  subscribe(windowId: string, listener: (envelope: PacketEnvelope) => void): () => void;
+  subscribe(windowId: string, listener: (envelope: IPacketEnvelope) => void): () => void;
   /**
    * @summary `true` while the socket is open or HTTP polling runs.
    */
-  readonly connected: View<boolean>;
+  readonly connected: IView<boolean>;
 }
 
 /**
@@ -249,7 +249,7 @@ export interface GlobalControl {
     /**
      * @summary The state of the transport.
      */
-    readonly state: View<Partial<GlobalData>>;
+    readonly state: IView<Partial<GlobalData>>;
   };
 }
 
@@ -261,11 +261,11 @@ interface OutboxEntry {
   readonly queuedAt: number;
 }
 
-interface NotificationLike extends ControlInterface {
-  readonly commands: { attachRelay(relay: ScopeRelay): () => void };
+interface NotificationLike extends IControlInterface {
+  readonly commands: { attachRelay(relay: IScopeRelay): () => void };
 }
-interface QueueLike extends ControlInterface {
-  readonly commands: { ingest(envelope: PacketEnvelope): Promise<boolean> };
+interface QueueLike extends IControlInterface {
+  readonly commands: { ingest(envelope: IPacketEnvelope): Promise<boolean> };
 }
 interface StoredOutbox {
   set(key: string, value: Omit<OutboxEntry, 'id'>): Promise<void>;
@@ -273,12 +273,12 @@ interface StoredOutbox {
   entries(): Promise<Array<{ key: string; value: Omit<OutboxEntry, 'id'> }>>;
   clear(): Promise<void>;
 }
-interface StorageLike extends ControlInterface {
+interface StorageLike extends IControlInterface {
   readonly commands: {
     collection(definition: { name: string; maxEntries?: number }): StoredOutbox;
   };
 }
-interface NetworkLike extends ControlInterface {
+interface NetworkLike extends IControlInterface {
   readonly commands: {
     request<T = unknown>(config: {
       url: string;
@@ -291,7 +291,7 @@ interface NetworkLike extends ControlInterface {
       signal?: AbortSignal;
     }): Promise<{ readonly data: T }>;
   };
-  readonly views: { readonly state: View<{ readonly online?: boolean }> };
+  readonly views: { readonly state: IView<{ readonly online?: boolean }> };
 }
 
 /**
@@ -311,18 +311,18 @@ interface NetworkLike extends ControlInterface {
 export function createGlobalFeature(
   bridge: SocketBridge,
   options: GlobalOptions = {},
-): { unit: UnitDefinition<GlobalData, GlobalControl>; relay: GlobalWindowRelay } {
+): { unit: IUnitDefinition<GlobalData, GlobalControl>; relay: GlobalWindowRelay } {
   const ackTimeoutMs = options.ackTimeoutMs ?? 10_000;
   const maxOutbox = options.maxOutbox ?? 500;
   const outbox = new Map<string, OutboxEntry>();
   const sentAt = new Map<string, number>();
   const connected = createStore(false);
-  const windowListeners = new Map<string, Set<(envelope: PacketEnvelope) => void>>();
+  const windowListeners = new Map<string, Set<(envelope: IPacketEnvelope) => void>>();
   const topicStops = new Map<string, () => void>();
   // The envelopes that this tab sent. A poll, or a server, can send them back: they are dropped.
   const own = createDeduplicator(1000);
-  const isOwn = (envelope: PacketEnvelope) => own.seen(envelope.metadata.messageId);
-  let context: UnitContext<GlobalData> | null = null;
+  const isOwn = (envelope: IPacketEnvelope) => own.seen(envelope.metadata.messageId);
+  let context: IUnitContext<GlobalData> | null = null;
   let flush: () => Promise<void> = async () => {};
 
   const relay: GlobalWindowRelay = {
@@ -352,7 +352,7 @@ export function createGlobalFeature(
     connected: connected.view,
   };
 
-  function decode(data: unknown): PacketEnvelope | null {
+  function decode(data: unknown): IPacketEnvelope | null {
     try {
       return decodeWire(data);
     } catch (error) {
@@ -362,7 +362,7 @@ export function createGlobalFeature(
     }
   }
 
-  function enqueue(channel: string, envelope: PacketEnvelope) {
+  function enqueue(channel: string, envelope: IPacketEnvelope) {
     const ctx = context;
     let wire: string;
     try {
@@ -436,7 +436,7 @@ export function createGlobalFeature(
         if (options.http && network() && online()) return 'http';
         return 'none';
       };
-      const ingest = (envelope: PacketEnvelope) => {
+      const ingest = (envelope: IPacketEnvelope) => {
         ctx.state.update((s) => void s.received++);
         const queue = ctx.dependency<QueueLike>('queue');
         if (!queue) return;
@@ -481,7 +481,7 @@ export function createGlobalFeature(
             if (via === 'none') break;
             for (const entry of [...outbox.values()]) {
               if (!running) return;
-              const { ttl, timestamp } = (JSON.parse(entry.wire) as PacketEnvelope).metadata;
+              const { ttl, timestamp } = (JSON.parse(entry.wire) as IPacketEnvelope).metadata;
               if (ttl !== undefined && timestamp + ttl < Date.now()) {
                 remove(entry.id);
                 ctx.state.update((s) => void s.dropped++);

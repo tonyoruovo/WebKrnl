@@ -89,6 +89,24 @@ export interface SanitizeOptions {
   readonly maxDepth?: number;
 }
 
+/** @summary Any function value, as `sanitize` sees it. */
+type AnyFunction = (...args: never[]) => unknown;
+
+/**
+ * @summary Describes a function by its name, never by its source.
+ * @description
+ * JavaScript gives an anonymous function the name of the variable or of the
+ * property key that holds it. A name that equals `key` came from the language,
+ * not from the author, so it is left out.
+ * @param {AnyFunction} fn The function to describe.
+ * @param {string} [key] The key of the property that holds `fn`, if any.
+ * @returns {string} `'[Function name]'`, or `'[Function]'`.
+ */
+function describeFunction(fn: AnyFunction, key?: string): string {
+  const name = typeof fn.name === 'string' ? fn.name : '';
+  return name === '' || name === key ? '[Function]' : `[Function ${name}]`;
+}
+
 /**
  * @summary Copies a log context, redacting sensitive keys and describing values that cannot be cloned.
  *
@@ -97,7 +115,11 @@ export interface SanitizeOptions {
  * - Plain objects and arrays: copied, recursively, up to `maxDepth`.
  * - `Error`: `{ name, message }` (the stack is left out: it can hold paths and data).
  * - `Date`: its ISO string. `bigint`: its decimal string.
- * - Functions and symbols: `'[Function]'` and the symbol's description.
+ * - A function: `'[Function name]'`, with the name only. The source of the
+ *   function never appears, because it can hold secrets. The text is
+ *   `'[Function]'` when the function has no name, or when the language took
+ *   the name from the key of the property (`{ retry: () => {} }`).
+ * - A symbol: its description, or `'[Symbol]'`.
  * - Other class instances (`Map`, DOM nodes, ...): `'[ClassName]'`.
  * - A reference back to an enclosing object: `'[Circular]'`.
  *
@@ -134,10 +156,10 @@ export function sanitize(
     return patterns.some((pattern) => lower.includes(pattern));
   };
 
-  const copy = (value: unknown, depth: number): unknown => {
+  const copy = (value: unknown, depth: number, key?: string): unknown => {
     switch (typeof value) {
       case 'function':
-        return '[Function]';
+        return describeFunction(value as AnyFunction, key);
       case 'symbol':
         return value.description ?? '[Symbol]';
       case 'bigint':
@@ -164,7 +186,7 @@ export function sanitize(
     } else {
       const record: Record<string, unknown> = {};
       for (const [key, item] of Object.entries(value)) {
-        record[key] = sensitive(key) ? REDACTED : copy(item, depth + 1);
+        record[key] = sensitive(key) ? REDACTED : copy(item, depth + 1, key);
       }
       out = record;
     }

@@ -4,6 +4,25 @@
  * @author MathAid
  */
 
-export * from './relay';
-export * from './rpc';
-export * from './transport';
+export { RpcEndpoint } from './transport';
+export {
+  RemoteError,
+  RpcClosedError,
+  RpcTimeoutError,
+  type SerializedError,
+} from './transport.error';
+export type {
+  IDeduplicator,
+  IPortLike,
+  IScopeRelay,
+  ITransport,
+  ITransportRequestOptions,
+  TEnvelopeHandler,
+} from './transport.types';
+export {
+  createChannelTransportPair,
+  createDeduplicator,
+  createInRealmTransportPair,
+  createPortTransport,
+  serializeError,
+} from './transport.utils';

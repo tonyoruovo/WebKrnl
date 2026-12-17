@@ -23,7 +23,7 @@
  * @author MathAid
  */
 
-import { defineProcessor, type ProcessorModule } from '@webkrnl/core';
+import { defineProcessor, type IProcessorModule } from '@webkrnl/core';
 
 import { parseMessage, type CompiledMessage } from './icu';
 
@@ -120,10 +120,10 @@ export function compileCatalog(request: CompileRequest): CompileResult {
  * load: async () => createCompileProcessor(),
  * ```
  *
- * @returns {ProcessorModule<CompileRequest, CompileResult>} The module.
+ * @returns {IProcessorModule<CompileRequest, CompileResult>} The module.
  *
  * @public
  */
-export function createCompileProcessor(): ProcessorModule<CompileRequest, CompileResult> {
+export function createCompileProcessor(): IProcessorModule<CompileRequest, CompileResult> {
   return defineProcessor<CompileRequest, CompileResult>({ handle: compileCatalog });
 }

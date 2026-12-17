@@ -6,7 +6,7 @@ import {
   fromPortable,
   isPortableFunction,
   toPortable,
-  type PortableFunction,
+  type IPortableFunction,
 } from '../src';
 
 /** Rebuilds as another realm would: drops the registry id so the source is evaluated. */
@@ -21,7 +21,7 @@ describe('portable functions', () => {
       when: new Date(0),
     };
     const portable = toPortable(definition) as {
-      migrations: [{ run: PortableFunction }];
+      migrations: [{ run: IPortableFunction }];
       when: Date;
     };
     expect(() => structuredClone(portable)).not.toThrow();

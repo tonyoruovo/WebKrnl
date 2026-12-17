@@ -1,6 +1,6 @@
 import 'fake-indexeddb/auto';
 
-import { NO_CONTROL, type SubsystemDefinition } from '@webkrnl/core';
+import { NO_CONTROL, type ISubsystemDefinition } from '@webkrnl/core';
 import { createTestPlatform } from '@webkrnl/core/testing';
 import {
   createGlobalState,
@@ -38,7 +38,7 @@ async function tab(
   options: { environment?: StaticEnvironment; database?: string } = {},
 ) {
   const events: SyncFailed[] = [];
-  const listener: SubsystemDefinition = {
+  const listener: ISubsystemDefinition = {
     id: 'listener',
     scope: 'tab',
     kind: 'featurized',
@@ -47,12 +47,12 @@ async function tab(
     receive: (packet) => void events.push(packet.take() as SyncFailed),
     control: () => NO_CONTROL,
   };
-  const units: SubsystemDefinition[] = [
+  const units: ISubsystemDefinition[] = [
     createGlobalState({
       environment: options.environment ?? createStaticEnvironment(),
-    }) as SubsystemDefinition,
-    createNetwork({ fetch: server.fetch, retryBaseMs: 1, retries: 0 }) as SubsystemDefinition,
-    createSync({ intervalMs: false, retryBaseMs: 1 }) as SubsystemDefinition,
+    }) as ISubsystemDefinition,
+    createNetwork({ fetch: server.fetch, retryBaseMs: 1, retries: 0 }) as ISubsystemDefinition,
+    createSync({ intervalMs: false, retryBaseMs: 1 }) as ISubsystemDefinition,
     listener,
   ];
   if (options.database) {
@@ -63,7 +63,7 @@ async function tab(
         hosts: ['virtual'],
         keys: null,
         quota: false,
-      }) as SubsystemDefinition,
+      }) as ISubsystemDefinition,
     );
   }
   const platform = createTestPlatform(units);

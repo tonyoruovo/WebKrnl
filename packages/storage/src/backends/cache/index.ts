@@ -34,8 +34,28 @@
  *
  * @author MathAid
  */
-export * from './cache';
-export * from './cache.const';
-export * from './cache.transaction';
-export * from './cache.types';
-export * from './cache.util';
+export { CacheBackend } from './cache';
+export {
+  CACHE_KEY_NAMESPACE,
+  HDR_BACKEND,
+  HDR_EXPIRES_AT,
+  HDR_SCHEMA_VERSION,
+  HDR_WEIGHT,
+  HDR_WRITTEN_AT,
+} from './cache.const';
+export { CacheTransaction } from './cache.transaction';
+export type {
+  CacheBackendConfig,
+  CacheBufferedOp,
+  CacheIndexEntry,
+  CacheOpKind,
+  ICacheTransaction,
+} from './cache.types';
+export {
+  buildResponse,
+  canonicalKeyToURL,
+  extractEnvelope,
+  getContentLength,
+  getExpiresAtFromHeaders,
+  urlToCanonicalKey,
+} from './cache.util';

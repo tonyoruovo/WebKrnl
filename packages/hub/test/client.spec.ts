@@ -1,4 +1,4 @@
-import { createEnvelope, type PacketEnvelope } from '@webkrnl/core';
+import { createEnvelope, type IPacketEnvelope } from '@webkrnl/core';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { createWindowClient, type WindowClientOptions } from '../src';
@@ -25,7 +25,7 @@ function twoTabs(partitioned: boolean, extra: Partial<WindowClientOptions> = {})
       ...extra,
     });
     const heard: number[] = [];
-    client.onEnvelope((e: PacketEnvelope) => void heard.push((e.payload as { n: number }).n));
+    client.onEnvelope((e: IPacketEnvelope) => void heard.push((e.payload as { n: number }).n));
     return { client, heard };
   };
   const a = tab('https://a.site.test', busA, 'p-a');

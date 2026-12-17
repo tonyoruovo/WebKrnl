@@ -21,7 +21,7 @@
  * Running the coordinator on the main thread
  * ```ts
  * const coordinator = createCoordinator();
- * await coordinator.setup?.({ host: 'virtual' } as ProcessorScope, { namespace, backends: ['memory'], keys: null });
+ * await coordinator.setup?.({ host: 'virtual' } as IProcessorScope, { namespace, backends: ['memory'], keys: null });
  * await coordinator.handle({ op: 'set', spec, key: 'a', value: 1 }, scope);
  * ```
  *
@@ -32,8 +32,8 @@ import {
   canEvaluate,
   defineProcessor,
   fromPortable,
-  type ProcessorModule,
-  type ProcessorScope,
+  type IProcessorModule,
+  type IProcessorScope,
 } from '@webkrnl/core';
 import { KeyStore, type CryptoConfig } from '@webkrnl/crypto';
 
@@ -552,12 +552,12 @@ function makeBackend(kind: BackendKind, database: string): IStorageBackend<unkno
  * serveProcessor(createCoordinator());
  * ```
  * @param {CoordinatorOptions} [options] The IndexedDB factory of the key store.
- * @returns {ProcessorModule<StorageRequest, unknown>} The processor.
+ * @returns {IProcessorModule<StorageRequest, unknown>} The processor.
  * @public
  */
 export function createCoordinator(
   options: CoordinatorOptions = {},
-): ProcessorModule<StorageRequest, unknown> {
+): IProcessorModule<StorageRequest, unknown> {
   let config: CoordinatorConfig | null = null;
   let backend: IStorageBackend<unknown> | null = null;
   let probes: Partial<Record<BackendKind, boolean>> = {};
@@ -912,7 +912,7 @@ export function createCoordinator(
   }
 
   return defineProcessor<StorageRequest, unknown>({
-    async setup(scope: ProcessorScope, value) {
+    async setup(scope: IProcessorScope, value) {
       config = value as CoordinatorConfig;
       const inWorker = scope.host !== 'virtual';
       if (inWorker && !canEvaluate()) {

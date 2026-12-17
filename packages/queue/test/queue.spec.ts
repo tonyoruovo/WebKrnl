@@ -4,9 +4,9 @@ import {
   PacketExpiredError,
   UnitUnavailableError,
   createEnvelope,
-  type PacketPort,
-  type Scheduler,
-  type SubsystemDefinition,
+  type IPacketPort,
+  type IScheduler,
+  type ISubsystemDefinition,
 } from '@webkrnl/core';
 import {
   GLOBAL_STATE_ID,
@@ -31,7 +31,7 @@ import {
 } from '../src';
 
 /** Runs tasks in a microtask: fast and ordered. */
-const scheduler: Scheduler = {
+const scheduler: IScheduler = {
   kind: 'timeout',
   postTask: (task) => Promise.resolve().then(task),
   yield: () => Promise.resolve(),
@@ -43,19 +43,19 @@ const actions = (trail: { entries: readonly { actionName: string; subsystemId: s
 
 interface Setup {
   readonly options?: QueueOptions;
-  readonly extra?: SubsystemDefinition[];
-  readonly echo?: Partial<SubsystemDefinition>;
+  readonly extra?: ISubsystemDefinition[];
+  readonly echo?: Partial<ISubsystemDefinition>;
   readonly now?: () => number;
 }
 
 async function setup({ options = {}, extra = [], echo = {}, now }: Setup = {}) {
-  let port: PacketPort | undefined;
+  let port: IPacketPort | undefined;
   let release: () => void = () => {};
   const gate = new Promise<void>((resolve) => (release = resolve));
   const received: string[] = [];
   let ids = 0;
 
-  const app: SubsystemDefinition = {
+  const app: ISubsystemDefinition = {
     id: 'app',
     scope: 'tab',
     kind: 'featurized',
@@ -65,7 +65,7 @@ async function setup({ options = {}, extra = [], echo = {}, now }: Setup = {}) {
     },
     control: () => NO_CONTROL,
   };
-  const target: SubsystemDefinition = {
+  const target: ISubsystemDefinition = {
     id: 'echo',
     scope: 'tab',
     kind: 'featurized',

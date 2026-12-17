@@ -1,4 +1,4 @@
-import type { SubsystemDefinition } from '@webkrnl/core';
+import type { ISubsystemDefinition } from '@webkrnl/core';
 import { createTestAuth, createTestPlatform } from '@webkrnl/core/testing';
 import { describe, expect, it } from 'vitest';
 
@@ -46,7 +46,7 @@ describe('Realtime sign-out (ARCHITECTURE §5.1)', () => {
         hosts: ['virtual'],
         socket: factory,
         retryBaseMs: 2,
-      }) as SubsystemDefinition,
+      }) as ISubsystemDefinition,
     ]);
     await platform.start();
     const realtime = platform.unit<RealtimeControl>(REALTIME_ID).control!;

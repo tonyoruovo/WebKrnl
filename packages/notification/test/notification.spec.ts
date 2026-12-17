@@ -2,8 +2,8 @@ import {
   NO_CONTROL,
   UnitUnavailableError,
   createEnvelope,
-  type PacketEnvelope,
-  type SubsystemDefinition,
+  type IPacketEnvelope,
+  type ISubsystemDefinition,
 } from '@webkrnl/core';
 import { createTestClock, createTestPlatform } from '@webkrnl/core/testing';
 import { describe, expect, it, vi } from 'vitest';
@@ -20,8 +20,8 @@ import {
 const listener = (
   id: string,
   received: { id: string; payload: unknown }[],
-  extra: Partial<SubsystemDefinition> = {},
-): SubsystemDefinition => ({
+  extra: Partial<ISubsystemDefinition> = {},
+): ISubsystemDefinition => ({
   id,
   scope: 'tab',
   kind: 'featurized',
@@ -36,16 +36,19 @@ const listener = (
   ...extra,
 });
 
-const broadcast = (source: string, payload: unknown = { n: 1 }, eventId = 'news'): PacketEnvelope =>
-  createEnvelope({ eventId, payload }, { source, scope: 'tab' });
+const broadcast = (
+  source: string,
+  payload: unknown = { n: 1 },
+  eventId = 'news',
+): IPacketEnvelope => createEnvelope({ eventId, payload }, { source, scope: 'tab' });
 
-async function setup(subsystems: SubsystemDefinition[], options: NotificationOptions = {}) {
+async function setup(subsystems: ISubsystemDefinition[], options: NotificationOptions = {}) {
   const clock = createTestClock(1_000);
   const notification = createNotificationCenter({ now: clock.now, ...options });
   const platform = createTestPlatform([notification.subsystem, ...subsystems], { clock });
   await platform.start();
   const control = platform.unit<NotificationControl>(NOTIFICATION_ID).control!;
-  const fanOut = (envelope: PacketEnvelope, remote = false) =>
+  const fanOut = (envelope: IPacketEnvelope, remote = false) =>
     notification.fanOut(platform.kernel, envelope, { remote });
   return { platform, control, fanOut, clock };
 }
@@ -223,7 +226,7 @@ describe('fanOut', () => {
   it('hands local broadcasts of a relayed scope to the relay, without the trail', async () => {
     const received: { id: string; payload: unknown }[] = [];
     const { control, fanOut } = await setup([listener('a', received)]);
-    const sent: PacketEnvelope[] = [];
+    const sent: IPacketEnvelope[] = [];
     const detach = control.commands.attachRelay({
       scope: 'window',
       publish: (e) => void sent.push(e),

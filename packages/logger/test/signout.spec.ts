@@ -1,4 +1,4 @@
-import type { SubsystemDefinition } from '@webkrnl/core';
+import type { ISubsystemDefinition } from '@webkrnl/core';
 import { createTestAuth, createTestPlatform } from '@webkrnl/core/testing';
 import { describe, expect, it } from 'vitest';
 
@@ -12,7 +12,7 @@ describe('Logger sign-out (ARCHITECTURE §5.1)', () => {
       entries: async () => [...stored].map(([key, value]) => ({ key, value })),
       clear: async () => stored.clear(),
     };
-    const storage: SubsystemDefinition = {
+    const storage: ISubsystemDefinition = {
       id: 'storage',
       scope: 'tab',
       kind: 'featurized',
@@ -23,7 +23,7 @@ describe('Logger sign-out (ARCHITECTURE §5.1)', () => {
     const platform = createTestPlatform([
       auth.unit,
       storage,
-      createLogger() as SubsystemDefinition,
+      createLogger() as ISubsystemDefinition,
     ]);
     await platform.start();
     const logger = platform.unit<LoggerControl>(LOGGER_ID).control!;

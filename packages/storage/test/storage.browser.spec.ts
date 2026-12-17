@@ -3,7 +3,7 @@
  * IndexedDB, the main thread reads the same data, and a coordinator that dies
  * during a write fails over to the main thread without data loss (the M6 gate).
  */
-import type { ProcessorDef, SubsystemDefinition } from '@webkrnl/core';
+import type { IProcessorDef, ISubsystemDefinition } from '@webkrnl/core';
 import { createTestPlatform } from '@webkrnl/core/testing';
 import { afterEach, describe, expect, it } from 'vitest';
 
@@ -14,7 +14,7 @@ afterEach(async () => {
   for (const p of platforms.splice(0)) await p.stop();
 });
 
-async function start(definition: SubsystemDefinition) {
+async function start(definition: ISubsystemDefinition) {
   const platform = createTestPlatform([definition]);
   platforms.push(platform);
   await platform.start();
@@ -32,7 +32,7 @@ const options = (database: string): StorageOptions => ({
 describe('Storage in the browser', () => {
   it('runs the coordinator in a shared worker, and the main thread reads the same data', async () => {
     const database = unique();
-    const worker = await start(createStorage(options(database)) as SubsystemDefinition);
+    const worker = await start(createStorage(options(database)) as ISubsystemDefinition);
     const state = worker.views.state.getSnapshot();
     // WebKit cannot store a CryptoKey from a shared worker, so setup refuses it there.
     const webkit =
@@ -52,7 +52,7 @@ describe('Storage in the browser', () => {
     expect(await vault.get('pin')).toBe('4512');
 
     const main = await start(
-      createStorage({ ...options(database), hosts: ['virtual'] }) as SubsystemDefinition,
+      createStorage({ ...options(database), hosts: ['virtual'] }) as ISubsystemDefinition,
     );
     expect(
       await main.commands.collection<string>({ name: 'vault', encrypt: true }).get('pin'),
@@ -61,9 +61,9 @@ describe('Storage in the browser', () => {
 
   it('fails over without data loss when the shared worker dies during a write', async () => {
     const database = unique();
-    const definition = createStorage(options(database)) as SubsystemDefinition;
-    const coordinator = definition.processors![0] as ProcessorDef;
-    const dying: SubsystemDefinition = {
+    const definition = createStorage(options(database)) as ISubsystemDefinition;
+    const coordinator = definition.processors![0] as IProcessorDef;
+    const dying: ISubsystemDefinition = {
       ...definition,
       processors: [
         {

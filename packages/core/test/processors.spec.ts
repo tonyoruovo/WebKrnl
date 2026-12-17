@@ -15,10 +15,10 @@ import {
   createScheduler,
   defineProcessor,
   validateProcessorDef,
-  type Host,
-  type HostKind,
-  type PortLike,
-  type ProcessorDef,
+  type IHost,
+  type THostKind,
+  type IPortLike,
+  type IProcessorDef,
 } from '../src';
 import { TEST_HANDSHAKE_TIMEOUT_MS, createTestPlatform } from '../src/testing';
 
@@ -39,7 +39,9 @@ const doubler = defineProcessor<number | 'post' | 'boom', number | string>({
 
 const scheduler = createScheduler();
 
-function def(overrides: Partial<ProcessorDef<number, number>> = {}): ProcessorDef<number, number> {
+function def(
+  overrides: Partial<IProcessorDef<number, number>> = {},
+): IProcessorDef<number, number> {
   return {
     id: 'doubler',
     job: 'sink',
@@ -52,8 +54,8 @@ function def(overrides: Partial<ProcessorDef<number, number>> = {}): ProcessorDe
 const channel = () => {
   const { port1, port2 } = new MessageChannel();
   return [
-    new RpcEndpoint(port1 as unknown as PortLike),
-    new RpcEndpoint(port2 as unknown as PortLike),
+    new RpcEndpoint(port1 as unknown as IPortLike),
+    new RpcEndpoint(port2 as unknown as IPortLike),
   ];
 };
 
@@ -100,8 +102,8 @@ describe('RpcEndpoint', () => {
 
   it('ignores messages that are not part of the protocol', async () => {
     const { port1, port2 } = new MessageChannel();
-    const a = new RpcEndpoint(port1 as unknown as PortLike);
-    const b = new RpcEndpoint(port2 as unknown as PortLike);
+    const a = new RpcEndpoint(port1 as unknown as IPortLike);
+    const b = new RpcEndpoint(port2 as unknown as IPortLike);
     b.handle('ok', () => 'ok');
     port1.postMessage({ unrelated: true });
     await expect(a.request('ok')).resolves.toBe('ok');
@@ -331,7 +333,7 @@ describe('WorkerHost — failover triggers', () => {
 
   it('3. handshake-timeout: the definition has precedence over the runner default', async () => {
     vi.stubGlobal('Worker', FakeWorker);
-    const silent: ProcessorDef<number, number> = {
+    const silent: IProcessorDef<number, number> = {
       id: 'silent',
       job: 'sink',
       hosts: ['dedicated', 'virtual'],
@@ -383,9 +385,9 @@ describe('WorkerHost — failover triggers', () => {
 });
 
 /** A scripted host for supervisor tests. */
-function scriptedHost(kind: HostKind, script: { failStart?: boolean; failCalls?: boolean }) {
+function scriptedHost(kind: THostKind, script: { failStart?: boolean; failCalls?: boolean }) {
   let fail: ((e: HostFailureError) => void) | undefined;
-  const host: Host<number, string> & { failNow(): void; stopped: boolean } = {
+  const host: IHost<number, string> & { failNow(): void; stopped: boolean } = {
     kind,
     stopped: false,
     start: async () => {
@@ -411,7 +413,7 @@ function scriptedHost(kind: HostKind, script: { failStart?: boolean; failCalls?:
 }
 
 describe('ProcessorRunner — hybrid failover', () => {
-  const fullDef: ProcessorDef<number, string> = {
+  const fullDef: IProcessorDef<number, string> = {
     id: 'p',
     job: 'sink',
     hosts: ['shared', 'dedicated', 'virtual'],
@@ -421,13 +423,13 @@ describe('ProcessorRunner — hybrid failover', () => {
   };
 
   const runner = (
-    scripts: Partial<Record<HostKind, { failStart?: boolean; failCalls?: boolean }>>,
+    scripts: Partial<Record<THostKind, { failStart?: boolean; failCalls?: boolean }>>,
     budget = new WorkerBudget(4),
   ) => {
-    const hosts: Partial<Record<HostKind, ReturnType<typeof scriptedHost>>> = {};
+    const hosts: Partial<Record<THostKind, ReturnType<typeof scriptedHost>>> = {};
     const r = new ProcessorRunner(fullDef, {
       budget,
-      createHost: ((kind: HostKind) =>
+      createHost: ((kind: THostKind) =>
         (hosts[kind] = scriptedHost(kind, scripts[kind] ?? {}))) as never,
     });
     return { r, hosts };

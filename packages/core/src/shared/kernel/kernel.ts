@@ -1,0 +1,1145 @@
+/**
+ * @fileoverview
+ * @summary The kernel: registers subsystems, enforces dependencies and runs every unit.
+ * @description
+ * Implements docs/ARCHITECTURE.md §3.3 and §7.1:
+ *
+ * - Validates the dependency graph of every subsystem and feature at construction.
+ * - Starts subsystems in dependency order. A unit whose required dependency is
+ *   not met waits (`UNINITIALIZED` + `waitingFor`) and starts when it is.
+ * - A running unit whose required dependency stops is suspended, and resumed
+ *   when the dependency runs again.
+ * - Builds each unit's packet port and delivers packets through a pluggable
+ *   {@linkcode IPacketRouter}. Until the Queue exists (M3), the default
+ *   {@linkcode directRouter} delivers in the same realm.
+ *
+ * ```text
+ *   new Kernel(subsystems)   build runtimes, validate the graph (throws on cycles)
+ *   kernel.start()           start in boot order, then reconcile until stable
+ *   (any status change)      reconcile: start waiting units, suspend or resume dependents
+ *   kernel.stop()            destroy in reverse boot order, centralized subsystems included
+ *   ```
+ *
+ * @example
+ * Booting, using and stopping the platform
+ * ```ts
+ * import { Kernel } from '@webkrnl/core';
+ *
+ * const kernel = new Kernel([storage, auth]);
+ * await kernel.start();
+ * await kernel.unit<AuthControl>('auth').control?.commands.login(credentials);
+ * await kernel.stop();
+ * ```
+ *
+ * @example
+ * Showing the platform's state in a status bar
+ * ```ts
+ * kernel.statuses.subscribe(() => {
+ *   const statuses = kernel.statuses.getSnapshot();
+ *   const failed = Object.entries(statuses).filter(([, s]) => s.status === 'FAILED');
+ *   statusBar.textContent = failed.length ? `${failed.length} part(s) unavailable` : 'All systems running';
+ * });
+ * ```
+ *
+ * @throws {DependencyCycleError} From the {@linkcode Kernel} constructor when required dependencies form a cycle.
+ * @see [Package README](../README.md)
+ * @author MathAid
+ */
+
+import {
+  appendFingerprint,
+  createEnvelope,
+  makeFingerprint,
+  Packet,
+  PacketExpiredError,
+  type IFingerprintTrail,
+  type IOutgoingPacket,
+  type IPacketEnvelope,
+  type IPacketPort,
+} from '../../packet';
+import { ProcessorRunner, validateProcessorDef } from '../../processor';
+import {
+  assertSendAllowed,
+  createBrowserRouteSource,
+  type IRouteSource,
+  type TScope,
+} from '../../scope';
+import { createStateCell, createStore, type IStateCell, type IView } from '../../state';
+import {
+  DependencyGraph,
+  isRequired,
+  Lifecycle,
+  RUNNING_STATUSES,
+  UnitUnavailableError,
+  type IDependencyNode,
+  type ILifecycleSnapshot,
+  type IUnitDefinition,
+  type TDisposer,
+  type TUnitStatus,
+} from '../../unit';
+import type { TIdFactory } from '../types';
+
+import type {
+  IControlInterface,
+  IKernelOptions,
+  IPacketRouter,
+  IRuntimeHost,
+  ISubsystemDefinition,
+  IUnitContext,
+  IUnitHandle,
+} from './kernel.types';
+import { directRouter } from './kernel.utils';
+
+/**
+ * @summary The platform kernel.
+ *
+ * @description
+ * Takes the platform's {@linkcode ISubsystemDefinition}s and runs them. The
+ * constructor builds a runtime for every subsystem and feature and validates
+ * the dependency graph. `start` boots in dependency order; `stop` destroys in
+ * reverse. While running, the kernel reconciles dependencies after every
+ * status change, delivers packets (`deliver`, `broadcast`), and publishes every
+ * unit's lifecycle in `statuses`. `unit(id)` returns a {@linkcode IUnitHandle}.
+ *
+ * An application creates exactly one kernel, usually through the platform
+ * orchestrator (M10) or a framework adapter. Tests use
+ * `createTestPlatform` from `@webkrnl/core/testing`, which wraps one.
+ *
+ * @example
+ * Example 1: Boot and stop
+ * ```ts
+ * const kernel = new Kernel([storage, auth, sync]);
+ * await kernel.start();
+ * // ...
+ * await kernel.stop();
+ * ```
+ *
+ * @example
+ * Example 2: Waiting for a unit that depends on a slow dependency
+ * ```ts
+ * await kernel.start();
+ * kernel.unit('sync').lifecycle.getSnapshot(); // { status: 'UNINITIALIZED', waitingFor: ['network'] }
+ * ```
+ *
+ * @example
+ * Example 3: Stopping on page unload
+ * ```ts
+ * addEventListener('pagehide', (event) => {
+ *   if (!event.persisted) void kernel.stop();
+ * });
+ * ```
+ *
+ * @public
+ */
+export class Kernel {
+  readonly #runtimes = new Map<string, UnitRuntime>();
+  readonly #roots: UnitRuntime[] = [];
+  readonly #order: UnitRuntime[];
+  readonly #router: IPacketRouter;
+  readonly #statuses = createStore<Readonly<Record<string, ILifecycleSnapshot>>>({});
+  readonly #ids: TIdFactory;
+  readonly #now: () => number;
+  readonly #onError: (error: unknown, unitId: string) => void;
+  #chain: Promise<void> = Promise.resolve();
+  #reconcileQueued = false;
+  #started = false;
+  #stopping = false;
+  #stopRoutes: (() => void) | null = null;
+  readonly #routes: IRouteSource | null | undefined;
+  #pageChanges: Promise<void> = Promise.resolve();
+  #path: string | null = null;
+
+  /**
+   * @summary Creates the kernel and checks the dependency graph. No unit starts until `start`.
+   * @param {readonly ISubsystemDefinition[]} subsystems Every subsystem of the platform.
+   * @param {IKernelOptions} [options] Router, persistence, error handling, ids, clock and processor options.
+   * @throws {DependencyCycleError} When required dependencies form a cycle.
+   * @throws {Error} For duplicate ids, invalid unit ids, or invalid processor definitions.
+   */
+  constructor(subsystems: readonly ISubsystemDefinition[], options: IKernelOptions = {}) {
+    this.#ids = options.ids ?? (() => crypto.randomUUID());
+    this.#routes = options.routes;
+    this.#now = options.now ?? Date.now;
+    this.#onError =
+      options.onError ?? ((error, unitId) => console.error(`[kernel] ${unitId}:`, error));
+
+    const host: IRuntimeHost = {
+      unmet: (runtime) => this.#unmet(runtime),
+      runtime: (id) => this.#runtimes.get(id),
+      changed: (runtime, reconcile) => this.#changed(runtime, reconcile),
+      reportError: (error, unitId) => this.#onError(error, unitId),
+      port: (runtime) => this.#port(runtime),
+      persistence: options.persistence,
+      schedule: options.schedule,
+      processors: options.processors,
+      statuses: this.#statuses.view,
+    };
+
+    const nodes: IDependencyNode[] = [];
+    const register = (runtime: UnitRuntime) => {
+      if (this.#runtimes.has(runtime.id))
+        throw new Error(`Unit "${runtime.id}" is registered twice.`);
+      this.#runtimes.set(runtime.id, runtime);
+      const implicitParent = runtime.parent
+        ? [{ target: runtime.parent.id, when: 'INITIALIZING' as const }]
+        : [];
+      nodes.push({
+        id: runtime.id,
+        requires: [...implicitParent, ...(runtime.definition.requires ?? [])],
+      });
+      runtime.features.forEach(register);
+    };
+    for (const definition of subsystems) {
+      const runtime = new UnitRuntime(definition as IUnitDefinition, null, host);
+      this.#roots.push(runtime);
+      register(runtime);
+    }
+
+    // Centralized subsystems are infrastructure: they may only require each other.
+    for (const runtime of this.#roots) {
+      if (runtime.subsystem.kind !== 'centralized') continue;
+      for (const dependency of runtime.definition.requires ?? []) {
+        const target = this.#runtimes.get(dependency.target);
+        if (isRequired(dependency) && target && target.root.subsystem.kind !== 'centralized') {
+          throw new Error(
+            `Centralized subsystem "${runtime.id}" cannot require "${dependency.target}": it is not centralized.`,
+          );
+        }
+      }
+    }
+
+    const order = new DependencyGraph(nodes).order(); // throws on a required cycle
+    this.#order = order.map((id) => this.#runtimes.get(id)!);
+    this.#statuses.set(Object.fromEntries([...this.#runtimes].map(([id, r]) => [id, r.snapshot])));
+    this.#router = (options.router ?? directRouter)(this);
+  }
+
+  /**
+   * @summary Every unit's lifecycle snapshot, keyed by full id.
+   * @returns {IView<Readonly<Record<string, ILifecycleSnapshot>>>} The view.
+   */
+  get statuses(): IView<Readonly<Record<string, ILifecycleSnapshot>>> {
+    return this.#statuses.view;
+  }
+
+  /**
+   * @summary The ids of every registered unit, in boot order.
+   * @returns {readonly string[]} Subsystem and feature ids.
+   */
+  get unitIds(): readonly string[] {
+    return this.#order.map((r) => r.id);
+  }
+
+  /**
+   * @summary Starts every subsystem: centralized ones first, each group in dependency order.
+   * @description Calling it again has no effect.
+   * @returns {Promise<void>} Resolves once every unit that can start has started.
+   */
+  async start(): Promise<void> {
+    if (this.#started) return;
+    this.#started = true;
+
+    /**
+     * Returns the index (pointer) for a runtime based on its kind.
+     * @param kind the kind of the runtime ('centralized' or 'featurized')
+     * @returns The index (0 for centralized, 1 for featurized)
+     */
+    const runtimePtr = (kind: 'centralized' | 'featurized') => (kind === 'centralized' ? 0 : 1);
+
+    /**
+     * Groups a runtime by its root, by pushing it to the destination array if it has no parent.
+     * @param src the runtime being checked
+     * @param dst the array to which the runtime should be pushed if it has no parent
+     */
+    const groupByRoot = (src: UnitRuntime, dst: UnitRuntime[]) => {
+      if (!src.parent) dst.push(src);
+    };
+
+    /**
+     * Aggregates runtimes by their root, grouping them into centralized and featurized arrays.
+     * @param aggregated The current aggregated arrays of centralized and featurized runtimes
+     * @param current The current runtime being processed
+     * @returns The updated aggregated arrays of centralized and featurized runtimes
+     */
+    const aggregateRootRuntimes = (
+      aggregated: [UnitRuntime[], UnitRuntime[]],
+      current: UnitRuntime,
+    ): typeof aggregated => {
+      groupByRoot(current, aggregated[runtimePtr(current.subsystem.kind)]);
+      return aggregated;
+    };
+
+    // Centralized subsystems first (ARCHITECTURE §12), each group in dependency order.
+    const [centralized, featurized] = this.#order.reduce<[UnitRuntime[], UnitRuntime[]]>(
+      aggregateRootRuntimes,
+      [[], []],
+    );
+    for (const runtime of centralized) await runtime.start();
+    for (const runtime of featurized) await runtime.start();
+    await this.settled();
+
+    const routes =
+      this.#routes !== undefined
+        ? this.#routes
+        : typeof location !== 'undefined' && typeof history !== 'undefined'
+          ? createBrowserRouteSource()
+          : null;
+    this.#path = routes?.current() ?? null;
+    this.#stopRoutes = routes?.subscribe((path) => void this.changePage(path)) ?? null;
+  }
+
+  /**
+   * @summary Ends Page scope: every running Page-scope subsystem handles the new path, or restarts as a new page.
+   * @description The route source calls it. Changes run one after the other.
+   * The same path again does nothing.
+   * @example
+   * From a router that the kernel does not know
+   * ```ts
+   * router.afterEach((to) => kernel.changePage(to.path));
+   * ```
+   * @param {string} path The new path.
+   * @returns {Promise<void>} Resolves when every Page-scope subsystem handled it.
+   */
+  changePage(path: string): Promise<void> {
+    this.#pageChanges = this.#pageChanges.then(async () => {
+      if (this.#stopping || path === this.#path) return;
+      this.#path = path;
+      for (const runtime of this.#order) {
+        if (!runtime.parent && runtime.subsystem.scope === 'page') await runtime.changePage(path);
+      }
+      await this.settled();
+    });
+    return this.#pageChanges;
+  }
+
+  /**
+   * @summary Destroys every subsystem: the featurized ones, then the centralized ones, each group in reverse boot order.
+   * @returns {Promise<void>} Resolves once every subsystem is `DESTROYED`.
+   */
+  async stop(): Promise<void> {
+    this.#stopRoutes?.();
+    this.#stopRoutes = null;
+    await this.#pageChanges;
+    await this.settled();
+    this.#stopping = true;
+    // The mirror of start: featurized subsystems first, then (after the Queue has
+    // delivered what they sent) the centralized ones, each group in reverse order.
+    const roots = [...this.#order].reverse().filter((runtime) => !runtime.parent);
+    for (const runtime of roots)
+      if (runtime.subsystem.kind !== 'centralized') await runtime.destroy();
+    // A delivery that never ends (a request without a reply) must not hold the stop.
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    await Promise.race([
+      this.#router.idle?.(),
+      new Promise<void>((resolve) => (timer = setTimeout(resolve, 2_000))),
+    ]);
+    clearTimeout(timer);
+    await this.settled();
+    for (const runtime of roots)
+      if (runtime.subsystem.kind === 'centralized') await runtime.destroy();
+  }
+
+  /**
+   * @summary Waits until dependency reconciliation has finished.
+   * @returns {Promise<void>} Resolves when no reconciliation is pending.
+   */
+  async settled(): Promise<void> {
+    let current: Promise<void>;
+    do {
+      current = this.#chain;
+      await current;
+    } while (current !== this.#chain || this.#reconcileQueued);
+  }
+
+  /**
+   * @summary Returns a handle on a unit.
+   * @template C The unit's control interface type.
+   * @param {string} id A subsystem id or `subsystem/feature`.
+   * @returns {IUnitHandle<C>} The handle.
+   * @throws {Error} For an unknown id.
+   */
+  unit<C extends IControlInterface = IControlInterface>(id: string): IUnitHandle<C> {
+    const runtime = this.#runtimes.get(id);
+    if (!runtime) throw new Error(`Unknown unit "${id}".`);
+    return {
+      id,
+      lifecycle: runtime.lifecycle.view,
+      get control() {
+        return runtime.control as C | undefined;
+      },
+      restart: async () => {
+        await runtime.start();
+        await this.settled();
+      },
+      suspend: async (reason = 'Suspended.') => {
+        await runtime.suspend(reason);
+        await this.settled();
+      },
+      resume: async () => {
+        await runtime.resume();
+        await this.settled();
+      },
+      destroy: async () => {
+        if (!runtime.parent && runtime.subsystem.kind === 'centralized') {
+          throw new Error(`"${id}" is centralized: only the platform can destroy it.`);
+        }
+        await runtime.destroy();
+        runtime.parent?.refresh();
+        await this.settled();
+      },
+    };
+  }
+
+  /**
+   * @summary Returns a subsystem's scope.
+   * @description Routers use it to check the send rule for envelopes they did not build.
+   * @param {string} id A subsystem id.
+   * @returns {TScope | undefined} The scope, or `undefined` for an unknown id or a feature.
+   */
+  scopeOf(id: string): TScope | undefined {
+    const runtime = this.#runtimes.get(id);
+    return runtime && !runtime.parent ? runtime.subsystem.scope : undefined;
+  }
+
+  /**
+   * @summary Lists the running subsystems that receive an event.
+   * @description Running subsystems with a `receive` handler that list
+   * `eventId` in `subscribes`, in registration order.
+   * @param {string} eventId The event id.
+   * @returns {string[]} Their ids.
+   */
+  subscribers(eventId: string): string[] {
+    return this.#roots
+      .filter(
+        (runtime) =>
+          runtime.running &&
+          runtime.subsystem.receive !== undefined &&
+          runtime.subsystem.subscribes?.includes(eventId) === true,
+      )
+      .map((runtime) => runtime.id);
+  }
+
+  /**
+   * @summary Delivers an envelope to one subsystem and resolves with its reply.
+   * @description
+   * Delivers to `metadata.target`, or to `options.to` (used to hand a
+   * broadcast to one subscriber). Stamps a `delivered` fingerprint, calls the
+   * subsystem's `receive`, and passes the packet's final trail to
+   * `options.onTrail`. With `options.clone`, the subsystem receives its own
+   * copy of the payload.
+   * @param {IPacketEnvelope} envelope The envelope.
+   * @param {object} [options] `to`: the subsystem to deliver to; `clone`: give it a copy; `onTrail`: receives the trail after `receive` returns or throws.
+   * @returns {Promise<unknown>} The subsystem's reply.
+   * @throws {UnitUnavailableError} When the target is unknown, a feature, not running, or has no `receive`.
+   * @throws {PacketExpiredError} When the envelope's time to live has passed.
+   */
+  async deliver(
+    envelope: IPacketEnvelope,
+    options: {
+      readonly to?: string;
+      readonly clone?: boolean;
+      readonly onTrail?: (trail: IFingerprintTrail) => void;
+    } = {},
+  ): Promise<unknown> {
+    const targetId = options.to ?? envelope.metadata.target;
+    const runtime = targetId === null ? undefined : this.#runtimes.get(targetId);
+    if (!runtime || runtime.parent) {
+      throw new UnitUnavailableError(
+        String(targetId),
+        runtime ? 'features are not addressable' : 'unknown',
+      );
+    }
+    if (!runtime.running) throw new UnitUnavailableError(runtime.id, runtime.status);
+    this.#assertFresh(envelope);
+    const receive = runtime.subsystem.receive;
+    if (!receive) throw new UnitUnavailableError(runtime.id, 'it does not receive packets');
+
+    const packet = new Packet(envelope, { clone: options.clone });
+    packet.stamp(makeFingerprint(runtime.id, 'delivered', { timestamp: this.#now() }));
+    try {
+      return await receive.call(runtime.subsystem, packet, runtime.context!);
+    } finally {
+      options.onTrail?.(packet.header.fingerprints);
+    }
+  }
+
+  /**
+   * @summary Delivers a broadcast to every running subscriber, each with its own payload copy.
+   * @description The sender does not receive its own broadcast. A subscriber
+   * that throws is reported through `onError`, not propagated to the sender.
+   * @param {IPacketEnvelope} envelope The envelope, with `metadata.target` `null`.
+   * @returns {Promise<void>} Resolves once every subscriber has handled it.
+   * @throws {PacketExpiredError} When the envelope's time to live has passed.
+   */
+  async broadcast(envelope: IPacketEnvelope): Promise<void> {
+    this.#assertFresh(envelope);
+    for (const runtime of this.#roots) {
+      const subsystem = runtime.subsystem;
+      if (
+        runtime.id === envelope.metadata.source ||
+        !runtime.running ||
+        !subsystem.receive ||
+        !subsystem.subscribes?.includes(envelope.eventId)
+      ) {
+        continue;
+      }
+      const packet = new Packet(envelope, { clone: true });
+      packet.stamp(makeFingerprint(runtime.id, 'delivered', { timestamp: this.#now() }));
+      try {
+        await subsystem.receive(packet, runtime.context!);
+      } catch (error) {
+        this.#onError(error, runtime.id);
+      }
+    }
+  }
+
+  /**
+   * @summary Rejects envelopes whose time to live has passed.
+   * @internal
+   */
+  #assertFresh(envelope: IPacketEnvelope): void {
+    const { ttl, timestamp, messageId } = envelope.metadata;
+    if (ttl !== undefined && this.#now() > timestamp + ttl) {
+      throw new PacketExpiredError(`Packet ${messageId} expired before delivery.`);
+    }
+  }
+
+  /**
+   * @summary Lists a unit's unmet required dependencies (and its parent, for a feature).
+   * @internal
+   */
+  #unmet(runtime: UnitRuntime): string[] {
+    const unmet: string[] = [];
+    const parent = runtime.parent;
+    if (parent && !(parent.status === 'INITIALIZING' || parent.running)) unmet.push(parent.id);
+    for (const dependency of runtime.definition.requires ?? []) {
+      if (!isRequired(dependency)) continue;
+      const target = this.#runtimes.get(dependency.target);
+      const met =
+        target !== undefined &&
+        (target.running ||
+          (dependency.when === 'INITIALIZING' && target.status === 'INITIALIZING'));
+      if (!met) unmet.push(dependency.target);
+    }
+    return unmet;
+  }
+
+  /**
+   * @summary Publishes a unit's new snapshot and, when asked, queues one reconciliation.
+   * @internal
+   */
+  #changed(runtime: UnitRuntime, reconcile: boolean): void {
+    this.#statuses.set({ ...this.#statuses.view.getSnapshot(), [runtime.id]: runtime.snapshot });
+    if (!reconcile || !this.#started || this.#stopping || this.#reconcileQueued) return;
+    this.#reconcileQueued = true;
+    this.#chain = this.#chain.then(async () => {
+      this.#reconcileQueued = false;
+      await this.#reconcile();
+    });
+  }
+
+  /**
+   * @summary Starts waiting units whose dependencies are met, and suspends or resumes on dependency changes.
+   * @internal
+   */
+  async #reconcile(): Promise<void> {
+    if (this.#stopping) return;
+    for (const runtime of this.#order) {
+      const unmet = this.#unmet(runtime);
+      // Only units already asked to start (waiting ones): the boot loop owns the rest.
+      if (runtime.status === 'UNINITIALIZED' && runtime.startRequested) {
+        await runtime.start();
+      } else if (runtime.running && unmet.length > 0) {
+        await runtime.suspend(`Waiting for ${unmet.join(', ')}.`, true);
+      } else if (
+        runtime.status === 'SUSPENDED' &&
+        runtime.suspendedForDependencies &&
+        unmet.length === 0
+      ) {
+        await runtime.resume();
+      }
+    }
+  }
+
+  /**
+   * @summary Builds a unit's packet port: envelope, send rule, `sent` fingerprint, router.
+   * @internal
+   */
+  #port(runtime: UnitRuntime): IPacketPort {
+    const root = runtime.root;
+    const componentId = runtime.parent ? runtime.id.slice(root.id.length + 1) : null;
+    const prepare = <P>(draft: IOutgoingPacket<P>, correlationId?: string): IPacketEnvelope<P> => {
+      const { scope } = root.subsystem;
+      const envelope = createEnvelope(draft, {
+        source: root.id,
+        scope,
+        ids: this.#ids,
+        now: this.#now,
+        correlationId,
+      });
+      assertSendAllowed({
+        sender: root.id,
+        senderScope: scope,
+        packetScope: envelope.metadata.scope,
+        target: envelope.metadata.target,
+      });
+      const sent = makeFingerprint(root.id, 'sent', { componentId, timestamp: this.#now() });
+      return { ...envelope, fingerprints: appendFingerprint(envelope.fingerprints, sent) };
+    };
+    return {
+      send: async (draft) => {
+        await this.#router.route(prepare(draft), false);
+      },
+      request: async <R>(draft: IOutgoingPacket & { readonly target: string }) =>
+        (await this.#router.route(prepare(draft, this.#ids()), true)) as R,
+    };
+  }
+}
+
+/**
+ * @summary Turns a thrown value into a lifecycle reason.
+ * @internal
+ */
+const describeError = (error: unknown): string =>
+  error instanceof Error ? error.message : String(error);
+
+/**
+ * @summary The live instance of one unit definition.
+ *
+ * @description
+ * Owns the unit's `Lifecycle`, {@linkcode IStateCell}, processor
+ * runners, feature runtimes, disposers and context, and implements every
+ * lifecycle operation: `start` (or restart), `fail`, `halt`, `busy`,
+ * `suspend`, `resume`, `refresh` and `destroy`. None of them throw: failures
+ * end in `FAILED` and are reported to the host.
+ *
+ * The kernel creates one per subsystem (with `parent: null`) and one per
+ * feature, and is its only caller. Applications see it through
+ * `kernel.unit(id)`.
+ *
+ * @example
+ * Example 1: How the kernel builds runtimes
+ * ```ts
+ * const runtime = new UnitRuntime(definition, null, host);
+ * runtime.features; // one runtime per feature, built recursively
+ * ```
+ *
+ * @example
+ * Example 2: Starting and destroying
+ * ```ts
+ * await runtime.start();   // READY, DEGRADED, FAILED, or still waiting
+ * await runtime.destroy(); // DESTROYED, persisted state saved
+ * ```
+ *
+ * @internal
+ */
+export class UnitRuntime {
+  /** The full id: `subsystem` or `subsystem/feature`. */
+  readonly id: string;
+  /** The unit's lifecycle. */
+  readonly lifecycle: Lifecycle;
+  /** The unit's state. Kept across restarts. */
+  readonly state: IStateCell<object>;
+  /** One runtime per feature, in declaration order. */
+  readonly features: readonly UnitRuntime[];
+
+  #control: IControlInterface | undefined;
+  #processors = new Map<string, ProcessorRunner>();
+  #context: IUnitContext<object> | null = null;
+  #disposers: TDisposer[] = [];
+  #abort: AbortController | null = null;
+  #suspendedForDependencies = false;
+  #initialized = false;
+  #stopAutosave: (() => Promise<void> | undefined) | null = null;
+  #startRequested = false;
+
+  /**
+   * @param {IUnitDefinition} definition The unit's definition.
+   * @param {UnitRuntime | null} parent The parent runtime, or `null` for a subsystem.
+   * @param {IRuntimeHost} host The kernel.
+   * @throws {Error} For an empty id, an id containing `/`, an invalid processor definition, or duplicate processor ids.
+   */
+  constructor(
+    readonly definition: IUnitDefinition,
+    readonly parent: UnitRuntime | null,
+    private readonly host: IRuntimeHost,
+  ) {
+    if (definition.id.includes('/') || definition.id === '') {
+      throw new Error(
+        `Invalid unit id "${definition.id}": it must be non-empty and contain no "/".`,
+      );
+    }
+    this.id = parent ? `${parent.id}/${definition.id}` : definition.id;
+    this.lifecycle = new Lifecycle(this.id);
+    this.state = createStateCell(this.id, definition.state, host.schedule);
+    this.features = (definition.features ?? []).map((f) => new UnitRuntime(f, this, host));
+    const processorIds = (definition.processors ?? []).map((def) => {
+      validateProcessorDef(def);
+      return def.id;
+    });
+    if (new Set(processorIds).size !== processorIds.length) {
+      throw new Error(`[${this.id}] Processor ids must be unique.`);
+    }
+  }
+
+  /**
+   * @summary The subsystem this unit belongs to (itself, for a subsystem).
+   * @returns {UnitRuntime} The root runtime.
+   */
+  get root(): UnitRuntime {
+    return this.parent ? this.parent.root : this;
+  }
+
+  /**
+   * @summary The current status.
+   * @returns {TUnitStatus} The lifecycle's status.
+   */
+  get status(): TUnitStatus {
+    return this.lifecycle.status;
+  }
+
+  /**
+   * @summary The current lifecycle snapshot.
+   * @returns {ILifecycleSnapshot} The snapshot.
+   */
+  get snapshot(): ILifecycleSnapshot {
+    return this.lifecycle.view.getSnapshot();
+  }
+
+  /**
+   * @summary Tells whether the unit is running (`READY`, `BUSY` or `DEGRADED`).
+   * @returns {boolean} `true` while running.
+   */
+  get running(): boolean {
+    return RUNNING_STATUSES.has(this.status);
+  }
+
+  /**
+   * @summary The control interface while running.
+   * @returns {IControlInterface | undefined} The control interface, or `undefined` when not running.
+   */
+  get control(): IControlInterface | undefined {
+    return this.running ? this.#control : undefined;
+  }
+
+  /**
+   * @summary The context while initialized.
+   * @returns {IUnitContext<object> | null} The context, or `null` before start and after teardown.
+   */
+  get context(): IUnitContext<object> | null {
+    return this.#context;
+  }
+
+  /**
+   * @summary Tells whether `start` was ever called: the unit is booting, running, or waiting.
+   * @returns {boolean} `false` for a unit the boot has not reached yet.
+   */
+  get startRequested(): boolean {
+    return this.#startRequested;
+  }
+
+  /**
+   * @summary Tells whether the kernel suspended this unit because a dependency stopped.
+   * @returns {boolean} `true` when the suspension should end once the dependency runs again.
+   */
+  get suspendedForDependencies(): boolean {
+    return this.#suspendedForDependencies;
+  }
+
+  /**
+   * @summary The subsystem definition this unit belongs to.
+   * @returns {ISubsystemDefinition} The root's definition.
+   */
+  get subsystem(): ISubsystemDefinition {
+    return this.root.definition as ISubsystemDefinition;
+  }
+
+  /**
+   * @summary Starts (or restarts, from `FAILED`) the unit when its dependencies are met.
+   * @description Records `waitingFor` when they are not. Never throws: a
+   * failing processor, initializer, or control factory leaves the unit
+   * `FAILED`, after a full teardown.
+   * @returns {Promise<void>} Resolves when the start attempt is over.
+   */
+  async start(): Promise<void> {
+    if (this.status !== 'UNINITIALIZED' && this.status !== 'FAILED') return;
+    this.#startRequested = true;
+
+    const unmet = this.host.unmet(this);
+    if (unmet.length > 0) {
+      if (this.status === 'UNINITIALIZED') {
+        const current = this.snapshot.waitingFor;
+        if (current.join() !== unmet.join()) {
+          this.lifecycle.wait(unmet);
+          this.host.changed(this, false);
+        }
+      }
+      return;
+    }
+
+    await this.#initialize();
+  }
+
+  /**
+   * @summary Starts a running or suspended Page-scope unit again, as a new page (ARCHITECTURE §22.1).
+   * @description Tears it down, sets its state back to the initial value
+   * (persisted keys are restored again), and initializes it. The reason of the
+   * lifecycle snapshot is `reason`.
+   * @param {string} reason The lifecycle reason, for example `route`.
+   * @returns {Promise<void>} Resolves when the new start attempt is over.
+   */
+  async renew(reason: string): Promise<void> {
+    if (!this.running && this.status !== 'SUSPENDED') return;
+    await this.#teardown();
+    this.state.reset();
+    this.#initialized = false;
+    await this.#initialize(reason);
+  }
+
+  /**
+   * @summary Tells a Page-scope unit that the path changed: `pageChange`, or a renew.
+   * @param {string} path The new path.
+   * @returns {Promise<void>} Resolves when the change is handled.
+   */
+  async changePage(path: string): Promise<void> {
+    if (!this.running && this.status !== 'SUSPENDED') return;
+    const handler = this.definition.pageChange;
+    if (handler && this.#context) {
+      try {
+        await handler(path, this.#context);
+        return;
+      } catch (error) {
+        this.host.reportError(error, this.id);
+      }
+    }
+    await this.renew('route');
+  }
+
+  /**
+   * @summary The part of a start after the dependency check: processors, `init`, features, control.
+   * @param {string} [reason] The lifecycle reason of `INITIALIZING`.
+   * @returns {Promise<void>} Resolves when the attempt is over.
+   */
+  async #initialize(reason?: string): Promise<void> {
+    this.#transition('INITIALIZING', reason ? { reason } : undefined);
+    this.#abort = new AbortController();
+    const context = this.#createContext(this.#abort.signal);
+    this.#context = context;
+    try {
+      if (!this.#initialized) {
+        const persisted = await this.host.persistence?.load(this.id);
+        if (persisted) this.state.restore(persisted);
+      }
+      for (const def of this.definition.processors ?? []) {
+        const runner = new ProcessorRunner(def, this.host.processors);
+        this.#processors.set(def.id, runner);
+        await runner.start();
+      }
+      const disposer = await this.definition.init?.(context);
+      if (typeof disposer === 'function') this.#disposers.push(disposer);
+      for (const feature of this.features) await feature.start();
+      this.#control = this.definition.control(context);
+      this.#initialized = true;
+      this.#stopAutosave = this.#autosave();
+      this.#settle();
+    } catch (error) {
+      await this.#teardown();
+      this.#transition('FAILED', { reason: describeError(error) });
+      this.host.reportError(error, this.id);
+    }
+    // A feature that starts (or fails) after its parent is running changes the parent's status.
+    this.parent?.refresh();
+  }
+
+  /**
+   * @summary Fails the unit at runtime (from `ctx.fail`).
+   * @description Ignored unless the unit is running or suspended. Tears it
+   * down, moves it to `FAILED`, reports the error, and lets the parent
+   * re-derive its status.
+   * @param {unknown} error What went wrong.
+   * @returns {Promise<void>} Resolves after teardown.
+   */
+  async fail(error: unknown): Promise<void> {
+    if (!this.running && this.status !== 'SUSPENDED') return;
+    await this.#teardown();
+    this.#transition('FAILED', { reason: describeError(error) });
+    this.host.reportError(error, this.id);
+    this.parent?.refresh();
+  }
+
+  /**
+   * @summary Stops a running feature because its parent stopped.
+   * @param {string} reason The lifecycle reason.
+   * @returns {Promise<void>} Resolves after teardown.
+   */
+  async halt(reason: string): Promise<void> {
+    if (!this.running && this.status !== 'SUSPENDED') return;
+    await this.#teardown();
+    this.#transition('FAILED', { reason });
+  }
+
+  /**
+   * @summary Moves between `READY` and `BUSY`. Ignored in other statuses.
+   * @param {boolean} isBusy `true` for `BUSY`.
+   */
+  busy(isBusy: boolean): void {
+    if (isBusy && this.status === 'READY') this.#transition('BUSY');
+    else if (!isBusy && this.status === 'BUSY') this.#settle(true);
+  }
+
+  /**
+   * @summary Suspends the unit and its running features.
+   * @description A throwing `suspend` hook is reported, and the unit is suspended anyway.
+   * @param {string} reason The lifecycle reason.
+   * @param {boolean} [byDependency=false] `true` when the kernel suspends it because a dependency stopped.
+   * @returns {Promise<void>} Resolves once suspended.
+   */
+  async suspend(reason: string, byDependency = false): Promise<void> {
+    if (!this.running) return;
+    for (const feature of this.features) await feature.suspend(reason, byDependency);
+    try {
+      await this.definition.suspend?.(this.#context!);
+    } catch (error) {
+      this.host.reportError(error, this.id);
+    }
+    this.#suspendedForDependencies = byDependency;
+    this.#transition('SUSPENDED', { reason });
+  }
+
+  /**
+   * @summary Resumes a suspended unit and its suspended features.
+   * @description A throwing `resume` hook fails the unit.
+   * @returns {Promise<void>} Resolves once resumed (or failed).
+   */
+  async resume(): Promise<void> {
+    if (this.status !== 'SUSPENDED') return;
+    try {
+      await this.definition.resume?.(this.#context!);
+    } catch (error) {
+      await this.fail(error);
+      return;
+    }
+    this.#suspendedForDependencies = false;
+    for (const feature of this.features) await feature.resume();
+    this.#settle(true);
+  }
+
+  /** @summary Re-derives `READY` or `DEGRADED` after a feature changed. Ignored unless running. */
+  refresh(): void {
+    if (this.running) this.#settle();
+  }
+
+  /**
+   * @summary Destroys the unit and its features, runs disposers, and saves persisted state.
+   * @description A throwing disposer or `save` is reported; destruction always completes.
+   * @returns {Promise<void>} Resolves once `DESTROYED`.
+   */
+  async destroy(): Promise<void> {
+    if (this.status === 'DESTROYING' || this.status === 'DESTROYED') return;
+    this.#transition('DESTROYING');
+    for (const feature of [...this.features].reverse()) await feature.destroy();
+    await this.#teardown();
+    if (this.#initialized && this.host.persistence) {
+      try {
+        await this.host.persistence.save(this.id, this.state.persist());
+      } catch (error) {
+        this.host.reportError(error, this.id);
+      }
+    }
+    this.#transition('DESTROYED');
+  }
+
+  /**
+   * @summary Moves to `READY` or `DEGRADED` from the current running or suspended status.
+   * @param {boolean} [leaveBusy=false] `true` to leave `BUSY` even when no feature is off.
+   * @internal
+   */
+  #settle(leaveBusy = false): void {
+    const off = this.features.filter((f) => !f.running).map((f) => f.definition.id);
+    const status = this.status;
+    if (status === 'BUSY' && off.length === 0 && !leaveBusy) return;
+    const target: TUnitStatus = off.length > 0 ? 'DEGRADED' : 'READY';
+    const reason = off.length > 0 ? `Features not running: ${off.join(', ')}.` : null;
+    if (status === target) {
+      this.lifecycle.describe({ reason, offFeatures: off });
+      this.host.changed(this, false);
+    } else {
+      this.#transition(target, { reason, offFeatures: off });
+    }
+  }
+
+  /**
+   * @summary Saves the persisted keys after each change of them, so a tab that closes without `destroy` keeps them.
+   * @description Changes in one task make one save, and saves run one after
+   * the other. A failed save is reported. The returned disposer saves a
+   * waiting change, then stops.
+   * @returns {() => (Promise<void> | undefined)} Stops saving; returns a promise only while a save runs.
+   * @internal
+   */
+  #autosave(): () => Promise<void> | undefined {
+    const persistence = this.host.persistence;
+    const keys = Object.entries(this.definition.state.policy ?? {}).filter(
+      ([, exposure]) => (exposure as { persisted?: boolean } | undefined)?.persisted === true,
+    );
+    if (!persistence || keys.length === 0) return () => undefined;
+    let last = persistedText(this.state.persist().data);
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    let chain: Promise<void> = Promise.resolve();
+    let saving = 0;
+    const save = () => {
+      timer = null;
+      const persisted = this.state.persist();
+      const text = persistedText(persisted.data);
+      if (text === last) return;
+      last = text;
+      saving++;
+      chain = chain
+        .then(() => persistence.save(this.id, persisted))
+        .catch((error: unknown) => this.host.reportError(error, this.id))
+        .finally(() => void saving--);
+    };
+    const stop = this.state.view.subscribe(() => {
+      timer ??= setTimeout(save, 0);
+    });
+    return () => {
+      stop();
+      if (timer !== null) {
+        clearTimeout(timer);
+        save();
+      }
+      // Wait only when a save runs: a teardown without one stays synchronous.
+      return saving > 0 ? chain : undefined;
+    };
+  }
+
+  /**
+   * @summary Halts features, runs disposers, stops processors and aborts the signal, in that order.
+   * @internal
+   */
+  async #teardown(): Promise<void> {
+    const saving = this.#stopAutosave?.();
+    this.#stopAutosave = null;
+    if (saving) await saving;
+    for (const feature of [...this.features].reverse()) {
+      await feature.halt(`Parent ${this.id} stopped.`);
+    }
+    for (const disposer of this.#disposers.reverse()) {
+      try {
+        await disposer();
+      } catch (error) {
+        this.host.reportError(error, this.id);
+      }
+    }
+    this.#disposers = [];
+    for (const runner of [...this.#processors.values()].reverse()) {
+      try {
+        await runner.stop();
+      } catch (error) {
+        this.host.reportError(error, this.id);
+      }
+    }
+    this.#processors = new Map();
+    this.#abort?.abort();
+    this.#abort = null;
+    this.#control = undefined;
+    this.#context = null;
+    this.#suspendedForDependencies = false;
+  }
+
+  /**
+   * @summary Transitions the lifecycle and asks the kernel to reconcile.
+   * @internal
+   */
+  #transition(
+    to: TUnitStatus,
+    details?: { reason?: string | null; offFeatures?: readonly string[] },
+  ) {
+    this.lifecycle.transition(to, details);
+    this.host.changed(this, true);
+  }
+
+  /**
+   * @summary Builds the {@linkcode IUnitContext} for one start.
+   * @internal
+   */
+  #createContext(signal: AbortSignal): IUnitContext<object> {
+    const declared = new Set((this.definition.requires ?? []).map((d) => d.target));
+    const assertDeclared = (target: string) => {
+      if (!declared.has(target)) {
+        throw new Error(`[${this.id}] "${target}" is not a declared dependency.`);
+      }
+    };
+    return {
+      id: this.id,
+      state: this.state,
+      signal,
+      port: this.host.port(this),
+      dependency: <C extends IControlInterface>(target: string) => {
+        assertDeclared(target);
+        return this.host.runtime(target)?.control as C | undefined;
+      },
+      watch: <C extends IControlInterface>(
+        target: string,
+        listener: (control: C | undefined) => void,
+      ) => {
+        assertDeclared(target);
+        let first = true;
+        let last: IControlInterface | undefined;
+        const check = () => {
+          if (signal.aborted) return;
+          const control = this.host.runtime(target)?.control;
+          if (!first && control === last) return;
+          first = false;
+          last = control;
+          try {
+            listener(control as C | undefined);
+          } catch (error) {
+            this.host.reportError(error, this.id);
+          }
+        };
+        const unsubscribe = this.host.statuses.subscribe(check);
+        const stop = () => {
+          unsubscribe();
+          signal.removeEventListener('abort', stop);
+        };
+        signal.addEventListener('abort', stop, { once: true });
+        check();
+        return stop;
+      },
+      report: (error) => this.host.reportError(error, this.id),
+      sibling: <C extends IControlInterface>(featureId: string) => {
+        if (!this.parent) throw new Error(`[${this.id}] Only features have siblings.`);
+        const sibling = this.parent.features.find((f) => f.definition.id === featureId);
+        if (!sibling || sibling === this) {
+          throw new Error(`[${this.id}] "${featureId}" is not a sibling feature.`);
+        }
+        return sibling.control as C | undefined;
+      },
+      busy: (isBusy) => this.busy(isBusy),
+      fail: (error) => void this.fail(error),
+      statuses: this.host.statuses,
+      processor: <In, Out>(processorId: string) => {
+        const runner = this.#processors.get(processorId);
+        if (!runner) throw new Error(`[${this.id}] No processor "${processorId}".`);
+        return runner as unknown as ProcessorRunner<In, Out>;
+      },
+    };
+  }
+}
+
+/**
+ * @summary A text form of persisted data, to tell if it changed.
+ * @description Maps, sets and dates become arrays and strings, which `JSON.stringify` cannot show.
+ * @param {unknown} data The persisted keys.
+ * @returns {string} The text.
+ * @internal
+ */
+function persistedText(data: unknown): string {
+  return JSON.stringify(data, (_key, value: unknown) =>
+    value instanceof Map
+      ? { map: [...value.entries()] }
+      : value instanceof Set
+        ? { set: [...value.values()] }
+        : value,
+  );
+}

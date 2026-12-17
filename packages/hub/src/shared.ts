@@ -28,7 +28,7 @@
  * @author MathAid
  */
 
-import type { PacketEnvelope } from '@webkrnl/core';
+import type { IPacketEnvelope } from '@webkrnl/core';
 
 /**
  * @summary Whether an origin matches an allowlist.
@@ -191,7 +191,7 @@ export type HubMessage = {
       /**
        * @summary The Window-scope broadcast.
        */
-      readonly envelope: PacketEnvelope;
+      readonly envelope: IPacketEnvelope;
     }
   | {
       /**
@@ -201,7 +201,7 @@ export type HubMessage = {
       /**
        * @summary The Window-scope broadcast.
        */
-      readonly envelope: PacketEnvelope;
+      readonly envelope: IPacketEnvelope;
     }
   | {
       /**
@@ -271,7 +271,7 @@ export function isHubMessage(value: unknown): value is HubMessage {
  *
  * @public
  */
-export function isWindowBroadcast(value: unknown): value is PacketEnvelope {
+export function isWindowBroadcast(value: unknown): value is IPacketEnvelope {
   if (typeof value !== 'object' || value === null) return false;
   const envelope = value as { eventId?: unknown; metadata?: Record<string, unknown> };
   const metadata = envelope.metadata;

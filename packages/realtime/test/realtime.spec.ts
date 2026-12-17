@@ -1,5 +1,5 @@
 import { AUTH_ID, createAuth, type AuthControl } from '@webkrnl/auth';
-import { NO_CONTROL, type SubsystemDefinition } from '@webkrnl/core';
+import { NO_CONTROL, type ISubsystemDefinition } from '@webkrnl/core';
 import { createTestPlatform } from '@webkrnl/core/testing';
 import { createGlobalState, createStaticEnvironment } from '@webkrnl/global-state';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -84,10 +84,10 @@ class FakeSocket implements SocketLike {
 async function start(
   server: FakeServer,
   options: Partial<RealtimeOptions> = {},
-  extra: SubsystemDefinition[] = [],
+  extra: ISubsystemDefinition[] = [],
 ) {
   const events: Array<{ eventId: string; payload: unknown }> = [];
-  const listener: SubsystemDefinition = {
+  const listener: ISubsystemDefinition = {
     id: 'listener',
     scope: 'tab',
     kind: 'featurized',
@@ -104,7 +104,7 @@ async function start(
       socket: server.connect,
       retryBaseMs: 1,
       ...options,
-    }) as SubsystemDefinition,
+    }) as ISubsystemDefinition,
     listener,
     ...extra,
   ]);
@@ -187,7 +187,7 @@ describe('Realtime', () => {
     const server = new FakeServer();
     const environment = createStaticEnvironment();
     const { realtime, platform } = await start(server, {}, [
-      createGlobalState({ environment }) as SubsystemDefinition,
+      createGlobalState({ environment }) as ISubsystemDefinition,
     ]);
     await expect.poll(() => realtime.views.state.getSnapshot().status).toBe('open');
     environment.set({ online: false });
@@ -225,7 +225,7 @@ describe('Realtime', () => {
         }),
         refresh: async (s) => ({ ...s, accessToken: `tok-${++n}` }),
       },
-    }) as SubsystemDefinition;
+    }) as ISubsystemDefinition;
     const { realtime, platform } = await start(server, { auth: 'query', autoConnect: false }, [
       auth,
     ]);

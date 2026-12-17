@@ -2,7 +2,7 @@
  * Realtime in real browsers: the socket processor runs in a dedicated worker
  * and talks to a real WebSocket server (scripts/test-ws-server.ts).
  */
-import type { SubsystemDefinition } from '@webkrnl/core';
+import type { ISubsystemDefinition } from '@webkrnl/core';
 import { createTestPlatform } from '@webkrnl/core/testing';
 import { afterEach, describe, expect, inject, it } from 'vitest';
 
@@ -25,7 +25,7 @@ async function start() {
     createRealtime({
       url: `ws://127.0.0.1:${inject('wsPort')}/`,
       heartbeatMs: 200,
-    }) as SubsystemDefinition,
+    }) as ISubsystemDefinition,
   ]);
   platforms.push(platform);
   await platform.start();

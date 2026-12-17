@@ -3,7 +3,7 @@
  * computed style, the stylesheet export paints the right theme without the
  * subsystem, and the font scale changes rendered sizes.
  */
-import type { SubsystemDefinition } from '@webkrnl/core';
+import type { ISubsystemDefinition } from '@webkrnl/core';
 import { createTestPlatform } from '@webkrnl/core/testing';
 import { afterEach, describe, expect, it } from 'vitest';
 
@@ -34,7 +34,7 @@ describe('the Design System in the browser', () => {
   it('writes the theme that the computed style reads', async () => {
     const root = element();
     const platform = createTestPlatform([
-      createDesignSystem({ root, storage: null }) as SubsystemDefinition,
+      createDesignSystem({ root, storage: null }) as ISubsystemDefinition,
     ]);
     platforms.push(platform);
     await platform.start();

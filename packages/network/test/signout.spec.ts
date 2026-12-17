@@ -1,6 +1,6 @@
 import 'fake-indexeddb/auto';
 
-import type { SubsystemDefinition } from '@webkrnl/core';
+import type { ISubsystemDefinition } from '@webkrnl/core';
 import { createTestAuth, createTestPlatform } from '@webkrnl/core/testing';
 import { createStorage } from '@webkrnl/storage';
 import { describe, expect, it } from 'vitest';
@@ -34,14 +34,14 @@ describe('Network sign-out (ARCHITECTURE §5.1)', () => {
         fetch,
         baseUrl: 'https://api.test/',
         persistCache: { encrypt: false },
-      }) as SubsystemDefinition,
+      }) as ISubsystemDefinition,
       createStorage({
         domain: 'shop',
         database,
         hosts: ['virtual'],
         keys: null,
         quota: false,
-      }) as SubsystemDefinition,
+      }) as ISubsystemDefinition,
     ]);
     await platform.start();
     await platform.settle();

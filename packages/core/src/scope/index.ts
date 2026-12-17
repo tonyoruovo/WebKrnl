@@ -4,6 +4,28 @@
  * @author MathAid
  */
 
-export * from './route';
-export * from './scope';
-export * from './wire';
+export { SCOPES, WIRE_PROTOCOL_VERSION } from './scope.const';
+export { ScopeViolationError, WireProtocolError } from './scope.error';
+export { assertSendAllowed, reaches, WireEnvelopeSchema, isRelation } from './scope.schema';
+export type {
+  IMemoryRouteSource,
+  IRouteSource,
+  IRouteWindow,
+  IWireIssue,
+  IWireParseFailure,
+  IWireParser,
+  IWireParseSuccess,
+  IWireVersion,
+  THostLocation,
+  THostNavigation,
+  TRelation,
+  TScope,
+  TWireEnvelope,
+  TWireParseResult,
+} from './scope.types';
+export {
+  createBrowserRouteSource,
+  createMemoryRouteSource,
+  decodeWire,
+  encodeWire,
+} from './scope.utils';

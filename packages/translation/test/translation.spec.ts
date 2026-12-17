@@ -3,7 +3,7 @@
  * catalog sources, offline catalogs, Settings, missing keys and formatting.
  */
 import { createConsent } from '@webkrnl/consent';
-import { Kernel, NO_CONTROL, type Scheduler, type SubsystemDefinition } from '@webkrnl/core';
+import { Kernel, NO_CONTROL, type IScheduler, type ISubsystemDefinition } from '@webkrnl/core';
 import { createNetwork } from '@webkrnl/network';
 import { createNotificationCenter } from '@webkrnl/notification';
 import { createQueue } from '@webkrnl/queue';
@@ -22,7 +22,7 @@ import {
   type TranslationOptions,
 } from '../src';
 
-const scheduler: Scheduler = {
+const scheduler: IScheduler = {
   kind: 'timeout',
   postTask: (task) => Promise.resolve().then(task),
   yield: () => Promise.resolve(),
@@ -54,7 +54,7 @@ const catalogs: MessageCatalog[] = [
 ];
 
 /** A Storage double: one in-memory map for each collection. */
-function memoryStorage(maps = new Map<string, Map<string, unknown>>()): SubsystemDefinition {
+function memoryStorage(maps = new Map<string, Map<string, unknown>>()): ISubsystemDefinition {
   return {
     id: 'storage',
     scope: 'tab',
@@ -76,12 +76,12 @@ function memoryStorage(maps = new Map<string, Map<string, unknown>>()): Subsyste
   };
 }
 
-async function boot(options: TranslationOptions, units: SubsystemDefinition[] = []) {
+async function boot(options: TranslationOptions, units: ISubsystemDefinition[] = []) {
   const errors: unknown[] = [];
   const heard: Array<{ eventId: string; payload: unknown }> = [];
   const notification = createNotificationCenter();
   const queue = createQueue({ scheduler, fanOut: notification.fanOut });
-  const listener: SubsystemDefinition = {
+  const listener: ISubsystemDefinition = {
     id: 'listener',
     scope: 'tab',
     kind: 'featurized',
@@ -98,7 +98,7 @@ async function boot(options: TranslationOptions, units: SubsystemDefinition[] = 
       ...units,
       createTranslation({ hosts: ['virtual'], languages: () => ['en'], ...options }),
       listener,
-    ] as SubsystemDefinition[],
+    ] as ISubsystemDefinition[],
     { router: queue.router, onError: (error) => void errors.push(error) },
   );
   kernels.push(kernel);
@@ -264,7 +264,7 @@ describe('catalog sources', () => {
   it('fetches through Network when it runs', async () => {
     const fetch = vi.fn(async () => Response.json({ hello: 'Hi via Network' }));
     const { i18n } = await boot({ url: '/i18n/{locale}/{namespace}.json' }, [
-      createNetwork({ fetch, baseUrl: 'https://app.test/' }) as SubsystemDefinition,
+      createNetwork({ fetch, baseUrl: 'https://app.test/' }) as ISubsystemDefinition,
     ]);
     expect(i18n.commands.t('hello')).toBe('Hi via Network');
     expect(fetch).toHaveBeenCalledTimes(1);
@@ -280,7 +280,7 @@ describe('catalog sources', () => {
         queue.subsystem,
         notification.subsystem,
         createTranslation({ hosts: ['virtual'], load, startWaitMs: 20, languages: () => ['en'] }),
-      ] as SubsystemDefinition[],
+      ] as ISubsystemDefinition[],
       { router: queue.router },
     );
     kernels.push(kernel);

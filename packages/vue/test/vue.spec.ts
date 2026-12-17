@@ -3,7 +3,7 @@
  * effect scope, the plugin without mounting, and vue-router with a memory
  * history.
  */
-import type { SubsystemDefinition, View } from '@webkrnl/core';
+import type { ISubsystemDefinition, IView } from '@webkrnl/core';
 import { createPlatform, type Platform } from '@webkrnl/platform';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createApp, effectScope, nextTick } from 'vue';
@@ -23,7 +23,7 @@ afterEach(async () => {
   for (const platform of platforms.splice(0)) await platform.stop();
 });
 
-function platformWith(units: SubsystemDefinition[] = []) {
+function platformWith(units: ISubsystemDefinition[] = []) {
   const platform = createPlatform({
     appName: `vue-${Date.now()}`,
     routes: null,
@@ -49,7 +49,7 @@ describe('useView', () => {
   it('follows a view, and stops when the scope ends', async () => {
     let value = 1;
     const listeners = new Set<() => void>();
-    const view: View<number> = {
+    const view: IView<number> = {
       getSnapshot: () => value,
       subscribe: (listener) => {
         listeners.add(listener);
@@ -94,7 +94,7 @@ describe('createWebKrnl', () => {
 
   it('makes Page scope follow vue-router', async () => {
     const inits: string[] = [];
-    const page: SubsystemDefinition = {
+    const page: ISubsystemDefinition = {
       id: 'page-view',
       scope: 'page',
       kind: 'featurized',

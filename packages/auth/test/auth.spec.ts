@@ -1,6 +1,6 @@
 import 'fake-indexeddb/auto';
 
-import { Kernel, type SubsystemDefinition } from '@webkrnl/core';
+import { Kernel, type ISubsystemDefinition } from '@webkrnl/core';
 import {
   WINDOW_TRANSPORT_ID,
   createWindowTransport,
@@ -106,24 +106,24 @@ async function tab(
   const { database, channel, ...authOptions } = options;
   const notification = createNotificationCenter();
   const queue = createQueue({ fanOut: notification.fanOut });
-  const units: SubsystemDefinition[] = [
+  const units: ISubsystemDefinition[] = [
     queue.subsystem,
     notification.subsystem,
     createWindowTransport({
       origin: 'https://shop.test',
       channel: channel ?? `auth-${Math.random()}`,
-    }) as SubsystemDefinition,
+    }) as ISubsystemDefinition,
     createNetwork({
       fetch: server.fetch,
       retryBaseMs: 1,
       baseUrl: 'https://shop.test/',
-    }) as SubsystemDefinition,
+    }) as ISubsystemDefinition,
     createAuth<Credentials>({
       handlers: server.handlers,
       protectedOrigins: ['https://api.test'],
       persist: database ? 'encrypted' : false,
       ...authOptions,
-    }) as SubsystemDefinition,
+    }) as ISubsystemDefinition,
   ];
   if (database) {
     units.push(
@@ -133,7 +133,7 @@ async function tab(
         hosts: ['virtual'],
         keys: { source: { kind: 'device' }, database: `${database}-keys` },
         quota: false,
-      }) as SubsystemDefinition,
+      }) as ISubsystemDefinition,
     );
   }
   const kernel = new Kernel(units, { router: queue.router });

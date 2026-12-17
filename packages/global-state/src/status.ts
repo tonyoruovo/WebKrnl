@@ -37,7 +37,7 @@
  * @author MathAid
  */
 
-import type { Importance, LifecycleSnapshot } from '@webkrnl/core';
+import type { TImportance, ILifecycleSnapshot } from '@webkrnl/core';
 
 /**
  * @summary The status of the whole platform.
@@ -129,14 +129,14 @@ export interface UnitSummary {
  * summarizeUnits(ctx.statuses.getSnapshot(), ctx.id);
  * ```
  *
- * @param {Readonly<Record<string, LifecycleSnapshot>>} statuses Every unit's lifecycle, by id.
+ * @param {Readonly<Record<string, ILifecycleSnapshot>>} statuses Every unit's lifecycle, by id.
  * @param {string} [excludeId] A unit to leave out.
  * @returns {UnitSummary} The counts.
  *
  * @public
  */
 export function summarizeUnits(
-  statuses: Readonly<Record<string, LifecycleSnapshot>>,
+  statuses: Readonly<Record<string, ILifecycleSnapshot>>,
   excludeId?: string,
 ): UnitSummary {
   const summary = {
@@ -219,12 +219,12 @@ export function derivePlatformStatus(
  * ```
  *
  * @param {PlatformStatus} status The platform status.
- * @param {Importance} importance The work's importance.
+ * @param {TImportance} importance The work's importance.
  * @returns {boolean} `true` when the work is admitted.
  *
  * @public
  */
-export function canAccept(status: PlatformStatus, importance: Importance): boolean {
+export function canAccept(status: PlatformStatus, importance: TImportance): boolean {
   if (status === 'STOPPED') return false;
   if (importance === 'CRITICAL') return true;
   if (status === 'BUSY') return false;

@@ -1,10 +1,10 @@
 import {
   Kernel,
   NO_CONTROL,
-  type PacketPort,
-  type Scheduler,
-  type StatePersistence,
-  type SubsystemDefinition,
+  type IPacketPort,
+  type IScheduler,
+  type IStatePersistence,
+  type ISubsystemDefinition,
 } from '@webkrnl/core';
 import { createMemoryPersistence, createTestPlatform } from '@webkrnl/core/testing';
 import { createNotificationCenter } from '@webkrnl/notification';
@@ -19,7 +19,7 @@ import {
   type LoggerOptions,
 } from '../src';
 
-const scheduler: Scheduler = {
+const scheduler: IScheduler = {
   kind: 'timeout',
   postTask: (task) => Promise.resolve().then(task),
   yield: () => Promise.resolve(),
@@ -35,7 +35,7 @@ afterEach(() => {
 });
 
 /** A logger alone, on the test platform. */
-async function alone(options: LoggerOptions = {}, persistence?: StatePersistence) {
+async function alone(options: LoggerOptions = {}, persistence?: IStatePersistence) {
   const platform = createTestPlatform([createLogger({ sessionId: 's1', now, ...options })], {
     persistence,
   });
@@ -45,11 +45,11 @@ async function alone(options: LoggerOptions = {}, persistence?: StatePersistence
 
 /** A logger with the Queue, the Notification Center, a sender and a failing target. */
 async function wired() {
-  let port: PacketPort | undefined;
+  let port: IPacketPort | undefined;
   let ids = 0;
   const notification = createNotificationCenter();
   const queue = createQueue({ scheduler, fanOut: notification.fanOut });
-  const subsystem = (id: string, extra: Partial<SubsystemDefinition>): SubsystemDefinition => ({
+  const subsystem = (id: string, extra: Partial<ISubsystemDefinition>): ISubsystemDefinition => ({
     id,
     scope: 'tab',
     kind: 'featurized',

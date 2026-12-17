@@ -2,7 +2,7 @@
  * @fileoverview
  * @summary The Design System subsystem: tokens and the theme, written as CSS custom properties on the page.
  * @description
- * Implements `docs/proposals/design-system_PROPOSAL.md` and docs/ARCHITECTURE.md
+ * Implements `old-docs/proposals/design-system_PROPOSAL.md` and docs/ARCHITECTURE.md
  * §21.4. It has no components and no framework dependency: components of any
  * framework read the custom properties.
  *
@@ -28,9 +28,9 @@
 import {
   defineSubsystem,
   deriveView,
-  type ControlInterface,
-  type SubsystemDefinition,
-  type View,
+  type IControlInterface,
+  type ISubsystemDefinition,
+  type IView,
 } from '@webkrnl/core';
 
 import {
@@ -278,26 +278,26 @@ export interface DesignSystemControl {
     /**
      * @summary The state: the theme, the preferences, and the preview.
      */
-    readonly state: View<Partial<DesignSystemData>>;
+    readonly state: IView<Partial<DesignSystemData>>;
     /**
      * @summary The theme that applies now.
      */
-    readonly theme: View<ResolvedTheme>;
+    readonly theme: IView<ResolvedTheme>;
   };
 }
 
 /** The parts of other subsystems that the Design System reads. */
-interface SettingsLike extends ControlInterface {
+interface SettingsLike extends IControlInterface {
   readonly commands: {
     keys(): readonly string[];
     get(key: string): unknown;
     update(changes: Readonly<Record<string, unknown>>): Promise<boolean>;
   };
-  readonly views: { readonly values: View<Readonly<Record<string, unknown>>> };
+  readonly views: { readonly values: IView<Readonly<Record<string, unknown>>> };
 }
-interface TranslationLike extends ControlInterface {
+interface TranslationLike extends IControlInterface {
   readonly views: {
-    readonly state: View<{ readonly locale?: string; readonly direction?: 'ltr' | 'rtl' }>;
+    readonly state: IView<{ readonly locale?: string; readonly direction?: 'ltr' | 'rtl' }>;
   };
 }
 
@@ -338,14 +338,14 @@ function check(changes: Partial<AppearancePreferences>): void {
  * ```
  *
  * @param {DesignSystemOptions} [options] The tokens, the root, and replacements of the browser APIs.
- * @returns {SubsystemDefinition<DesignSystemData, DesignSystemControl>} The subsystem.
+ * @returns {ISubsystemDefinition<DesignSystemData, DesignSystemControl>} The subsystem.
  * @throws {RangeError} For a token set with a bad name.
  *
  * @public
  */
 export function createDesignSystem(
   options: DesignSystemOptions = {},
-): SubsystemDefinition<DesignSystemData, DesignSystemControl> {
+): ISubsystemDefinition<DesignSystemData, DesignSystemControl> {
   const tokens = options.tokens ?? DEFAULT_TOKENS;
   checkTokens(tokens);
   const root =

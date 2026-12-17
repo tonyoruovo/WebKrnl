@@ -4,7 +4,7 @@
  * @author MathAid
  */
 
-import { createStore, type PacketEnvelope } from '@webkrnl/core';
+import { createStore, type IPacketEnvelope } from '@webkrnl/core';
 
 import type { CookieJar, HubLink, WindowRelay } from '../src';
 
@@ -26,12 +26,12 @@ export function memoryJar(): CookieJar & { writes: string[] } {
 
 /** An in-memory relay: the server double. Delivers to every other subscriber of the window id. */
 export function memoryRelay(): WindowRelay & {
-  published: { windowId: string; envelope: PacketEnvelope }[];
+  published: { windowId: string; envelope: IPacketEnvelope }[];
   setConnected(connected: boolean): void;
 } {
-  const subscribers = new Map<string, Set<(envelope: PacketEnvelope) => void>>();
+  const subscribers = new Map<string, Set<(envelope: IPacketEnvelope) => void>>();
   const connected = createStore(true);
-  const published: { windowId: string; envelope: PacketEnvelope }[] = [];
+  const published: { windowId: string; envelope: IPacketEnvelope }[] = [];
   return {
     published,
     connected: connected.view,
@@ -67,7 +67,7 @@ export function fakeLink(
       bus.add(onEnvelope);
       return { partitionId };
     },
-    publish(envelope: PacketEnvelope) {
+    publish(envelope: IPacketEnvelope) {
       for (const listener of bus) if (listener !== current) listener(structuredClone(envelope));
     },
     async ping() {

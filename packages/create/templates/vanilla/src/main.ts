@@ -48,7 +48,9 @@ function render() {
   field('saved').textContent = t('saved', { n: saved });
   field('saved').dataset.value = String(saved);
   field('add-note').textContent = t('addNote');
-  field('theme').textContent = t('theme');
+  field('theme').textContent = t('theme', {
+    theme: String(designSystem.views.theme.getSnapshot().colorScheme),
+  });
   field('language').textContent = t('language');
 }
 

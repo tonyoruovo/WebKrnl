@@ -12,7 +12,7 @@ import {
   type AnalyticsControl,
 } from '@webkrnl/analytics';
 import { CONSENT_ID, createConsent, type ConsentControl } from '@webkrnl/consent';
-import { Kernel, type SubsystemDefinition } from '@webkrnl/core';
+import { Kernel, type ISubsystemDefinition } from '@webkrnl/core';
 import { APPEARANCE_SETTINGS, createDesignSystem } from '@webkrnl/design-system';
 import { createGlobalState, GLOBAL_STATE_ID, type GlobalStateControl } from '@webkrnl/global-state';
 import {
@@ -66,7 +66,7 @@ async function tab(channel: string, batches: AnalyticsBatch[]) {
       }),
       createAnalytics({ send: async (batch) => void batches.push(batch), random: () => 0 }),
       createDesignSystem({ root, storage: null }),
-    ] as SubsystemDefinition[],
+    ] as ISubsystemDefinition[],
     { router: queue.router },
   );
   kernels.push(kernel);

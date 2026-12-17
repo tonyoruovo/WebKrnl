@@ -1,9 +1,9 @@
 import {
   Kernel,
   NO_CONTROL,
-  type PacketPort,
-  type Scheduler,
-  type SubsystemDefinition,
+  type IPacketPort,
+  type IScheduler,
+  type ISubsystemDefinition,
 } from '@webkrnl/core';
 import { createNotificationCenter } from '@webkrnl/notification';
 import { createQueue, type QueueControl } from '@webkrnl/queue';
@@ -19,7 +19,7 @@ import {
   type WindowTransportControl,
 } from '../src';
 
-const scheduler: Scheduler = {
+const scheduler: IScheduler = {
   kind: 'timeout',
   postTask: (task) => Promise.resolve().then(task),
   yield: () => Promise.resolve(),
@@ -33,9 +33,9 @@ afterEach(async () => {
 
 /** One tab: the centralized subsystems, the Window transport, and a window-scoped 'prefs'. */
 async function tab(name: string, transport: WindowClientOptions, withQueue = true) {
-  let port: PacketPort | undefined;
+  let port: IPacketPort | undefined;
   const heard: unknown[] = [];
-  const prefs: SubsystemDefinition = {
+  const prefs: ISubsystemDefinition = {
     id: 'prefs',
     scope: 'window',
     kind: 'featurized',

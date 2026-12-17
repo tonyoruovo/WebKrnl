@@ -53,14 +53,14 @@ import {
   createRingBuffer,
   defineSubsystem,
   makeFingerprint,
-  type FingerprintTrail,
+  type IFingerprintTrail,
   type Kernel,
-  type PacketEnvelope,
-  type PacketHeader,
-  type Scope,
-  type ScopeRelay,
-  type SubsystemDefinition,
-  type View,
+  type IPacketEnvelope,
+  type TPacketHeader,
+  type TScope,
+  type IScopeRelay,
+  type ISubsystemDefinition,
+  type IView,
 } from '@webkrnl/core';
 
 import { CircuitBreakers } from './circuit-breaker';
@@ -125,7 +125,7 @@ export interface EventDefinition {
  * @description It may be async. What it throws is recorded as a failed delivery.
  * @public
  */
-export type EventListener = (payload: unknown, header: PacketHeader) => void | Promise<void>;
+export type EventListener = (payload: unknown, header: TPacketHeader) => void | Promise<void>;
 
 /**
  * @summary Options for a programmatic subscription.
@@ -266,7 +266,7 @@ export interface BroadcastRecord {
   /**
    * @summary The scope relay that got the broadcast, or `null`.
    */
-  readonly relayed: Scope | null;
+  readonly relayed: TScope | null;
   /**
    * @summary Why the broadcast was rejected, or `null`.
    */
@@ -280,7 +280,7 @@ export interface BroadcastRecord {
    * @description The trail has the entries of the sender, then `fanned-out`,
    * one entry for each delivery, and `relayed` when a relay got it.
    */
-  readonly trail: FingerprintTrail;
+  readonly trail: IFingerprintTrail;
 }
 
 /**
@@ -413,10 +413,10 @@ export interface NotificationControl {
      * ```ts
      * const detach = commands.attachRelay({ scope: 'window', publish: (e) => client.publish(e) });
      * ```
-     * @param {ScopeRelay} relay The relay.
+     * @param {IScopeRelay} relay The relay.
      * @returns {() => void} Detaches the relay, if it is still the attached one.
      */
-    attachRelay(relay: ScopeRelay): () => void;
+    attachRelay(relay: IScopeRelay): () => void;
   };
   /**
    * @summary The views of the Notification Center.
@@ -425,12 +425,12 @@ export interface NotificationControl {
     /**
      * @summary The counters of the Notification Center.
      */
-    readonly state: View<Partial<NotificationData>>;
+    readonly state: IView<Partial<NotificationData>>;
     /**
      * @summary The last broadcasts, oldest first.
      * @description The view keeps `historySize` records.
      */
-    readonly history: View<readonly BroadcastRecord[]>;
+    readonly history: IView<readonly BroadcastRecord[]>;
   };
 }
 
@@ -592,7 +592,7 @@ export interface NotificationCenter {
   /**
    * @summary The subsystem to register with the kernel: id `notification`, centralized, Tab scope.
    */
-  readonly subsystem: SubsystemDefinition<NotificationData, NotificationControl>;
+  readonly subsystem: ISubsystemDefinition<NotificationData, NotificationControl>;
   /**
    * @summary Delivers one broadcast to every allowed subscriber.
    * @description The Queue calls it for each broadcast. Give it to the Queue
@@ -603,13 +603,13 @@ export interface NotificationCenter {
    * const queue = createQueue({ fanOut: notification.fanOut });
    * ```
    * @param {Kernel} kernel The kernel, to reach subsystem subscribers.
-   * @param {PacketEnvelope} envelope The broadcast (`metadata.target` is `null`).
+   * @param {IPacketEnvelope} envelope The broadcast (`metadata.target` is `null`).
    * @param {FanOutOptions} [options] `remote: true` for a broadcast from another tab.
    * @returns {Promise<void>} Resolves once every subscriber has been handled (and the relay, if any, has it).
    * @throws {UnitUnavailableError} While the Notification Center is not running.
    * @throws {BroadcastRejectedError} When the source may not publish the event, or strict mode does not know it.
    */
-  fanOut(kernel: Kernel, envelope: PacketEnvelope, options?: FanOutOptions): Promise<void>;
+  fanOut(kernel: Kernel, envelope: IPacketEnvelope, options?: FanOutOptions): Promise<void>;
 }
 
 /** @summary A programmatic subscription. @internal */
@@ -677,7 +677,7 @@ export function createNotificationCenter(options: NotificationOptions = {}): Not
   });
   const history = createRingBuffer<BroadcastRecord>(historySize);
   const observers = new Set<(record: BroadcastRecord) => void>();
-  const relays = new Map<Scope, ScopeRelay>();
+  const relays = new Map<TScope, IScopeRelay>();
   let counters: ((update: (s: NotificationData) => void) => void) | null = null;
   let report: (error: unknown) => void = () => {};
   let nextKey = 0;
@@ -701,7 +701,7 @@ export function createNotificationCenter(options: NotificationOptions = {}): Not
 
   async function fanOut(
     kernel: Kernel,
-    envelope: PacketEnvelope,
+    envelope: IPacketEnvelope,
     fanOutOptions: FanOutOptions = {},
   ): Promise<void> {
     if (!counters) throw new UnitUnavailableError(NOTIFICATION_ID, 'not running');
@@ -741,7 +741,7 @@ export function createNotificationCenter(options: NotificationOptions = {}): Not
     }
 
     let trail = appendFingerprint(envelope.fingerprints, fingerprint('fanned-out'));
-    const stamped: PacketEnvelope = { ...envelope, fingerprints: trail };
+    const stamped: IPacketEnvelope = { ...envelope, fingerprints: trail };
 
     const targets: Target[] = [
       ...kernel
@@ -809,7 +809,7 @@ export function createNotificationCenter(options: NotificationOptions = {}): Not
 
     // Send it on beyond this tab, without the trail: receivers start their own (ARCHITECTURE §9.4).
     const relay = remote ? undefined : relays.get(metadata.scope);
-    let relayed: Scope | null = null;
+    let relayed: TScope | null = null;
     if (relay) {
       try {
         relay.publish({ ...envelope, fingerprints: { entries: [], dropped: 0 } });
@@ -914,7 +914,7 @@ export function createNotificationCenter(options: NotificationOptions = {}): Not
           observers.add(observer);
           return () => void observers.delete(observer);
         },
-        attachRelay(relay: ScopeRelay) {
+        attachRelay(relay: IScopeRelay) {
           relays.set(relay.scope, relay);
           return () => {
             if (relays.get(relay.scope) === relay) relays.delete(relay.scope);

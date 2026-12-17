@@ -21,9 +21,9 @@ import {
   Kernel,
   NO_CONTROL,
   makeFingerprint,
-  type FingerprintTrail,
-  type PacketPort,
-  type SubsystemDefinition,
+  type IFingerprintTrail,
+  type IPacketPort,
+  type ISubsystemDefinition,
 } from '@webkrnl/core';
 import {
   GLOBAL_STATE_ID,
@@ -41,7 +41,7 @@ import { expect, vi } from 'vitest';
 import { QUEUE_ID, createQueue, type QueueControl } from '../src';
 
 /** `action:subsystem[/component]` for each entry. */
-const read = (trail: FingerprintTrail) =>
+const read = (trail: IFingerprintTrail) =>
   trail.entries.map(
     (e) => `${e.actionName}:${e.subsystemId}${e.componentId ? `/${e.componentId}` : ''}`,
   );
@@ -51,10 +51,10 @@ const read = (trail: FingerprintTrail) =>
  * @param {GlobalEnvironment} environment Global State's environment source.
  */
 export async function runFlows(environment: GlobalEnvironment): Promise<void> {
-  let auth: PacketPort | undefined;
-  const heard: Record<string, FingerprintTrail> = {};
+  let auth: IPacketPort | undefined;
+  const heard: Record<string, IFingerprintTrail> = {};
 
-  const subscriber = (id: string, scope: 'page' | 'tab'): SubsystemDefinition => ({
+  const subscriber = (id: string, scope: 'page' | 'tab'): ISubsystemDefinition => ({
     id,
     scope,
     kind: 'featurized',
@@ -67,7 +67,7 @@ export async function runFlows(environment: GlobalEnvironment): Promise<void> {
     control: () => NO_CONTROL,
   });
 
-  const subsystems: SubsystemDefinition[] = [
+  const subsystems: ISubsystemDefinition[] = [
     {
       id: 'storage',
       scope: 'tab',

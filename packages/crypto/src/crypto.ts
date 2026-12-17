@@ -31,10 +31,10 @@
 
 import {
   defineSubsystem,
-  type HostKind,
-  type ProcessorDef,
-  type SubsystemDefinition,
-  type View,
+  type THostKind,
+  type IProcessorDef,
+  type ISubsystemDefinition,
+  type IView,
 } from '@webkrnl/core';
 
 import type { CryptoConfig, KeyPurpose, KeySource } from './keys';
@@ -119,7 +119,7 @@ export interface CryptoOptions {
    * @summary The hosts to try, in order. The list must end with `virtual`.
    * @description The default is `['shared', 'dedicated', 'virtual']`.
    */
-  readonly hosts?: readonly HostKind[];
+  readonly hosts?: readonly THostKind[];
   /**
    * @summary The name of the IndexedDB database that keeps the keys.
    * @description The default is `__platform_crypto`.
@@ -154,7 +154,7 @@ export interface CryptoData {
   /**
    * @summary The host that runs the processor now, or `null` while it does not run.
    */
-  host: HostKind | null;
+  host: THostKind | null;
   /**
    * @summary The kind of key source.
    */
@@ -326,7 +326,7 @@ export interface CryptoControl {
     /**
      * @summary The state of Crypto: host, key source, persistence and keys.
      */
-    readonly state: View<Partial<CryptoData>>;
+    readonly state: IView<Partial<CryptoData>>;
   };
 }
 
@@ -352,16 +352,16 @@ export interface CryptoControl {
  * ```
  *
  * @param {CryptoOptions} [options] Key source, hosts and database.
- * @returns {SubsystemDefinition<CryptoData, CryptoControl>} The subsystem.
+ * @returns {ISubsystemDefinition<CryptoData, CryptoControl>} The subsystem.
  *
  * @public
  */
 export function createCrypto(
   options: CryptoOptions = {},
-): SubsystemDefinition<CryptoData, CryptoControl> {
+): ISubsystemDefinition<CryptoData, CryptoControl> {
   const source = options.keys ?? { kind: 'device' };
   const config: CryptoConfig = { source, database: options.database };
-  const processor: ProcessorDef<CryptoRequest, unknown> = {
+  const processor: IProcessorDef<CryptoRequest, unknown> = {
     id: 'crypto',
     job: 'sink',
     hosts: options.hosts ?? ['shared', 'dedicated', 'virtual'],

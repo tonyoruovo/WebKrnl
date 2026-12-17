@@ -15,7 +15,7 @@
  *   VirtualHost (main thread)   sum.worker.ts -- serveProcessor(module)
  *                                     ^
  *                                     | new Worker(new URL('./sum.worker.ts', import.meta.url))
- *                               ProcessorDef.dedicated / .shared
+ *                               IProcessorDef.dedicated / .shared
  *   ```
  *
  * @example
@@ -53,457 +53,695 @@
  * @author MathAid
  */
 
-import type { Scheduler } from './scheduler';
+import { createStore, type IView } from '../state';
+import { type IPortLike, RpcEndpoint, RpcTimeoutError } from '../transport';
+
+import { DEFAULT_HEARTBEAT } from './processor.const';
+import { HostFailureError, ProcessorStartError } from './processor.error';
+import { validateProcessorDef } from './processor.schema';
+import type {
+  IHeartbeatOptions,
+  IHost,
+  IProcessorDef,
+  IProcessorHandle,
+  IProcessorModule,
+  IProcessorRunnerOptions,
+  IProcessorStatus,
+  IScheduler,
+  IWorkerHostOptions,
+  TFailoverTrigger,
+  THostKind,
+} from './processor.types';
+import { createHost, createScheduler, createSliceScope, defaultBudget } from './processor.utils';
 
 /**
- * @summary Where a processor runs.
- * @description
- * - `shared`: a `SharedWorker`, shared by every tab of the origin.
- * - `dedicated`: a `Worker` owned by this tab.
- * - `virtual`: main-thread tasks. Always available; the last-resort fallback.
- *
- * @public
- */
-export type HostKind = 'shared' | 'dedicated' | 'virtual';
-
-/**
- * @summary The processor's view of its host.
+ * @summary Counts physical workers against a limit.
  *
  * @description
- * Tells the processor which `host` it is on, whether the current slice has
- * used its budget (`shouldYield`), lets it give the thread back
- * (`yield`), and lets it send one-way messages to its unit (`post`).
+ * `tryAcquire` takes a slot for a dedicated worker, or for a shared worker
+ * key (several acquisitions of the same shared key share one slot), and
+ * returns a release function, or `null` when the budget is used up. `used`
+ * is the number of slots taken; `limit` is the maximum.
  *
- * Every `setup` and `handle` call receives one. On the main thread,
- * respecting `shouldYield` is what keeps a processor from causing jank.
+ * Processor runners acquire a slot before starting a physical host. One
+ * budget is shared by the whole platform, so workers stay bounded across
+ * subsystems.
  *
  * @example
- * Example 1: Yielding in a long loop
+ * Example 1: Acquiring and releasing
  * ```ts
- * for (const row of rows) {
- *   index(row);
- *   if (scope.shouldYield()) await scope.yield();
+ * const budget = new WorkerBudget(2);
+ * const release = budget.tryAcquire('dedicated', 'sync');
+ * if (release) {
+ *   // start the worker; call release() when it stops
  * }
  * ```
  *
  * @example
- * Example 2: Reporting progress
+ * Example 2: Shared workers share a slot
  * ```ts
- * scope.post({ progress: done / total });
+ * budget.tryAcquire('shared', 'storage');
+ * budget.tryAcquire('shared', 'storage');
+ * budget.used; // 1
  * ```
  *
  * @public
  */
-export interface ProcessorScope {
-  /**
-   * @summary The host that runs the processor: `shared`, `dedicated` or `virtual`.
-   */
-  readonly host: HostKind;
-  /**
-   * @summary Tells if the current slice used its time budget (ARCHITECTURE §8.6).
-   * @description On a worker host it is always `false`. On the virtual host it
-   * becomes `true` after `sliceBudgetMs`, so long work can give the main thread back.
-   * @example
-   * A loop that stays responsive
-   * ```ts
-   * for (const item of items) {
-   *   work(item);
-   *   if (scope.shouldYield()) await scope.yield();
-   * }
-   * ```
-   * @returns {boolean} `true` when the processor should call `yield`.
-   */
-  shouldYield(): boolean;
-  /**
-   * @summary Gives the thread back, then continues with a new slice.
-   * @example
-   * Yielding between batches
-   * ```ts
-   * await scope.yield();
-   * ```
-   * @returns {Promise<void>} Resolves when the new slice starts.
-   */
-  yield(): Promise<void>;
-  /**
-   * @summary Sends a one-way message to the unit that owns the processor.
-   * @description A `Notifier` job uses it for its output. The message must be structured-cloneable.
-   * @example
-   * Reporting progress
-   * ```ts
-   * scope.post({ progress: done / total });
-   * ```
-   * @param {unknown} message The message.
-   */
-  post(message: unknown): void;
-}
+export class WorkerBudget {
+  #dedicated = 0;
+  readonly #shared = new Map<string, number>();
 
-/**
- * @summary A processor: the same module on every host.
- *
- * @description
- * `handle` receives one structured-cloneable message and returns (or resolves
- * with) the result. Optional `setup` runs once when the host starts, and
- * optional `teardown` when it stops.
- *
- * Write it once, usually with {@linkcode defineProcessor}, and reference it
- * from both a {@linkcode ProcessorDef}'s `load` and a worker entry file.
- *
- * @example
- * Example 1: A pure transformation
- * ```ts
- * const upper: ProcessorModule<string, string> = { handle: (text) => text.toUpperCase() };
- * ```
- *
- * @example
- * Example 2: With setup and teardown
- * ```ts
- * let index: SearchIndex;
- * const search: ProcessorModule<string, string[]> = {
- *   setup: async () => { index = await buildIndex(); },
- *   handle: (query) => index.search(query),
- *   teardown: () => index.dispose(),
- * };
- * ```
- *
- * @template In The message type.
- * @template Out The result type.
- * @public
- */
-export interface ProcessorModule<In = unknown, Out = unknown> {
   /**
-   * @summary Prepares the processor. The host calls it one time, when it starts.
-   * @description `config` is the `config` of the processor definition
-   * (ARCHITECTURE §8.7). A shared worker gets the config of the first tab that
-   * connects. When `setup` throws, the host does not start and the runner
-   * fails over to the next host: use this to refuse a host that cannot do the job.
-   * @example
-   * Example 1: Opening a cache
-   * ```ts
-   * setup: async () => void (cache = await caches.open('thumbnails')),
-   * ```
-   * @example
-   * Example 2: Refusing a host without IndexedDB
-   * ```ts
-   * setup: (scope, config) => {
-   *   if (typeof indexedDB === 'undefined') throw new Error('No IndexedDB on this host.');
-   *   database = (config as { database: string }).database;
-   * },
-   * ```
-   * @param {ProcessorScope} scope The scope of the processor.
-   * @param {unknown} [config] The configuration from the processor definition.
-   * @returns {void | Promise<void>} Resolves when the processor is ready.
+   * @summary Creates a budget with a fixed limit.
+   * @param {number} limit The maximum number of physical workers. An integer, at least 1.
+   * @throws {RangeError} When `limit` is not an integer of at least 1.
    */
-  setup?(scope: ProcessorScope, config?: unknown): void | Promise<void>;
-  /**
-   * @summary Handles one message and returns the result.
-   * @description The message and the result must be structured-cloneable,
-   * because they can cross a worker boundary.
-   * @example
-   * Adding numbers
-   * ```ts
-   * handle: ({ items }) => items.reduce((sum, n) => sum + n, 0),
-   * ```
-   * @param {In} message The message.
-   * @param {ProcessorScope} scope The scope of the processor.
-   * @returns {Out | Promise<Out>} The result.
-   */
-  handle(message: In, scope: ProcessorScope): Out | Promise<Out>;
-  /**
-   * @summary Releases what `setup` got. The host calls it when it stops.
-   * @example
-   * Closing a database
-   * ```ts
-   * teardown: () => db.close(),
-   * ```
-   * @returns {void | Promise<void>} Resolves when the processor is released.
-   */
-  teardown?(): void | Promise<void>;
-}
-
-/**
- * @summary What a processor does with packets (ARCHITECTURE §8.4).
- * @description
- * - `sink`: consumes and updates state; emits nothing.
- * - `scheduler`: orders internal work and outgoing packets, 1-to-1.
- * - `notifier`: emits broadcasts.
- *
- * @public
- */
-export type ProcessorJob = 'sink' | 'scheduler' | 'notifier';
-
-/**
- * @summary Heartbeat settings for a physical host.
- *
- * @description
- * The host pings the worker every `intervalMs`; a ping unanswered after
- * `timeoutMs` fails the host with the `heartbeat-missed` trigger.
- *
- * @example
- * Example 1: A tighter heartbeat for a latency-sensitive worker
- * ```ts
- * heartbeat: { dedicated: { intervalMs: 1_000, timeoutMs: 500 } },
- * ```
- *
- * @example
- * Example 2: Turning the shared-host heartbeat off
- * ```ts
- * heartbeat: { shared: false },
- * ```
- *
- * @public
- */
-export interface HeartbeatOptions {
-  /**
-   * @summary The time between two pings, in milliseconds.
-   */
-  readonly intervalMs: number;
-  /**
-   * @summary The longest time to wait for the answer to a ping, in milliseconds.
-   * @description A ping without an answer in this time is a missed heartbeat,
-   * and the runner fails over to the next host.
-   */
-  readonly timeoutMs: number;
-}
-
-/**
- * @summary How a unit declares a processor.
- *
- * @description
- * Names the processor (`id`) and its `job`, lists its `hosts` in order of
- * preference (ending with `virtual`), and says how to get the module on each:
- * `load` for the virtual host, and `dedicated` and `shared` worker factories
- * for physical hosts. `handshakeTimeoutMs` and `heartbeat` tune failure
- * detection.
- *
- * Units list these in `processors`. The kernel starts them before the
- * unit's `init`, on the first host that works, and moves them down the list
- * when a host fails. The factories must be written at the definition site
- * with `new Worker(new URL(..., import.meta.url))`, because that literal
- * pattern is what bundlers detect.
- *
- * @example
- * Example 1: Shared first, then dedicated, then the main thread
- * ```ts
- * const crypto: ProcessorDef<CryptoRequest, CryptoResult> = {
- *   id: 'crypto',
- *   job: 'sink',
- *   hosts: ['shared', 'dedicated', 'virtual'],
- *   load: () => import('./crypto.processor').then((m) => m.crypto),
- *   shared: () => new SharedWorker(new URL('./crypto.worker.ts', import.meta.url), { type: 'module', name: 'crypto' }),
- *   dedicated: () => new Worker(new URL('./crypto.worker.ts', import.meta.url), { type: 'module' }),
- * };
- * ```
- *
- * @example
- * Example 2: Main thread only
- * ```ts
- * const format: ProcessorDef<string, string> = {
- *   id: 'format',
- *   job: 'sink',
- *   hosts: ['virtual'],
- *   load: async () => ({ handle: (text) => text.trim() }),
- * };
- * ```
- *
- * @template In The message type.
- * @template Out The result type.
- * @public
- */
-export interface ProcessorDef<In = unknown, Out = unknown> {
-  /**
-   * @summary The id of the processor. It must be unique in the unit.
-   * @description The unit gets the processor with `ctx.processor(id)`.
-   */
-  readonly id: string;
-  /**
-   * @summary What the processor does with packets (ARCHITECTURE §8.4).
-   */
-  readonly job: ProcessorJob;
-  /**
-   * @summary The hosts to try, in order of preference.
-   * @description The list must end with `virtual`, which is always available
-   * (ARCHITECTURE §8.3). The runner fails over along this list.
-   */
-  readonly hosts: readonly HostKind[];
-  /**
-   * @summary Loads the module for the virtual host.
-   * @description Use a dynamic `import()`, so the module loads only when the virtual host runs.
-   */
-  readonly load: () => Promise<ProcessorModule<In, Out>>;
-  /**
-   * @summary Makes the dedicated worker.
-   * @description Write it as a literal, so bundlers find the worker file:
-   * `() => new Worker(new URL('./x.worker.ts', import.meta.url), { type: 'module' })`.
-   */
-  readonly dedicated?: () => Worker;
-  /**
-   * @summary Makes the shared worker.
-   * @description Write it as a literal, as for `dedicated`, with `SharedWorker`.
-   */
-  readonly shared?: () => SharedWorker;
-  /**
-   * @summary The longest time for a worker to answer the handshake, in milliseconds.
-   * @description After this time, the runner fails over to the next host.
-   * Without it, the kernel option `processors.handshakeTimeoutMs` applies,
-   * then the default of 5000 (ARCHITECTURE §8.3).
-   */
-  readonly handshakeTimeoutMs?: number;
-  /**
-   * @summary The configuration that every host gives to `setup` (ARCHITECTURE §8.7).
-   * @description The value must be structured-cloneable, because a worker
-   * host sends it in the handshake. Without it, `setup` gets `undefined`.
-   */
-  readonly config?: unknown;
-  /**
-   * @summary The heartbeat for worker hosts.
-   * @description By default, shared hosts use `DEFAULT_SHARED_HEARTBEAT`
-   * and dedicated hosts have no heartbeat. Use `false` to turn a heartbeat off.
-   */
-  readonly heartbeat?: {
+  constructor(
     /**
-     * @summary The heartbeat for a shared worker, or `false` for none.
+     * @summary The maximum number of physical workers that can run at the same time.
+     * @description One shared worker counts one time, however many units use it.
      */
-    readonly shared?: HeartbeatOptions | false;
-    /**
-     * @summary The heartbeat for a dedicated worker, or `false` for none.
-     */
-    readonly dedicated?: HeartbeatOptions | false;
+    readonly limit: number,
+  ) {
+    if (!Number.isInteger(limit) || limit < 1)
+      throw new RangeError('The worker budget must be at least 1.');
+  }
+
+  /**
+   * @summary Returns the budget for this device: one worker fewer than its cores, between 1 and `maxWorkers`.
+   * @param {number} [maxWorkers=4] Upper bound.
+   * @param {number} [hardwareConcurrency] Logical cores. Defaults to `navigator.hardwareConcurrency`, or 2.
+   * @returns {WorkerBudget} The budget.
+   */
+  static forDevice(
+    maxWorkers: number = 4,
+    hardwareConcurrency: number = globalThis.navigator?.hardwareConcurrency ?? 2,
+  ): WorkerBudget {
+    return new WorkerBudget(Math.min(Math.max(hardwareConcurrency - 1, 1), maxWorkers));
+  }
+
+  /**
+   * @summary How many slots are taken.
+   * @returns {number} Dedicated workers plus distinct shared keys.
+   */
+  get used(): number {
+    return this.#dedicated + this.#shared.size;
+  }
+
+  /**
+   * @summary Takes a slot, if one is free.
+   * @param {Exclude<THostKind, 'virtual'>} kind The worker kind.
+   * @param {string} key Identifies the worker. Shared workers with the same key share a slot.
+   * @returns {(() => void) | null} A function that releases the slot (safe to call twice), or `null` when the budget is used up.
+   */
+  tryAcquire(kind: Exclude<THostKind, 'virtual'>, key: string): (() => void) | null {
+    if (kind === 'shared' && this.#shared.has(key)) {
+      this.#shared.set(key, this.#shared.get(key)! + 1);
+    } else if (this.used >= this.limit) {
+      return null;
+    } else if (kind === 'shared') {
+      this.#shared.set(key, 1);
+    } else {
+      this.#dedicated += 1;
+    }
+
+    let released = false;
+    return () => {
+      if (released) return;
+      released = true;
+      if (kind === 'dedicated') {
+        this.#dedicated -= 1;
+        return;
+      }
+      const count = this.#shared.get(key)! - 1;
+      if (count === 0) this.#shared.delete(key);
+      else this.#shared.set(key, count);
+    };
+  }
+}
+
+/**
+ * @summary A listener set with an emitter.
+ * @internal
+ */
+function listeners<T>() {
+  const set = new Set<(value: T) => void>();
+  return {
+    add(listener: (value: T) => void) {
+      set.add(listener);
+      return () => void set.delete(listener);
+    },
+    emit(value: T) {
+      for (const listener of [...set]) listener(value);
+    },
   };
 }
 
 /**
- * @summary The default shared-host heartbeat: a ping every 5 s, answered within 2 s.
- * @constant
- * @public
- */
-export const DEFAULT_HEARTBEAT: HeartbeatOptions = { intervalMs: 5_000, timeoutMs: 2_000 };
-
-/**
- * @summary Declares a processor module with type inference.
+ * @summary Runs the processor on the main thread, one task per message.
  *
  * @description
- * Returns `module` unchanged; it only infers `In` and `Out` so `handle`'s
- * message and result are typed.
+ * Loads the module with the definition's `load`, runs `setup`, and runs each
+ * `call` as a separate scheduler task with a fresh slice. It never fails
+ * over: it is the last resort for every processor.
  *
  * @example
- * Example 1: Typed message and result
+ * Example 1: Running a processor without workers
  * ```ts
- * export const hash = defineProcessor<ArrayBuffer, string>({
- *   handle: async (buffer) => toHex(await crypto.subtle.digest('SHA-256', buffer)),
- * });
+ * const host = new VirtualHost(async () => sum, createScheduler(), 5);
+ * await host.start();
+ * await host.call([1, 2, 3]); // 6
  * ```
  *
  * @example
- * Example 2: Serving it from a worker
+ * Example 2: Receiving progress posts
  * ```ts
- * serveProcessor(hash);
+ * host.onPost((message) => updateProgress(message));
  * ```
  *
  * @template In The message type.
  * @template Out The result type.
- * @param {ProcessorModule<In, Out>} module The module.
- * @returns {ProcessorModule<In, Out>} The same module.
- *
  * @public
  */
-export function defineProcessor<In, Out>(
-  module: ProcessorModule<In, Out>,
-): ProcessorModule<In, Out> {
-  return module;
+export class VirtualHost<In, Out> implements IHost<In, Out> {
+  /**
+   * @summary The kind of host: always `'virtual'` (the main thread).
+   */
+  readonly kind = 'virtual';
+  readonly #posts = listeners<unknown>();
+  readonly #scope;
+  #module: IProcessorModule<In, Out> | null = null;
+  // Calls that are accepted and wait in the scheduler. stop() lets them finish first.
+  readonly #pending = new Set<Promise<unknown>>();
+
+  /**
+   * @summary Creates a host for one module. The module loads in `start`.
+   * @param {() => Promise<IProcessorModule<In, Out>>} load Loads the processor module.
+   * @param {IScheduler} scheduler Runs each message as a task, and yields.
+   * @param {number} sliceBudgetMs The slice budget (ARCHITECTURE §8.6).
+   * @param {unknown} [config] The configuration for `setup` (ARCHITECTURE §8.7).
+   */
+  constructor(
+    private readonly load: () => Promise<IProcessorModule<In, Out>>,
+    private readonly scheduler: IScheduler,
+    sliceBudgetMs: number,
+    private readonly config?: unknown,
+  ) {
+    this.#scope = createSliceScope('virtual', scheduler, sliceBudgetMs, (m) => this.#posts.emit(m));
+  }
+
+  /**
+   * @summary Loads the module and runs its `setup` with the configuration.
+   * @returns {Promise<void>} Resolves once ready. Rejects with whatever `load` or `setup` throws.
+   */
+  async start(): Promise<void> {
+    this.#module = await this.load();
+    await this.#module.setup?.(this.#scope, this.config);
+  }
+
+  /**
+   * @summary Runs one message as a main-thread task.
+   * @param {In} message The message.
+   * @returns {Promise<Out>} The result. Rejects when not started, or with what `handle` throws.
+   */
+  call(message: In): Promise<Out> {
+    const module = this.#module;
+    if (!module) return Promise.reject(new Error('The virtual host is not started.'));
+    const task = this.scheduler.postTask(() => {
+      this.#scope.startSlice();
+      return module.handle(message, this.#scope);
+    });
+    this.#pending.add(task);
+    const done = () => void this.#pending.delete(task);
+    task.then(done, done);
+    return task;
+  }
+
+  /**
+   * @summary Listens to the processor's one-way messages.
+   * @param {(message: unknown) => void} listener Receives each message.
+   * @returns {() => void} Removes the listener.
+   */
+  onPost(listener: (message: unknown) => void): () => void {
+    return this.#posts.add(listener);
+  }
+
+  /**
+   * @summary Never fires: the main thread is the last resort and does not fail over.
+   * @returns {() => void} A no-op unsubscribe function.
+   */
+  onFailure(): () => void {
+    return () => {}; // the main thread is the last resort; it does not fail over
+  }
+
+  /**
+   * @summary Runs the module's `teardown` and forgets the module.
+   * @returns {Promise<void>} Resolves after teardown.
+   */
+  async stop(): Promise<void> {
+    const module = this.#module;
+    this.#module = null;
+    // A call that was accepted before the stop runs before the teardown: a write is not lost.
+    await Promise.allSettled([...this.#pending]);
+    await module?.teardown?.();
+  }
 }
 
 /**
- * @summary Checks a processor definition.
+ * @summary Runs the processor in a dedicated or shared worker.
  *
  * @description
- * Requires at least one host, `virtual` as the last host, no host listed
- * twice, and a worker factory for every physical host. The kernel calls it
- * for every processor at construction, so a bad definition fails fast.
+ * Creates the worker with the definition's factory, performs the `hello`
+ * handshake, then sends each `call` over the request/response protocol.
+ * Watches for the four failover triggers; on the first one it terminates the
+ * worker, rejects pending calls with a {@linkcode HostFailureError}, and
+ * reports the failure. A worker `error` event it handles this way is marked
+ * handled (`preventDefault`), so the page does not report it as uncaught.
  *
  * @example
- * Example 1: A valid definition passes silently
+ * Example 1: A dedicated worker
  * ```ts
- * validateProcessorDef({ id: 'p', job: 'sink', hosts: ['virtual'], load });
+ * const host = new WorkerHost('dedicated', () => new Worker(new URL('./sum.worker.ts', import.meta.url), { type: 'module' }), {
+ *   processorId: 'sum',
+ * });
+ * await host.start();
  * ```
  *
  * @example
- * Example 2: A missing fallback
+ * Example 2: Reacting to a failure
  * ```ts
- * validateProcessorDef({ id: 'p', job: 'sink', hosts: ['dedicated'], load, dedicated });
- * // throws: hosts must end with 'virtual'
+ * host.onFailure((failure) => console.warn(`worker lost: ${failure.trigger}`));
  * ```
  *
- * @param {ProcessorDef<never, unknown>} def The definition.
- * @throws {Error} When the hosts are empty, repeated, do not end with `virtual`, or a physical host has no worker factory.
- *
+ * @template In The message type.
+ * @template Out The result type.
  * @public
  */
-export function validateProcessorDef(def: ProcessorDef<never, unknown>): void {
-  const where = `Processor "${def.id}"`;
-  if (def.hosts.length === 0 || def.hosts.at(-1) !== 'virtual') {
-    throw new Error(`${where}: hosts must end with 'virtual' (the fallback).`);
+export class WorkerHost<In, Out> implements IHost<In, Out> {
+  readonly #posts = listeners<unknown>();
+  readonly #failures = listeners<HostFailureError>();
+  #worker: Worker | SharedWorker | null = null;
+  #endpoint: RpcEndpoint | null = null;
+  #heartbeat: ReturnType<typeof setInterval> | undefined;
+  #failure: HostFailureError | null = null;
+  #onFailureDuringStart: ((error: HostFailureError) => void) | null = null;
+
+  /**
+   * @summary Creates a host for one worker. The worker starts in `start`.
+   * @param {'dedicated' | 'shared'} kind The worker kind.
+   * @param {() => Worker | SharedWorker} factory Makes the worker.
+   * @param {IWorkerHostOptions} options The processor id, handshake timeout and heartbeat.
+   */
+  constructor(
+    /**
+     * @summary The kind of host: `'dedicated'` or `'shared'`.
+     */
+    readonly kind: Extract<THostKind, 'shared' | 'dedicated'>,
+    private readonly factory: () => Worker | SharedWorker,
+    private readonly options: IWorkerHostOptions,
+  ) {}
+
+  /**
+   * @summary Creates the worker and completes the handshake.
+   * @returns {Promise<void>} Resolves once the worker answered the handshake.
+   * @throws {HostFailureError} `unavailable`, `error` or `handshake-timeout`.
+   */
+  async start(): Promise<void> {
+    const constructorName = this.kind === 'dedicated' ? 'Worker' : 'SharedWorker';
+    if (typeof (globalThis as Record<string, unknown>)[constructorName] !== 'function') {
+      throw new HostFailureError(
+        this.kind,
+        'unavailable',
+        `${constructorName} is not available here.`,
+      );
+    }
+    let worker: Worker | SharedWorker;
+    try {
+      worker = this.factory();
+    } catch (cause) {
+      throw new HostFailureError(this.kind, 'unavailable', 'The worker could not be created.', {
+        cause,
+      });
+    }
+    this.#worker = worker;
+    const port = (this.kind === 'dedicated'
+      ? worker
+      : (worker as SharedWorker).port) as unknown as IPortLike;
+
+    worker.addEventListener('error', (event) => {
+      // The host handles it by failing over, so the page does not report it as uncaught.
+      event.preventDefault();
+      this.#fail('error', (event as ErrorEvent).message || 'The worker reported an error.');
+    });
+    port.addEventListener('messageerror', () =>
+      this.#fail('error', 'A message could not be deserialized.'),
+    );
+
+    const endpoint = new RpcEndpoint(port);
+    this.#endpoint = endpoint;
+    endpoint.onNote('post', (message) => this.#posts.emit(message));
+
+    // The handshake fails on whichever comes first: a timeout or a failure event.
+    const failedDuringStart = new Promise<never>((_, reject) => {
+      this.#onFailureDuringStart = reject;
+    });
+    const timeoutMs = this.options.handshakeTimeoutMs ?? 5_000;
+    try {
+      await Promise.race([
+        endpoint.request(
+          'hello',
+          { processor: this.options.processorId, config: this.options.config },
+          { timeoutMs },
+        ),
+        failedDuringStart,
+      ]);
+    } catch (error) {
+      if (error instanceof HostFailureError) throw error;
+      const trigger = error instanceof RpcTimeoutError ? 'handshake-timeout' : 'error';
+      const failure = this.#fail(trigger, (error as Error).message, error);
+      throw failure;
+    } finally {
+      this.#onFailureDuringStart = null;
+    }
+
+    const heartbeat =
+      this.options.heartbeat === undefined
+        ? this.kind === 'shared'
+          ? DEFAULT_HEARTBEAT
+          : false
+        : this.options.heartbeat;
+    if (heartbeat) this.#startHeartbeat(heartbeat);
   }
-  if (new Set(def.hosts).size !== def.hosts.length) {
-    throw new Error(`${where}: a host is listed twice.`);
+
+  /**
+   * @summary Runs one message in the worker.
+   * @param {In} message The message. Must be structured-cloneable.
+   * @returns {Promise<Out>} The result.
+   * @throws {HostFailureError} When the host has failed, or fails while the call is pending.
+   */
+  call(message: In): Promise<Out> {
+    if (this.#failure) return Promise.reject(this.#failure);
+    if (!this.#endpoint) return Promise.reject(new Error(`The ${this.kind} host is not started.`));
+    return this.#endpoint.request<Out>('call', message);
   }
-  for (const kind of def.hosts) {
-    if (kind !== 'virtual' && !def[kind]) {
-      throw new Error(`${where}: the '${kind}' host needs a '${kind}' worker factory.`);
+
+  /**
+   * @summary Listens to the processor's one-way messages.
+   * @param {(message: unknown) => void} listener Receives each message.
+   * @returns {() => void} Removes the listener.
+   */
+  onPost(listener: (message: unknown) => void): () => void {
+    return this.#posts.add(listener);
+  }
+
+  /**
+   * @summary Listens for a failure after start.
+   * @param {(error: HostFailureError) => void} listener Called once, with the failure.
+   * @returns {() => void} Removes the listener.
+   */
+  onFailure(listener: (error: HostFailureError) => void): () => void {
+    return this.#failures.add(listener);
+  }
+
+  /**
+   * @summary Stops the heartbeat, tells the worker to close, and terminates it.
+   * @returns {Promise<void>} Resolves once stopped.
+   */
+  async stop(): Promise<void> {
+    clearInterval(this.#heartbeat);
+    this.#endpoint?.notify('close');
+    this.#endpoint?.close();
+    this.#terminate();
+  }
+
+  /**
+   * @summary Pings the worker every `intervalMs`; an unanswered ping fails the host.
+   * @internal
+   */
+  #startHeartbeat({ intervalMs, timeoutMs }: IHeartbeatOptions): void {
+    let beat = 0;
+    this.#heartbeat = setInterval(() => {
+      this.#endpoint?.request('ping', ++beat, { timeoutMs }).catch((error) => {
+        if (error instanceof RpcTimeoutError) {
+          this.#fail('heartbeat-missed', `No reply to a ping within ${timeoutMs} ms.`, error);
+        }
+      });
+    }, intervalMs);
+  }
+
+  /**
+   * @summary Fails the host once: terminates it, rejects pending calls, and notifies listeners.
+   * @returns {HostFailureError} The failure (the first one, if already failed).
+   * @internal
+   */
+  #fail(trigger: TFailoverTrigger, message: string, cause?: unknown): HostFailureError {
+    if (this.#failure) return this.#failure;
+    const failure = new HostFailureError(this.kind, trigger, message, { cause });
+    this.#failure = failure;
+    clearInterval(this.#heartbeat);
+    this.#endpoint?.close(failure);
+    this.#terminate();
+    if (this.#onFailureDuringStart) this.#onFailureDuringStart(failure);
+    else this.#failures.emit(failure);
+    return failure;
+  }
+
+  /**
+   * @summary Terminates a dedicated worker, or closes a shared worker's port.
+   * @internal
+   */
+  #terminate(): void {
+    const worker = this.#worker;
+    this.#worker = null;
+    if (!worker) return;
+    if ('terminate' in worker) worker.terminate();
+    else worker.port.close();
+  }
+}
+
+/**
+ * @summary Runs one processor with hybrid failover.
+ *
+ * @description
+ * Implements {@linkcode IProcessorHandle}. `start` tries the definition's
+ * hosts in order, taking a worker-budget slot for physical ones, and keeps
+ * the first that starts. When that host fails (a rejected call or a failure
+ * event), it releases the slot, records the failover, starts the next host,
+ * and re-runs calls that were in flight. `stop` shuts the current host down.
+ *
+ * The kernel creates one per declared processor, before the unit's `init`,
+ * and stops it during teardown.
+ *
+ * @example
+ * Example 1: Start, call, stop
+ * ```ts
+ * const runner = new ProcessorRunner(def, { budget: new WorkerBudget(2) });
+ * await runner.start();
+ * await runner.call(input);
+ * await runner.stop();
+ * ```
+ *
+ * @example
+ * Example 2: Observing where it runs
+ * ```ts
+ * runner.status.subscribe(() => console.log('now on', runner.status.getSnapshot().host));
+ * ```
+ *
+ * @template In The message type.
+ * @template Out The result type.
+ * @public
+ */
+export class ProcessorRunner<In = unknown, Out = unknown> implements IProcessorHandle<In, Out> {
+  readonly #store = createStore<IProcessorStatus>({ host: null, failovers: [] });
+  readonly #posts = new Set<(message: unknown) => void>();
+  readonly #scheduler: IScheduler;
+  readonly #budget: WorkerBudget;
+  readonly #create: typeof createHost;
+  #host: IHost<In, Out> | null = null;
+  #index = -1;
+  #release: (() => void) | null = null;
+  #unsubscribe: (() => void)[] = [];
+  #switching: Promise<void> | null = null;
+
+  /**
+   * @summary Creates a runner for one processor. No host starts until `start`.
+   * @param {IProcessorDef<In, Out>} def The processor definition.
+   * @param {IProcessorRunnerOptions} [options] Scheduler, budget, slice budget, handshake timeout and host factory.
+   * @throws {Error} When the definition is invalid (see `validateProcessorDef`).
+   */
+  constructor(
+    /**
+     * @summary The definition of the processor.
+     */
+    readonly def: IProcessorDef<In, Out>,
+    private readonly options: IProcessorRunnerOptions = {},
+  ) {
+    validateProcessorDef(def as IProcessorDef<never, unknown>);
+    this.#scheduler = options.scheduler ?? createScheduler();
+    this.#budget = options.budget ?? defaultBudget();
+    this.#create = options.createHost ?? createHost;
+  }
+
+  /**
+   * @summary The processor's id.
+   * @returns {string} The definition's id.
+   */
+  get id(): string {
+    return this.def.id;
+  }
+
+  /**
+   * @summary The current host and the failovers so far.
+   * @returns {IView<IProcessorStatus>} The view.
+   */
+  get status(): IView<IProcessorStatus> {
+    return this.#store.view;
+  }
+
+  /**
+   * @summary Starts on the first host that works.
+   * @returns {Promise<void>} Resolves once a host is running.
+   * @throws {ProcessorStartError} When even the virtual host fails to start.
+   */
+  async start(): Promise<void> {
+    await this.#startFrom(0);
+  }
+
+  /**
+   * @summary Runs one message, re-running it on the next host if the current one fails.
+   * @param {In} message The message.
+   * @returns {Promise<Out>} The result.
+   * @throws {Error} When the runner is not running, or with what the processor throws.
+   * @throws {ProcessorStartError} When every remaining host fails during the call.
+   */
+  async call(message: In): Promise<Out> {
+    for (;;) {
+      await this.#switching;
+      const host = this.#host;
+      if (!host) throw new Error(`Processor "${this.id}" is not running.`);
+      try {
+        return await host.call(message);
+      } catch (error) {
+        if (!(error instanceof HostFailureError)) throw error;
+        // Switch (unless another caller already did), then re-run on the next host.
+        if (host === this.#host) await this.#failover(error);
+      }
     }
   }
-}
 
-/**
- * @summary Creates a {@linkcode ProcessorScope} that measures slices against a time budget.
- *
- * @description
- * Hosts call `startSlice()` before each message. `shouldYield()` is `true`
- * once `budgetMs` has passed since then (or since the last `yield()`).
- *
- * @example
- * Example 1: In a host
- * ```ts
- * const scope = createSliceScope('virtual', scheduler, 5, (m) => emit(m));
- * scope.startSlice();
- * await module.handle(message, scope);
- * ```
- *
- * @example
- * Example 2: With a fake clock in a test
- * ```ts
- * let t = 0;
- * const scope = createSliceScope('virtual', scheduler, 5, () => {}, () => t);
- * t = 10;
- * scope.shouldYield(); // true
- * ```
- *
- * @param {HostKind} host The host the scope belongs to.
- * @param {Scheduler} scheduler Used to yield.
- * @param {number} budgetMs The slice budget (ARCHITECTURE §8.6).
- * @param {(message: unknown) => void} post Delivers one-way messages.
- * @param {() => number} [now] Clock. Defaults to `performance.now`.
- * @returns {ProcessorScope & { startSlice(): void }} The scope, plus `startSlice`.
- *
- * @public
- */
-export function createSliceScope(
-  host: HostKind,
-  scheduler: Scheduler,
-  budgetMs: number,
-  post: (message: unknown) => void,
-  now: () => number = () => performance.now(),
-): ProcessorScope & { startSlice(): void } {
-  let sliceStart = now();
-  return {
-    host,
-    shouldYield: () => now() - sliceStart >= budgetMs,
-    async yield() {
-      await scheduler.yield();
-      sliceStart = now();
-    },
-    post,
-    startSlice() {
-      sliceStart = now();
-    },
-  };
+  /**
+   * @summary Listens to the processor's one-way messages, whatever the host.
+   * @param {(message: unknown) => void} listener Receives each message.
+   * @returns {() => void} Removes the listener.
+   */
+  onPost(listener: (message: unknown) => void): () => void {
+    this.#posts.add(listener);
+    return () => this.#posts.delete(listener);
+  }
+
+  /**
+   * @summary Stops the current host and releases its budget slot.
+   * @returns {Promise<void>} Resolves once stopped.
+   */
+  async stop(): Promise<void> {
+    await this.#switching;
+    const host = this.#host;
+    this.#detach();
+    await host?.stop();
+    this.#store.set({ ...this.#store.view.getSnapshot(), host: null });
+  }
+
+  /**
+   * @summary Switches to the next host, once, however many callers report the failure.
+   * @internal
+   */
+  #failover(error: HostFailureError): Promise<void> {
+    this.#switching ??= (async () => {
+      this.#record(error);
+      this.#detach();
+      await this.#startFrom(this.#index + 1);
+    })().finally(() => {
+      this.#switching = null;
+    });
+    return this.#switching;
+  }
+
+  /**
+   * @summary Starts the first working host from index `first` on.
+   * @throws {ProcessorStartError} When none starts.
+   * @internal
+   */
+  async #startFrom(first: number): Promise<void> {
+    const hosts = this.def.hosts;
+    for (let index = first; index < hosts.length; index++) {
+      const kind = hosts[index];
+      let release: (() => void) | null = null;
+      if (kind !== 'virtual') {
+        release = this.#budget.tryAcquire(kind, `${kind}:${this.id}`);
+        if (!release) {
+          this.#record(new HostFailureError(kind, 'budget', 'The worker budget is used up.'));
+          continue;
+        }
+      }
+      const host = this.#create(kind, this.def, {
+        scheduler: this.#scheduler,
+        sliceBudgetMs: this.options.sliceBudgetMs ?? 5,
+        handshakeTimeoutMs: this.options.handshakeTimeoutMs,
+      });
+      try {
+        await host.start();
+      } catch (error) {
+        release?.();
+        this.#record(
+          error instanceof HostFailureError
+            ? error
+            : new HostFailureError(kind, 'error', (error as Error)?.message ?? String(error), {
+                cause: error,
+              }),
+        );
+        continue;
+      }
+      this.#host = host;
+      this.#index = index;
+      this.#release = release;
+      this.#unsubscribe = [
+        // No caller to throw to: if no host can start, the status shows `host: null`.
+        host.onFailure((failure) => void this.#failover(failure).catch(() => {})),
+        host.onPost((message) => {
+          for (const listener of [...this.#posts]) listener(message);
+        }),
+      ];
+      this.#store.set({ ...this.#store.view.getSnapshot(), host: kind });
+      return;
+    }
+    this.#store.set({ ...this.#store.view.getSnapshot(), host: null });
+    throw new ProcessorStartError(`Processor "${this.id}" could not start on any host.`);
+  }
+
+  /**
+   * @summary Unsubscribes from the current host and releases its budget slot.
+   * @internal
+   */
+  #detach(): void {
+    for (const unsubscribe of this.#unsubscribe) unsubscribe();
+    this.#unsubscribe = [];
+    this.#release?.();
+    this.#release = null;
+    this.#host = null;
+  }
+
+  /**
+   * @summary Appends a failover to the status.
+   * @internal
+   */
+  #record(error: HostFailureError): void {
+    const current = this.#store.view.getSnapshot();
+    this.#store.set({
+      ...current,
+      failovers: [
+        ...current.failovers,
+        { host: error.host, trigger: error.trigger, message: error.message },
+      ],
+    });
+  }
 }

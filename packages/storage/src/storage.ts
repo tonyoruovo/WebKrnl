@@ -28,12 +28,12 @@
 
 import {
   defineSubsystem,
-  type HostKind,
-  type ProcessorDef,
-  type SubsystemDefinition,
-  type UnitContext,
+  type THostKind,
+  type IProcessorDef,
+  type ISubsystemDefinition,
+  type IUnitContext,
   toPortable,
-  type View,
+  type IView,
 } from '@webkrnl/core';
 import {
   CRYPTO_ID,
@@ -194,7 +194,7 @@ export interface StorageOptions {
   /**
    * @summary The hosts to try, in order. The default is `['shared', 'virtual']`.
    */
-  readonly hosts?: readonly HostKind[];
+  readonly hosts?: readonly THostKind[];
   /**
    * @summary The backend chain. The default depends on the host.
    */
@@ -247,7 +247,7 @@ export interface StorageData {
   /**
    * @summary The host of the coordinator, or `null` before it starts.
    */
-  host: HostKind | null;
+  host: THostKind | null;
   /**
    * @summary The active backend, or `null` before the coordinator starts.
    */
@@ -345,7 +345,7 @@ export interface StorageControl {
     /**
      * @summary The state of the subsystem.
      */
-    readonly state: View<Partial<StorageData>>;
+    readonly state: IView<Partial<StorageData>>;
   };
 }
 
@@ -365,12 +365,12 @@ export interface StorageControl {
  * ```
  *
  * @param {StorageOptions} [options] The namespace, hosts, backends, keys and quota monitor.
- * @returns {SubsystemDefinition<StorageData, StorageControl>} The definition, for the kernel.
+ * @returns {ISubsystemDefinition<StorageData, StorageControl>} The definition, for the kernel.
  * @public
  */
 export function createStorage(
   options: StorageOptions = {},
-): SubsystemDefinition<StorageData, StorageControl> {
+): ISubsystemDefinition<StorageData, StorageControl> {
   const database = options.database ?? '__platform_storage';
   const config: CoordinatorConfig = {
     namespace: {
@@ -383,7 +383,7 @@ export function createStorage(
     ...(options.backends ? { backends: options.backends } : {}),
   };
 
-  const processor: ProcessorDef<StorageRequest, unknown> = {
+  const processor: IProcessorDef<StorageRequest, unknown> = {
     id: 'coordinator',
     job: 'sink',
     hosts: options.hosts ?? ['shared', 'virtual'],
@@ -404,7 +404,7 @@ export function createStorage(
   // Runs the key check while the subsystem runs.
   let checkKeys: (() => Promise<void>) | null = null;
 
-  const deliver = (ctx: UnitContext<StorageData>, change: StorageChange) => {
+  const deliver = (ctx: IUnitContext<StorageData>, change: StorageChange) => {
     const targets =
       change.collection === null ? [...listeners.values()] : [listeners.get(change.collection)];
     for (const set of targets) {

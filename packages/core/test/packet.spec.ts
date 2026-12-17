@@ -14,9 +14,9 @@ import {
   encodeWire,
   makeFingerprint,
   reaches,
-  type FingerprintTrail,
-  type Relation,
-  type Scope,
+  type IFingerprintTrail,
+  type TRelation,
+  type TScope,
 } from '../src';
 
 function counterIds() {
@@ -67,14 +67,14 @@ describe('fingerprint trail', () => {
   const fp = (i: number) => makeFingerprint('s', `a${i}`, { timestamp: i });
 
   it('keeps every entry while under the limit', () => {
-    let trail: FingerprintTrail = EMPTY_TRAIL;
+    let trail: IFingerprintTrail = EMPTY_TRAIL;
     for (let i = 0; i < 4; i++) trail = appendFingerprint(trail, fp(i), { head: 2, tail: 2 });
     expect(trail.entries.map((e) => e.actionName)).toEqual(['a0', 'a1', 'a2', 'a3']);
     expect(trail.dropped).toBe(0);
   });
 
   it('keeps the first head and last tail entries, and counts the rest', () => {
-    let trail: FingerprintTrail = EMPTY_TRAIL;
+    let trail: IFingerprintTrail = EMPTY_TRAIL;
     for (let i = 0; i < 10; i++) trail = appendFingerprint(trail, fp(i), { head: 2, tail: 3 });
     expect(trail.entries.map((e) => e.actionName)).toEqual(['a0', 'a1', 'a7', 'a8', 'a9']);
     expect(trail.dropped).toBe(5);
@@ -120,7 +120,7 @@ describe('Packet', () => {
 });
 
 describe('scopes', () => {
-  const table: [Scope, Relation, boolean][] = [
+  const table: [TScope, TRelation, boolean][] = [
     ['page', 'same-page', true],
     ['page', 'same-tab', false],
     ['tab', 'same-tab', true],

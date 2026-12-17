@@ -27,7 +27,7 @@
  * @author MathAid
  */
 
-import { createStore, type View } from '@webkrnl/core';
+import { createStore, type IView } from '@webkrnl/core';
 
 import type { TabChannel } from './tab-identity';
 
@@ -131,7 +131,7 @@ export interface TabCounter {
   /**
    * @summary The number of tabs of this origin with the platform open and shown, this tab included.
    */
-  readonly count: View<number>;
+  readonly count: IView<number>;
   /**
    * @summary Releases the lock, tells the other tabs, and stops.
    * @returns {void}

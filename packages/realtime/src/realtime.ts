@@ -31,11 +31,11 @@ import {
   createStore,
   defineSubsystem,
   toPortable,
-  type ControlInterface,
-  type ProcessorDef,
-  type SubsystemDefinition,
-  type UnitContext,
-  type View,
+  type IControlInterface,
+  type IProcessorDef,
+  type ISubsystemDefinition,
+  type IUnitContext,
+  type IView,
   watchSignOut,
 } from '@webkrnl/core';
 
@@ -74,15 +74,15 @@ export const REALTIME_CONNECTION_CHANGED = 'realtime:connection-changed';
 export const REALTIME_MESSAGE = 'realtime:message';
 
 /** The part of Global State that Realtime uses. */
-interface GlobalStateLike extends ControlInterface {
-  readonly views: { readonly state: View<{ readonly online?: boolean }> };
+interface GlobalStateLike extends IControlInterface {
+  readonly views: { readonly state: IView<{ readonly online?: boolean }> };
 }
 
 /** The part of Auth that Realtime uses. */
-interface AuthLike extends ControlInterface {
+interface AuthLike extends IControlInterface {
   readonly commands: { accessToken(): string | null };
   readonly views: {
-    readonly state: View<{ readonly status?: string; readonly expiresAt?: number | null }>;
+    readonly state: IView<{ readonly status?: string; readonly expiresAt?: number | null }>;
   };
 }
 
@@ -102,12 +102,12 @@ interface AuthLike extends ControlInterface {
  * ```
  *
  * @param {RealtimeOptions} options The URL, hosts, socket factory, protocol, auth and timings.
- * @returns {SubsystemDefinition<RealtimeData, RealtimeControl>} The definition, for the kernel.
+ * @returns {ISubsystemDefinition<RealtimeData, RealtimeControl>} The definition, for the kernel.
  * @public
  */
 export function createRealtime(
   options: RealtimeOptions,
-): SubsystemDefinition<RealtimeData, RealtimeControl> {
+): ISubsystemDefinition<RealtimeData, RealtimeControl> {
   const config: SocketConfig = {
     url: options.url,
     ...(options.protocols ? { protocols: options.protocols } : {}),
@@ -119,7 +119,7 @@ export function createRealtime(
     retryBaseMs: options.retryBaseMs ?? 500,
     publishBuffer: options.publishBuffer ?? 100,
   };
-  const processor: ProcessorDef<SocketRequest, unknown> = {
+  const processor: IProcessorDef<SocketRequest, unknown> = {
     id: 'socket',
     job: 'notifier',
     hosts: options.hosts ?? ['dedicated', 'virtual'],
@@ -133,7 +133,7 @@ export function createRealtime(
   const presenceTimeoutMs = options.presenceTimeoutMs ?? 60_000;
 
   // What the unit and its feature 'global' share: the socket, topics and acks.
-  let unitCtx: UnitContext<RealtimeData> | null = null;
+  let unitCtx: IUnitContext<RealtimeData> | null = null;
   let callSocket: ((request: SocketRequest) => Promise<unknown>) | null = null;
   const socketStatus = createStore<RealtimeData['status']>('closed');
   const acks = new Set<(messageId: string) => void>();

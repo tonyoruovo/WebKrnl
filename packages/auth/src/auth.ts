@@ -30,9 +30,9 @@
 import {
   computeBackoff,
   defineSubsystem,
-  type ControlInterface,
-  type SubsystemDefinition,
-  type UnitContext,
+  type IControlInterface,
+  type ISubsystemDefinition,
+  type IUnitContext,
 } from '@webkrnl/core';
 
 import type {
@@ -99,7 +99,7 @@ export class AuthLockedError extends Error {
 const SKIP = 'x-platform-auth-skip';
 
 /** The parts of the Network that Auth uses. It does not import the package. */
-interface NetworkLike extends ControlInterface {
+interface NetworkLike extends IControlInterface {
   readonly commands: AuthNetwork['commands'] & {
     intercept(interceptor: {
       request?(r: { id: string; url: string; headers: Readonly<Record<string, string>> }): {
@@ -123,7 +123,7 @@ interface SessionStore {
 }
 
 /** The part of Storage that Auth uses. */
-interface StorageLike extends ControlInterface {
+interface StorageLike extends IControlInterface {
   readonly commands: {
     collection(definition: { name: string; encrypt?: boolean }): SessionStore;
   };
@@ -150,13 +150,13 @@ function statusOf(error: unknown): number | null {
  * ```
  *
  * @param {AuthOptions<C>} options The handlers, origins, refresh timing, lockout and persistence.
- * @returns {SubsystemDefinition<AuthData, AuthControl<C>>} The definition, for the kernel.
+ * @returns {ISubsystemDefinition<AuthData, AuthControl<C>>} The definition, for the kernel.
  * @template C The type of the credentials.
  * @public
  */
 export function createAuth<C = unknown>(
   options: AuthOptions<C>,
-): SubsystemDefinition<AuthData, AuthControl<C>> {
+): ISubsystemDefinition<AuthData, AuthControl<C>> {
   const now = options.now ?? Date.now;
   const handlers = options.handlers;
   const refreshBeforeMs = options.refreshBeforeMs ?? 60_000;
@@ -186,7 +186,7 @@ export function createAuth<C = unknown>(
   let signOuts = 0;
   let started = false;
   let timer: ReturnType<typeof setTimeout> | undefined;
-  let context: UnitContext<AuthData> | null = null;
+  let context: IUnitContext<AuthData> | null = null;
   const skip = new Set<string>();
 
   const tools = (): AuthTools => ({

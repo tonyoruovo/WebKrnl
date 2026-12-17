@@ -24,7 +24,7 @@
  * @author MathAid
  */
 
-import type { PersistedState, StatePersistence } from '@webkrnl/core';
+import type { IPersistedState, IStatePersistence } from '@webkrnl/core';
 
 /**
  * @summary Options of {@linkcode createStatePersistence}.
@@ -56,10 +56,10 @@ export interface StatePersistenceOptions {
 }
 
 /**
- * @summary A {@linkcode StatePersistence} that tells where it keeps the state.
+ * @summary A {@linkcode IStatePersistence} that tells where it keeps the state.
  * @public
  */
-export interface StorageStatePersistence extends StatePersistence {
+export interface StorageStatePersistence extends IStatePersistence {
   /**
    * @summary Where the state is kept. It is known after the first `load` or `save`.
    * @example
@@ -74,8 +74,8 @@ export interface StorageStatePersistence extends StatePersistence {
 
 interface Store {
   readonly kind: 'indexeddb' | 'localstorage' | 'memory';
-  get(id: string): Promise<PersistedState<object> | undefined>;
-  put(id: string, state: PersistedState<object>): Promise<void>;
+  get(id: string): Promise<IPersistedState<object> | undefined>;
+  put(id: string, state: IPersistedState<object>): Promise<void>;
 }
 
 const request = <T>(r: IDBRequest<T>) =>
@@ -91,7 +91,7 @@ async function openIndexedDB(factory: IDBFactory, name: string): Promise<Store> 
   const store = (mode: IDBTransactionMode) => db.transaction('state', mode).objectStore('state');
   return {
     kind: 'indexeddb',
-    get: (id) => request(store('readonly').get(id)) as Promise<PersistedState<object> | undefined>,
+    get: (id) => request(store('readonly').get(id)) as Promise<IPersistedState<object> | undefined>,
     put: async (id, state) => void (await request(store('readwrite').put(state, id))),
   };
 }
@@ -101,7 +101,7 @@ function webStorage(storage: Storage, prefix: string): Store {
     kind: 'localstorage',
     async get(id) {
       const text = storage.getItem(`${prefix}:${id}`);
-      return text === null ? undefined : (JSON.parse(text) as PersistedState<object>);
+      return text === null ? undefined : (JSON.parse(text) as IPersistedState<object>);
     },
     async put(id, state) {
       storage.setItem(`${prefix}:${id}`, JSON.stringify(state));
@@ -110,7 +110,7 @@ function webStorage(storage: Storage, prefix: string): Store {
 }
 
 function memory(): Store {
-  const map = new Map<string, PersistedState<object>>();
+  const map = new Map<string, IPersistedState<object>>();
   return {
     kind: 'memory',
     get: async (id) => map.get(id),

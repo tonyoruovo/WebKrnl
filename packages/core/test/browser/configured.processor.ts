@@ -5,7 +5,7 @@
  * the runner fails over to the virtual host (ARCHITECTURE §8.7).
  * @author MathAid
  */
-import { defineProcessor, type HostKind } from '../../src';
+import { defineProcessor, type THostKind } from '../../src';
 
 /** @summary The configuration of the test processor. */
 export interface ConfiguredConfig {
@@ -16,7 +16,7 @@ export interface ConfiguredConfig {
 }
 
 let config: ConfiguredConfig | undefined;
-let host: HostKind | undefined;
+let host: THostKind | undefined;
 
 /** @summary Returns the label from the config, and the host that ran the call. */
 export const configured = defineProcessor<null, { label: string | null; host: string | null }>({

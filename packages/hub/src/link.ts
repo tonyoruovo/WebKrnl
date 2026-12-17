@@ -27,7 +27,7 @@
  * @author MathAid
  */
 
-import type { PacketEnvelope } from '@webkrnl/core';
+import type { IPacketEnvelope } from '@webkrnl/core';
 
 import { DEFAULT_CHANNEL, HUB_TAG, isHubMessage, isWindowBroadcast } from './shared';
 
@@ -98,9 +98,9 @@ export interface HubLink {
   open(onEnvelope: (envelope: unknown) => void): Promise<{ readonly partitionId: string | null }>;
   /**
    * @summary Sends a broadcast to the other tabs.
-   * @param {PacketEnvelope} envelope The broadcast.
+   * @param {IPacketEnvelope} envelope The broadcast.
    */
-  publish(envelope: PacketEnvelope): void;
+  publish(envelope: IPacketEnvelope): void;
   /**
    * @summary Checks that the hub still answers.
    * @description Only the iframe link has it. A channel link needs no heartbeat.

@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
-import { LateBinding, NO_CONTROL, defineSubsystem, watchSignOut, type SignOutReason } from '../src';
+import {
+  LateBinding,
+  NO_CONTROL,
+  defineSubsystem,
+  watchSignOut,
+  type TSignOutReason,
+} from '../src';
 import { createTestPlatform } from '../src/testing';
 
 interface FakeAuthData {
@@ -30,7 +36,7 @@ function fakeAuth() {
 describe('watchSignOut', () => {
   it('fires on sign-out and on a change of user, but not on sign-in, refresh or restore', async () => {
     const auth = fakeAuth();
-    const reasons: SignOutReason[] = [];
+    const reasons: TSignOutReason[] = [];
     const consumer = defineSubsystem({
       id: 'cache',
       scope: 'tab',

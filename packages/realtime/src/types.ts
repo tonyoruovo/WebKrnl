@@ -16,7 +16,7 @@
  * @author MathAid
  */
 
-import type { HostKind, View } from '@webkrnl/core';
+import type { THostKind, IView } from '@webkrnl/core';
 
 import type { GlobalOptions, GlobalWindowRelay } from './global';
 
@@ -195,7 +195,7 @@ export interface RealtimeData {
   /**
    * @summary The host of the socket processor, or `null` before it starts.
    */
-  host: HostKind | null;
+  host: THostKind | null;
   /**
    * @summary The status of the socket.
    */
@@ -286,7 +286,7 @@ export interface RealtimeOptions {
   /**
    * @summary The hosts to try, in order. The default is `['dedicated', 'virtual']`.
    */
-  readonly hosts?: readonly HostKind[];
+  readonly hosts?: readonly THostKind[];
   /**
    * @summary Makes the socket on the main thread. A worker always uses `WebSocket`.
    */
@@ -422,6 +422,6 @@ export interface RealtimeControl {
     /**
      * @summary The state of Realtime.
      */
-    readonly state: View<Partial<RealtimeData>>;
+    readonly state: IView<Partial<RealtimeData>>;
   };
 }

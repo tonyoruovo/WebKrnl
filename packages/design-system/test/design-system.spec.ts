@@ -1,10 +1,10 @@
 /**
- * The Design System (docs/proposals/design-system_PROPOSAL.md, ARCHITECTURE §21.4):
+ * The Design System (old-docs/proposals/design-system_PROPOSAL.md, ARCHITECTURE §21.4):
  * tokens, the theme rules, the stylesheet export, and the subsystem with a
  * fake root, fake media queries, Settings and Translation.
  */
 import { createConsent } from '@webkrnl/consent';
-import { Kernel, type Scheduler, type SubsystemDefinition } from '@webkrnl/core';
+import { Kernel, type IScheduler, type ISubsystemDefinition } from '@webkrnl/core';
 import { createNotificationCenter } from '@webkrnl/notification';
 import { createQueue } from '@webkrnl/queue';
 import { SETTINGS_ID, createSettings, type SettingsControl } from '@webkrnl/settings';
@@ -34,7 +34,7 @@ import {
   type ThemeRoot,
 } from '../src';
 
-const scheduler: Scheduler = {
+const scheduler: IScheduler = {
   kind: 'timeout',
   postTask: (task) => Promise.resolve().then(task),
   yield: () => Promise.resolve(),
@@ -95,7 +95,7 @@ function fakeMedia(initial: Record<string, boolean> = {}) {
   return { matchMedia, set };
 }
 
-async function boot(options: DesignSystemOptions = {}, units: SubsystemDefinition[] = []) {
+async function boot(options: DesignSystemOptions = {}, units: ISubsystemDefinition[] = []) {
   const heard: unknown[] = [];
   const notification = createNotificationCenter();
   const queue = createQueue({ scheduler, fanOut: notification.fanOut });
@@ -123,7 +123,7 @@ async function boot(options: DesignSystemOptions = {}, units: SubsystemDefinitio
         receive: (packet) => void heard.push(packet.take()),
         control: () => ({ commands: {}, views: {} }),
       },
-    ] as SubsystemDefinition[],
+    ] as ISubsystemDefinition[],
     { router: queue.router },
   );
   kernels.push(kernel);
@@ -331,7 +331,7 @@ describe('the subsystem', () => {
         supportedLocales: ['en', 'he'],
         languages: () => ['en'],
       }),
-    ] as SubsystemDefinition[];
+    ] as ISubsystemDefinition[];
     const { kernel, root, ds, stored } = await boot({}, units);
     const settings = kernel.unit<SettingsControl>(SETTINGS_ID).control!;
 

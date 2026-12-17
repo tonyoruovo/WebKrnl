@@ -7,7 +7,7 @@
     "pending": "{n, plural, =0 {Nothing waits} one {# change waits} other {# changes wait}}",
     "saved": "{n, plural, =0 {No notes on the server} one {# note on the server} other {# notes on the server}}",
     "addNote": "Add a note",
-    "theme": "Dark theme",
+    "theme": "{theme, select, dark {Dark theme} other {Light theme}}",
     "language": "Français"
   }
 }

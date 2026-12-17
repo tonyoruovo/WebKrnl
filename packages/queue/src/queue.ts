@@ -68,15 +68,15 @@ import {
   createStore,
   defineSubsystem,
   makeFingerprint,
-  type Fingerprint,
-  type FingerprintTrail,
-  type Importance,
+  type IFingerprint,
+  type IFingerprintTrail,
+  type TImportance,
   type Kernel,
-  type PacketEnvelope,
-  type PacketRouter,
-  type SubsystemDefinition,
-  type TaskPriority,
-  type UnitContext,
+  type IPacketEnvelope,
+  type IPacketRouter,
+  type ISubsystemDefinition,
+  type TTaskPriority,
+  type IUnitContext,
 } from '@webkrnl/core';
 
 import {
@@ -122,7 +122,7 @@ export interface Queue {
   /**
    * @summary The subsystem to register with the kernel: id `queue`, centralized, Tab scope.
    */
-  readonly subsystem: SubsystemDefinition<QueueData, QueueControl>;
+  readonly subsystem: ISubsystemDefinition<QueueData, QueueControl>;
   /**
    * @summary Builds the packet router of the kernel.
    * @description Give it to the kernel as the `router` option. The kernel calls it one time.
@@ -132,16 +132,16 @@ export interface Queue {
    * new Kernel([queue.subsystem, ...subsystems], { router: queue.router });
    * ```
    * @param {Kernel} kernel The kernel that will route through it.
-   * @returns {PacketRouter} The router.
+   * @returns {IPacketRouter} The router.
    */
-  router(kernel: Kernel): PacketRouter;
+  router(kernel: Kernel): IPacketRouter;
 }
 
 /** @summary Priority tiers, highest first. @internal */
-const TIERS: readonly Importance[] = ['CRITICAL', 'HIGH', 'MEDIUM', 'LOW'];
+const TIERS: readonly TImportance[] = ['CRITICAL', 'HIGH', 'MEDIUM', 'LOW'];
 
 /** @summary Scheduler priority per tier (CRITICAL never goes through the scheduler). @internal */
-const TASK_PRIORITY: Readonly<Record<Importance, TaskPriority>> = {
+const TASK_PRIORITY: Readonly<Record<TImportance, TTaskPriority>> = {
   CRITICAL: 'user-blocking',
   HIGH: 'user-blocking',
   MEDIUM: 'user-visible',
@@ -156,7 +156,7 @@ const FINAL = new Set(['DESTROYING', 'DESTROYED']);
 
 /** @summary A packet held by the Queue. @internal */
 interface Item {
-  envelope: PacketEnvelope;
+  envelope: IPacketEnvelope;
   readonly expectReply: boolean;
   readonly resolve: (value: unknown) => void;
   readonly reject: (error: unknown) => void;
@@ -209,14 +209,14 @@ export function createQueue(options: QueueOptions = {}): Queue {
   const dedupe = createDeduplicator(options.dedupeCapacity ?? 1000);
   const fanOut: FanOut = options.fanOut ?? directFanOut;
 
-  const tiers = new Map<Importance, Item[]>(TIERS.map((tier) => [tier, []]));
+  const tiers = new Map<TImportance, Item[]>(TIERS.map((tier) => [tier, []]));
   const retrying = new Set<Item>();
   const busyKeys = new Set<string>();
   const trails = createRingBuffer<SettledPacket>(trailHistory);
   const observers = new Set<(settled: SettledPacket) => void>();
   const deadLetters = createStore<readonly DeadLetter[]>([]);
   const sink = new LateBinding<DeadLetter>({ capacity: deadLetterCapacity });
-  let context: UnitContext<QueueData> | null = null;
+  let context: IUnitContext<QueueData> | null = null;
   let suspended = false;
   let stopped = false;
   let active = 0;
@@ -235,10 +235,10 @@ export function createQueue(options: QueueOptions = {}): Queue {
       s.deadLetters = deadLetters.view.getSnapshot().length;
     });
 
-  const fingerprint = (actionName: string, extra: Partial<Fingerprint> = {}) =>
+  const fingerprint = (actionName: string, extra: Partial<IFingerprint> = {}) =>
     makeFingerprint(QUEUE_ID, actionName, { timestamp: now(), ...extra });
 
-  const stamp = (item: Item, actionName: string, extra: Partial<Fingerprint> = {}) => {
+  const stamp = (item: Item, actionName: string, extra: Partial<IFingerprint> = {}) => {
     item.envelope = {
       ...item.envelope,
       fingerprints: appendFingerprint(item.envelope.fingerprints, fingerprint(actionName, extra)),
@@ -251,10 +251,10 @@ export function createQueue(options: QueueOptions = {}): Queue {
   };
 
   const record = (
-    envelope: PacketEnvelope,
+    envelope: IPacketEnvelope,
     outcome: SettledPacket['outcome'],
     reason: string | null,
-    trail: FingerprintTrail = envelope.fingerprints,
+    trail: IFingerprintTrail = envelope.fingerprints,
   ) => {
     const { messageId, traceId, source, target } = envelope.metadata;
     const settled: SettledPacket = {
@@ -279,7 +279,7 @@ export function createQueue(options: QueueOptions = {}): Queue {
 
   const admission = () => context?.dependency<AdmissionControl>('global-state');
 
-  function refuse(envelope: PacketEnvelope, reason: RejectionReason, detail?: string): never {
+  function refuse(envelope: IPacketEnvelope, reason: RejectionReason, detail?: string): never {
     const message = detail ?? reason;
     const trail = appendFingerprint(
       envelope.fingerprints,
@@ -292,7 +292,7 @@ export function createQueue(options: QueueOptions = {}): Queue {
 
   async function route(
     kernel: Kernel,
-    envelope: PacketEnvelope,
+    envelope: IPacketEnvelope,
     expectReply: boolean,
     remote = false,
   ): Promise<unknown> {
@@ -597,7 +597,7 @@ export function createQueue(options: QueueOptions = {}): Queue {
           deadLetters.set(letters.filter((l) => l !== letter));
           stored?.delete(messageId).catch((error: unknown) => ctx.report(error));
           const { ttl: _ttl, ...metadata } = letter.envelope.metadata;
-          const envelope: PacketEnvelope = {
+          const envelope: IPacketEnvelope = {
             ...letter.envelope,
             metadata: { ...metadata, timestamp: now() },
             fingerprints: appendFingerprint(letter.envelope.fingerprints, fingerprint('replayed')),
@@ -610,7 +610,7 @@ export function createQueue(options: QueueOptions = {}): Queue {
         bindDeadLetterSink: (deadLetterSink: (letter: DeadLetter) => void | Promise<void>) =>
           sink.bind(deadLetterSink),
         unbindDeadLetterSink: () => sink.unbind(),
-        async ingest(envelope: PacketEnvelope): Promise<boolean> {
+        async ingest(envelope: IPacketEnvelope): Promise<boolean> {
           const kernel = lastKernel;
           if (!kernel || stopped)
             throw new QueueRejectedError('stopped', envelope.metadata.messageId);
@@ -623,7 +623,7 @@ export function createQueue(options: QueueOptions = {}): Queue {
             return false;
           }
           // A receiver starts its own trail on the same trace (ARCHITECTURE §9.4).
-          const received: PacketEnvelope = {
+          const received: IPacketEnvelope = {
             ...envelope,
             metadata: { ...metadata, spanId: ids(), parentSpanId: metadata.spanId },
             fingerprints: { entries: [], dropped: 0 },
@@ -663,7 +663,7 @@ export function createQueue(options: QueueOptions = {}): Queue {
  */
 async function directFanOut(
   kernel: Kernel,
-  envelope: PacketEnvelope,
+  envelope: IPacketEnvelope,
   options?: FanOutOptions,
 ): Promise<void> {
   if (!options?.remote) return kernel.broadcast(envelope);

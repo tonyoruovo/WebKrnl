@@ -1,4 +1,4 @@
-import { NO_CONTROL, type SubsystemDefinition } from '@webkrnl/core';
+import { NO_CONTROL, type ISubsystemDefinition } from '@webkrnl/core';
 import { createTestPlatform } from '@webkrnl/core/testing';
 import { IDBFactory } from 'fake-indexeddb';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -25,7 +25,7 @@ afterEach(async () => {
 /** One "session": a platform with Crypto on the main thread, and a listener of key changes. */
 async function session(options: CryptoOptions) {
   const changes: KeysChanged[] = [];
-  const listener: SubsystemDefinition = {
+  const listener: ISubsystemDefinition = {
     id: 'listener',
     scope: 'tab',
     kind: 'featurized',

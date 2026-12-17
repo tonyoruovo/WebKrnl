@@ -2,7 +2,7 @@
  * Translation in real browsers: the processor `compile` parses catalogs in a
  * dedicated worker, and Intl gives the plural rules of the locale.
  */
-import type { SubsystemDefinition } from '@webkrnl/core';
+import type { ISubsystemDefinition } from '@webkrnl/core';
 import { createTestPlatform } from '@webkrnl/core/testing';
 import { afterEach, describe, expect, it } from 'vitest';
 
@@ -28,7 +28,7 @@ describe('Translation in the browser', () => {
             },
           },
         ],
-      }) as SubsystemDefinition,
+      }) as ISubsystemDefinition,
     ]);
     platforms.push(platform);
     await platform.start();

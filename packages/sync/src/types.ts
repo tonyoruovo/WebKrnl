@@ -21,7 +21,7 @@
  * @author MathAid
  */
 
-import type { View } from '@webkrnl/core';
+import type { IView } from '@webkrnl/core';
 
 /**
  * @summary The kinds of change.
@@ -606,6 +606,6 @@ export interface SyncControl {
     /**
      * @summary The state of Sync.
      */
-    readonly state: View<Partial<SyncData>>;
+    readonly state: IView<Partial<SyncData>>;
   };
 }

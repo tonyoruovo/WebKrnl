@@ -43,10 +43,10 @@ import {
 } from '@webkrnl/consent';
 import {
   Kernel,
-  type KernelOptions,
-  type RouteSource,
-  type StatePersistence,
-  type SubsystemDefinition,
+  type IKernelOptions,
+  type IRouteSource,
+  type IStatePersistence,
+  type ISubsystemDefinition,
 } from '@webkrnl/core';
 import { CRYPTO_ID, createCrypto, type CryptoControl, type CryptoOptions } from '@webkrnl/crypto';
 import {
@@ -283,15 +283,15 @@ export interface PlatformOptions {
   /**
    * @summary The units of the app. Their ids must not be the ids of the catalogue.
    */
-  readonly units?: readonly SubsystemDefinition[];
+  readonly units?: readonly ISubsystemDefinition[];
   /**
    * @summary The kernel persistence. The default is `createStatePersistence({ database: '<appName>-state' })`; `false` keeps no state.
    */
-  readonly persistence?: StatePersistence | false;
+  readonly persistence?: IStatePersistence | false;
   /**
    * @summary The route source of Page scope. The default is the browser source; a router adapter gives its own.
    */
-  readonly routes?: RouteSource | null;
+  readonly routes?: IRouteSource | null;
   /**
    * @summary Receives the errors that have no caller. The default sends them to the Logger, and to `console.error`.
    * @param {unknown} error The error.
@@ -302,7 +302,7 @@ export interface PlatformOptions {
   /**
    * @summary More kernel options, for tests: ids, the clock, view scheduling, processors.
    */
-  readonly kernel?: Pick<KernelOptions, 'ids' | 'now' | 'schedule' | 'processors'>;
+  readonly kernel?: Pick<IKernelOptions, 'ids' | 'now' | 'schedule' | 'processors'>;
 }
 
 /**
@@ -425,15 +425,15 @@ export function createPlatform(options: PlatformOptions = {}): Platform {
 
   const notification = createNotificationCenter(options.notification);
   const queue = createQueue({ ...options.queue, fanOut: notification.fanOut });
-  const units: SubsystemDefinition[] = [
-    createGlobalState(options.globalState) as SubsystemDefinition,
-    queue.subsystem as SubsystemDefinition,
-    notification.subsystem as SubsystemDefinition,
-    createLogger(options.logger) as SubsystemDefinition,
+  const units: ISubsystemDefinition[] = [
+    createGlobalState(options.globalState) as ISubsystemDefinition,
+    queue.subsystem as ISubsystemDefinition,
+    notification.subsystem as ISubsystemDefinition,
+    createLogger(options.logger) as ISubsystemDefinition,
   ];
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const add = (unit: SubsystemDefinition<any, any> | null) => {
-    if (unit) units.push(unit as unknown as SubsystemDefinition);
+  const add = (unit: ISubsystemDefinition<any, any> | null) => {
+    if (unit) units.push(unit);
   };
 
   const designSystem = on(options.designSystem);

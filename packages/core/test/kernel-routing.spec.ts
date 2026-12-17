@@ -8,14 +8,17 @@ import {
   Kernel,
   NO_CONTROL,
   createEnvelope,
-  type FingerprintTrail,
-  type LifecycleSnapshot,
-  type SubsystemDefinition,
-  type View,
+  type IFingerprintTrail,
+  type ILifecycleSnapshot,
+  type ISubsystemDefinition,
+  type IView,
 } from '../src';
 import { createTestPlatform } from '../src/testing';
 
-const subsystem = (id: string, extra: Partial<SubsystemDefinition> = {}): SubsystemDefinition => ({
+const subsystem = (
+  id: string,
+  extra: Partial<ISubsystemDefinition> = {},
+): ISubsystemDefinition => ({
   id,
   scope: 'tab',
   kind: 'featurized',
@@ -26,7 +29,7 @@ const subsystem = (id: string, extra: Partial<SubsystemDefinition> = {}): Subsys
 
 describe('ctx.statuses', () => {
   it('gives every unit a read-only view of every lifecycle', async () => {
-    let statuses: View<Readonly<Record<string, LifecycleSnapshot>>> | undefined;
+    let statuses: IView<Readonly<Record<string, ILifecycleSnapshot>>> | undefined;
     const platform = createTestPlatform([
       subsystem('observer', {
         init: (ctx) => {
@@ -107,7 +110,7 @@ describe('Kernel routing helpers', () => {
     await platform.start();
     const payload = { n: 1 };
     const envelope = createEnvelope({ eventId: 'e', payload }, { source: 'src', scope: 'tab' });
-    let trail: FingerprintTrail | undefined;
+    let trail: IFingerprintTrail | undefined;
     await expect(
       platform.kernel.deliver(envelope, { to: 'target', clone: true, onTrail: (t) => (trail = t) }),
     ).resolves.toBe('ok');
@@ -128,7 +131,7 @@ describe('Kernel routing helpers', () => {
       { eventId: 'e', payload: null, target: 'target' },
       { source: 'src', scope: 'tab' },
     );
-    let trail: FingerprintTrail | undefined;
+    let trail: IFingerprintTrail | undefined;
     await expect(
       platform.kernel.deliver(envelope, { onTrail: (t) => (trail = t) }),
     ).rejects.toThrow('handler bug');

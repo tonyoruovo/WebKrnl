@@ -3,7 +3,7 @@
  * session sampling, batches, the outbox, the beacon and the sign-out wipe.
  */
 import { createConsent, type ConsentControl } from '@webkrnl/consent';
-import { Kernel, type Scheduler, type SubsystemDefinition } from '@webkrnl/core';
+import { Kernel, type IScheduler, type ISubsystemDefinition } from '@webkrnl/core';
 import { createTestAuth } from '@webkrnl/core/testing';
 import { createGlobalState, createStaticEnvironment } from '@webkrnl/global-state';
 import { createNetwork } from '@webkrnl/network';
@@ -22,7 +22,7 @@ import {
   type AnalyticsOptions,
 } from '../src';
 
-const scheduler: Scheduler = {
+const scheduler: IScheduler = {
   kind: 'timeout',
   postTask: (task) => Promise.resolve().then(task),
   yield: () => Promise.resolve(),
@@ -36,7 +36,7 @@ afterEach(async () => {
 });
 
 /** A Storage double: one in-memory map for each collection. */
-function memoryStorage(maps = new Map<string, Map<string, unknown>>()): SubsystemDefinition {
+function memoryStorage(maps = new Map<string, Map<string, unknown>>()): ISubsystemDefinition {
   return {
     id: 'storage',
     scope: 'tab',
@@ -61,7 +61,7 @@ function memoryStorage(maps = new Map<string, Map<string, unknown>>()): Subsyste
   };
 }
 
-async function boot(options: Partial<AnalyticsOptions> = {}, units: SubsystemDefinition[] = []) {
+async function boot(options: Partial<AnalyticsOptions> = {}, units: ISubsystemDefinition[] = []) {
   const batches: AnalyticsBatch[] = [];
   const errors: unknown[] = [];
   const notification = createNotificationCenter();
@@ -78,7 +78,7 @@ async function boot(options: Partial<AnalyticsOptions> = {}, units: SubsystemDef
         random: () => 0,
         ...options,
       }),
-    ] as SubsystemDefinition[],
+    ] as ISubsystemDefinition[],
     { router: queue.router, onError: (error) => void errors.push(error) },
   );
   kernels.push(kernel);
@@ -211,7 +211,7 @@ describe('batches', () => {
   it('waits while offline, and sends when the platform is online', async () => {
     const environment = createStaticEnvironment({ online: false });
     const { analytics, consent, batches } = await boot({}, [
-      createGlobalState({ environment }) as SubsystemDefinition,
+      createGlobalState({ environment }) as ISubsystemDefinition,
     ]);
     consent.commands.grant('analytics');
     await vi.waitFor(() => expect(analytics.views.state.getSnapshot().collecting).toBe(true));
@@ -246,7 +246,7 @@ describe('batches', () => {
       return new Response(null, { status: 204 });
     });
     const { analytics, consent } = await boot({ send: undefined, endpoint: '/t/batch' }, [
-      createNetwork({ fetch, baseUrl: 'https://app.test/' }) as SubsystemDefinition,
+      createNetwork({ fetch, baseUrl: 'https://app.test/' }) as ISubsystemDefinition,
     ]);
     consent.commands.grant('analytics');
     await vi.waitFor(() => expect(analytics.views.state.getSnapshot().collecting).toBe(true));

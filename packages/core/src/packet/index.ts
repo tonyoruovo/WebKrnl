@@ -4,5 +4,27 @@
  * @author MathAid
  */
 
-export * from './correlation';
-export * from './packet';
+export { CorrelationRegistry, Packet } from './packet';
+export { DEFAULT_TRAIL_LIMITS, EMPTY_TRAIL } from './packet.const';
+export { PacketExpiredError, PayloadConsumedError } from './packet.error';
+export type {
+  IFingerprint,
+  IFingerprintTrail,
+  IOutgoingPacket,
+  IPacketEnvelope,
+  IPacketMetadata,
+  IPacketPort,
+  IPendingCallbacks,
+  ITrailLimits,
+  TImportance,
+  TLogLevel,
+  TPacketHeader,
+} from './packet.types';
+export {
+  appendFingerprint,
+  createEnvelope,
+  makeFingerprint,
+  makeFingerprintTrail,
+  makeTrailLimits,
+} from './packet.utils';
+export { isImportance, isLogLevel } from './packet.schema';

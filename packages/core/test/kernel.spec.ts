@@ -7,17 +7,17 @@ import {
   PacketExpiredError,
   UnitUnavailableError,
   defineSubsystem,
-  type Dependency,
-  type SubsystemDefinition,
-  type UnitDefinition,
+  type IDependency,
+  type ISubsystemDefinition,
+  type IUnitDefinition,
 } from '../src';
 import { createMemoryPersistence, createTestPlatform } from '../src/testing';
 
 /** A minimal subsystem with optional overrides. */
 function subsystem(
   id: string,
-  overrides: Partial<SubsystemDefinition> & { requires?: Dependency[] } = {},
-): SubsystemDefinition {
+  overrides: Partial<ISubsystemDefinition> & { requires?: IDependency[] } = {},
+): ISubsystemDefinition {
   return {
     id,
     scope: 'tab',
@@ -28,7 +28,7 @@ function subsystem(
   };
 }
 
-function feature(id: string, overrides: Partial<UnitDefinition> = {}): UnitDefinition {
+function feature(id: string, overrides: Partial<IUnitDefinition> = {}): IUnitDefinition {
   return { id, state: { initial: {} }, control: () => NO_CONTROL, ...overrides };
 }
 

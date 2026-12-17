@@ -3,7 +3,7 @@
  * @summary The Consent subsystem: per-category grants, policy versions, and the gate telemetry checks.
  * @description
  * Implements the Consent subsystem of docs/ARCHITECTURE.md §13 (amended
- * proposal: `docs/proposals/consent_PROPOSAL.md`). It records what the user agreed
+ * proposal: `old-docs/proposals/consent_PROPOSAL.md`). It records what the user agreed
  * to, per category, under a policy version, and answers `isGranted`. It
  * **fails closed**: a category without a current grant is off.
  *
@@ -46,7 +46,7 @@
  * @author MathAid
  */
 
-import { defineSubsystem, deriveView, type SubsystemDefinition, type View } from '@webkrnl/core';
+import { defineSubsystem, deriveView, type ISubsystemDefinition, type IView } from '@webkrnl/core';
 
 /**
  * @summary The id the Consent subsystem registers under.
@@ -332,16 +332,16 @@ export interface ConsentControl {
     /**
      * @summary The state of Consent: the policy version, the categories and the records.
      */
-    readonly state: View<Partial<ConsentData>>;
+    readonly state: IView<Partial<ConsentData>>;
     /**
      * @summary The current gate of each category: `true` when it is granted.
      */
-    readonly grants: View<Readonly<Record<string, boolean>>>;
+    readonly grants: IView<Readonly<Record<string, boolean>>>;
     /**
      * @summary The categories to ask the user about.
      * @description A category is pending when it has no decision under the current policy version.
      */
-    readonly pending: View<readonly string[]>;
+    readonly pending: IView<readonly string[]>;
   };
 }
 
@@ -456,14 +456,14 @@ export function mergeConsentRecords(
  * ```
  *
  * @param {ConsentOptions} [options] Policy version, categories and clock.
- * @returns {SubsystemDefinition<ConsentData, ConsentControl>} The subsystem.
+ * @returns {ISubsystemDefinition<ConsentData, ConsentControl>} The subsystem.
  * @throws {RangeError} When `categories` does not include `necessary`.
  *
  * @public
  */
 export function createConsent(
   options: ConsentOptions = {},
-): SubsystemDefinition<ConsentData, ConsentControl> {
+): ISubsystemDefinition<ConsentData, ConsentControl> {
   const now = options.now ?? Date.now;
   const policyVersion = options.policyVersion ?? 1;
   const categories = [...(options.categories ?? DEFAULT_CATEGORIES)];

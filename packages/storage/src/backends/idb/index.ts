@@ -33,7 +33,23 @@
  *
  * @author MathAid
  */
-export * from './idb.backend';
-export * from './idb.transaction';
-export * from './idb.types';
-export * from './idb.utils';
+export { IDBBackend } from './idb.backend';
+export { IDBTransaction } from './idb.transaction';
+export type {
+  IDBBackendConfig,
+  IDBBufferedOp,
+  IDBOpKind,
+  IDBRecord,
+  IIDBTransaction,
+} from './idb.types';
+export {
+  DB_VERSION,
+  collectByWeight,
+  collectExpired,
+  countPrefix,
+  cursorCollectPrefix,
+  cursorDeleteMatching,
+  idbRequest,
+  idbTransactionDone,
+  openDatabase,
+} from './idb.utils';

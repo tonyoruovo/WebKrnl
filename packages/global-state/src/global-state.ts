@@ -3,7 +3,7 @@
  * @summary The Global State subsystem: derived platform status, admission, pending work, environment and tab identity.
  * @description
  * Implements Global State as described in docs/ARCHITECTURE.md §10.1 and the
- * amended `docs/proposals/global_PROPOSAL.md`. It is a centralized, tab-scoped
+ * amended `old-docs/proposals/global_PROPOSAL.md`. It is a centralized, tab-scoped
  * subsystem with the id `global-state`.
  *
  * ```text
@@ -41,9 +41,9 @@
 
 import {
   defineSubsystem,
-  type Importance,
-  type SubsystemDefinition,
-  type View,
+  type TImportance,
+  type ISubsystemDefinition,
+  type IView,
 } from '@webkrnl/core';
 
 import { createBrowserEnvironment, type EnvironmentSource } from './environment';
@@ -99,7 +99,7 @@ export interface PendingWork {
   /**
    * @summary The importance of the work.
    */
-  readonly importance: Importance;
+  readonly importance: TImportance;
   /**
    * @summary A short text for the user, for example `Upload`, or `null`.
    * @description The Queue uses the event id of the packet.
@@ -211,10 +211,10 @@ export interface GlobalStateControl {
      * ```ts
      * if (!commands.canAccept('LOW')) postpone(task);
      * ```
-     * @param {Importance} importance The importance of the work.
+     * @param {TImportance} importance The importance of the work.
      * @returns {boolean} `true` when the work is accepted.
      */
-    canAccept(importance: Importance): boolean;
+    canAccept(importance: TImportance): boolean;
     /**
      * @summary Records work that starts.
      * @description The work stays in `pending` until `endWork`. Global State
@@ -251,7 +251,7 @@ export interface GlobalStateControl {
     /**
      * @summary The state of Global State: status, tab id, environment, pending work and units.
      */
-    readonly state: View<Partial<GlobalStateData>>;
+    readonly state: IView<Partial<GlobalStateData>>;
   };
 }
 
@@ -310,7 +310,7 @@ export interface GlobalStateOptions {
  * @summary Creates the Global State subsystem.
  *
  * @description
- * Returns a centralized, tab-scoped {@linkcode SubsystemDefinition} with the
+ * Returns a centralized, tab-scoped {@linkcode ISubsystemDefinition} with the
  * id {@linkcode GLOBAL_STATE_ID}. On start it resolves the tab identity, then
  * re-derives the platform status whenever any unit's lifecycle, the pending
  * work, or the environment changes. On shutdown its status becomes `STOPPED`.
@@ -331,13 +331,13 @@ export interface GlobalStateOptions {
  * ```
  *
  * @param {GlobalStateOptions} [options] Busy threshold, environment, tab identity and clock.
- * @returns {SubsystemDefinition<GlobalStateData, GlobalStateControl>} The subsystem.
+ * @returns {ISubsystemDefinition<GlobalStateData, GlobalStateControl>} The subsystem.
  *
  * @public
  */
 export function createGlobalState(
   options: GlobalStateOptions = {},
-): SubsystemDefinition<GlobalStateData, GlobalStateControl> {
+): ISubsystemDefinition<GlobalStateData, GlobalStateControl> {
   const busyThreshold = options.busyThreshold ?? 50;
   const now = options.now ?? Date.now;
   const environment = options.environment ?? createBrowserEnvironment();
@@ -408,7 +408,7 @@ export function createGlobalState(
       };
       return {
         commands: {
-          canAccept: (importance: Importance) => canAccept(ctx.state.get().status, importance),
+          canAccept: (importance: TImportance) => canAccept(ctx.state.get().status, importance),
           beginWork(work) {
             if (!canAccept(ctx.state.get().status, work.importance)) return false;
             ctx.state.update((s) => {

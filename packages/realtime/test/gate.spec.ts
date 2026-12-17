@@ -5,7 +5,7 @@
  */
 import 'fake-indexeddb/auto';
 
-import { Kernel, NO_CONTROL, type PacketPort, type SubsystemDefinition } from '@webkrnl/core';
+import { Kernel, NO_CONTROL, type IPacketPort, type ISubsystemDefinition } from '@webkrnl/core';
 import {
   createGlobalState,
   createStaticEnvironment,
@@ -27,9 +27,9 @@ afterEach(async () => {
 
 /** One device: the centralized subsystems, Storage, Realtime with Global, a sender and a receiver. */
 async function device(server: GlobalServer, database: string, environment: StaticEnvironment) {
-  let port: PacketPort | undefined;
+  let port: IPacketPort | undefined;
   const received: unknown[] = [];
-  const notes: SubsystemDefinition = {
+  const notes: ISubsystemDefinition = {
     id: 'notes',
     scope: 'global',
     kind: 'featurized',
@@ -37,7 +37,7 @@ async function device(server: GlobalServer, database: string, environment: Stati
     init: (ctx) => void (port = ctx.port),
     control: () => NO_CONTROL,
   };
-  const inbox: SubsystemDefinition = {
+  const inbox: ISubsystemDefinition = {
     id: 'inbox',
     scope: 'global',
     kind: 'featurized',
@@ -63,7 +63,7 @@ async function device(server: GlobalServer, database: string, environment: Stati
       }),
       notes,
       inbox,
-    ] as SubsystemDefinition[],
+    ] as ISubsystemDefinition[],
     { router: queue.router },
   );
   kernels.push(kernel);

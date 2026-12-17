@@ -5,10 +5,10 @@ import {
   DependencyGraph,
   LateBinding,
   isRequired,
-  type DependencyNode,
+  type IDependencyNode,
 } from '../src';
 
-const node = (id: string, ...requires: DependencyNode['requires']): DependencyNode => ({
+const node = (id: string, ...requires: IDependencyNode['requires']): IDependencyNode => ({
   id,
   requires,
 });

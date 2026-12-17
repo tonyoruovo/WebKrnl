@@ -114,6 +114,8 @@
  * @file index.ts
  * @version 0.0.1
  */
-export * from './memory';
-export * from './memory.store';
-export * from './memory.transaction';
+export { MemoryBackend } from './memory';
+export { useMemoryStore } from './memory.store';
+export type { MemoryStore } from './memory.store';
+export { MemoryTransaction } from './memory.transaction';
+export type { BufferedOp } from './memory.transaction';

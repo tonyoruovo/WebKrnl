@@ -1,6 +1,6 @@
 import 'fake-indexeddb/auto';
 
-import type { SubsystemDefinition } from '@webkrnl/core';
+import type { ISubsystemDefinition } from '@webkrnl/core';
 import { createTestAuth, createTestPlatform } from '@webkrnl/core/testing';
 import { createGlobalState, createStaticEnvironment } from '@webkrnl/global-state';
 import { createNetwork } from '@webkrnl/network';
@@ -18,16 +18,16 @@ describe('Sync sign-out (ARCHITECTURE §5.1)', () => {
     const environment = createStaticEnvironment({ online: false });
     const platform = createTestPlatform([
       auth.unit,
-      createGlobalState({ environment }) as SubsystemDefinition,
-      createNetwork({ fetch: server.fetch, retryBaseMs: 1 }) as SubsystemDefinition,
+      createGlobalState({ environment }) as ISubsystemDefinition,
+      createNetwork({ fetch: server.fetch, retryBaseMs: 1 }) as ISubsystemDefinition,
       createStorage({
         domain: 'app',
         database: `sync-out-${Date.now()}`,
         hosts: ['virtual'],
         keys: null,
         quota: false,
-      }) as SubsystemDefinition,
-      createSync({ intervalMs: false, retryBaseMs: 1 }) as SubsystemDefinition,
+      }) as ISubsystemDefinition,
+      createSync({ intervalMs: false, retryBaseMs: 1 }) as ISubsystemDefinition,
     ]);
     await platform.start();
     await platform.settle();

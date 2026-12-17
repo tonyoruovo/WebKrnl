@@ -4,7 +4,7 @@
  */
 import 'fake-indexeddb/auto';
 
-import { NO_CONTROL, type SubsystemDefinition } from '@webkrnl/core';
+import { NO_CONTROL, type ISubsystemDefinition } from '@webkrnl/core';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { createPlatform, type Platform, type PlatformOptions } from '../src';
@@ -80,7 +80,7 @@ describe('createPlatform', () => {
   });
 
   it('adds the units of the app, and refuses the ids of the catalogue', async () => {
-    const cart: SubsystemDefinition = {
+    const cart: ISubsystemDefinition = {
       id: 'cart',
       scope: 'tab',
       kind: 'featurized',
@@ -113,7 +113,7 @@ describe('createPlatform', () => {
 
   it('sends errors without a caller to the Logger', async () => {
     const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
-    const noisy: SubsystemDefinition = {
+    const noisy: ISubsystemDefinition = {
       id: 'noisy',
       scope: 'tab',
       kind: 'featurized',

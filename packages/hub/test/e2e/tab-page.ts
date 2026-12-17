@@ -15,9 +15,9 @@ import {
   Kernel,
   NO_CONTROL,
   createStore,
-  type PacketEnvelope,
-  type PacketPort,
-  type SubsystemDefinition,
+  type IPacketEnvelope,
+  type IPacketPort,
+  type ISubsystemDefinition,
 } from '@webkrnl/core';
 import { createNotificationCenter } from '@webkrnl/notification';
 import { createQueue } from '@webkrnl/queue';
@@ -37,20 +37,20 @@ interface E2EConfig {
 declare global {
   interface Window {
     __E2E_CONFIG: E2EConfig;
-    __relayPublish?: (windowId: string, envelope: PacketEnvelope) => Promise<void>;
+    __relayPublish?: (windowId: string, envelope: IPacketEnvelope) => Promise<void>;
     __e2e: {
       heard: unknown[];
       ready: Promise<void>;
       send(payload: unknown): Promise<void>;
       status(): unknown;
-      relayDeliver(windowId: string, envelope: PacketEnvelope): void;
+      relayDeliver(windowId: string, envelope: IPacketEnvelope): void;
     };
   }
 }
 
 const config = window.__E2E_CONFIG;
 const heard: unknown[] = [];
-const subscribers = new Map<string, (envelope: PacketEnvelope) => void>();
+const subscribers = new Map<string, (envelope: IPacketEnvelope) => void>();
 
 const relay: WindowRelay | undefined = config.relay
   ? {
@@ -63,8 +63,8 @@ const relay: WindowRelay | undefined = config.relay
     }
   : undefined;
 
-let port: PacketPort | undefined;
-const prefs: SubsystemDefinition = {
+let port: IPacketPort | undefined;
+const prefs: ISubsystemDefinition = {
   id: 'prefs',
   scope: 'window',
   kind: 'featurized',

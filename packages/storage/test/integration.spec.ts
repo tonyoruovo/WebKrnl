@@ -7,9 +7,9 @@ import 'fake-indexeddb/auto';
 import {
   Kernel,
   NO_CONTROL,
-  type PacketPort,
-  type Scheduler,
-  type SubsystemDefinition,
+  type IPacketPort,
+  type IScheduler,
+  type ISubsystemDefinition,
 } from '@webkrnl/core';
 import { LOGGER_ID, createLogger, type LoggerControl } from '@webkrnl/logger';
 import { QUEUE_ID, createQueue, type QueueControl } from '@webkrnl/queue';
@@ -17,7 +17,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 import { STORAGE_ID, createStorage, type StorageControl } from '../src';
 
-const scheduler: Scheduler = {
+const scheduler: IScheduler = {
   kind: 'timeout',
   postTask: (task) => Promise.resolve().then(task),
   yield: () => Promise.resolve(),
@@ -31,8 +31,8 @@ afterEach(async () => {
 
 /** One page load: Queue, Logger and Storage, plus an app and a target that can be suspended. */
 async function session(database: string) {
-  let port: PacketPort | undefined;
-  const app: SubsystemDefinition = {
+  let port: IPacketPort | undefined;
+  const app: ISubsystemDefinition = {
     id: 'app',
     scope: 'tab',
     kind: 'featurized',
@@ -40,7 +40,7 @@ async function session(database: string) {
     init: (ctx) => void (port = ctx.port),
     control: () => NO_CONTROL,
   };
-  const target: SubsystemDefinition = {
+  const target: ISubsystemDefinition = {
     id: 'billing',
     scope: 'tab',
     kind: 'featurized',
@@ -56,7 +56,7 @@ async function session(database: string) {
       createStorage({ domain: 'shop', database, hosts: ['virtual'], keys: null, quota: false }),
       app,
       target,
-    ] as SubsystemDefinition[],
+    ] as ISubsystemDefinition[],
     { router: queue.router },
   );
   kernels.push(kernel);

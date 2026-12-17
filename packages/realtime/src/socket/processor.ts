@@ -28,8 +28,8 @@ import {
   computeBackoff,
   defineProcessor,
   fromPortable,
-  type ProcessorModule,
-  type ProcessorScope,
+  type IProcessorModule,
+  type IProcessorScope,
 } from '@webkrnl/core';
 
 import type { Frame, RealtimeProtocol, RealtimeStatus, SocketFactory, SocketLike } from '../types';
@@ -262,17 +262,17 @@ export interface SocketProcessorOptions {
  * createSocketProcessor({ socket: (url) => new FakeSocket(url) });
  * ```
  * @param {SocketProcessorOptions} [options] The socket factory.
- * @returns {ProcessorModule<SocketRequest, unknown>} The processor.
+ * @returns {IProcessorModule<SocketRequest, unknown>} The processor.
  * @public
  */
 export function createSocketProcessor(
   options: SocketProcessorOptions = {},
-): ProcessorModule<SocketRequest, unknown> {
+): IProcessorModule<SocketRequest, unknown> {
   const make: SocketFactory =
     options.socket ?? ((url, protocols) => new WebSocket(url, protocols) as unknown as SocketLike);
   let config: SocketConfig | null = null;
   let protocol: RealtimeProtocol = JSON_PROTOCOL;
-  let scope: ProcessorScope | null = null;
+  let scope: IProcessorScope | null = null;
   let socket: SocketLike | null = null;
   let token: string | null = null;
   let online = true;

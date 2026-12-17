@@ -18,7 +18,7 @@
  * @author MathAid
  */
 
-import type { View } from '@webkrnl/core';
+import type { IView } from '@webkrnl/core';
 
 /**
  * @summary The signed-in user.
@@ -595,6 +595,6 @@ export interface AuthControl<C = unknown> {
     /**
      * @summary The state of Auth. It has no tokens.
      */
-    readonly state: View<Partial<AuthData>>;
+    readonly state: IView<Partial<AuthData>>;
   };
 }

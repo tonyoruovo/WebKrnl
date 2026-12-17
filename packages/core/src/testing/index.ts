@@ -46,20 +46,20 @@
  * @author MathAid
  */
 
-import type { UnitStatus } from '../lifecycle';
-import type { PacketEnvelope } from '../packet';
-import type { PersistedState } from '../state';
+import type { IPacketEnvelope } from '../packet';
 import {
   Kernel,
   directRouter,
-  type ControlInterface,
-  type KernelOptions,
-  type StatePersistence,
-  type SubsystemDefinition,
-  type UnitHandle,
-} from '../unit';
+  type IControlInterface,
+  type IKernelOptions,
+  type IStatePersistence,
+  type ISubsystemDefinition,
+  type IUnitHandle,
+} from '../shared';
+import type { IPersistedState } from '../state';
+import type { TUnitStatus } from '../unit';
 
-export { createMemoryRouteSource, type MemoryRouteSource } from '../scope';
+export { createMemoryRouteSource, type IMemoryRouteSource } from '../scope';
 
 /**
  * @summary A clock tests can move forward.
@@ -135,7 +135,7 @@ export function createTestClock(start = 0): TestClock {
 }
 
 /**
- * @summary In-memory {@linkcode StatePersistence} that exposes what was saved.
+ * @summary In-memory {@linkcode IStatePersistence} that exposes what was saved.
  *
  * @example
  * Example 1: Asserting what a unit persisted
@@ -152,12 +152,12 @@ export function createTestClock(start = 0): TestClock {
  *
  * @public
  */
-export interface MemoryPersistence extends StatePersistence {
+export interface MemoryPersistence extends IStatePersistence {
   /**
    * @summary All saved and pre-filled states, by unit id.
    * @description Tests read it to check what a unit persisted.
    */
-  readonly saved: ReadonlyMap<string, PersistedState<object>>;
+  readonly saved: ReadonlyMap<string, IPersistedState<object>>;
 }
 
 /**
@@ -179,13 +179,13 @@ export interface MemoryPersistence extends StatePersistence {
  * const persistence = createMemoryPersistence({ auth: { version: 2, data: { user: 'ada' } } });
  * ```
  *
- * @param {Record<string, PersistedState<object>>} [initial={}] State to load, by unit id.
+ * @param {Record<string, IPersistedState<object>>} [initial={}] State to load, by unit id.
  * @returns {MemoryPersistence} The persistence.
  *
  * @public
  */
 export function createMemoryPersistence(
-  initial: Record<string, PersistedState<object>> = {},
+  initial: Record<string, IPersistedState<object>> = {},
 ): MemoryPersistence {
   const saved = new Map(Object.entries(initial));
   return {
@@ -237,7 +237,7 @@ export interface TestPlatform {
   /**
    * @summary All envelopes that the router got, oldest first.
    */
-  readonly routed: readonly PacketEnvelope[];
+  readonly routed: readonly IPacketEnvelope[];
   /**
    * @summary All errors that the kernel reported, oldest first.
    * @description The platform keeps them here instead of writing them to the console.
@@ -293,9 +293,9 @@ export interface TestPlatform {
    * ```
    * @template C The control interface type.
    * @param {string} id The full id of the unit.
-   * @returns {UnitHandle<C>} The handle.
+   * @returns {IUnitHandle<C>} The handle.
    */
-  unit<C extends ControlInterface = ControlInterface>(id: string): UnitHandle<C>;
+  unit<C extends IControlInterface = IControlInterface>(id: string): IUnitHandle<C>;
   /**
    * @summary Returns the current status of a unit.
    * @example
@@ -304,9 +304,9 @@ export interface TestPlatform {
    * expect(platform.status('storage/idb')).toBe('FAILED');
    * ```
    * @param {string} id The full id of the unit.
-   * @returns {UnitStatus} The status.
+   * @returns {TUnitStatus} The status.
    */
-  status(id: string): UnitStatus;
+  status(id: string): TUnitStatus;
 }
 
 /**
@@ -360,7 +360,7 @@ export const TEST_HANDSHAKE_TIMEOUT_MS = 30_000;
  * const platform = createTestPlatform(subsystems, { schedule: (flush) => flush() });
  * ```
  *
- * @param {readonly SubsystemDefinition[]} subsystems The subsystems to register.
+ * @param {readonly ISubsystemDefinition[]} subsystems The subsystems to register.
  * @param {object} [options] Kernel options except `router`, `onError` and `now`, plus an optional `clock`.
  * @returns {TestPlatform} The platform. Call `start()` to boot it.
  * @throws {DependencyCycleError} When required dependencies form a cycle.
@@ -369,15 +369,15 @@ export const TEST_HANDSHAKE_TIMEOUT_MS = 30_000;
  */
 export function createTestPlatform(
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  subsystems: readonly SubsystemDefinition<any, any>[],
-  options: Omit<KernelOptions, 'router' | 'onError' | 'now'> & { readonly clock?: TestClock } = {},
+  subsystems: readonly ISubsystemDefinition<any, any>[],
+  options: Omit<IKernelOptions, 'router' | 'onError' | 'now'> & { readonly clock?: TestClock } = {},
 ): TestPlatform {
-  const routed: PacketEnvelope[] = [];
+  const routed: IPacketEnvelope[] = [];
   const errors: { error: unknown; unitId: string }[] = [];
   const clock = options.clock ?? createTestClock(1_000);
   let counter = 0;
 
-  const kernel = new Kernel(subsystems as readonly SubsystemDefinition[], {
+  const kernel = new Kernel(subsystems as readonly ISubsystemDefinition[], {
     ids: () => `id-${++counter}`,
     ...options,
     processors: { handshakeTimeoutMs: TEST_HANDSHAKE_TIMEOUT_MS, ...options.processors },
@@ -427,7 +427,7 @@ export interface TestAuth {
   /**
    * @summary The unit to give to the kernel. Its id is `auth`.
    */
-  readonly unit: SubsystemDefinition;
+  readonly unit: ISubsystemDefinition;
   /**
    * @summary Signs a user in.
    * @example
@@ -472,7 +472,7 @@ export interface TestAuth {
 export function createTestAuth(): TestAuth {
   type Data = { status: string; user: { id: string } | null };
   let update: ((next: Data) => void) | null = null;
-  const unit: SubsystemDefinition = {
+  const unit: ISubsystemDefinition = {
     id: 'auth',
     scope: 'tab',
     kind: 'featurized',

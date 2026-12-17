@@ -36,7 +36,7 @@
  * @author MathAid
  */
 
-import { defineProcessor, type ProcessorModule } from '@webkrnl/core';
+import { defineProcessor, type IProcessorModule } from '@webkrnl/core';
 
 import { decryptText, encryptText, hmacText, verifyHmacText } from './cipher';
 import { fromBase64Url, toBase64Url, toHex, utf8 } from './encoding';
@@ -205,13 +205,13 @@ function split(text: string, what: string): [string, string] {
  * ```
  *
  * @param {CryptoProcessorOptions} [options] The IndexedDB factory.
- * @returns {ProcessorModule<CryptoRequest, unknown>} The processor module.
+ * @returns {IProcessorModule<CryptoRequest, unknown>} The processor module.
  *
  * @public
  */
 export function createCryptoProcessor(
   options: CryptoProcessorOptions = {},
-): ProcessorModule<CryptoRequest, unknown> {
+): IProcessorModule<CryptoRequest, unknown> {
   let keys: KeyStore | null = null;
   let config: CryptoConfig = { source: { kind: 'device' } };
   const factory =

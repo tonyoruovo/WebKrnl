@@ -1,4 +1,9 @@
-import { Kernel, NO_CONTROL, type StatePersistence, type SubsystemDefinition } from '@webkrnl/core';
+import {
+  Kernel,
+  NO_CONTROL,
+  type IStatePersistence,
+  type ISubsystemDefinition,
+} from '@webkrnl/core';
 import { createMemoryPersistence, createTestPlatform } from '@webkrnl/core/testing';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -14,9 +19,9 @@ import {
   type ConsentOptions,
 } from '../src';
 
-async function setup(options: ConsentOptions = {}, persistence?: StatePersistence) {
+async function setup(options: ConsentOptions = {}, persistence?: IStatePersistence) {
   const heard: ConsentChange[][] = [];
-  const analytics: SubsystemDefinition = {
+  const analytics: ISubsystemDefinition = {
     id: 'analytics',
     scope: 'tab',
     kind: 'featurized',

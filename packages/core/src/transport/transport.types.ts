@@ -1,0 +1,256 @@
+import type { IPacketEnvelope } from '../packet';
+import type { TScope } from '../scope';
+
+import type { SerializedError } from './transport.error';
+
+/**
+ * @summary Carries broadcasts of one scope beyond this tab.
+ *
+ * @description
+ * `scope` is the scope it carries (`window` or `global`). `publish` sends one
+ * envelope and must not throw for transport failures: the relay buffers,
+ * retries or drops, and reports through its own status.
+ *
+ * @example
+ * Example 1: Attaching the Window client to the NotificationCenter
+ * ```ts
+ * notification.commands.attachRelay({ scope: 'window', publish: (e) => client.publish(e) });
+ * ```
+ *
+ * @example
+ * Example 2: A relay for tests
+ * ```ts
+ * const sent: IPacketEnvelope[] = [];
+ * const relay: IScopeRelay = { scope: 'window', publish: (e) => void sent.push(e) };
+ * ```
+ *
+ * @public
+ */
+export interface IScopeRelay {
+  /**
+   * @summary The scope that the relay carries: `window` or `global`.
+   * @description The NotificationCenter keeps one relay for each scope.
+   */
+  readonly scope: TScope;
+  /**
+   * @summary Sends one envelope beyond this tab.
+   * @description The relay must not throw for a transport failure. It buffers,
+   * retries or drops the envelope, and reports the problem in its own status.
+   * @example
+   * The Window transport as a relay
+   * ```ts
+   * notification.commands.attachRelay({ scope: 'window', publish: (e) => client.publish(e) });
+   * ```
+   * @param {IPacketEnvelope} envelope A broadcast of the relay's scope, sent from this tab.
+   */
+  publish(envelope: IPacketEnvelope): void;
+}
+
+/**
+ * @summary Remembers the last N ids, to drop repeats.
+ *
+ * @example
+ * Example 1: The first sighting
+ * ```ts
+ * dedupe.seen('m1'); // false: deliver it
+ * dedupe.seen('m1'); // true: drop it
+ * ```
+ *
+ * @example
+ * Example 2: Forgetting the oldest
+ * ```ts
+ * const dedupe = createDeduplicator(2);
+ * dedupe.seen('a'); dedupe.seen('b'); dedupe.seen('c');
+ * dedupe.seen('a'); // false: 'a' was forgotten
+ * ```
+ *
+ * @public
+ */
+export interface IDeduplicator {
+  /**
+   * @summary The largest number of ids that the deduplicator remembers.
+   * @description When it is full, it forgets the oldest id.
+   */
+  readonly capacity: number;
+  /**
+   * @summary Records an id and says whether it was already remembered.
+   * @example
+   * Delivering each envelope one time
+   * ```ts
+   * if (!dedupe.seen(envelope.metadata.messageId)) deliver(envelope);
+   * ```
+   * @param {string} id A message id.
+   * @returns {boolean} `true` for a repeat.
+   */
+  seen(id: string): boolean;
+}
+
+/**
+ * @summary The parts of a `MessagePort` (or `Worker`, or worker scope) the protocol uses.
+ *
+ * @description
+ * `postMessage`, `addEventListener` and `removeEventListener` for `message`
+ * and `messageerror`, and the optional `start` and `close`. `MessagePort`,
+ * `Worker`, a `SharedWorker`'s port, and a dedicated worker's global scope
+ * all satisfy it.
+ *
+ * @example
+ * Example 1: A MessagePort
+ * ```ts
+ * const port: IPortLike = new MessageChannel().port1;
+ * ```
+ *
+ * @example
+ * Example 2: Inside a dedicated worker
+ * ```ts
+ * const port = self as unknown as IPortLike;
+ * ```
+ *
+ * @public
+ */
+export interface IPortLike {
+  /**
+   * @summary Sends a message to the other side.
+   * @param {unknown} message A structured-cloneable message.
+   */
+  postMessage(message: unknown): void;
+  /**
+   * @summary Listens to incoming messages and to messages that cannot be deserialized.
+   * @param {'message' | 'messageerror'} type The event type.
+   * @param {(event: MessageEvent) => void} listener Called with each event.
+   */
+  addEventListener(type: 'message' | 'messageerror', listener: (event: MessageEvent) => void): void;
+  /**
+   * @summary Stops a listener.
+   * @param {'message' | 'messageerror'} type The event type.
+   * @param {(event: MessageEvent) => void} listener The listener to remove.
+   */
+  removeEventListener(
+    type: 'message' | 'messageerror',
+    listener: (event: MessageEvent) => void,
+  ): void;
+  /**
+   * @summary Starts the delivery of messages.
+   * @description A `MessagePort` that uses `addEventListener` needs this call. Other ports do not have it.
+   */
+  start?(): void;
+  /**
+   * @summary Closes the port.
+   */
+  close?(): void;
+}
+
+export interface IRpcRequest {
+  rpc: 1;
+  k: 'req';
+  id: number;
+  op: string;
+  data: unknown;
+}
+export interface IRpcOkResponse {
+  rpc: 1;
+  k: 'res';
+  id: number;
+  ok: true;
+  value: unknown;
+}
+export interface IRpcErrorResponse {
+  rpc: 1;
+  k: 'res';
+  id: number;
+  ok: false;
+  error: SerializedError;
+}
+export interface IRpcNote {
+  rpc: 1;
+  k: 'note';
+  op: string;
+  data: unknown;
+}
+
+/**
+ * @summary The messages of the protocol.
+ * @internal
+ */
+export type TRpcMessage = IRpcRequest | IRpcOkResponse | IRpcErrorResponse | IRpcNote;
+
+/**
+ * @summary Handles an incoming envelope; the return value is the reply to a request.
+ * @description `expectsReply` is `true` for requests and `false` for one-way
+ * envelopes, whose return value is ignored.
+ *
+ * @example
+ * Answering requests and ignoring the rest
+ * ```ts
+ * const handler: TEnvelopeHandler = (envelope, expectsReply) =>
+ *   expectsReply ? answer(envelope) : record(envelope);
+ * ```
+ *
+ * @public
+ */
+export type TEnvelopeHandler = (envelope: IPacketEnvelope, expectsReply: boolean) => unknown;
+
+export interface ITransportRequestOptions {
+  /**
+   * How long to wait (port transports only)
+   */
+  timeoutMs?: number;
+}
+
+/**
+ * @summary One side of a link between realms.
+ *
+ * @description
+ * `send` delivers an envelope without waiting; `request` delivers one and
+ * resolves with the other side's reply; `onEnvelope` sets the single active
+ * handler for incoming envelopes; `close` closes this side, rejecting pending
+ * requests. Envelopes are copied across the link, never shared.
+ *
+ * Routers use transports to reach subsystems in other realms (workers, other
+ * tabs, other subdomains, the server).
+ *
+ * @example
+ * Example 1: A request with a timeout
+ * ```ts
+ * const reply = await transport.request<{ ok: boolean }>(envelope, { timeoutMs: 2_000 });
+ * ```
+ *
+ * @example
+ * Example 2: Handling incoming envelopes
+ * ```ts
+ * const stop = transport.onEnvelope((envelope) => kernel.deliver(envelope));
+ * ```
+ *
+ * @public
+ */
+export interface ITransport {
+  /**
+   * @summary Delivers an envelope without waiting for a reply.
+   * @param {IPacketEnvelope} envelope The envelope.
+   */
+  send(envelope: IPacketEnvelope): void;
+  /**
+   * @summary Delivers an envelope and resolves with the other side's reply.
+   * @template R The reply type.
+   * @param {IPacketEnvelope} envelope The envelope.
+   * @param {ITransportRequestOptions} [options] Additional request options
+   * @returns {Promise<R>} The reply.
+   */
+  request<R = unknown>(envelope: IPacketEnvelope, options?: ITransportRequestOptions): Promise<R>;
+  /**
+   * @summary Sets the handler for incoming envelopes. Only one handler is active.
+   * @param {TEnvelopeHandler} handler The handler.
+   * @returns {() => void} Removes the handler, if it is still the active one.
+   */
+  onEnvelope(handler: TEnvelopeHandler): () => void;
+  /**
+   * @summary Closes this side of the transport.
+   * @description Pending requests reject with `RpcClosedError`.
+   * @example
+   * Closing at teardown
+   * ```ts
+   * return () => transport.close();
+   * ```
+   */
+  close(): void;
+}

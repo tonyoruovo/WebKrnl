@@ -3,7 +3,7 @@
  * @summary The Translation subsystem: localized messages and locale-aware formatting, offline.
  * @description
  * Implements docs/ARCHITECTURE.md §21.2 (amended proposal:
- * `docs/proposals/translation_PROPOSAL.md`). `t()` is synchronous, because
+ * `old-docs/proposals/translation_PROPOSAL.md`). `t()` is synchronous, because
  * templates call it while they render. Catalogs load before, in the
  * background, and `views.state` tells the UI when to render again.
  *
@@ -33,11 +33,11 @@
 
 import {
   defineSubsystem,
-  type ControlInterface,
-  type HostKind,
-  type ProcessorDef,
-  type SubsystemDefinition,
-  type View,
+  type IControlInterface,
+  type THostKind,
+  type IProcessorDef,
+  type ISubsystemDefinition,
+  type IView,
 } from '@webkrnl/core';
 
 import { createCompileProcessor, type CompileRequest, type CompileResult } from './compile';
@@ -258,7 +258,7 @@ export interface TranslationOptions {
   /**
    * @summary The hosts of the processor `compile`. The default is `['dedicated', 'virtual']`.
    */
-  readonly hosts?: readonly HostKind[];
+  readonly hosts?: readonly THostKind[];
   /**
    * @summary The locales of the device, best first. The default reads `navigator.languages`.
    * @returns {readonly string[]} The locales.
@@ -337,7 +337,7 @@ export interface TranslationData {
   /**
    * @summary The host that compiles catalogs (`dedicated` or `virtual`), or `null` before it starts.
    */
-  compiler: HostKind | null;
+  compiler: THostKind | null;
 }
 
 /**
@@ -551,7 +551,7 @@ export interface TranslationControl {
     /**
      * @summary The locale, the chain, the direction, the namespaces and the loading state.
      */
-    readonly state: View<Partial<TranslationData>>;
+    readonly state: IView<Partial<TranslationData>>;
   };
 }
 
@@ -570,24 +570,24 @@ interface StoredCatalog {
 }
 
 /** The parts of other subsystems that Translation uses. It imports none of them. */
-interface SettingsLike extends ControlInterface {
+interface SettingsLike extends IControlInterface {
   readonly commands: {
     get(key: string): unknown;
     set(key: string, value: unknown): Promise<boolean>;
     keys(): readonly string[];
   };
-  readonly views: { readonly values: View<Readonly<Record<string, unknown>>> };
+  readonly views: { readonly values: IView<Readonly<Record<string, unknown>>> };
 }
 interface StoredCollection {
   get(key: string): Promise<StoredCatalog | undefined>;
   set(key: string, value: StoredCatalog): Promise<void>;
 }
-interface StorageLike extends ControlInterface {
+interface StorageLike extends IControlInterface {
   readonly commands: {
     collection(definition: { name: string; encrypt?: boolean }): StoredCollection;
   };
 }
-interface NetworkLike extends ControlInterface {
+interface NetworkLike extends IControlInterface {
   readonly commands: {
     request(config: {
       url: string;
@@ -625,13 +625,13 @@ const idOf = (locale: string, namespace: string) => `${locale}/${namespace}`;
  * ```
  *
  * @param {TranslationOptions} [options] The locales, the catalog sources and the format rules.
- * @returns {SubsystemDefinition<TranslationData, TranslationControl>} The subsystem.
+ * @returns {ISubsystemDefinition<TranslationData, TranslationControl>} The subsystem.
  *
  * @public
  */
 export function createTranslation(
   options: TranslationOptions = {},
-): SubsystemDefinition<TranslationData, TranslationControl> {
+): ISubsystemDefinition<TranslationData, TranslationControl> {
   const defaultLocale = canonicalLocale(options.defaultLocale) ?? 'en';
   const supported = [
     ...new Set(
@@ -656,7 +656,7 @@ export function createTranslation(
         : navigator.languages?.length
           ? navigator.languages
           : [navigator.language]);
-  const compile: ProcessorDef<CompileRequest, CompileResult> = {
+  const compile: IProcessorDef<CompileRequest, CompileResult> = {
     id: 'compile',
     job: 'scheduler',
     hosts: options.hosts ?? ['dedicated', 'virtual'],

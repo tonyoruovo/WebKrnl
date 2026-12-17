@@ -1,16 +1,16 @@
 import {
   Kernel,
   NO_CONTROL,
-  type PacketPort,
-  type Scheduler,
-  type SubsystemDefinition,
+  type IPacketPort,
+  type IScheduler,
+  type ISubsystemDefinition,
 } from '@webkrnl/core';
 import { createTestAuth } from '@webkrnl/core/testing';
 import { describe, expect, it } from 'vitest';
 
 import { QUEUE_ID, createQueue, type QueueControl, type StoredCollection } from '../src';
 
-const scheduler: Scheduler = {
+const scheduler: IScheduler = {
   kind: 'timeout',
   postTask: (task) => Promise.resolve().then(task),
   yield: () => Promise.resolve(),
@@ -26,15 +26,15 @@ describe('Queue sign-out (ARCHITECTURE §5.1)', () => {
       entries: async () => [...stored].map(([key, value]) => ({ key, value })),
       clear: async () => stored.clear(),
     };
-    const storage: SubsystemDefinition = {
+    const storage: ISubsystemDefinition = {
       id: 'storage',
       scope: 'tab',
       kind: 'featurized',
       state: { initial: {} },
       control: () => ({ commands: { collection: () => collection }, views: {} }),
     };
-    let port: PacketPort | undefined;
-    const app: SubsystemDefinition = {
+    let port: IPacketPort | undefined;
+    const app: ISubsystemDefinition = {
       id: 'app',
       scope: 'tab',
       kind: 'featurized',
@@ -42,7 +42,7 @@ describe('Queue sign-out (ARCHITECTURE §5.1)', () => {
       init: (ctx) => void (port = ctx.port),
       control: () => NO_CONTROL,
     };
-    const billing: SubsystemDefinition = {
+    const billing: ISubsystemDefinition = {
       id: 'billing',
       scope: 'tab',
       kind: 'featurized',
@@ -53,7 +53,7 @@ describe('Queue sign-out (ARCHITECTURE §5.1)', () => {
     const auth = createTestAuth();
     const queue = createQueue({ scheduler, maxRetries: 0 });
     const kernel = new Kernel(
-      [queue.subsystem, auth.unit, storage, app, billing] as SubsystemDefinition[],
+      [queue.subsystem, auth.unit, storage, app, billing] as ISubsystemDefinition[],
       { router: queue.router },
     );
     await kernel.start();

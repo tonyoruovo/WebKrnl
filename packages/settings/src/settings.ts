@@ -3,7 +3,7 @@
  * @summary The Settings subsystem: the preferences of the user and of the device, shared by every tab of the site.
  * @description
  * Implements docs/ARCHITECTURE.md §21.1 (amended proposal:
- * `docs/proposals/settings_PROPOSAL.md`). A setting is a definition (a default, a
+ * `old-docs/proposals/settings_PROPOSAL.md`). A setting is a definition (a default, a
  * check, a kind) and, after a change, a record (the value and the time of the
  * change). The records are persisted state, so they survive a reload.
  *
@@ -34,9 +34,9 @@ import {
   defineSubsystem,
   deriveView,
   watchSignOut,
-  type ControlInterface,
-  type SubsystemDefinition,
-  type View,
+  type IControlInterface,
+  type ISubsystemDefinition,
+  type IView,
 } from '@webkrnl/core';
 
 import { optimisticUpdate } from './optimistic';
@@ -439,16 +439,16 @@ export interface SettingsControl {
     /**
      * @summary The state: the records, the saves that run, and the last error.
      */
-    readonly state: View<Partial<SettingsData>>;
+    readonly state: IView<Partial<SettingsData>>;
     /**
      * @summary The value of every defined setting, defaults included.
      */
-    readonly values: View<Readonly<Record<string, SettingValue>>>;
+    readonly values: IView<Readonly<Record<string, SettingValue>>>;
   };
 }
 
 /** The part of Consent that Settings uses. Settings does not import `@webkrnl/consent`. */
-interface ConsentLike extends ControlInterface {
+interface ConsentLike extends IControlInterface {
   readonly commands: {
     isGranted(category: string): boolean;
     grant(category: string): boolean;
@@ -457,9 +457,9 @@ interface ConsentLike extends ControlInterface {
 }
 
 /** The part of Auth that Settings reads, to know when a user signs in. */
-interface AuthLike extends ControlInterface {
+interface AuthLike extends IControlInterface {
   readonly views: {
-    readonly state: View<{
+    readonly state: IView<{
       readonly status?: string;
       readonly user?: { readonly id: string } | null;
     }>;
@@ -587,14 +587,14 @@ export function mergeSettingRecords(
  * ```
  *
  * @param {SettingsOptions} [options] More definitions, the server handlers, and the clock.
- * @returns {SubsystemDefinition<SettingsData, SettingsControl>} The subsystem.
+ * @returns {ISubsystemDefinition<SettingsData, SettingsControl>} The subsystem.
  * @throws {RangeError} When a default fails the check of its own definition.
  *
  * @public
  */
 export function createSettings(
   options: SettingsOptions = {},
-): SubsystemDefinition<SettingsData, SettingsControl> {
+): ISubsystemDefinition<SettingsData, SettingsControl> {
   const now = options.now ?? Date.now;
   const definitions: Readonly<Record<string, SettingDefinition>> = {
     ...BUILT_IN_SETTINGS,

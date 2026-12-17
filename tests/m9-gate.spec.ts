@@ -14,7 +14,7 @@ import {
 } from '@webkrnl/analytics';
 import { AUTH_ID, createAuth, type AuthControl, type AuthHandlers } from '@webkrnl/auth';
 import { CONSENT_ID, createConsent, type ConsentControl } from '@webkrnl/consent';
-import { Kernel, type SubsystemDefinition } from '@webkrnl/core';
+import { Kernel, type ISubsystemDefinition } from '@webkrnl/core';
 import { createCrypto } from '@webkrnl/crypto';
 import {
   APPEARANCE_SETTINGS,
@@ -142,7 +142,7 @@ describe('M9 gate: the whole catalogue', () => {
         }),
         createAnalytics({ send: async (batch) => void batches.push(batch), random: () => 0 }),
         createDesignSystem({ root: null, matchMedia: () => null, storage: null }),
-      ] as SubsystemDefinition[],
+      ] as ISubsystemDefinition[],
       { router: queue.router, onError: (error) => void errors.push(error) },
     );
     kernels.push(kernel);

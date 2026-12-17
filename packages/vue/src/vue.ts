@@ -27,7 +27,7 @@
  * @author MathAid
  */
 
-import type { RouteSource, View } from '@webkrnl/core';
+import type { IRouteSource, IView } from '@webkrnl/core';
 import type { Platform, PlatformControls } from '@webkrnl/platform';
 import {
   getCurrentScope,
@@ -69,12 +69,12 @@ export const WEBKRNL_KEY: InjectionKey<Platform> = Symbol('webkrnl');
  * ```
  *
  * @template T The snapshot.
- * @param {View<T>} view The view.
+ * @param {IView<T>} view The view.
  * @returns {Readonly<ShallowRef<T>>} The ref.
  *
  * @public
  */
-export function useView<T>(view: View<T>): Readonly<ShallowRef<T>> {
+export function useView<T>(view: IView<T>): Readonly<ShallowRef<T>> {
   const ref = shallowRef(view.getSnapshot());
   const stop = view.subscribe(() => (ref.value = view.getSnapshot()));
   if (getCurrentScope()) onScopeDispose(stop);
@@ -148,7 +148,7 @@ export function useUnit(id: string, platform: Platform = usePlatform()) {
   return useView({
     getSnapshot: () => platform.unit<unknown>(id),
     subscribe: (listener: () => void) => statuses.subscribe(listener),
-  } as View<unknown>);
+  } as IView<unknown>);
 }
 
 /** The part of Translation that `useT` reads. */
@@ -161,7 +161,7 @@ interface TranslationLike {
     ): string;
   };
   readonly views: {
-    readonly state: View<{ readonly revision?: number; readonly locale?: string }>;
+    readonly state: IView<{ readonly revision?: number; readonly locale?: string }>;
   };
 }
 
@@ -239,11 +239,11 @@ export function useT(
  * ```
  *
  * @param {Router} router The router.
- * @returns {RouteSource} The route source.
+ * @returns {IRouteSource} The route source.
  *
  * @public
  */
-export function createVueRouterRouteSource(router: Router): RouteSource {
+export function createVueRouterRouteSource(router: Router): IRouteSource {
   return {
     current: () => router.currentRoute.value.path,
     subscribe(listener) {

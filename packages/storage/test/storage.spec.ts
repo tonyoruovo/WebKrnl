@@ -1,6 +1,6 @@
 import 'fake-indexeddb/auto';
 
-import { NO_CONTROL, type SubsystemDefinition } from '@webkrnl/core';
+import { NO_CONTROL, type ISubsystemDefinition } from '@webkrnl/core';
 import { createTestPlatform } from '@webkrnl/core/testing';
 import { CRYPTO_ID, createCrypto, type CryptoControl } from '@webkrnl/crypto';
 import { IDBFactory } from 'fake-indexeddb';
@@ -53,7 +53,7 @@ async function raw(
 /** One "tab": a platform with Storage on the main thread, and a listener of Storage broadcasts. */
 async function tab(options: StorageOptions & { crypto?: boolean } = {}) {
   const events: { eventId: string; payload: unknown }[] = [];
-  const listener: SubsystemDefinition = {
+  const listener: ISubsystemDefinition = {
     id: 'listener',
     scope: 'tab',
     kind: 'featurized',
@@ -65,18 +65,20 @@ async function tab(options: StorageOptions & { crypto?: boolean } = {}) {
   };
   const { crypto, ...storageOptions } = options;
   const keysDatabase = storageOptions.keys?.database;
-  const units: SubsystemDefinition[] = [
+  const units: ISubsystemDefinition[] = [
     createStorage({
       domain: 'shop',
       hosts: ['virtual'],
       quota: false,
       keys: null,
       ...storageOptions,
-    }) as SubsystemDefinition,
+    }) as ISubsystemDefinition,
     listener,
   ];
   if (crypto)
-    units.push(createCrypto({ hosts: ['virtual'], database: keysDatabase }) as SubsystemDefinition);
+    units.push(
+      createCrypto({ hosts: ['virtual'], database: keysDatabase }) as ISubsystemDefinition,
+    );
   const platform = createTestPlatform(units);
   platforms.push(platform);
   await platform.start();

@@ -46,218 +46,195 @@
  * @author MathAid
  */
 
-import type { PacketEnvelope } from '../packet';
-
-import { RpcClosedError, RpcEndpoint, type PortLike } from './rpc';
-
-/**
- * @summary Handles an incoming envelope; the return value is the reply to a request.
- * @description `expectsReply` is `true` for requests and `false` for one-way
- * envelopes, whose return value is ignored.
- *
- * @example
- * Answering requests and ignoring the rest
- * ```ts
- * const handler: EnvelopeHandler = (envelope, expectsReply) =>
- *   expectsReply ? answer(envelope) : record(envelope);
- * ```
- *
- * @public
- */
-export type EnvelopeHandler = (envelope: PacketEnvelope, expectsReply: boolean) => unknown;
+import { RemoteError, RpcClosedError, RpcTimeoutError } from './transport.error';
+import type { IPortLike, TRpcMessage } from './transport.types';
+import { serializeError } from './transport.utils';
 
 /**
- * @summary One side of a link between realms.
+ * @summary One end of the request/response protocol.
  *
  * @description
- * `send` delivers an envelope without waiting; `request` delivers one and
- * resolves with the other side's reply; `onEnvelope` sets the single active
- * handler for incoming envelopes; `close` closes this side, rejecting pending
- * requests. Envelopes are copied across the link, never shared.
+ * Wraps a {@linkcode IPortLike}. `handle` answers requests for an operation,
+ * `request` sends one and resolves with the reply, `onNote` and `notify`
+ * carry one-way messages, and `close` stops everything, rejecting pending
+ * requests. Handler errors travel back as {@linkcode RemoteError}s.
  *
- * Routers use transports to reach subsystems in other realms (workers, other
- * tabs, other subdomains, the server).
+ * Worker hosts, `serveProcessor` and port transports are built on it. Use it
+ * directly for any other request/response traffic over a port.
  *
  * @example
- * Example 1: A request with a timeout
+ * Example 1: Both sides over a MessageChannel
  * ```ts
- * const reply = await transport.request<{ ok: boolean }>(envelope, { timeoutMs: 2_000 });
+ * const { port1, port2 } = new MessageChannel();
+ * const a = new RpcEndpoint(port1);
+ * const b = new RpcEndpoint(port2);
+ * b.handle('add', ({ x, y }: { x: number; y: number }) => x + y);
+ * await a.request('add', { x: 1, y: 2 }); // 3
  * ```
  *
  * @example
- * Example 2: Handling incoming envelopes
+ * Example 2: Progress notes from a worker
  * ```ts
- * const stop = transport.onEnvelope((envelope) => kernel.deliver(envelope));
+ * endpoint.onNote('progress', (value) => (bar.value = value as number));
  * ```
  *
  * @public
  */
-export interface Transport {
-  /**
-   * @summary Delivers an envelope without waiting for a reply.
-   * @param {PacketEnvelope} envelope The envelope.
-   */
-  send(envelope: PacketEnvelope): void;
-  /**
-   * @summary Delivers an envelope and resolves with the other side's reply.
-   * @template R The reply type.
-   * @param {PacketEnvelope} envelope The envelope.
-   * @param {object} [options] `timeoutMs`: how long to wait (port transports only).
-   * @returns {Promise<R>} The reply.
-   */
-  request<R = unknown>(envelope: PacketEnvelope, options?: { timeoutMs?: number }): Promise<R>;
-  /**
-   * @summary Sets the handler for incoming envelopes. Only one handler is active.
-   * @param {EnvelopeHandler} handler The handler.
-   * @returns {() => void} Removes the handler, if it is still the active one.
-   */
-  onEnvelope(handler: EnvelopeHandler): () => void;
-  /**
-   * @summary Closes this side of the transport.
-   * @description Pending requests reject with `RpcClosedError`.
-   * @example
-   * Closing at teardown
-   * ```ts
-   * return () => transport.close();
-   * ```
-   */
-  close(): void;
-}
+export class RpcEndpoint {
+  readonly #port: IPortLike;
+  readonly #handlers = new Map<string, (data: unknown) => unknown>();
+  readonly #notes = new Map<string, Set<(data: unknown) => void>>();
+  readonly #pending = new Map<
+    number,
+    {
+      resolve(value: unknown): void;
+      reject(error: Error): void;
+      timer?: ReturnType<typeof setTimeout>;
+    }
+  >();
+  #nextId = 1;
+  #closed: Error | null = null;
 
-/**
- * @summary Creates a {@linkcode Transport} over a `MessagePort`-like object.
- *
- * @description
- * Speaks the shared request/response protocol through an `RpcEndpoint`.
- * A request reaching a side with no handler rejects on the sending side.
- *
- * @example
- * Example 1: Over a worker
- * ```ts
- * const transport = createPortTransport(new Worker(url, { type: 'module' }));
- * ```
- *
- * @example
- * Example 2: Inside the worker, the other end
- * ```ts
- * const transport = createPortTransport(self as unknown as PortLike);
- * transport.onEnvelope((envelope) => handle(envelope));
- * ```
- *
- * @param {PortLike} port The port.
- * @returns {Transport} The transport.
- *
- * @public
- */
-export function createPortTransport(port: PortLike): Transport {
-  const endpoint = new RpcEndpoint(port);
-  let handler: EnvelopeHandler | null = null;
-  endpoint.handle('envelope', (envelope) => {
-    if (!handler) throw new Error('No envelope handler on the receiving side.');
-    return handler(envelope as PacketEnvelope, true);
-  });
-  endpoint.onNote('envelope', (envelope) => void handler?.(envelope as PacketEnvelope, false));
-  return {
-    send: (envelope) => endpoint.notify('envelope', envelope),
-    request: (envelope, options) => endpoint.request('envelope', envelope, options),
-    onEnvelope(next) {
-      handler = next;
-      return () => {
-        if (handler === next) handler = null;
+  /** @summary Dispatches one incoming protocol message. @internal */
+  readonly #onMessage = (event: MessageEvent) => {
+    const message = event.data as TRpcMessage | undefined;
+    if (!message || message.rpc !== 1) return;
+    if (message.k === 'req') void this.#answer(message.id, message.op, message.data);
+    else if (message.k === 'res') this.#settle(message);
+    else for (const listener of this.#notes.get(message.op) ?? []) listener(message.data);
+  };
+
+  /**
+   * @summary Creates an endpoint on a port, and starts the port.
+   * @param {IPortLike} port The port to speak over. It is started immediately.
+   */
+  constructor(port: IPortLike) {
+    this.#port = port;
+    port.addEventListener('message', this.#onMessage);
+    port.start?.();
+  }
+
+  /**
+   * @summary Tells whether the endpoint is closed.
+   * @returns {boolean} `true` once closed.
+   */
+  get closed(): boolean {
+    return this.#closed !== null;
+  }
+
+  /**
+   * @summary Answers requests for `op`. The handler's result (or thrown error) is the reply.
+   * @param {string} op The operation name.
+   * @param {(data: unknown) => unknown} handler Receives the request data; may be async.
+   * @returns {() => void} Removes the handler.
+   */
+  handle(op: string, handler: (data: unknown) => unknown): () => void {
+    this.#handlers.set(op, handler);
+    return () => this.#handlers.delete(op);
+  }
+
+  /**
+   * @summary Listens to one-way messages for `op`.
+   * @param {string} op The operation name.
+   * @param {(data: unknown) => void} listener Receives the message data.
+   * @returns {() => void} Removes the listener.
+   */
+  onNote(op: string, listener: (data: unknown) => void): () => void {
+    const listeners = this.#notes.get(op) ?? new Set();
+    listeners.add(listener);
+    this.#notes.set(op, listeners);
+    return () => listeners.delete(listener);
+  }
+
+  /**
+   * @summary Sends a request and resolves with the reply.
+   * @template T The reply type.
+   * @param {string} op The operation name.
+   * @param {unknown} [data] The request data. Must be structured-cloneable.
+   * @param {object} [options] `timeoutMs`: how long to wait for the reply.
+   * @returns {Promise<T>} The reply.
+   * @throws {RpcTimeoutError} When no reply arrives within `timeoutMs`.
+   * @throws {RemoteError} When the other side's handler throws, or has no handler for `op`.
+   * @throws {RpcClosedError} When the endpoint is (or becomes) closed.
+   */
+  request<T = unknown>(
+    op: string,
+    data?: unknown,
+    options: { timeoutMs?: number } = {},
+  ): Promise<T> {
+    if (this.#closed) return Promise.reject(this.#closed);
+    const id = this.#nextId++;
+    return new Promise<T>((resolve, reject) => {
+      const entry: {
+        resolve(v: unknown): void;
+        reject(e: Error): void;
+        timer?: ReturnType<typeof setTimeout>;
+      } = {
+        resolve: resolve as (v: unknown) => void,
+        reject,
       };
-    },
-    close: () => endpoint.close(),
-  };
-}
+      if (options.timeoutMs !== undefined) {
+        entry.timer = setTimeout(() => {
+          this.#pending.delete(id);
+          reject(new RpcTimeoutError(`No reply to "${op}" within ${options.timeoutMs} ms.`));
+        }, options.timeoutMs);
+      }
+      this.#pending.set(id, entry);
+      this.#post({ rpc: 1, k: 'req', id, op, data });
+    });
+  }
 
-/**
- * @summary Creates two transports connected through a new `MessageChannel`.
- *
- * @example
- * Example 1: Both ends in one realm, for tests
- * ```ts
- * const [a, b] = createChannelTransportPair();
- * b.onEnvelope(() => 'pong');
- * await a.request(envelope); // 'pong'
- * ```
- *
- * @example
- * Example 2: Closing both ends
- * ```ts
- * a.close();
- * b.close();
- * ```
- *
- * @returns {[Transport, Transport]} The two ends.
- *
- * @public
- */
-export function createChannelTransportPair(): [Transport, Transport] {
-  const { port1, port2 } = new MessageChannel();
-  return [
-    createPortTransport(port1 as unknown as PortLike),
-    createPortTransport(port2 as unknown as PortLike),
-  ];
-}
+  /**
+   * @summary Sends a one-way message. Ignored once closed.
+   * @param {string} op The operation name.
+   * @param {unknown} [data] The message data. Must be structured-cloneable.
+   */
+  notify(op: string, data?: unknown): void {
+    if (!this.#closed) this.#post({ rpc: 1, k: 'note', op, data });
+  }
 
-/**
- * @summary Creates two transports connected in the same realm.
- *
- * @description
- * Envelopes and replies are structured-cloned and delivered in a later
- * microtask, so code tested in-realm behaves as it would across a real
- * boundary: no shared references, no synchronous delivery.
- *
- * @example
- * Example 1: Simulating another tab in a test
- * ```ts
- * const [tab, otherTab] = createInRealmTransportPair();
- * otherTab.onEnvelope((envelope) => otherKernel.deliver(envelope));
- * ```
- *
- * @example
- * Example 2: Payloads are copies
- * ```ts
- * const payload = { list: [1] };
- * b.onEnvelope((envelope) => { (envelope.payload as { list: number[] }).list.push(2); });
- * await a.request({ ...envelope, payload });
- * payload.list; // [1]
- * ```
- *
- * @returns {[Transport, Transport]} The two ends.
- *
- * @public
- */
-export function createInRealmTransportPair(): [Transport, Transport] {
-  type Side = { handler: EnvelopeHandler | null; closed: boolean; peer?: Side };
-  const a: Side = { handler: null, closed: false };
-  const b: Side = { handler: null, closed: false, peer: a };
-  a.peer = b;
+  /**
+   * @summary Stops listening, rejects pending requests, and closes the port.
+   * @description Calling it again has no effect.
+   * @param {Error} [reason] What pending and later requests are rejected with. Defaults to an {@linkcode RpcClosedError}.
+   */
+  close(reason: Error = new RpcClosedError('The endpoint was closed.')): void {
+    if (this.#closed) return;
+    this.#closed = reason;
+    this.#port.removeEventListener('message', this.#onMessage);
+    for (const [id, entry] of this.#pending) {
+      clearTimeout(entry.timer);
+      entry.reject(reason);
+      this.#pending.delete(id);
+    }
+    this.#port.close?.();
+  }
 
-  const make = (self: Side): Transport => {
-    const deliver = async (envelope: PacketEnvelope, expectsReply: boolean) => {
-      if (self.closed || self.peer!.closed) throw new RpcClosedError('The transport is closed.');
-      const copy = structuredClone(envelope);
-      await Promise.resolve();
-      const handler = self.peer!.handler;
-      if (!handler) throw new Error('No envelope handler on the receiving side.');
-      return structuredClone(await handler(copy, expectsReply));
-    };
-    return {
-      send(envelope) {
-        deliver(envelope, false).catch(() => {});
-      },
-      request: (envelope) => deliver(envelope, true) as Promise<never>,
-      onEnvelope(handler) {
-        self.handler = handler;
-        return () => {
-          if (self.handler === handler) self.handler = null;
-        };
-      },
-      close() {
-        self.closed = true;
-      },
-    };
-  };
-  return [make(a), make(b)];
+  /** @summary Posts one protocol message. @internal */
+  #post(message: TRpcMessage): void {
+    this.#port.postMessage(message);
+  }
+
+  /** @summary Runs the handler for a request and posts the reply or failure. @internal */
+  async #answer(id: number, op: string, data: unknown): Promise<void> {
+    const handler = this.#handlers.get(op);
+    try {
+      if (!handler) throw new Error(`No handler for "${op}".`);
+      const value = await handler(data);
+      if (!this.#closed) this.#post({ rpc: 1, k: 'res', id, ok: true, value });
+    } catch (error) {
+      if (!this.#closed)
+        this.#post({ rpc: 1, k: 'res', id, ok: false, error: serializeError(error) });
+    }
+  }
+
+  /** @summary Settles the pending request a reply belongs to. @internal */
+  #settle(message: Extract<TRpcMessage, { k: 'res' }>): void {
+    const entry = this.#pending.get(message.id);
+    if (!entry) return;
+    this.#pending.delete(message.id);
+    clearTimeout(entry.timer);
+    if (message.ok) entry.resolve(message.value);
+    else entry.reject(new RemoteError(message.error));
+  }
 }

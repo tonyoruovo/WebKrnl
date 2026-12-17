@@ -1,4 +1,4 @@
-import { NO_CONTROL, type SubsystemDefinition } from '@webkrnl/core';
+import { NO_CONTROL, type ISubsystemDefinition } from '@webkrnl/core';
 import { createTestPlatform } from '@webkrnl/core/testing';
 import { describe, expect, it } from 'vitest';
 
@@ -16,7 +16,10 @@ import {
 
 const healthy = summarizeUnits({});
 
-const subsystem = (id: string, extra: Partial<SubsystemDefinition> = {}): SubsystemDefinition => ({
+const subsystem = (
+  id: string,
+  extra: Partial<ISubsystemDefinition> = {},
+): ISubsystemDefinition => ({
   id,
   scope: 'tab',
   kind: 'featurized',
