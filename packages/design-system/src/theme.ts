@@ -34,6 +34,7 @@ import type {
   IDevicePreferences,
   IResolvedTheme,
   ITokenSet,
+  TTextDirection,
 } from './design-system.types';
 import { cssVar } from './tokens';
 
@@ -100,7 +101,7 @@ export const APPEARANCE_SETTINGS: Readonly<Record<string, ISettingDefinition>> =
 export function resolveTheme(
   preferences: IAppearancePreferences,
   device: IDevicePreferences,
-  locale: { direction?: 'ltr' | 'rtl'; lang?: string } = {},
+  locale: { direction?: TTextDirection; lang?: string } = {},
 ): IResolvedTheme {
   return {
     colorScheme:

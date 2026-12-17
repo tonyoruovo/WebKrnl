@@ -201,3 +201,79 @@ export const DEFAULT_TOKENS: ITokenSet = {
     },
   },
 };
+
+/**
+ * @summary Every text direction.
+ * @description The values of {@linkcode TTextDirection}, in a fixed order. The tuple is frozen.
+ * It is not exported from the package. Use {@linkcode isTextDirection} to test a value.
+ * @constant
+ * @internal
+ */
+export const TEXT_DIRECTIONS = Object.freeze(['ltr', 'rtl'] as const);
+
+/**
+ * @summary Every color scheme preference.
+ * @description The values of {@linkcode TColorSchemePreference}, in a fixed order. The tuple is frozen.
+ * It is not exported from the package. Use {@linkcode isColorSchemePreference} to test a value.
+ * @constant
+ * @internal
+ */
+export const COLOR_SCHEME_PREFERENCES = Object.freeze(['system', 'light', 'dark'] as const);
+
+/**
+ * @summary Every contrast preference.
+ * @description The values of {@linkcode TContrastPreference}, in a fixed order. The tuple is frozen.
+ * It is not exported from the package. Use {@linkcode isContrastPreference} to test a value.
+ * @constant
+ * @internal
+ */
+export const CONTRAST_PREFERENCES = Object.freeze(['system', 'normal', 'more'] as const);
+
+/**
+ * @summary Every density.
+ * @description The values of {@linkcode TDensity}, in a fixed order. The tuple is frozen.
+ * It is not exported from the package. Use {@linkcode isDensity} to test a value.
+ * @constant
+ * @internal
+ */
+export const DENSITIES = Object.freeze(['compact', 'comfortable', 'spacious'] as const);
+
+/**
+ * @summary Every reduced motion preference.
+ * @description The values of {@linkcode TReducedMotionPreference}, in a fixed order. The tuple is frozen.
+ * It is not exported from the package. Use {@linkcode isReducedMotionPreference} to test a value.
+ * @constant
+ * @internal
+ */
+export const REDUCED_MOTION_PREFERENCES = Object.freeze([
+  'system',
+  'reduce',
+  'no-preference',
+] as const);
+
+/**
+ * @summary Every color scheme.
+ * @description The values of {@linkcode TColorScheme}, in a fixed order. The tuple is frozen.
+ * It is not exported from the package. Use {@linkcode isColorScheme} to test a value.
+ * @constant
+ * @internal
+ */
+export const COLOR_SCHEMES = Object.freeze(['light', 'dark'] as const);
+
+/**
+ * @summary Every contrast.
+ * @description The values of {@linkcode TContrast}, in a fixed order. The tuple is frozen.
+ * It is not exported from the package. Use {@linkcode isContrast} to test a value.
+ * @constant
+ * @internal
+ */
+export const CONTRASTS = Object.freeze(['normal', 'more'] as const);
+
+/**
+ * @summary Every token density.
+ * @description The values of {@linkcode TTokenDensity}, in a fixed order. The tuple is frozen.
+ * It is not exported from the package. Use {@linkcode isTokenDensity} to test a value.
+ * @constant
+ * @internal
+ */
+export const TOKEN_DENSITIES = Object.freeze(['compact', 'spacious'] as const);

@@ -43,7 +43,17 @@ export {
   THEME_CHANGED,
   THEME_STORAGE_KEY,
 } from './design-system.const';
-export { isAppearanceValue } from './design-system.schema';
+export {
+  isAppearanceValue,
+  isTextDirection,
+  isColorSchemePreference,
+  isContrastPreference,
+  isDensity,
+  isReducedMotionPreference,
+  isColorScheme,
+  isContrast,
+  isTokenDensity,
+} from './design-system.schema';
 export { createDesignSystem } from './design-system';
 export type {
   IAppearancePreferences,
@@ -56,6 +66,14 @@ export type {
   IThemeRoot,
   ITokenModes,
   ITokenSet,
+  TTextDirection,
+  TColorSchemePreference,
+  TContrastPreference,
+  TDensity,
+  TReducedMotionPreference,
+  TColorScheme,
+  TContrast,
+  TTokenDensity,
 } from './design-system.types';
 export {
   APPEARANCE_SETTINGS,

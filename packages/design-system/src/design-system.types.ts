@@ -6,6 +6,17 @@
 
 import type { IView, IControlInterface } from '@webkrnl/core';
 
+import type {
+  TEXT_DIRECTIONS,
+  COLOR_SCHEME_PREFERENCES,
+  CONTRAST_PREFERENCES,
+  DENSITIES,
+  REDUCED_MOTION_PREFERENCES,
+  COLOR_SCHEMES,
+  CONTRASTS,
+  TOKEN_DENSITIES,
+} from './design-system.const';
+
 /**
  * @summary The element that gets the custom properties and the attributes.
  * @public
@@ -244,12 +255,42 @@ export interface ISettingsLike extends IControlInterface {
   readonly views: { readonly values: IView<Readonly<Record<string, unknown>>> };
 }
 
+/**
+ * @summary The direction of the text: left to right, or right to left.
+ * @public
+ */
+export type TTextDirection = (typeof TEXT_DIRECTIONS)[number];
+
 /** @internal */
 export interface ITranslationLike extends IControlInterface {
   readonly views: {
-    readonly state: IView<{ readonly locale?: string; readonly direction?: 'ltr' | 'rtl' }>;
+    readonly state: IView<{ readonly locale?: string; readonly direction?: TTextDirection }>;
   };
 }
+
+/**
+ * @summary The color scheme that the user asks for. `system` follows the operating system.
+ * @public
+ */
+export type TColorSchemePreference = (typeof COLOR_SCHEME_PREFERENCES)[number];
+
+/**
+ * @summary The contrast that the user asks for. `system` follows the operating system.
+ * @public
+ */
+export type TContrastPreference = (typeof CONTRAST_PREFERENCES)[number];
+
+/**
+ * @summary The space between and around the elements of the page.
+ * @public
+ */
+export type TDensity = (typeof DENSITIES)[number];
+
+/**
+ * @summary The motion that the user asks for. `system` follows the operating system.
+ * @public
+ */
+export type TReducedMotionPreference = (typeof REDUCED_MOTION_PREFERENCES)[number];
 
 /**
  * @summary The appearance preferences of the user, as Settings keeps them.
@@ -272,15 +313,15 @@ export interface IAppearancePreferences {
   /**
    * @summary The color scheme. `system` follows `prefers-color-scheme`.
    */
-  readonly colorScheme: 'system' | 'light' | 'dark';
+  readonly colorScheme: TColorSchemePreference;
   /**
    * @summary The contrast. `system` follows `prefers-contrast`.
    */
-  readonly contrast: 'system' | 'normal' | 'more';
+  readonly contrast: TContrastPreference;
   /**
    * @summary The space between and inside elements.
    */
-  readonly density: 'compact' | 'comfortable' | 'spacious';
+  readonly density: TDensity;
   /**
    * @summary The factor of the font sizes, from 0.875 to 1.5.
    */
@@ -288,7 +329,7 @@ export interface IAppearancePreferences {
   /**
    * @summary Motion. `system` follows `prefers-reduced-motion`.
    */
-  readonly reducedMotion: 'system' | 'reduce' | 'no-preference';
+  readonly reducedMotion: TReducedMotionPreference;
 }
 
 /**
@@ -311,6 +352,18 @@ export interface IDevicePreferences {
 }
 
 /**
+ * @summary The color scheme in use.
+ * @public
+ */
+export type TColorScheme = (typeof COLOR_SCHEMES)[number];
+
+/**
+ * @summary The contrast in use.
+ * @public
+ */
+export type TContrast = (typeof CONTRASTS)[number];
+
+/**
  * @summary The theme that applies now.
  *
  * @example
@@ -331,15 +384,15 @@ export interface IResolvedTheme {
   /**
    * @summary The color scheme, after `system` is resolved.
    */
-  readonly colorScheme: 'light' | 'dark';
+  readonly colorScheme: TColorScheme;
   /**
    * @summary The contrast, after `system` is resolved.
    */
-  readonly contrast: 'normal' | 'more';
+  readonly contrast: TContrast;
   /**
    * @summary The density.
    */
-  readonly density: 'compact' | 'comfortable' | 'spacious';
+  readonly density: TDensity;
   /**
    * @summary The factor of the font sizes.
    */
@@ -351,7 +404,7 @@ export interface IResolvedTheme {
   /**
    * @summary The text direction, from Translation. `ltr` without it.
    */
-  readonly direction: 'ltr' | 'rtl';
+  readonly direction: TTextDirection;
   /**
    * @summary The language, from Translation. Empty without it.
    */
@@ -387,6 +440,12 @@ export interface ITokenSet {
 }
 
 /**
+ * @summary A density that has its own token values. `comfortable` uses the base values.
+ * @public
+ */
+export type TTokenDensity = (typeof TOKEN_DENSITIES)[number];
+
+/**
  * @summary The modes of a {@linkcode ITokenSet}.
  * @public
  */
@@ -406,7 +465,5 @@ export interface ITokenModes {
   /**
    * @summary The values of the densities other than `comfortable`.
    */
-  readonly density?: Readonly<
-    Partial<Record<'compact' | 'spacious', Readonly<Record<string, string>>>>
-  >;
+  readonly density?: Readonly<Partial<Record<TTokenDensity, Readonly<Record<string, string>>>>>;
 }
