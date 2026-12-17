@@ -26,6 +26,7 @@
  */
 
 import { defineSubsystem, deriveView, type ISubsystemDefinition } from '@webkrnl/core';
+import { SETTINGS_ID } from '@webkrnl/settings';
 
 import {
   APPEARANCE_KEYS,
@@ -35,6 +36,7 @@ import {
   DEFAULT_APPEARANCE,
   THEME_STORAGE_KEY,
   THEME_CHANGED,
+  TRANSLATION_ID,
 } from './design-system.const';
 import {
   AppearanceValueError,
@@ -123,8 +125,8 @@ export function createDesignSystem(
     scope: 'page',
     kind: 'featurized',
     requires: [
-      { target: 'settings', kind: 'optional' },
-      { target: 'translation', kind: 'optional' },
+      { target: SETTINGS_ID, kind: 'optional' },
+      { target: TRANSLATION_ID, kind: 'optional' },
     ],
     state: {
       initial: {
@@ -159,7 +161,7 @@ export function createDesignSystem(
       let stopped = false;
 
       const settings = () => {
-        const found = ctx.dependency<ISettingsLike>('settings');
+        const found = ctx.dependency<ISettingsLike>(SETTINGS_ID);
         return found?.commands.keys().includes(APPEARANCE_KEYS.colorScheme) ? found : null;
       };
       const saved = (): IAppearancePreferences => {
@@ -194,7 +196,7 @@ export function createDesignSystem(
         const keep = saved();
         const preferences = { ...keep, ...previewed };
         const translation = ctx
-          .dependency<ITranslationLike>('translation')
+          .dependency<ITranslationLike>(TRANSLATION_ID)
           ?.views.state.getSnapshot();
         const theme = resolveTheme(preferences, device(), {
           direction: translation?.direction,
@@ -233,13 +235,13 @@ export function createDesignSystem(
       for (const query of media) query.addEventListener('change', update);
 
       let stopValues: (() => void) | undefined;
-      const stopSettings = ctx.watch<ISettingsLike>('settings', (next) => {
+      const stopSettings = ctx.watch<ISettingsLike>(SETTINGS_ID, (next) => {
         stopValues?.();
         stopValues = next?.views?.values?.subscribe(update);
         update();
       });
       let stopLocale: (() => void) | undefined;
-      const stopTranslation = ctx.watch<ITranslationLike>('translation', (next) => {
+      const stopTranslation = ctx.watch<ITranslationLike>(TRANSLATION_ID, (next) => {
         stopLocale?.();
         stopLocale = next?.views?.state?.subscribe(update);
         update();

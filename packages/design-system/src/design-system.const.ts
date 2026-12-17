@@ -277,3 +277,12 @@ export const CONTRASTS = Object.freeze(['normal', 'more'] as const);
  * @internal
  */
 export const TOKEN_DENSITIES = Object.freeze(['compact', 'spacious'] as const);
+
+/**
+ * @summary The id of the Translation subsystem (`@webkrnl/translation`).
+ * @description `@webkrnl/design-system` does not depend on `@webkrnl/translation`, so it keeps its own copy.
+ * It must equal `TRANSLATION_ID` of `@webkrnl/translation`. A test in `@webkrnl/platform` checks this.
+ * @constant
+ * @internal
+ */
+export const TRANSLATION_ID = 'translation';
