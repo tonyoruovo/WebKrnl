@@ -114,12 +114,12 @@ export function createInRealmTransportPair(): [ITransport, ITransport] {
   const b: Side = { handler: null, closed: false, peer: a };
   a.peer = b;
 
-  const make = (self: Side): ITransport => {
+  const make = (side: Side): ITransport => {
     const deliver = async (envelope: IPacketEnvelope, expectsReply: boolean) => {
-      if (self.closed || self.peer!.closed) throw new RpcClosedError('The transport is closed.');
+      if (side.closed || side.peer!.closed) throw new RpcClosedError('The transport is closed.');
       const copy = structuredClone(envelope);
       await Promise.resolve();
-      const handler = self.peer!.handler;
+      const handler = side.peer!.handler;
       if (!handler) throw new Error('No envelope handler on the receiving side.');
       return structuredClone(await handler(copy, expectsReply));
     };
@@ -129,13 +129,13 @@ export function createInRealmTransportPair(): [ITransport, ITransport] {
       },
       request: (envelope) => deliver(envelope, true) as Promise<never>,
       onEnvelope(handler) {
-        self.handler = handler;
+        side.handler = handler;
         return () => {
-          if (self.handler === handler) self.handler = null;
+          if (side.handler === handler) side.handler = null;
         };
       },
       close() {
-        self.closed = true;
+        side.closed = true;
       },
     };
   };

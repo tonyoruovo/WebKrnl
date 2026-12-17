@@ -46,6 +46,8 @@
  * @author MathAid
  */
 
+import { rethrowLater } from '../shared/io';
+
 import { PayloadConsumedError } from './packet.error';
 import type {
   IFingerprint,
@@ -256,13 +258,7 @@ export class CorrelationRegistry {
    * @param {(error: unknown, id: string) => void} [onUnhandled] Receives errors thrown by callbacks.
    * Defaults to rethrowing them asynchronously.
    */
-  constructor(
-    private readonly onUnhandled: (error: unknown, id: string) => void = (error) => {
-      setTimeout(() => {
-        throw error;
-      });
-    },
-  ) {}
+  constructor(private readonly onUnhandled: (error: unknown, id: string) => void = rethrowLater) {}
 
   /**
    * @summary How many requests are pending.

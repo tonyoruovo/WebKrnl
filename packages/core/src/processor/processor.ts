@@ -53,11 +53,13 @@
  * @author MathAid
  */
 
+import { every } from '../shared/io';
 import { createStore, type IView } from '../state';
 import { type IPortLike, RpcEndpoint, RpcTimeoutError } from '../transport';
 
 import { DEFAULT_HEARTBEAT } from './processor.const';
 import { HostFailureError, ProcessorStartError } from './processor.error';
+import { deviceCores } from './processor.io';
 import { validateProcessorDef } from './processor.schema';
 import type {
   IHeartbeatOptions,
@@ -135,7 +137,7 @@ export class WorkerBudget {
    */
   static forDevice(
     maxWorkers: number = 4,
-    hardwareConcurrency: number = globalThis.navigator?.hardwareConcurrency ?? 2,
+    hardwareConcurrency: number = deviceCores() ?? 2,
   ): WorkerBudget {
     return new WorkerBudget(Math.min(Math.max(hardwareConcurrency - 1, 1), maxWorkers));
   }
@@ -342,7 +344,7 @@ export class WorkerHost<In, Out> implements IHost<In, Out> {
   readonly #failures = listeners<HostFailureError>();
   #worker: Worker | SharedWorker | null = null;
   #endpoint: RpcEndpoint | null = null;
-  #heartbeat: ReturnType<typeof setInterval> | undefined;
+  #stopHeartbeat: () => void = () => {};
   #failure: HostFailureError | null = null;
   #onFailureDuringStart: ((error: HostFailureError) => void) | null = null;
 
@@ -468,7 +470,7 @@ export class WorkerHost<In, Out> implements IHost<In, Out> {
    * @returns {Promise<void>} Resolves once stopped.
    */
   async stop(): Promise<void> {
-    clearInterval(this.#heartbeat);
+    this.#stopHeartbeat();
     this.#endpoint?.notify('close');
     this.#endpoint?.close();
     this.#terminate();
@@ -480,13 +482,13 @@ export class WorkerHost<In, Out> implements IHost<In, Out> {
    */
   #startHeartbeat({ intervalMs, timeoutMs }: IHeartbeatOptions): void {
     let beat = 0;
-    this.#heartbeat = setInterval(() => {
+    this.#stopHeartbeat = every(intervalMs, () => {
       this.#endpoint?.request('ping', ++beat, { timeoutMs }).catch((error) => {
         if (error instanceof RpcTimeoutError) {
           this.#fail('heartbeat-missed', `No reply to a ping within ${timeoutMs} ms.`, error);
         }
       });
-    }, intervalMs);
+    });
   }
 
   /**
@@ -498,7 +500,7 @@ export class WorkerHost<In, Out> implements IHost<In, Out> {
     if (this.#failure) return this.#failure;
     const failure = new HostFailureError(this.kind, trigger, message, { cause });
     this.#failure = failure;
-    clearInterval(this.#heartbeat);
+    this.#stopHeartbeat();
     this.#endpoint?.close(failure);
     this.#terminate();
     if (this.#onFailureDuringStart) this.#onFailureDuringStart(failure);

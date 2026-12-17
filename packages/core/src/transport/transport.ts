@@ -46,6 +46,8 @@
  * @author MathAid
  */
 
+import { after } from '../shared/io';
+
 import { RemoteError, RpcClosedError, RpcTimeoutError } from './transport.error';
 import type { IPortLike, TRpcMessage } from './transport.types';
 import { serializeError } from './transport.utils';
@@ -89,7 +91,7 @@ export class RpcEndpoint {
     {
       resolve(value: unknown): void;
       reject(error: Error): void;
-      timer?: ReturnType<typeof setTimeout>;
+      cancel?: () => void;
     }
   >();
   #nextId = 1;
@@ -168,16 +170,16 @@ export class RpcEndpoint {
       const entry: {
         resolve(v: unknown): void;
         reject(e: Error): void;
-        timer?: ReturnType<typeof setTimeout>;
+        cancel?: () => void;
       } = {
         resolve: resolve as (v: unknown) => void,
         reject,
       };
       if (options.timeoutMs !== undefined) {
-        entry.timer = setTimeout(() => {
+        entry.cancel = after(options.timeoutMs, () => {
           this.#pending.delete(id);
           reject(new RpcTimeoutError(`No reply to "${op}" within ${options.timeoutMs} ms.`));
-        }, options.timeoutMs);
+        });
       }
       this.#pending.set(id, entry);
       this.#post({ rpc: 1, k: 'req', id, op, data });
@@ -203,7 +205,7 @@ export class RpcEndpoint {
     this.#closed = reason;
     this.#port.removeEventListener('message', this.#onMessage);
     for (const [id, entry] of this.#pending) {
-      clearTimeout(entry.timer);
+      entry.cancel?.();
       entry.reject(reason);
       this.#pending.delete(id);
     }
@@ -233,7 +235,7 @@ export class RpcEndpoint {
     const entry = this.#pending.get(message.id);
     if (!entry) return;
     this.#pending.delete(message.id);
-    clearTimeout(entry.timer);
+    entry.cancel?.();
     if (message.ok) entry.resolve(message.value);
     else entry.reject(new RemoteError(message.error));
   }

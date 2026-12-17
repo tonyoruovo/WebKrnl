@@ -77,6 +77,7 @@ import {
   type TDisposer,
   type TUnitStatus,
 } from '../../unit';
+import { after, hasBrowserHistory } from '../io';
 import type { TIdFactory } from '../types';
 
 import type {
@@ -281,7 +282,7 @@ export class Kernel {
     const routes =
       this.#routes !== undefined
         ? this.#routes
-        : typeof location !== 'undefined' && typeof history !== 'undefined'
+        : hasBrowserHistory()
           ? createBrowserRouteSource()
           : null;
     this.#path = routes?.current() ?? null;
@@ -328,12 +329,12 @@ export class Kernel {
     for (const runtime of roots)
       if (runtime.subsystem.kind !== 'centralized') await runtime.destroy();
     // A delivery that never ends (a request without a reply) must not hold the stop.
-    let timer: ReturnType<typeof setTimeout> | undefined;
+    let cancel = () => {};
     await Promise.race([
       this.#router.idle?.(),
-      new Promise<void>((resolve) => (timer = setTimeout(resolve, 2_000))),
+      new Promise<void>((resolve) => (cancel = after(2_000, resolve))),
     ]);
-    clearTimeout(timer);
+    cancel();
     await this.settled();
     for (const runtime of roots)
       if (runtime.subsystem.kind === 'centralized') await runtime.destroy();
@@ -983,11 +984,11 @@ export class UnitRuntime {
     );
     if (!persistence || keys.length === 0) return () => undefined;
     let last = persistedText(this.state.persist().data);
-    let timer: ReturnType<typeof setTimeout> | null = null;
+    let cancel: (() => void) | null = null;
     let chain: Promise<void> = Promise.resolve();
     let saving = 0;
     const save = () => {
-      timer = null;
+      cancel = null;
       const persisted = this.state.persist();
       const text = persistedText(persisted.data);
       if (text === last) return;
@@ -999,12 +1000,12 @@ export class UnitRuntime {
         .finally(() => void saving--);
     };
     const stop = this.state.view.subscribe(() => {
-      timer ??= setTimeout(save, 0);
+      cancel ??= after(0, save);
     });
     return () => {
       stop();
-      if (timer !== null) {
-        clearTimeout(timer);
+      if (cancel !== null) {
+        cancel();
         save();
       }
       // Wait only when a save runs: a teardown without one stays synchronous.

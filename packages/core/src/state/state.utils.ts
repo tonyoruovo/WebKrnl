@@ -1,4 +1,5 @@
 import { deepFreeze } from '../shared';
+import { microtask, rethrowLater } from '../shared/io';
 
 import { StateSerializationError } from './state.error';
 import type {
@@ -154,7 +155,7 @@ export function createStateCell<S extends object>(
  */
 export function createRingBuffer<T>(
   capacity: number,
-  schedule: TSchedule = queueMicrotask,
+  schedule: TSchedule = microtask,
 ): IRingBuffer<T> {
   if (!(capacity >= 1)) throw new RangeError('IRingBuffer capacity must be at least 1.');
   let items: T[] = [];
@@ -170,9 +171,7 @@ export function createRingBuffer<T>(
       try {
         listener();
       } catch (error) {
-        setTimeout(() => {
-          throw error;
-        });
+        rethrowLater(error);
       }
     }
   };
@@ -255,7 +254,7 @@ export function createRingBuffer<T>(
  *
  * @public
  */
-export function createStore<T>(initial: T, schedule: TSchedule = queueMicrotask): IStore<T> {
+export function createStore<T>(initial: T, schedule: TSchedule = microtask): IStore<T> {
   let snapshot = deepFreeze(initial);
   let scheduled = false;
   const listeners = new Set<() => void>();
@@ -266,9 +265,7 @@ export function createStore<T>(initial: T, schedule: TSchedule = queueMicrotask)
       try {
         listener();
       } catch (error) {
-        setTimeout(() => {
-          throw error;
-        });
+        rethrowLater(error);
       }
     }
   };
