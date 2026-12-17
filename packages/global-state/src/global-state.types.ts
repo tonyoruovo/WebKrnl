@@ -6,6 +6,8 @@
 
 import type { TImportance, IView } from '@webkrnl/core';
 
+import type { PLATFORM_STATUSES } from './global-state.const';
+
 /**
  * @summary A source of connectivity and visibility.
  *
@@ -343,7 +345,7 @@ export interface IGlobalStateOptions {
  *
  * @public
  */
-export type TPlatformStatus = 'INITIALIZING' | 'IDLE' | 'BUSY' | 'DEGRADED' | 'STOPPED';
+export type TPlatformStatus = (typeof PLATFORM_STATUSES)[number];
 
 /**
  * @summary Counts of units by condition, as used to derive the platform status.

@@ -48,7 +48,7 @@
 export { createStaticEnvironment } from './environment';
 export { createBrowserEnvironment } from './global-state.io';
 export { DEFAULT_TAB_COUNT_INTERVAL_MS, GLOBAL_STATE_ID } from './global-state.const';
-export { canAccept } from './global-state.schema';
+export { canAccept, isPlatformStatus } from './global-state.schema';
 export { createGlobalState } from './global-state';
 export type {
   IEnvironmentSource,

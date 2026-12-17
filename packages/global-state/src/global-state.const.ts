@@ -29,3 +29,18 @@ export const TAB_IDENTITY_CHANNEL = 'platform:tab-identity';
  * @public
  */
 export const DEFAULT_TAB_COUNT_INTERVAL_MS = 30_000;
+
+/**
+ * @summary Every platform status.
+ * @description The values of {@linkcode TPlatformStatus}, in a fixed order. The tuple is frozen.
+ * It is not exported from the package. Use {@linkcode isPlatformStatus} to test a value.
+ * @constant
+ * @internal
+ */
+export const PLATFORM_STATUSES = Object.freeze([
+  'INITIALIZING',
+  'IDLE',
+  'BUSY',
+  'DEGRADED',
+  'STOPPED',
+] as const);
