@@ -38,7 +38,14 @@ import {
 } from '@webkrnl/core';
 
 import { createGlobalFeature } from './global';
-import { REALTIME_ID, REALTIME_CONNECTION_CHANGED, REALTIME_MESSAGE } from './realtime.const';
+import {
+  REALTIME_ID,
+  REALTIME_CONNECTION_CHANGED,
+  REALTIME_MESSAGE,
+  GLOBAL_STATE_ID,
+  AUTH_ID,
+  SOCKET_PROCESSOR_ID,
+} from './realtime.const';
 import { every, startSocketWorker } from './realtime.io';
 import type {
   IRealtimeOptions,
@@ -92,7 +99,7 @@ export function createRealtime(
     publishBuffer: options.publishBuffer ?? 100,
   };
   const processor: IProcessorDef<TSocketRequest, unknown> = {
-    id: 'socket',
+    id: SOCKET_PROCESSOR_ID,
     job: 'notifier',
     hosts: options.hosts ?? ['dedicated', 'virtual'],
     config,
@@ -156,8 +163,8 @@ export function createRealtime(
     processors: [processor],
     features: global ? [global.unit] : [],
     requires: [
-      { target: 'global-state', kind: 'optional' },
-      { target: 'auth', kind: 'optional' },
+      { target: GLOBAL_STATE_ID, kind: 'optional' },
+      { target: AUTH_ID, kind: 'optional' },
     ],
     state: {
       initial: {
@@ -181,7 +188,7 @@ export function createRealtime(
     },
 
     init(ctx) {
-      const handle = ctx.processor<TSocketRequest, unknown>('socket');
+      const handle = ctx.processor<TSocketRequest, unknown>(SOCKET_PROCESSOR_ID);
       unitCtx = ctx;
       callSocket = (request) => handle.call(request);
       const call = (request: TSocketRequest) =>
@@ -189,7 +196,7 @@ export function createRealtime(
       const token = () =>
         config.auth === false
           ? null
-          : (ctx.dependency<IAuthLike>('auth')?.commands.accessToken() ?? null);
+          : (ctx.dependency<IAuthLike>(AUTH_ID)?.commands.accessToken() ?? null);
 
       const stopHost = handle.status.subscribe(() => {
         const host = handle.status.getSnapshot().host;
@@ -265,7 +272,7 @@ export function createRealtime(
       });
 
       let stopOnline: (() => void) | undefined;
-      const stopGlobal = ctx.watch<IGlobalStateLike>('global-state', (globalState) => {
+      const stopGlobal = ctx.watch<IGlobalStateLike>(GLOBAL_STATE_ID, (globalState) => {
         stopOnline?.();
         stopOnline = undefined;
         if (!globalState) return;
@@ -285,7 +292,7 @@ export function createRealtime(
       const stopAuth =
         config.auth === false
           ? () => {}
-          : ctx.watch<IAuthLike>('auth', (auth) => {
+          : ctx.watch<IAuthLike>(AUTH_ID, (auth) => {
               stopToken?.();
               stopToken = undefined;
               if (!auth) return;
@@ -328,11 +335,11 @@ export function createRealtime(
     },
 
     control: (ctx) => {
-      const handle = () => ctx.processor<TSocketRequest, unknown>('socket');
+      const handle = () => ctx.processor<TSocketRequest, unknown>(SOCKET_PROCESSOR_ID);
       const token = () =>
         config.auth === false
           ? null
-          : (ctx.dependency<IAuthLike>('auth')?.commands.accessToken() ?? null);
+          : (ctx.dependency<IAuthLike>(AUTH_ID)?.commands.accessToken() ?? null);
       return {
         commands: {
           connect: async () => void (await handle().call({ op: 'connect', token: token() })),

@@ -38,7 +38,16 @@ import {
   type IUnitContext,
 } from '@webkrnl/core';
 
-import { GLOBAL_TOPIC, GLOBAL_OUTBOX } from './realtime.const';
+import {
+  GLOBAL_TOPIC,
+  GLOBAL_OUTBOX,
+  NOTIFICATION_ID,
+  QUEUE_ID,
+  STORAGE_ID,
+  NETWORK_ID,
+  AUTH_ID,
+  GLOBAL_PROCESSOR_ID,
+} from './realtime.const';
 import { every, sleep } from './realtime.io';
 import type {
   ISocketBridge,
@@ -178,13 +187,13 @@ export function createGlobalFeature(
 
   const readable = { readable: true } as const;
   const unit = defineUnit<IGlobalData, IGlobalControl>({
-    id: 'global',
+    id: GLOBAL_PROCESSOR_ID,
     requires: [
-      { target: 'notification', kind: 'optional' },
-      { target: 'queue', kind: 'optional' },
-      { target: 'storage', kind: 'optional' },
-      { target: 'network', kind: 'optional' },
-      { target: 'auth', kind: 'optional' },
+      { target: NOTIFICATION_ID, kind: 'optional' },
+      { target: QUEUE_ID, kind: 'optional' },
+      { target: STORAGE_ID, kind: 'optional' },
+      { target: NETWORK_ID, kind: 'optional' },
+      { target: AUTH_ID, kind: 'optional' },
     ],
     state: {
       initial: { transport: 'none', outbox: 0, sent: 0, received: 0, dropped: 0 } as IGlobalData,
@@ -204,7 +213,7 @@ export function createGlobalFeature(
       let again = false;
       let poller: AbortController | null = null;
 
-      const network = () => ctx.dependency<INetworkLike>('network');
+      const network = () => ctx.dependency<INetworkLike>(NETWORK_ID);
       const online = () => network()?.views.state.getSnapshot().online ?? true;
       const transport = (): IGlobalData['transport'] => {
         if (bridge.status.getSnapshot() === 'open') return 'socket';
@@ -213,7 +222,7 @@ export function createGlobalFeature(
       };
       const ingest = (envelope: IPacketEnvelope) => {
         ctx.state.update((s) => void s.received++);
-        const queue = ctx.dependency<IQueueLike>('queue');
+        const queue = ctx.dependency<IQueueLike>(QUEUE_ID);
         if (!queue) return;
         // The Queue drops repeats by messageId, our own envelope included.
         queue.commands.ingest(envelope).catch((error: unknown) => ctx.report(error));
@@ -329,20 +338,20 @@ export function createGlobalFeature(
       const stopAcks = bridge.onAck((id) => remove(id));
       const stopGlobal = bridge.subscribe(GLOBAL_TOPIC, (data) => deliver(GLOBAL_TOPIC, data));
       let stopNetworkView: (() => void) | undefined;
-      const stopNetwork = ctx.watch<INetworkLike>('network', (control) => {
+      const stopNetwork = ctx.watch<INetworkLike>(NETWORK_ID, (control) => {
         stopNetworkView?.();
         stopNetworkView = control?.views.state.subscribe(sync);
         sync();
       });
       let detach: (() => void) | undefined;
-      const stopNotification = ctx.watch<INotificationLike>('notification', (notification) => {
+      const stopNotification = ctx.watch<INotificationLike>(NOTIFICATION_ID, (notification) => {
         detach?.();
         detach = notification?.commands.attachRelay({
           scope: 'global',
           publish: (envelope) => enqueue(GLOBAL_TOPIC, envelope),
         });
       });
-      const stopStorage = ctx.watch<IStorageLike>('storage', (storage) => {
+      const stopStorage = ctx.watch<IStorageLike>(STORAGE_ID, (storage) => {
         store = storage
           ? storage.commands.collection({ name: GLOBAL_OUTBOX, maxEntries: maxOutbox })
           : null;

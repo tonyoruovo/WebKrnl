@@ -94,3 +94,71 @@ export const PRESENCE_STATUSES = Object.freeze(['online', 'away', 'offline'] as 
  * @internal
  */
 export const SOCKET_AUTHS = Object.freeze(['query', 'message'] as const);
+
+/**
+ * @summary The id of the Auth subsystem (`@webkrnl/auth`).
+ * @description `@webkrnl/realtime` does not depend on `@webkrnl/auth`, so it keeps its own copy.
+ * It must equal `AUTH_ID` of `@webkrnl/auth`. A test in `@webkrnl/platform` checks this.
+ * @constant
+ * @internal
+ */
+export const AUTH_ID = 'auth';
+
+/**
+ * @summary The id of the Global State subsystem (`@webkrnl/global-state`).
+ * @description `@webkrnl/realtime` does not depend on `@webkrnl/global-state`, so it keeps its own copy.
+ * It must equal `GLOBAL_STATE_ID` of `@webkrnl/global-state`. A test in `@webkrnl/platform` checks this.
+ * @constant
+ * @internal
+ */
+export const GLOBAL_STATE_ID = 'global-state';
+
+/**
+ * @summary The id of the Network subsystem (`@webkrnl/network`).
+ * @description `@webkrnl/realtime` does not depend on `@webkrnl/network`, so it keeps its own copy.
+ * It must equal `NETWORK_ID` of `@webkrnl/network`. A test in `@webkrnl/platform` checks this.
+ * @constant
+ * @internal
+ */
+export const NETWORK_ID = 'network';
+
+/**
+ * @summary The id of the Notification subsystem (`@webkrnl/notification`).
+ * @description `@webkrnl/realtime` does not depend on `@webkrnl/notification`, so it keeps its own copy.
+ * It must equal `NOTIFICATION_ID` of `@webkrnl/notification`. A test in `@webkrnl/platform` checks this.
+ * @constant
+ * @internal
+ */
+export const NOTIFICATION_ID = 'notification';
+
+/**
+ * @summary The id of the Queue subsystem (`@webkrnl/queue`).
+ * @description `@webkrnl/realtime` does not depend on `@webkrnl/queue`, so it keeps its own copy.
+ * It must equal `QUEUE_ID` of `@webkrnl/queue`. A test in `@webkrnl/platform` checks this.
+ * @constant
+ * @internal
+ */
+export const QUEUE_ID = 'queue';
+
+/**
+ * @summary The id of the Storage subsystem (`@webkrnl/storage`).
+ * @description `@webkrnl/realtime` does not depend on `@webkrnl/storage`, so it keeps its own copy.
+ * It must equal `STORAGE_ID` of `@webkrnl/storage`. A test in `@webkrnl/platform` checks this.
+ * @constant
+ * @internal
+ */
+export const STORAGE_ID = 'storage';
+
+/**
+ * @summary The id of the socket processor, which holds the WebSocket in a worker.
+ * @constant
+ * @internal
+ */
+export const SOCKET_PROCESSOR_ID = 'socket';
+
+/**
+ * @summary The id of the processor of the Global scope.
+ * @constant
+ * @internal
+ */
+export const GLOBAL_PROCESSOR_ID = 'global';
