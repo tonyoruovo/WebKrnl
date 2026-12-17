@@ -72,4 +72,8 @@ export type {
   ITranslationControl,
   ITranslationData,
   ITranslationOptions,
+  TDateNodeType,
+  TTextDirection,
+  TCurrencyDisplay,
 } from './translation.types';
+export { isDateNodeType, isTextDirection, isCurrencyDisplay } from './translation.schema';

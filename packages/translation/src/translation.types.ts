@@ -6,6 +6,8 @@
 
 import type { THostKind, IView, IControlInterface } from '@webkrnl/core';
 
+import type { DATE_NODE_TYPES, TEXT_DIRECTIONS, CURRENCY_DISPLAYS } from './translation.const';
+
 /**
  * @summary A request to the processor `compile`: the messages of one catalog.
  * @public
@@ -106,6 +108,12 @@ export interface INumberNode {
 }
 
 /**
+ * @summary What a date node formats: a date, or a time.
+ * @public
+ */
+export type TDateNodeType = (typeof DATE_NODE_TYPES)[number];
+
+/**
  * @summary A date or time argument: `{name, date, style}` or `{name, time, style}`.
  * @public
  */
@@ -113,7 +121,7 @@ export interface IDateNode {
   /**
    * @summary The kind of node.
    */
-  readonly type: 'date' | 'time';
+  readonly type: TDateNodeType;
   /**
    * @summary The name of the parameter.
    */
@@ -274,6 +282,12 @@ export interface IMessageCatalog {
 }
 
 /**
+ * @summary The direction of the text: left to right, or right to left.
+ * @public
+ */
+export type TTextDirection = (typeof TEXT_DIRECTIONS)[number];
+
+/**
  * @summary The payload of `translation:locale-changed`.
  * @public
  */
@@ -289,7 +303,7 @@ export interface ILocaleChange {
   /**
    * @summary The text direction of the new locale.
    */
-  readonly direction: 'ltr' | 'rtl';
+  readonly direction: TTextDirection;
 }
 
 /**
@@ -437,7 +451,7 @@ export interface ITranslationData {
   /**
    * @summary The text direction of the active locale.
    */
-  direction: 'ltr' | 'rtl';
+  direction: TTextDirection;
   /**
    * @summary The namespaces that the app asked for.
    */
@@ -463,6 +477,12 @@ export interface ITranslationData {
    */
   compiler: THostKind | null;
 }
+
+/**
+ * @summary How a currency is shown.
+ * @public
+ */
+export type TCurrencyDisplay = (typeof CURRENCY_DISPLAYS)[number];
 
 /**
  * @summary The control interface of Translation.
@@ -609,11 +629,7 @@ export interface ITranslationControl {
      * @param {'symbol' | 'code' | 'name' | 'narrowSymbol'} [display] How to show the currency. The default is `symbol`.
      * @returns {string} The text.
      */
-    formatCurrency(
-      value: number,
-      currency?: string,
-      display?: 'symbol' | 'code' | 'name' | 'narrowSymbol',
-    ): string;
+    formatCurrency(value: number, currency?: string, display?: TCurrencyDisplay): string;
     /**
      * @summary Formats a date for the active locale.
      * @example

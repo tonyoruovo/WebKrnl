@@ -31,3 +31,30 @@ export const MISSING_KEY = 'translation:missing-key';
  * @public
  */
 export const CATALOG_COLLECTION = 'translation.catalogs';
+
+/**
+ * @summary Every date node type.
+ * @description The values of {@linkcode TDateNodeType}, in a fixed order. The tuple is frozen.
+ * It is not exported from the package. Use {@linkcode isDateNodeType} to test a value.
+ * @constant
+ * @internal
+ */
+export const DATE_NODE_TYPES = Object.freeze(['date', 'time'] as const);
+
+/**
+ * @summary Every text direction.
+ * @description The values of {@linkcode TTextDirection}, in a fixed order. The tuple is frozen.
+ * It is not exported from the package. Use {@linkcode isTextDirection} to test a value.
+ * @constant
+ * @internal
+ */
+export const TEXT_DIRECTIONS = Object.freeze(['ltr', 'rtl'] as const);
+
+/**
+ * @summary Every currency display.
+ * @description The values of {@linkcode TCurrencyDisplay}, in a fixed order. The tuple is frozen.
+ * It is not exported from the package. Use {@linkcode isCurrencyDisplay} to test a value.
+ * @constant
+ * @internal
+ */
+export const CURRENCY_DISPLAYS = Object.freeze(['symbol', 'code', 'name', 'narrowSymbol'] as const);

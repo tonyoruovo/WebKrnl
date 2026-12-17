@@ -22,6 +22,7 @@
  *
  * @author MathAid
  */
+import type { TTextDirection } from './translation.types';
 
 /** Languages that are written right to left, when `Intl.Locale` cannot say. */
 const RTL_LANGUAGES = new Set([
@@ -162,7 +163,7 @@ export function resolveLocaleChain(
  *
  * @public
  */
-export function textDirection(locale: string): 'ltr' | 'rtl' {
+export function textDirection(locale: string): TTextDirection {
   try {
     const info = new Intl.Locale(locale) as Intl.Locale & {
       getTextInfo?: () => { direction?: string };

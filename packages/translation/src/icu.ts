@@ -28,7 +28,12 @@
  */
 
 import { MessageSyntaxError } from './translation.error';
-import type { TMessageNode, TCompiledMessage, IFormatContext } from './translation.types';
+import type {
+  TMessageNode,
+  TCompiledMessage,
+  IFormatContext,
+  TDateNodeType,
+} from './translation.types';
 
 const WHITESPACE = /\s/;
 
@@ -335,7 +340,7 @@ function numberOptions(style: string | undefined, currency: string): Intl.Number
 }
 
 /** The options of a `date` or `time` style. */
-function dateOptions(type: 'date' | 'time', style: string | undefined): Intl.DateTimeFormatOptions {
+function dateOptions(type: TDateNodeType, style: string | undefined): Intl.DateTimeFormatOptions {
   const known = style === 'short' || style === 'medium' || style === 'long' || style === 'full';
   const chosen = (
     known ? style : type === 'date' ? 'medium' : 'short'

@@ -66,6 +66,7 @@ import type {
   ILocaleChange,
   IMissingKey,
   IStorageLike,
+  TCurrencyDisplay,
 } from './translation.types';
 
 const idOf = (locale: string, namespace: string) => `${locale}/${namespace}`;
@@ -525,11 +526,7 @@ export function createTranslation(
           missingKeys: () => running().missing(),
           formatNumber: (value: number | bigint, o: Intl.NumberFormatOptions = {}) =>
             context().number(o).format(value),
-          formatCurrency: (
-            value: number,
-            code = currency,
-            display: 'symbol' | 'code' | 'name' | 'narrowSymbol' = 'symbol',
-          ) =>
+          formatCurrency: (value: number, code = currency, display: TCurrencyDisplay = 'symbol') =>
             context()
               .number({ style: 'currency', currency: code, currencyDisplay: display })
               .format(value),
