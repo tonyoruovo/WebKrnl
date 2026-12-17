@@ -37,7 +37,13 @@ import { CRYPTO_ID, CRYPTO_KEYS_CHANGED, type ICryptoControl } from '@webkrnl/cr
 
 import { Collection, Batch } from './collection';
 import { createCoordinator } from './coordinator';
-import { STORAGE_CHANGED, STORAGE_ID, STORAGE_QUOTA, STORAGE_CORRUPT } from './storage.const';
+import {
+  STORAGE_CHANGED,
+  STORAGE_ID,
+  STORAGE_QUOTA,
+  STORAGE_CORRUPT,
+  COORDINATOR_PROCESSOR_ID,
+} from './storage.const';
 import { KeyMismatchError } from './storage.error';
 import {
   every,
@@ -99,7 +105,7 @@ export function createStorage(
   };
 
   const processor: IProcessorDef<TStorageRequest, unknown> = {
-    id: 'coordinator',
+    id: COORDINATOR_PROCESSOR_ID,
     job: 'sink',
     hosts: options.hosts ?? ['shared', 'virtual'],
     config,
@@ -161,7 +167,7 @@ export function createStorage(
     },
 
     async init(ctx) {
-      const handle = ctx.processor<TStorageRequest, unknown>('coordinator');
+      const handle = ctx.processor<TStorageRequest, unknown>(COORDINATOR_PROCESSOR_ID);
       const syncStatus = async () => {
         const status = (await handle.call({ op: 'status' })) as ICoordinatorStatus;
         ctx.state.update((s) => {
@@ -250,13 +256,13 @@ export function createStorage(
       if (packet.header.eventId !== CRYPTO_KEYS_CHANGED) return undefined;
       packet.take();
       return ctx
-        .processor<TStorageRequest, unknown>('coordinator')
+        .processor<TStorageRequest, unknown>(COORDINATOR_PROCESSOR_ID)
         .call({ op: 'reload-keys' })
         .then(() => checkKeys?.());
     },
 
     control: (ctx) => {
-      const handle = () => ctx.processor<TStorageRequest, unknown>('coordinator');
+      const handle = () => ctx.processor<TStorageRequest, unknown>(COORDINATOR_PROCESSOR_ID);
       const changed = (change: Omit<IStorageChange, 'remote'>) => {
         channel?.post(change);
         deliver(ctx, { ...change, remote: false });

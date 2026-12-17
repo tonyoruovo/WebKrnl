@@ -166,3 +166,10 @@ export const STATE_STORE_KINDS = Object.freeze(['indexeddb', 'localstorage', 'me
  * @internal
  */
 export const QUOTA_LEVELS = Object.freeze(['warning', 'critical'] as const);
+
+/**
+ * @summary The id of the Storage coordinator processor.
+ * @constant
+ * @internal
+ */
+export const COORDINATOR_PROCESSOR_ID = 'coordinator';
