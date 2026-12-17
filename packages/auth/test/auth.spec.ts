@@ -17,10 +17,10 @@ import {
   AuthLockedError,
   createAuth,
   meetsRequirement,
-  type AuthControl,
-  type AuthHandlers,
-  type AuthOptions,
-  type AuthSession,
+  type IAuthControl,
+  type IAuthHandlers,
+  type IAuthOptions,
+  type IAuthSession,
 } from '../src';
 
 const kernels: Kernel[] = [];
@@ -41,13 +41,13 @@ function authServer(options: { accessTtlMs?: number; refreshFails?: boolean } = 
   // The session cookie on the apex domain: set by login, cleared by logout.
   const cookie = { set: false };
   const log: string[] = [];
-  const session = (): AuthSession => ({
+  const session = (): IAuthSession => ({
     user,
     accessToken: `access-${++generation}`,
     refreshToken: `refresh-${generation}`,
     accessExpiresAt: Date.now() + (options.accessTtlMs ?? 60 * 60_000),
   });
-  const handlers: AuthHandlers<Credentials> = {
+  const handlers: IAuthHandlers<Credentials> = {
     async login(credentials) {
       log.push('login');
       if (credentials.password !== 'right')
@@ -101,7 +101,7 @@ function authServer(options: { accessTtlMs?: number; refreshFails?: boolean } = 
 /** One tab: Queue, Notification Center, window transport, Network, Storage and Auth. */
 async function tab(
   server: ReturnType<typeof authServer>,
-  options: Partial<AuthOptions<Credentials>> & { database?: string; channel?: string } = {},
+  options: Partial<IAuthOptions<Credentials>> & { database?: string; channel?: string } = {},
 ) {
   const { database, channel, ...authOptions } = options;
   const notification = createNotificationCenter();
@@ -143,7 +143,7 @@ async function tab(
   await expect.poll(() => transport.views.state.getSnapshot().connection).toBe('connected');
   return {
     kernel,
-    auth: kernel.unit<AuthControl<Credentials>>(AUTH_ID).control!,
+    auth: kernel.unit<IAuthControl<Credentials>>(AUTH_ID).control!,
     network: kernel.unit<NetworkControl>(NETWORK_ID).control!,
   };
 }

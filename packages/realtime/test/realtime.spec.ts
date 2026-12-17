@@ -1,4 +1,4 @@
-import { AUTH_ID, createAuth, type AuthControl } from '@webkrnl/auth';
+import { AUTH_ID, createAuth, type IAuthControl } from '@webkrnl/auth';
 import { NO_CONTROL, type ISubsystemDefinition } from '@webkrnl/core';
 import { createTestPlatform } from '@webkrnl/core/testing';
 import { createGlobalState, createStaticEnvironment } from '@webkrnl/global-state';
@@ -229,7 +229,7 @@ describe('Realtime', () => {
     const { realtime, platform } = await start(server, { auth: 'query', autoConnect: false }, [
       auth,
     ]);
-    const authControl = platform.unit<AuthControl<null>>(AUTH_ID).control!;
+    const authControl = platform.unit<IAuthControl<null>>(AUTH_ID).control!;
     await authControl.commands.login(null);
     await realtime.commands.connect();
     await expect

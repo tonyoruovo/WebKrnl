@@ -1,40 +1,66 @@
 /**
  * @fileoverview
- * @summary The types of the Auth subsystem: sessions, handlers, state, options and the control interface.
- * @description
- * The app gives handlers that talk to its server ({@linkcode AuthHandlers}).
- * Auth keeps the {@linkcode AuthSession}, refreshes it, and shows only the
- * parts without secrets in its state (docs/ARCHITECTURE.md §19.2).
- *
- * @example
- * Handlers for a JSON API
- * ```ts
- * const handlers: AuthHandlers<{ email: string; password: string }> = {
- *   login: async (credentials, { network }) => (await network!.commands.post<AuthSession>('/auth/login', credentials)).data,
- *   refresh: async (session, { network }) => (await network!.commands.post<AuthSession>('/auth/refresh', { token: session.refreshToken })).data,
- * };
- * ```
- *
+ * @summary The types of `@webkrnl/auth`.
  * @author MathAid
  */
 
-import type { IView } from '@webkrnl/core';
+import type { IControlInterface, IView } from '@webkrnl/core';
+
+/**
+ * @summary The parts of the Network that Auth uses. It does not import the package.
+ * @internal
+ */
+export interface INetworkLike extends IControlInterface {
+  readonly commands: IAuthNetwork['commands'] & {
+    intercept(interceptor: {
+      request?(r: { id: string; url: string; headers: Readonly<Record<string, string>> }): {
+        id: string;
+        url: string;
+        headers: Readonly<Record<string, string>>;
+      };
+      response?(
+        response: { status: number },
+        request: { id: string; headers: Readonly<Record<string, string>> },
+      ): 'retry' | void | Promise<'retry' | void>;
+    }): () => void;
+  };
+}
+
+/**
+ * @summary The part of a Storage collection that Auth uses.
+ * @internal
+ */
+export interface ISessionStore {
+  get(key: string): Promise<IAuthSession | undefined>;
+  set(key: string, value: IAuthSession): Promise<void>;
+  delete(key: string): Promise<void>;
+}
+
+/**
+ * @summary The part of Storage that Auth uses.
+ * @internal
+ */
+export interface IStorageLike extends IControlInterface {
+  readonly commands: {
+    collection(definition: { name: string; encrypt?: boolean }): ISessionStore;
+  };
+}
 
 /**
  * @summary The signed-in user.
  * @example
  * Example 1: A user
  * ```ts
- * const user: AuthUser = { id: 'u1', name: 'Ada', roles: ['USER'], permissions: ['orders:read'], level: 10 };
+ * const user: IAuthUser = { id: 'u1', name: 'Ada', roles: ['USER'], permissions: ['orders:read'], level: 10 };
  * ```
  * @example
  * Example 2: An administrator
  * ```ts
- * const admin: AuthUser = { id: 'u2', roles: ['ADMIN'], permissions: ['*'], level: 100 };
+ * const admin: IAuthUser = { id: 'u2', roles: ['ADMIN'], permissions: ['*'], level: 100 };
  * ```
  * @public
  */
-export interface AuthUser {
+export interface IAuthUser {
   /**
    * @summary The id of the user.
    */
@@ -72,11 +98,11 @@ export interface AuthUser {
  * ```
  * @public
  */
-export interface AuthSession {
+export interface IAuthSession {
   /**
    * @summary The user.
    */
-  readonly user: AuthUser;
+  readonly user: IAuthUser;
   /**
    * @summary The access token.
    */
@@ -95,7 +121,7 @@ export interface AuthSession {
  * @summary A temporary grant of more permissions.
  * @public
  */
-export interface Elevation {
+export interface IElevation {
   /**
    * @summary The token that proves the elevation to the server.
    */
@@ -120,7 +146,7 @@ export interface Elevation {
  * it skip the token refresh of Auth, so a refresh handler cannot loop.
  * @public
  */
-export interface AuthNetwork {
+export interface IAuthNetwork {
   /**
    * @summary The commands of the Network.
    */
@@ -164,7 +190,7 @@ export interface AuthNetwork {
  * @example
  * Example 1: With Network
  * ```ts
- * login: async (credentials, { network }) => (await network!.commands.post<AuthSession>('/auth/login', credentials)).data
+ * login: async (credentials, { network }) => (await network!.commands.post<IAuthSession>('/auth/login', credentials)).data
  * ```
  * @example
  * Example 2: Without Network
@@ -173,11 +199,11 @@ export interface AuthNetwork {
  * ```
  * @public
  */
-export interface AuthTools {
+export interface IAuthTools {
   /**
    * @summary The Network, when it runs.
    */
-  readonly network: AuthNetwork | null;
+  readonly network: IAuthNetwork | null;
   /**
    * @summary The `fetch` function.
    */
@@ -191,44 +217,44 @@ export interface AuthTools {
  * @example
  * Example 1: Login and refresh
  * ```ts
- * const handlers: AuthHandlers<Credentials> = { login: loginWithPassword, refresh: refreshTokens };
+ * const handlers: IAuthHandlers<Credentials> = { login: loginWithPassword, refresh: refreshTokens };
  * ```
  * @example
  * Example 2: With logout and elevation
  * ```ts
- * const handlers: AuthHandlers<Credentials> = { login, refresh, logout: revoke, elevate: askForPin };
+ * const handlers: IAuthHandlers<Credentials> = { login, refresh, logout: revoke, elevate: askForPin };
  * ```
  * @template C The type of the credentials.
  * @public
  */
-export interface AuthHandlers<C> {
+export interface IAuthHandlers<C> {
   /**
    * @summary Signs the user in.
    * @example
    * Password login
    * ```ts
-   * login: async (c, { network }) => (await network!.commands.post<AuthSession>('/auth/login', c)).data
+   * login: async (c, { network }) => (await network!.commands.post<IAuthSession>('/auth/login', c)).data
    * ```
    * @param {C} credentials The credentials.
-   * @param {AuthTools} tools The Network and `fetch`.
-   * @returns {Promise<AuthSession>} The new session.
+   * @param {IAuthTools} tools The Network and `fetch`.
+   * @returns {Promise<IAuthSession>} The new session.
    */
-  login(credentials: C, tools: AuthTools): Promise<AuthSession>;
+  login(credentials: C, tools: IAuthTools): Promise<IAuthSession>;
   /**
    * @summary Gets new tokens. It can return a new user too.
    * @example
    * A refresh
    * ```ts
-   * refresh: async (s, { network }) => (await network!.commands.post<AuthSession>('/auth/refresh', { token: s.refreshToken })).data
+   * refresh: async (s, { network }) => (await network!.commands.post<IAuthSession>('/auth/refresh', { token: s.refreshToken })).data
    * ```
-   * @param {AuthSession} session The current session.
-   * @param {AuthTools} tools The Network and `fetch`.
-   * @returns {Promise<Omit<AuthSession, 'user'> & { user?: AuthUser }>} The new tokens.
+   * @param {IAuthSession} session The current session.
+   * @param {IAuthTools} tools The Network and `fetch`.
+   * @returns {Promise<Omit<IAuthSession, 'user'> & { user?: IAuthUser }>} The new tokens.
    */
   refresh(
-    session: AuthSession,
-    tools: AuthTools,
-  ): Promise<Omit<AuthSession, 'user'> & { readonly user?: AuthUser }>;
+    session: IAuthSession,
+    tools: IAuthTools,
+  ): Promise<Omit<IAuthSession, 'user'> & { readonly user?: IAuthUser }>;
   /**
    * @summary Tells the server that the user signs out.
    * @example
@@ -236,22 +262,22 @@ export interface AuthHandlers<C> {
    * ```ts
    * logout: async (s, { network }) => void (await network!.commands.post('/auth/logout', { token: s.refreshToken }))
    * ```
-   * @param {AuthSession} session The session.
-   * @param {AuthTools} tools The Network and `fetch`.
+   * @param {IAuthSession} session The session.
+   * @param {IAuthTools} tools The Network and `fetch`.
    * @returns {Promise<void>} Resolves when the server knows.
    */
-  logout?(session: AuthSession, tools: AuthTools): Promise<void>;
+  logout?(session: IAuthSession, tools: IAuthTools): Promise<void>;
   /**
    * @summary Asks the server for more permissions for a short time.
    * @example
    * Asking with a PIN
    * ```ts
-   * elevate: async (request, session, { network }) => (await network!.commands.post<Elevation>('/auth/elevate', request)).data
+   * elevate: async (request, session, { network }) => (await network!.commands.post<IElevation>('/auth/elevate', request)).data
    * ```
    * @param request The permissions, the duration and the reason.
-   * @param {AuthSession} session The session.
-   * @param {AuthTools} tools The Network and `fetch`.
-   * @returns {Promise<Elevation>} The elevation.
+   * @param {IAuthSession} session The session.
+   * @param {IAuthTools} tools The Network and `fetch`.
+   * @returns {Promise<IElevation>} The elevation.
    */
   elevate?(
     request: {
@@ -259,9 +285,9 @@ export interface AuthHandlers<C> {
       readonly durationMs: number;
       readonly reason: string;
     },
-    session: AuthSession,
-    tools: AuthTools,
-  ): Promise<Elevation>;
+    session: IAuthSession,
+    tools: IAuthTools,
+  ): Promise<IElevation>;
   /**
    * @summary Asks the server for a session for this origin, with the session cookie on the apex domain.
    * @description Auth calls it at start when no session is stored, and when
@@ -273,21 +299,21 @@ export interface AuthHandlers<C> {
    * A restore endpoint
    * ```ts
    * restore: async ({ network }) => {
-   *   const response = await network!.commands.request<AuthSession>({ url: '/auth/restore', method: 'POST', allowErrorStatus: true });
+   *   const response = await network!.commands.request<IAuthSession>({ url: '/auth/restore', method: 'POST', allowErrorStatus: true });
    *   return response.status === 200 ? response.data : null;
    * }
    * ```
-   * @param {AuthTools} tools The Network and `fetch`.
-   * @returns {Promise<AuthSession | null>} A session, or `null` when the server has no session.
+   * @param {IAuthTools} tools The Network and `fetch`.
+   * @returns {Promise<IAuthSession | null>} A session, or `null` when the server has no session.
    */
-  restore?(tools: AuthTools): Promise<AuthSession | null>;
+  restore?(tools: IAuthTools): Promise<IAuthSession | null>;
 }
 
 /**
  * @summary The status of Auth.
  * @public
  */
-export type AuthStatus =
+export type TAuthStatus =
   'UNAUTHENTICATED' | 'AUTHENTICATING' | 'AUTHENTICATED' | 'EXPIRED' | 'ERROR';
 
 /**
@@ -304,15 +330,15 @@ export type AuthStatus =
  * ```
  * @public
  */
-export interface AuthData {
+export interface IAuthData {
   /**
    * @summary The status.
    */
-  status: AuthStatus;
+  status: TAuthStatus;
   /**
    * @summary The user, or `null`.
    */
-  user: AuthUser | null;
+  user: IAuthUser | null;
   /**
    * @summary When the access token expires, in Unix milliseconds, or `null`.
    */
@@ -320,7 +346,7 @@ export interface AuthData {
   /**
    * @summary The active elevations, without their tokens.
    */
-  elevations: Array<Omit<Elevation, 'token'>>;
+  elevations: Array<Omit<IElevation, 'token'>>;
   /**
    * @summary The failed logins in a row.
    */
@@ -349,11 +375,11 @@ export interface AuthData {
  * ```
  * @public
  */
-export interface AuthChanged {
+export interface IAuthChanged {
   /**
    * @summary The new status.
    */
-  readonly status: AuthStatus;
+  readonly status: TAuthStatus;
   /**
    * @summary The id of the user, or `null`.
    */
@@ -378,7 +404,7 @@ export interface AuthChanged {
  * ```
  * @public
  */
-export interface AccessRequirement {
+export interface IAccessRequirement {
   /**
    * @summary Permissions that the user must have, all of them.
    */
@@ -408,11 +434,11 @@ export interface AccessRequirement {
  * @template C The type of the credentials.
  * @public
  */
-export interface AuthOptions<C> {
+export interface IAuthOptions<C> {
   /**
    * @summary The functions that talk to the server.
    */
-  readonly handlers: AuthHandlers<C>;
+  readonly handlers: IAuthHandlers<C>;
   /**
    * @summary The origins that get the access token. The default is the origin of the page.
    */
@@ -463,7 +489,7 @@ export interface AuthOptions<C> {
  * @template C The type of the credentials.
  * @public
  */
-export interface AuthControl<C = unknown> {
+export interface IAuthControl<C = unknown> {
   /**
    * @summary The commands.
    */
@@ -476,11 +502,11 @@ export interface AuthControl<C = unknown> {
      * const user = await commands.login({ email, password });
      * ```
      * @param {C} credentials The credentials.
-     * @returns {Promise<AuthUser>} The user.
+     * @returns {Promise<IAuthUser>} The user.
      * @throws {AuthLockedError} When too many logins failed.
      * @throws {Error} What the login handler throws.
      */
-    login(credentials: C): Promise<AuthUser>;
+    login(credentials: C): Promise<IAuthUser>;
     /**
      * @summary Signs the user out in every tab of the site.
      * @example
@@ -554,10 +580,10 @@ export interface AuthControl<C = unknown> {
      * ```ts
      * if (!commands.check({ roles: ['ADMIN'], level: 50 })) redirect('/');
      * ```
-     * @param {AccessRequirement} requirement The requirement.
+     * @param {IAccessRequirement} requirement The requirement.
      * @returns {boolean} `true` when every part passes. Without a user, `false`.
      */
-    check(requirement: AccessRequirement): boolean;
+    check(requirement: IAccessRequirement): boolean;
     /**
      * @summary Asks for more permissions for a short time, with the elevate handler.
      * @example
@@ -568,14 +594,15 @@ export interface AuthControl<C = unknown> {
      * @param {readonly string[]} permissions The permissions.
      * @param {number} durationMs How long, in milliseconds.
      * @param {string} reason Why.
-     * @returns {Promise<Omit<Elevation, 'token'>>} The elevation, without its token.
-     * @throws {Error} When no user is signed in, or there is no elevate handler.
+     * @returns {Promise<Omit<IElevation, 'token'>>} The elevation, without its token.
+     * @throws {AuthNotSignedInError} When no user is signed in.
+     * @throws {AuthElevationUnavailableError} When the app gave no elevate handler.
      */
     elevate(
       permissions: readonly string[],
       durationMs: number,
       reason: string,
-    ): Promise<Omit<Elevation, 'token'>>;
+    ): Promise<Omit<IElevation, 'token'>>;
     /**
      * @summary Returns the token of an active elevation that grants a permission, or `null`.
      * @example
@@ -595,6 +622,6 @@ export interface AuthControl<C = unknown> {
     /**
      * @summary The state of Auth. It has no tokens.
      */
-    readonly state: IView<Partial<AuthData>>;
+    readonly state: IView<Partial<IAuthData>>;
   };
 }

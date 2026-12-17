@@ -34,7 +34,7 @@ import {
   type IAnalyticsControl,
   type IAnalyticsOptions,
 } from '@webkrnl/analytics';
-import { AUTH_ID, createAuth, type AuthControl, type AuthOptions } from '@webkrnl/auth';
+import { AUTH_ID, createAuth, type IAuthControl, type IAuthOptions } from '@webkrnl/auth';
 import {
   CONSENT_ID,
   createConsent,
@@ -164,7 +164,7 @@ export interface PlatformControls {
   /**
    * @summary Auth.
    */
-  readonly auth: AuthControl;
+  readonly auth: IAuthControl;
   /**
    * @summary Sync.
    */
@@ -259,7 +259,7 @@ export interface PlatformOptions {
   /**
    * @summary Auth. Off unless its options (with the handlers) are given.
    */
-  readonly auth?: false | AuthOptions<never>;
+  readonly auth?: false | IAuthOptions<never>;
   /**
    * @summary Sync.
    */

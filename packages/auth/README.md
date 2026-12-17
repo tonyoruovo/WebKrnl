@@ -35,17 +35,22 @@ Network is optional; Storage and Crypto are late-bound. Design: [ARCHITECTURE §
 ## Usage
 
 ```ts
-import { createAuth, type AuthControl, type AuthHandlers, type AuthSession } from '@webkrnl/auth';
+import {
+  createAuth,
+  type IAuthControl,
+  type IAuthHandlers,
+  type IAuthSession,
+} from '@webkrnl/auth';
 
-const handlers: AuthHandlers<{ email: string; password: string }> = {
+const handlers: IAuthHandlers<{ email: string; password: string }> = {
   login: async (credentials, { network }) =>
-    (await network!.commands.post<AuthSession>('/auth/login', credentials)).data,
+    (await network!.commands.post<IAuthSession>('/auth/login', credentials)).data,
   refresh: async (session, { network }) =>
-    (await network!.commands.post<AuthSession>('/auth/refresh', { token: session.refreshToken }))
+    (await network!.commands.post<IAuthSession>('/auth/refresh', { token: session.refreshToken }))
       .data,
   // A session for this origin, from the session cookie on the apex domain (other subdomains, a new tab).
   restore: async ({ network }) => {
-    const response = await network!.commands.request<AuthSession>({
+    const response = await network!.commands.request<IAuthSession>({
       url: '/auth/restore',
       method: 'POST',
       allowErrorStatus: true,
@@ -67,7 +72,7 @@ const kernel = new Kernel(
 await kernel.start();
 
 const { commands, views } =
-  kernel.unit<AuthControl<{ email: string; password: string }>>('auth').control!;
+  kernel.unit<IAuthControl<{ email: string; password: string }>>('auth').control!;
 await commands.login({ email, password });
 commands.hasPermission('orders:refund');
 commands.check({ roles: ['ADMIN'], level: 50 });

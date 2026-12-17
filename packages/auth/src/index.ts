@@ -9,7 +9,7 @@
  * ```text
  *   @webkrnl/auth
  *   +-- createAuth          the subsystem: id 'auth', featurized, Window scope
- *   +-- AuthHandlers        the functions that talk to the server of the app
+ *   +-- IAuthHandlers        the functions that talk to the server of the app
  *   +-- meetsRequirement    the permission check, without the subsystem
  *   +-- AuthLockedError     too many failed logins
  *   ```
@@ -25,13 +25,28 @@
  * @example
  * Using it from another subsystem
  * ```ts
- * import type { AuthControl } from '@webkrnl/auth';
+ * import type { IAuthControl } from '@webkrnl/auth';
  *
- * const canRefund = ctx.dependency<AuthControl>('auth')?.commands.hasPermission('orders:refund') ?? false;
+ * const canRefund = ctx.dependency<IAuthControl>('auth')?.commands.hasPermission('orders:refund') ?? false;
  * ```
  *
  * @author MathAid
  */
 
-export * from './auth';
-export * from './types';
+export { AUTH_CHANGED, AUTH_ID, SESSION_COLLECTION } from './auth.const';
+export { AuthElevationUnavailableError, AuthLockedError, AuthNotSignedInError } from './auth.error';
+export { createAuth, meetsRequirement } from './auth';
+export type {
+  IAccessRequirement,
+  IAuthChanged,
+  IAuthControl,
+  IAuthData,
+  IAuthHandlers,
+  IAuthNetwork,
+  IAuthOptions,
+  IAuthSession,
+  TAuthStatus,
+  IAuthTools,
+  IAuthUser,
+  IElevation,
+} from './auth.types';

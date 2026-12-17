@@ -6,6 +6,12 @@ The same history, with the reasons for each change, is in [`docs/devlog.md`](doc
 
 ## Unreleased (after 0.1.0-rc.2)
 
+### Conventions across the packages (2026-12-17, CC-21)
+
+Each package is split into role files, its types use the `I` and `T` prefixes, its barrel uses named exports, and its I/O is in `*.io.ts`. **Breaking (types):** every renamed type keeps no alias with the old name.
+
+- `@webkrnl/auth`: 15 types renamed (`IAuthControl`, `IAuthOptions`, `TAuthStatus`, ...); `AuthNotSignedInError` and `AuthElevationUnavailableError` replace bare `Error`s in `elevate`; timers, the Web Lock and the default `fetch` in `auth.io.ts`.
+
 ### `@webkrnl/analytics` follows the conventions (2026-12-17, CC-21)
 
 - **Breaking (types):** `AnalyticsControl`, `AnalyticsData`, `AnalyticsBatch`, `AnalyticsEvent`, `AnalyticsOptions` and `HistogramSummary` are now `IAnalyticsControl`, `IAnalyticsData`, `IAnalyticsBatch`, `IAnalyticsEvent`, `IAnalyticsOptions` and `IHistogramSummary`.

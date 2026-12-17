@@ -21,7 +21,7 @@
  * ```ts
  * const kernel = new Kernel([createNetwork(), createAuth({ handlers })]);
  * await kernel.start();
- * await kernel.unit<AuthControl<Credentials>>(AUTH_ID).control!.commands.login({ email, password });
+ * await kernel.unit<IAuthControl<Credentials>>(AUTH_ID).control!.commands.login({ email, password });
  * ```
  *
  * @author MathAid
@@ -30,104 +30,27 @@
 import {
   computeBackoff,
   defineSubsystem,
-  type IControlInterface,
   type ISubsystemDefinition,
   type IUnitContext,
 } from '@webkrnl/core';
 
+import { SKIP, AUTH_CHANGED, AUTH_ID, SESSION_COLLECTION } from './auth.const';
+import { AuthElevationUnavailableError, AuthLockedError, AuthNotSignedInError } from './auth.error';
+import { after, defaultFetch, sleep, withLock } from './auth.io';
 import type {
-  AccessRequirement,
-  AuthChanged,
-  AuthControl,
-  AuthData,
-  AuthNetwork,
-  AuthOptions,
-  AuthSession,
-  AuthTools,
-  AuthUser,
-  Elevation,
-} from './types';
-
-/**
- * @summary The id of the Auth subsystem.
- * @public
- */
-export const AUTH_ID = 'auth';
-
-/**
- * @summary The Window broadcast after each change of the session. The payload is an {@linkcode AuthChanged}.
- * @public
- */
-export const AUTH_CHANGED = 'auth:changed';
-
-/**
- * @summary The Storage collection that keeps the session.
- * @public
- */
-export const SESSION_COLLECTION = 'auth.session';
-
-/**
- * @summary Too many logins failed, so login is locked for a while.
- * @example
- * Showing the wait
- * ```ts
- * catch (error) { if (error instanceof AuthLockedError) showWait(error.until); }
- * ```
- * @public
- */
-export class AuthLockedError extends Error {
-  /**
-   * @summary The name of the error: `AuthLockedError`.
-   */
-  override readonly name = 'AuthLockedError';
-
-  /**
-   * @summary Makes the error.
-   * @param {number} until When login is allowed again, in Unix milliseconds.
-   */
-  constructor(
-    /**
-     * @summary When login is allowed again, in Unix milliseconds.
-     */
-    readonly until: number,
-  ) {
-    super('[auth] Too many failed logins. Try again later.');
-  }
-}
-
-/** The header that marks the requests of handlers, so they skip the refresh logic. */
-const SKIP = 'x-platform-auth-skip';
-
-/** The parts of the Network that Auth uses. It does not import the package. */
-interface NetworkLike extends IControlInterface {
-  readonly commands: AuthNetwork['commands'] & {
-    intercept(interceptor: {
-      request?(r: { id: string; url: string; headers: Readonly<Record<string, string>> }): {
-        id: string;
-        url: string;
-        headers: Readonly<Record<string, string>>;
-      };
-      response?(
-        response: { status: number },
-        request: { id: string; headers: Readonly<Record<string, string>> },
-      ): 'retry' | void | Promise<'retry' | void>;
-    }): () => void;
-  };
-}
-
-/** The part of a Storage collection that Auth uses. */
-interface SessionStore {
-  get(key: string): Promise<AuthSession | undefined>;
-  set(key: string, value: AuthSession): Promise<void>;
-  delete(key: string): Promise<void>;
-}
-
-/** The part of Storage that Auth uses. */
-interface StorageLike extends IControlInterface {
-  readonly commands: {
-    collection(definition: { name: string; encrypt?: boolean }): SessionStore;
-  };
-}
+  IAuthOptions,
+  IAuthData,
+  IAuthControl,
+  IAuthSession,
+  IElevation,
+  ISessionStore,
+  INetworkLike,
+  IAuthTools,
+  IAuthChanged,
+  IStorageLike,
+  IAccessRequirement,
+  IAuthUser,
+} from './auth.types';
 
 function statusOf(error: unknown): number | null {
   const status = (error as { status?: unknown } | null)?.status;
@@ -149,14 +72,14 @@ function statusOf(error: unknown): number | null {
  * createAuth({ handlers, persist: false, lockout: false });
  * ```
  *
- * @param {AuthOptions<C>} options The handlers, origins, refresh timing, lockout and persistence.
- * @returns {ISubsystemDefinition<AuthData, AuthControl<C>>} The definition, for the kernel.
+ * @param {IAuthOptions<C>} options The handlers, origins, refresh timing, lockout and persistence.
+ * @returns {ISubsystemDefinition<IAuthData, IAuthControl<C>>} The definition, for the kernel.
  * @template C The type of the credentials.
  * @public
  */
 export function createAuth<C = unknown>(
-  options: AuthOptions<C>,
-): ISubsystemDefinition<AuthData, AuthControl<C>> {
+  options: IAuthOptions<C>,
+): ISubsystemDefinition<IAuthData, IAuthControl<C>> {
   const now = options.now ?? Date.now;
   const handlers = options.handlers;
   const refreshBeforeMs = options.refreshBeforeMs ?? 60_000;
@@ -176,20 +99,20 @@ export function createAuth<C = unknown>(
         : []),
   );
 
-  let session: AuthSession | null = null;
-  let elevations: Elevation[] = [];
-  let store: SessionStore | null = null;
-  let network: NetworkLike | null = null;
+  let session: IAuthSession | null = null;
+  let elevations: IElevation[] = [];
+  let store: ISessionStore | null = null;
+  let network: INetworkLike | null = null;
   let refreshing: Promise<boolean> | null = null;
   let restoring: Promise<boolean> | null = null;
   // Grows with each sign-out, so a restore that started before it is dropped.
   let signOuts = 0;
   let started = false;
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  let context: IUnitContext<AuthData> | null = null;
+  let cancelTimer: (() => void) | undefined;
+  let context: IUnitContext<IAuthData> | null = null;
   const skip = new Set<string>();
 
-  const tools = (): AuthTools => ({
+  const tools = (): IAuthTools => ({
     network: network
       ? {
           commands: {
@@ -200,13 +123,13 @@ export function createAuth<C = unknown>(
           },
         }
       : null,
-    fetch: options.fetch ?? ((input, init) => globalThis.fetch(input, init)),
+    fetch: options.fetch ?? defaultFetch,
   });
 
-  const announce = (reason: AuthChanged['reason']) => {
+  const announce = (reason: IAuthChanged['reason']) => {
     const ctx = context;
     if (!ctx) return;
-    const payload: AuthChanged = {
+    const payload: IAuthChanged = {
       status: ctx.state.get().status,
       userId: session?.user.id ?? null,
       reason,
@@ -228,19 +151,18 @@ export function createAuth<C = unknown>(
   };
 
   function schedule() {
-    clearTimeout(timer);
-    timer = undefined;
+    cancelTimer?.();
+    cancelTimer = undefined;
     if (!session?.refreshToken || session.accessExpiresAt === null) return;
     const wait = Math.max(0, session.accessExpiresAt - refreshBeforeMs - now());
-    timer = setTimeout(() => void refreshNow(), wait);
-    (timer as { unref?: () => void }).unref?.();
+    cancelTimer = after(wait, () => void refreshNow());
   }
 
   /** Adopts a session: memory, state and the refresh timer. Nothing is stored or broadcast. */
-  function adopt(next: AuthSession | null) {
+  function adopt(next: IAuthSession | null) {
     session = next;
     if (!next) {
-      clearTimeout(timer);
+      cancelTimer?.();
       elevations = [];
     } else {
       schedule();
@@ -255,7 +177,7 @@ export function createAuth<C = unknown>(
     });
   }
 
-  async function save(next: AuthSession | null) {
+  async function save(next: IAuthSession | null) {
     if (!store) return;
     try {
       if (next) await store.set('current', next);
@@ -329,7 +251,7 @@ export function createAuth<C = unknown>(
         for (let attempt = 0; ; attempt++) {
           try {
             const tokens = await handlers.refresh(current, tools());
-            const next: AuthSession = {
+            const next: IAuthSession = {
               user: tokens.user ?? current.user,
               accessToken: tokens.accessToken,
               refreshToken: tokens.refreshToken,
@@ -348,17 +270,13 @@ export function createAuth<C = unknown>(
               announce('expired');
               return false;
             }
-            await new Promise((resolve) =>
-              setTimeout(
-                resolve,
-                computeBackoff({ base: 500, attempts: attempt, strategy: 'exponential-jitter' }),
-              ),
+            await sleep(
+              computeBackoff({ base: 500, attempts: attempt, strategy: 'exponential-jitter' }),
             );
           }
         }
       };
-      const locks = typeof navigator !== 'undefined' ? navigator.locks : undefined;
-      return locks ? locks.request('platform-auth:refresh', work) : work();
+      return withLock('platform-auth:refresh', work);
     })().finally(() => {
       refreshing = null;
     });
@@ -385,7 +303,7 @@ export function createAuth<C = unknown>(
         failedAttempts: 0,
         lockedUntil: null,
         persistent: false,
-      } as AuthData,
+      } as IAuthData,
       policy: {
         status: readable,
         user: readable,
@@ -412,7 +330,7 @@ export function createAuth<C = unknown>(
         started = true; // Storage will not come: restore now, one time.
         void restoreNow();
       });
-      const stopStorage = ctx.watch<StorageLike>('storage', (storage) => {
+      const stopStorage = ctx.watch<IStorageLike>('storage', (storage) => {
         store =
           storage && persist !== false
             ? storage.commands.collection({
@@ -448,7 +366,7 @@ export function createAuth<C = unknown>(
           .catch((error: unknown) => ctx.report(error));
       });
       let stopInterceptor: (() => void) | undefined;
-      const stopNetwork = ctx.watch<NetworkLike>('network', (control) => {
+      const stopNetwork = ctx.watch<INetworkLike>('network', (control) => {
         stopInterceptor?.();
         stopInterceptor = undefined;
         network = control ?? null;
@@ -482,7 +400,7 @@ export function createAuth<C = unknown>(
         stopStorage();
         stopNetwork();
         stopInterceptor?.();
-        clearTimeout(timer);
+        cancelTimer?.();
         // Sensitive data leaves memory with the unit.
         session = null;
         elevations = [];
@@ -494,7 +412,7 @@ export function createAuth<C = unknown>(
     },
 
     receive(packet, ctx) {
-      const change = packet.take() as AuthChanged;
+      const change = packet.take() as IAuthChanged;
       if (change.status === 'UNAUTHENTICATED') {
         signOuts++;
         if (session) {
@@ -566,7 +484,7 @@ export function createAuth<C = unknown>(
           accessToken: () => session?.accessToken ?? null,
           hasPermission,
           hasRole,
-          check(requirement: AccessRequirement) {
+          check(requirement: IAccessRequirement) {
             const current = user();
             if (!current) return false;
             if (requirement.level !== undefined && current.level < requirement.level) return false;
@@ -575,8 +493,8 @@ export function createAuth<C = unknown>(
           },
           async elevate(permissions: readonly string[], durationMs: number, reason: string) {
             const current = session;
-            if (!current) throw new Error('[auth] No user is signed in.');
-            if (!handlers.elevate) throw new Error('[auth] The app gave no elevate handler.');
+            if (!current) throw new AuthNotSignedInError();
+            if (!handlers.elevate) throw new AuthElevationUnavailableError();
             const elevation = await handlers.elevate(
               { permissions, durationMs, reason },
               current,
@@ -603,12 +521,12 @@ export function createAuth<C = unknown>(
  * ```ts
  * meetsRequirement(user, { roles: ['ADMIN'] });
  * ```
- * @param {AuthUser | null} user The user.
- * @param {AccessRequirement} requirement The requirement.
+ * @param {IAuthUser | null} user The user.
+ * @param {IAccessRequirement} requirement The requirement.
  * @returns {boolean} `true` when every part passes.
  * @public
  */
-export function meetsRequirement(user: AuthUser | null, requirement: AccessRequirement): boolean {
+export function meetsRequirement(user: IAuthUser | null, requirement: IAccessRequirement): boolean {
   if (!user) return false;
   if (requirement.level !== undefined && user.level < requirement.level) return false;
   if (requirement.roles?.length && !requirement.roles.some((role) => user.roles.includes(role)))

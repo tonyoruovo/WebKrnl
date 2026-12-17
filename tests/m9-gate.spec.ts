@@ -12,7 +12,7 @@ import {
   type IAnalyticsBatch,
   type IAnalyticsControl,
 } from '@webkrnl/analytics';
-import { AUTH_ID, createAuth, type AuthControl, type AuthHandlers } from '@webkrnl/auth';
+import { AUTH_ID, createAuth, type IAuthControl, type IAuthHandlers } from '@webkrnl/auth';
 import { CONSENT_ID, createConsent, type ConsentControl } from '@webkrnl/consent';
 import { Kernel, type ISubsystemDefinition } from '@webkrnl/core';
 import { createCrypto } from '@webkrnl/crypto';
@@ -79,7 +79,7 @@ describe('M9 gate: the whole catalogue', () => {
     const stamp = Date.now();
     const userSettings = new Map<string, SettingValue>([['locale', 'fr']]);
     const batches: IAnalyticsBatch[] = [];
-    const handlers: AuthHandlers<{ user: string }> = {
+    const handlers: IAuthHandlers<{ user: string }> = {
       login: async ({ user }) => ({
         user: { id: user, name: user, roles: [], permissions: [], level: 0 },
         accessToken: 'access',
@@ -162,7 +162,7 @@ describe('M9 gate: the whole catalogue', () => {
     const i18n = kernel.unit<TranslationControl>(TRANSLATION_ID).control!;
     const analytics = kernel.unit<IAnalyticsControl>(ANALYTICS_ID).control!;
     const consent = kernel.unit<ConsentControl>(CONSENT_ID).control!;
-    const auth = kernel.unit<AuthControl<{ user: string }>>(AUTH_ID).control!;
+    const auth = kernel.unit<IAuthControl<{ user: string }>>(AUTH_ID).control!;
     await i18n.commands.ready();
     expect(i18n.commands.t('cart', { n: 2 })).toBe('2 items');
 

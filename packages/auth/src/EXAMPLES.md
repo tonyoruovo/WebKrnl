@@ -9,7 +9,7 @@ Auth keeps the session of the user. The app gives handlers that talk to its serv
 An admin console signs the user in, then shows a menu by role and a button by permission. The state that every unit can read has the user, never a token.
 
 ```ts file=main.ts
-import { AUTH_ID, createAuth, type AuthControl, type AuthSession } from '@webkrnl/auth';
+import { AUTH_ID, createAuth, type IAuthControl, type IAuthSession } from '@webkrnl/auth';
 import { Kernel } from '@webkrnl/core';
 
 interface Credentials {
@@ -21,7 +21,7 @@ const auth = createAuth<Credentials>({
   persist: false,
   handlers: {
     // In an app, these call your server.
-    login: async (credentials): Promise<AuthSession> => {
+    login: async (credentials): Promise<IAuthSession> => {
       if (credentials.password !== 'correct horse') throw new Error('Wrong email or password.');
       return {
         user: { id: 'u7', name: 'Ada', roles: ['EDITOR'], permissions: ['posts:write'], level: 40 },
@@ -36,7 +36,7 @@ const auth = createAuth<Credentials>({
 
 const kernel = new Kernel([auth]);
 await kernel.start();
-const { commands, views } = kernel.unit<AuthControl<Credentials>>(AUTH_ID).control!;
+const { commands, views } = kernel.unit<IAuthControl<Credentials>>(AUTH_ID).control!;
 
 try {
   await commands.login({ email: 'ada@example.com', password: 'guess' });
@@ -74,7 +74,7 @@ after logout: UNAUTHENTICATED
 With Network in the kernel, Auth adds the token to requests for your API only, never to other origins. When the API answers `401`, Auth refreshes the token one time and the Network sends the request again.
 
 ```ts file=main.ts
-import { AUTH_ID, createAuth, type AuthControl } from '@webkrnl/auth';
+import { AUTH_ID, createAuth, type IAuthControl } from '@webkrnl/auth';
 import { Kernel } from '@webkrnl/core';
 import { NETWORK_ID, createNetwork, type NetworkControl } from '@webkrnl/network';
 
@@ -113,7 +113,7 @@ const kernel = new Kernel([
   }),
 ]);
 await kernel.start();
-const auth = kernel.unit<AuthControl<null>>(AUTH_ID).control!;
+const auth = kernel.unit<IAuthControl<null>>(AUTH_ID).control!;
 const network = kernel.unit<NetworkControl>(NETWORK_ID).control!;
 
 await auth.commands.login(null);
@@ -139,7 +139,7 @@ api.shop.example Bearer token-2
 A support agent refunds an order. The refund needs a permission that the agent gets only after a second check, for a few minutes. The elevation expires by itself.
 
 ```ts file=main.ts
-import { AUTH_ID, createAuth, type AuthControl } from '@webkrnl/auth';
+import { AUTH_ID, createAuth, type IAuthControl } from '@webkrnl/auth';
 import { Kernel } from '@webkrnl/core';
 
 const kernel = new Kernel([
@@ -164,7 +164,7 @@ const kernel = new Kernel([
   }),
 ]);
 await kernel.start();
-const { commands } = kernel.unit<AuthControl<null>>(AUTH_ID).control!;
+const { commands } = kernel.unit<IAuthControl<null>>(AUTH_ID).control!;
 await commands.login(null);
 
 console.log('can refund:', commands.hasPermission('orders:refund'));
@@ -193,21 +193,21 @@ A user signs in on `shop.example.com`, then opens `account.example.com`. Storage
 import {
   AUTH_ID,
   createAuth,
-  type AuthControl,
-  type AuthHandlers,
-  type AuthSession,
+  type IAuthControl,
+  type IAuthHandlers,
+  type IAuthSession,
 } from '@webkrnl/auth';
 import { Kernel } from '@webkrnl/core';
 
 // A fake server. In a browser, the cookie is HttpOnly on the apex domain: no script can read it.
 const server = { cookie: false, issued: 0 };
-const issue = (): AuthSession => ({
+const issue = (): IAuthSession => ({
   user: { id: 'u1', name: 'Ada', roles: [], permissions: [], level: 1 },
   accessToken: `token-for-this-origin-${++server.issued}`,
   refreshToken: null,
   accessExpiresAt: null,
 });
-const handlers: AuthHandlers<null> = {
+const handlers: IAuthHandlers<null> = {
   login: async () => {
     server.cookie = true; // Set-Cookie: session=…; HttpOnly; Secure; SameSite=Lax; Domain=example.com
     return issue();
@@ -222,7 +222,7 @@ const handlers: AuthHandlers<null> = {
 async function site() {
   const kernel = new Kernel([createAuth<null>({ handlers, persist: false })]);
   await kernel.start();
-  return { kernel, auth: kernel.unit<AuthControl<null>>(AUTH_ID).control! };
+  return { kernel, auth: kernel.unit<IAuthControl<null>>(AUTH_ID).control! };
 }
 
 const shop = await site();
