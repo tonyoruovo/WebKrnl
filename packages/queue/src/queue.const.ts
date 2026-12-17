@@ -43,3 +43,26 @@ export const REJECTION_REASONS = Object.freeze([
   'overflow',
   'stopped',
 ] as const);
+
+/**
+ * @summary Every dead letter reason.
+ * @description The values of {@linkcode TDeadLetterReason}, in a fixed order. The tuple is frozen.
+ * It is not exported from the package. Use {@linkcode isDeadLetterReason} to test a value.
+ * @constant
+ * @internal
+ */
+export const DEAD_LETTER_REASONS = Object.freeze(['undeliverable', 'expired'] as const);
+
+/**
+ * @summary Every settle outcome.
+ * @description The values of {@linkcode TSettleOutcome}, in a fixed order. The tuple is frozen.
+ * It is not exported from the package. Use {@linkcode isSettleOutcome} to test a value.
+ * @constant
+ * @internal
+ */
+export const SETTLE_OUTCOMES = Object.freeze([
+  'completed',
+  'failed',
+  'dead-lettered',
+  'rejected',
+] as const);

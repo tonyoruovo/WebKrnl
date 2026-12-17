@@ -60,5 +60,7 @@ export type {
   TRejectionReason,
   ISettledPacket,
   IStoredCollection,
+  TDeadLetterReason,
+  TSettleOutcome,
 } from './queue.types';
-export { isRejectionReason } from './queue.schema';
+export { isRejectionReason, isDeadLetterReason, isSettleOutcome } from './queue.schema';

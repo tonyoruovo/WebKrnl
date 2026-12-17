@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { isRejectionReason } from '../src';
+import { isDeadLetterReason, isRejectionReason, isSettleOutcome } from '../src';
 
 describe('the validators of the value lists', () => {
   const cases: [string, (value: unknown) => boolean, readonly string[], string][] = [
@@ -9,6 +9,13 @@ describe('the validators of the value lists', () => {
       isRejectionReason,
       ['scope', 'admission', 'overflow', 'stopped'],
       'SCOPE',
+    ],
+    ['isDeadLetterReason', isDeadLetterReason, ['undeliverable', 'expired'], 'UNDELIVERABLE'],
+    [
+      'isSettleOutcome',
+      isSettleOutcome,
+      ['completed', 'failed', 'dead-lettered', 'rejected'],
+      'COMPLETED',
     ],
   ];
 

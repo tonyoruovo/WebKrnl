@@ -17,7 +17,7 @@ import type {
   IControlInterface,
 } from '@webkrnl/core';
 
-import type { REJECTION_REASONS } from './queue.const';
+import type { REJECTION_REASONS, DEAD_LETTER_REASONS, SETTLE_OUTCOMES } from './queue.const';
 
 /**
  * @summary The Queue: its subsystem and the router to give the kernel.
@@ -293,6 +293,12 @@ export interface IQueueOptions {
 export type TRejectionReason = (typeof REJECTION_REASONS)[number];
 
 /**
+ * @summary Why a packet became a dead letter.
+ * @public
+ */
+export type TDeadLetterReason = (typeof DEAD_LETTER_REASONS)[number];
+
+/**
  * @summary A packet the Queue could not deliver.
  *
  * @description
@@ -328,7 +334,7 @@ export interface IDeadLetter {
    * @description `undeliverable` means that the target did not run after the
    * last retry, or was destroyed. `expired` means that the time to live passed.
    */
-  readonly reason: 'undeliverable' | 'expired';
+  readonly reason: TDeadLetterReason;
   /**
    * @summary The number of deliveries that the Queue tried.
    */
@@ -338,6 +344,12 @@ export interface IDeadLetter {
    */
   readonly failedAt: number;
 }
+
+/**
+ * @summary How a packet left the queue.
+ * @public
+ */
+export type TSettleOutcome = (typeof SETTLE_OUTCOMES)[number];
 
 /**
  * @summary A packet the Queue has finished with, and its final trail.
@@ -388,7 +400,7 @@ export interface ISettledPacket {
    * @description `failed` means that the target or a subscriber refused it.
    * `rejected` means that the Queue refused it before delivery.
    */
-  readonly outcome: 'completed' | 'failed' | 'dead-lettered' | 'rejected';
+  readonly outcome: TSettleOutcome;
   /**
    * @summary Why the packet did not complete, or `null`.
    */
