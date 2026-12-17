@@ -40,6 +40,12 @@ import {
   DEFAULT_MAX_HISTOGRAM_VALUES,
   DEFAULT_MAX_STORED,
   DEFAULT_SAMPLE_RATE,
+  CONSENT_ID,
+  NETWORK_ID,
+  STORAGE_ID,
+  SETTINGS_ID,
+  GLOBAL_STATE_ID,
+  AUTH_ID,
 } from './analytics.const';
 import { every, postBatch, sendBeacon, watchPage, browserOnline } from './analytics.io';
 import { assertAnalyticsOptions, isAnalyticsBatch } from './analytics.schema';
@@ -121,12 +127,12 @@ export function createAnalytics(
     scope: 'tab',
     kind: 'featurized',
     requires: [
-      { target: 'consent' },
-      { target: 'network', kind: 'optional' },
-      { target: 'storage', kind: 'optional' },
-      { target: 'settings', kind: 'optional' },
-      { target: 'global-state', kind: 'optional' },
-      { target: 'auth', kind: 'optional' },
+      { target: CONSENT_ID },
+      { target: NETWORK_ID, kind: 'optional' },
+      { target: STORAGE_ID, kind: 'optional' },
+      { target: SETTINGS_ID, kind: 'optional' },
+      { target: GLOBAL_STATE_ID, kind: 'optional' },
+      { target: AUTH_ID, kind: 'optional' },
     ],
     state: {
       initial: {
@@ -164,17 +170,17 @@ export function createAnalytics(
       };
       newSession();
 
-      const consent = () => ctx.dependency<IConsentLike>('consent');
+      const consent = () => ctx.dependency<IConsentLike>(CONSENT_ID);
       const granted = () => consent()?.commands.isGranted('analytics') ?? false;
       const online = () => {
         const fromState = ctx
-          .dependency<IOnlineSource>('global-state')
+          .dependency<IOnlineSource>(GLOBAL_STATE_ID)
           ?.views.state.getSnapshot().online;
         if (typeof fromState === 'boolean') return fromState;
         return browserOnline();
       };
       const saving = () => {
-        const values = ctx.dependency<ISettingsLike>('settings')?.views.values.getSnapshot();
+        const values = ctx.dependency<ISettingsLike>(SETTINGS_ID)?.views.values.getSnapshot();
         return values?.dataSaver === true || (values?.bandwidthMode ?? 'FULL') !== 'FULL';
       };
       const showCounts = () =>
@@ -217,7 +223,7 @@ export function createAnalytics(
 
       const sendOne = async (batch: IAnalyticsBatch) => {
         if (options.send) return options.send(batch);
-        const network = ctx.dependency<INetworkLike>('network');
+        const network = ctx.dependency<INetworkLike>(NETWORK_ID);
         if (network) {
           await network.commands.request({
             url: options.endpoint!,
@@ -304,7 +310,7 @@ export function createAnalytics(
 
       // Consent: collect only with the grant; a revoke deletes what was collected.
       let stopGrants: (() => void) | undefined;
-      const stopConsent = ctx.watch<IConsentLike>('consent', (next) => {
+      const stopConsent = ctx.watch<IConsentLike>(CONSENT_ID, (next) => {
         stopGrants?.();
         let wasGranted = granted();
         stopGrants = next?.views.grants.subscribe(() => {
@@ -319,7 +325,7 @@ export function createAnalytics(
       });
 
       // Storage: batches of an earlier page come back, and new ones are kept.
-      const stopStorage = ctx.watch<IStorageLike>('storage', (storage) => {
+      const stopStorage = ctx.watch<IStorageLike>(STORAGE_ID, (storage) => {
         stored =
           typeof storage?.commands?.collection === 'function'
             ? storage.commands.collection({ name: ANALYTICS_OUTBOX, maxEntries: maxStored })
@@ -345,7 +351,7 @@ export function createAnalytics(
 
       // Online again: send what waits.
       let stopOnline: (() => void) | undefined;
-      const stopGlobalState = ctx.watch<IOnlineSource>('global-state', (next) => {
+      const stopGlobalState = ctx.watch<IOnlineSource>(GLOBAL_STATE_ID, (next) => {
         stopOnline?.();
         let last = next?.views.state.getSnapshot().online;
         stopOnline = next?.views.state.subscribe(() => {

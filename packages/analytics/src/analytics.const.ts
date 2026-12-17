@@ -67,3 +67,57 @@ export const EMPTY_HISTOGRAM_SUMMARY = Object.freeze({
   p90: 0,
   p99: 0,
 });
+
+/**
+ * @summary The id of the Auth subsystem (`@webkrnl/auth`).
+ * @description `@webkrnl/analytics` does not depend on `@webkrnl/auth`, so it keeps its own copy.
+ * It must equal `AUTH_ID` of `@webkrnl/auth`. A test in `@webkrnl/platform` checks this.
+ * @constant
+ * @internal
+ */
+export const AUTH_ID = 'auth';
+
+/**
+ * @summary The id of the Consent subsystem (`@webkrnl/consent`).
+ * @description `@webkrnl/analytics` does not depend on `@webkrnl/consent`, so it keeps its own copy.
+ * It must equal `CONSENT_ID` of `@webkrnl/consent`. A test in `@webkrnl/platform` checks this.
+ * @constant
+ * @internal
+ */
+export const CONSENT_ID = 'consent';
+
+/**
+ * @summary The id of the Global State subsystem (`@webkrnl/global-state`).
+ * @description `@webkrnl/analytics` does not depend on `@webkrnl/global-state`, so it keeps its own copy.
+ * It must equal `GLOBAL_STATE_ID` of `@webkrnl/global-state`. A test in `@webkrnl/platform` checks this.
+ * @constant
+ * @internal
+ */
+export const GLOBAL_STATE_ID = 'global-state';
+
+/**
+ * @summary The id of the Network subsystem (`@webkrnl/network`).
+ * @description `@webkrnl/analytics` does not depend on `@webkrnl/network`, so it keeps its own copy.
+ * It must equal `NETWORK_ID` of `@webkrnl/network`. A test in `@webkrnl/platform` checks this.
+ * @constant
+ * @internal
+ */
+export const NETWORK_ID = 'network';
+
+/**
+ * @summary The id of the Settings subsystem (`@webkrnl/settings`).
+ * @description `@webkrnl/analytics` does not depend on `@webkrnl/settings`, so it keeps its own copy.
+ * It must equal `SETTINGS_ID` of `@webkrnl/settings`. A test in `@webkrnl/platform` checks this.
+ * @constant
+ * @internal
+ */
+export const SETTINGS_ID = 'settings';
+
+/**
+ * @summary The id of the Storage subsystem (`@webkrnl/storage`).
+ * @description `@webkrnl/analytics` does not depend on `@webkrnl/storage`, so it keeps its own copy.
+ * It must equal `STORAGE_ID` of `@webkrnl/storage`. A test in `@webkrnl/platform` checks this.
+ * @constant
+ * @internal
+ */
+export const STORAGE_ID = 'storage';
