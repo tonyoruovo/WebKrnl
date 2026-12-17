@@ -6,6 +6,8 @@
 
 import type { IControlInterface, TImportance, IView } from '@webkrnl/core';
 
+import type { HTTP_METHODS, CACHE_STRATEGIES, RESPONSE_TYPES } from './network.const';
+
 /** @internal */
 export interface IEntry {
   failures: number;
@@ -152,7 +154,7 @@ export interface IStorageLike extends IControlInterface {
  * @summary The HTTP methods.
  * @public
  */
-export type THttpMethod = 'GET' | 'HEAD' | 'POST' | 'PUT' | 'PATCH' | 'DELETE' | 'OPTIONS';
+export type THttpMethod = (typeof HTTP_METHODS)[number];
 
 /**
  * @summary Where a request takes its answer from.
@@ -163,7 +165,7 @@ export type THttpMethod = 'GET' | 'HEAD' | 'POST' | 'PUT' | 'PATCH' | 'DELETE' |
  * - `cache-only`: the cache, fresh or not; else an `OfflineError`.
  * @public
  */
-export type TCacheStrategy = 'network-only' | 'network-first' | 'cache-first' | 'cache-only';
+export type TCacheStrategy = (typeof CACHE_STRATEGIES)[number];
 
 /**
  * @summary How cached responses are kept in Storage, or `false` for memory only.
@@ -201,7 +203,7 @@ export type TCachePersistence =
  * @description `auto` reads JSON for a JSON content type, else text.
  * @public
  */
-export type TResponseType = 'auto' | 'json' | 'text' | 'blob' | 'arrayBuffer';
+export type TResponseType = (typeof RESPONSE_TYPES)[number];
 
 /**
  * @summary What a caller asks for.

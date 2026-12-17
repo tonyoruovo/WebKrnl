@@ -19,3 +19,49 @@ export const RANK: Readonly<Record<TImportance, number>> = {
   MEDIUM: 2,
   LOW: 3,
 };
+
+/**
+ * @summary Every http method.
+ * @description The values of {@linkcode THttpMethod}, in a fixed order. The tuple is frozen.
+ * It is not exported from the package. Use {@linkcode isHttpMethod} to test a value.
+ * @constant
+ * @internal
+ */
+export const HTTP_METHODS = Object.freeze([
+  'GET',
+  'HEAD',
+  'POST',
+  'PUT',
+  'PATCH',
+  'DELETE',
+  'OPTIONS',
+] as const);
+
+/**
+ * @summary Every cache strategy.
+ * @description The values of {@linkcode TCacheStrategy}, in a fixed order. The tuple is frozen.
+ * It is not exported from the package. Use {@linkcode isCacheStrategy} to test a value.
+ * @constant
+ * @internal
+ */
+export const CACHE_STRATEGIES = Object.freeze([
+  'network-only',
+  'network-first',
+  'cache-first',
+  'cache-only',
+] as const);
+
+/**
+ * @summary Every response type.
+ * @description The values of {@linkcode TResponseType}, in a fixed order. The tuple is frozen.
+ * It is not exported from the package. Use {@linkcode isResponseType} to test a value.
+ * @constant
+ * @internal
+ */
+export const RESPONSE_TYPES = Object.freeze([
+  'auto',
+  'json',
+  'text',
+  'blob',
+  'arrayBuffer',
+] as const);
