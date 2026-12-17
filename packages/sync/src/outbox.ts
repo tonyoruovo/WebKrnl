@@ -28,7 +28,7 @@
  * @author MathAid
  */
 
-import type { Change, ChangeOp } from './types';
+import type { TChangeOp, IChange, IOutboxStore, IOutboxEditor } from './sync.types';
 
 /**
  * @summary Returns the kind of change that two waiting changes of one entity become, or `null` when they cancel.
@@ -42,12 +42,12 @@ import type { Change, ChangeOp } from './types';
  * ```ts
  * mergeOps('create', 'delete'); // null
  * ```
- * @param {ChangeOp} previous The waiting change.
- * @param {ChangeOp} next The new change.
- * @returns {ChangeOp | null} The merged kind, or `null`.
+ * @param {TChangeOp} previous The waiting change.
+ * @param {TChangeOp} next The new change.
+ * @returns {TChangeOp | null} The merged kind, or `null`.
  * @public
  */
-export function mergeOps(previous: ChangeOp, next: ChangeOp): ChangeOp | null {
+export function mergeOps(previous: TChangeOp, next: TChangeOp): TChangeOp | null {
   if (previous === 'create') return next === 'delete' ? null : 'create';
   if (previous === 'update') return next === 'delete' ? 'delete' : 'update';
   return next === 'delete' ? 'delete' : 'update';
@@ -60,93 +60,13 @@ export function mergeOps(previous: ChangeOp, next: ChangeOp): ChangeOp | null {
  * ```ts
  * changes.sort(byOrder);
  * ```
- * @param {Change} a A change.
- * @param {Change} b Another change.
+ * @param {IChange} a A change.
+ * @param {IChange} b Another change.
  * @returns {number} A negative number when `a` comes first.
  * @public
  */
-export function byOrder(a: Change, b: Change): number {
+export function byOrder(a: IChange, b: IChange): number {
   return a.createdAt - b.createdAt || a.seq - b.seq || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
-}
-
-/**
- * @summary The part of a Storage collection that the outbox uses.
- * @description Sync does not import `@webkrnl/storage`. Any object with this shape works.
- * @public
- */
-export interface OutboxStore {
-  /**
-   * @summary Returns every change.
-   * @example
-   * Reading
-   * ```ts
-   * await store.entries();
-   * ```
-   * @returns {Promise<Array<{ key: string; value: Change }>>} The changes.
-   */
-  entries(): Promise<Array<{ key: string; value: Change }>>;
-  /**
-   * @summary Writes a change.
-   * @example
-   * Writing
-   * ```ts
-   * await store.set(change.id, change);
-   * ```
-   * @param {string} key The id of the change.
-   * @param {Change} value The change.
-   * @returns {Promise<void>} Resolves when the change is stored.
-   */
-  set(key: string, value: Change): Promise<void>;
-  /**
-   * @summary Deletes a change.
-   * @example
-   * Deleting
-   * ```ts
-   * await store.delete(change.id);
-   * ```
-   * @param {string} key The id of the change.
-   * @returns {Promise<void>} Resolves when the change is deleted.
-   */
-  delete(key: string): Promise<void>;
-}
-
-/**
- * @summary The operations that an exclusive section of the outbox can do.
- * @public
- */
-export interface OutboxEditor {
-  /**
-   * @summary Returns every change, oldest first.
-   * @example
-   * Reading
-   * ```ts
-   * edit.list();
-   * ```
-   * @returns {Change[]} The changes.
-   */
-  list(): Change[];
-  /**
-   * @summary Adds or replaces a change.
-   * @example
-   * Writing
-   * ```ts
-   * await edit.put(change);
-   * ```
-   * @param {Change} change The change.
-   * @returns {Promise<void>} Resolves when the change is stored.
-   */
-  put(change: Change): Promise<void>;
-  /**
-   * @summary Deletes a change.
-   * @example
-   * Deleting
-   * ```ts
-   * await edit.delete(id);
-   * ```
-   * @param {string} id The id of the change.
-   * @returns {Promise<boolean>} `true` when the change existed.
-   */
-  delete(id: string): Promise<boolean>;
 }
 
 /**
@@ -165,10 +85,10 @@ export interface OutboxEditor {
  * @public
  */
 export class Outbox {
-  readonly #changes = new Map<string, Change>();
-  #store: OutboxStore | null = null;
+  readonly #changes = new Map<string, IChange>();
+  #store: IOutboxStore | null = null;
   #queue: Promise<unknown> = Promise.resolve();
-  readonly #editor: OutboxEditor = {
+  readonly #editor: IOutboxEditor = {
     list: () => this.list(),
     put: (change) => this.#put(change),
     delete: (id) => this.#delete(id),
@@ -196,10 +116,10 @@ export class Outbox {
    * ```ts
    * await outbox.bind(collection);
    * ```
-   * @param {OutboxStore | null} store The collection.
+   * @param {IOutboxStore | null} store The collection.
    * @returns {Promise<void>} Resolves when the outbox has the content of the collection.
    */
-  bind(store: OutboxStore | null): Promise<void> {
+  bind(store: IOutboxStore | null): Promise<void> {
     return this.exclusive(async () => {
       this.#store = store;
       if (!store) return;
@@ -223,7 +143,7 @@ export class Outbox {
    * @returns {Promise<T>} What the section returns.
    * @template T The result of the section.
    */
-  exclusive<T>(section: (edit: OutboxEditor) => Promise<T>): Promise<T> {
+  exclusive<T>(section: (edit: IOutboxEditor) => Promise<T>): Promise<T> {
     const next = this.#queue.then(() => section(this.#editor));
     this.#queue = next.catch(() => undefined);
     return next;
@@ -258,9 +178,9 @@ export class Outbox {
    * ```ts
    * outbox.list().filter((c) => c.state === 'waiting');
    * ```
-   * @returns {Change[]} The changes.
+   * @returns {IChange[]} The changes.
    */
-  list(): Change[] {
+  list(): IChange[] {
     return [...this.#changes.values()].sort(byOrder);
   }
 
@@ -272,9 +192,9 @@ export class Outbox {
    * outbox.get(id)?.state;
    * ```
    * @param {string} id The id of the change.
-   * @returns {Change | undefined} The change.
+   * @returns {IChange | undefined} The change.
    */
-  get(id: string): Change | undefined {
+  get(id: string): IChange | undefined {
     return this.#changes.get(id);
   }
 
@@ -285,14 +205,14 @@ export class Outbox {
    * ```ts
    * await outbox.put({ ...change, attempts: change.attempts + 1 });
    * ```
-   * @param {Change} change The change.
+   * @param {IChange} change The change.
    * @returns {Promise<void>} Resolves when the change is stored.
    */
-  put(change: Change): Promise<void> {
+  put(change: IChange): Promise<void> {
     return this.exclusive(() => this.#put(change));
   }
 
-  async #put(change: Change): Promise<void> {
+  async #put(change: IChange): Promise<void> {
     this.#changes.set(change.id, change);
     this.onChange();
     await this.#store?.set(change.id, change);

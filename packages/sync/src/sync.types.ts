@@ -1,39 +1,149 @@
 /**
  * @fileoverview
- * @summary The types of the Sync subsystem: changes, entities, state, options and the control interface.
- * @description
- * An app declares each entity type with {@linkcode EntityDefinition}. Its
- * changes go to the outbox as {@linkcode Change} records until the server
- * confirms them (docs/ARCHITECTURE.md §19.3).
- *
- * @example
- * A todo entity
- * ```ts
- * const todos = sync.commands.entity<Todo>({
- *   name: 'todos',
- *   push: async (change, { network }) => {
- *     await network.commands.request({ url: `/todos/${change.entityId}`, method: change.op === 'delete' ? 'DELETE' : 'PUT', body: change.data, idempotencyKey: change.id });
- *   },
- * });
- * await todos.update('t1', { title: 'Buy tea', done: false });
- * ```
- *
+ * @summary The types of `@webkrnl/sync`.
  * @author MathAid
  */
 
-import type { IView } from '@webkrnl/core';
+import type { IControlInterface, TImportance, IView } from '@webkrnl/core';
+
+/**
+ * @summary The part of a Storage collection that the outbox uses.
+ * @description Sync does not import `@webkrnl/storage`. Any object with this shape works.
+ * @public
+ */
+export interface IOutboxStore {
+  /**
+   * @summary Returns every change.
+   * @example
+   * Reading
+   * ```ts
+   * await store.entries();
+   * ```
+   * @returns {Promise<Array<{ key: string; value: IChange }>>} The changes.
+   */
+  entries(): Promise<Array<{ key: string; value: IChange }>>;
+  /**
+   * @summary Writes a change.
+   * @example
+   * Writing
+   * ```ts
+   * await store.set(change.id, change);
+   * ```
+   * @param {string} key The id of the change.
+   * @param {IChange} value The change.
+   * @returns {Promise<void>} Resolves when the change is stored.
+   */
+  set(key: string, value: IChange): Promise<void>;
+  /**
+   * @summary Deletes a change.
+   * @example
+   * Deleting
+   * ```ts
+   * await store.delete(change.id);
+   * ```
+   * @param {string} key The id of the change.
+   * @returns {Promise<void>} Resolves when the change is deleted.
+   */
+  delete(key: string): Promise<void>;
+}
+
+/**
+ * @summary The operations that an exclusive section of the outbox can do.
+ * @public
+ */
+export interface IOutboxEditor {
+  /**
+   * @summary Returns every change, oldest first.
+   * @example
+   * Reading
+   * ```ts
+   * edit.list();
+   * ```
+   * @returns {IChange[]} The changes.
+   */
+  list(): IChange[];
+  /**
+   * @summary Adds or replaces a change.
+   * @example
+   * Writing
+   * ```ts
+   * await edit.put(change);
+   * ```
+   * @param {IChange} change The change.
+   * @returns {Promise<void>} Resolves when the change is stored.
+   */
+  put(change: IChange): Promise<void>;
+  /**
+   * @summary Deletes a change.
+   * @example
+   * Deleting
+   * ```ts
+   * await edit.delete(id);
+   * ```
+   * @param {string} id The id of the change.
+   * @returns {Promise<boolean>} `true` when the change existed.
+   */
+  delete(id: string): Promise<boolean>;
+}
+
+/**
+ * @summary The part of Global State that Sync uses. It does not import the package.
+ * @internal
+ */
+export interface IGlobalStateLike extends IControlInterface {
+  readonly commands: {
+    beginWork(work: {
+      id: string;
+      subsystemId: string;
+      importance: TImportance;
+      label?: string;
+    }): boolean;
+    endWork(id: string): void;
+  };
+  readonly views: {
+    readonly state: IView<{ readonly online?: boolean; readonly visible?: boolean }>;
+  };
+}
+
+/**
+ * @summary The part of a Storage collection that Sync uses.
+ * @internal
+ */
+export interface ISyncStore extends IOutboxStore {
+  subscribe(listener: (change: { remote: boolean }) => void): () => void;
+}
+
+/**
+ * @summary The part of a Storage collection that keeps the pull cursors.
+ * @internal
+ */
+export interface ICursorStore {
+  get(key: string): Promise<{ cursor: string | null } | undefined>;
+  set(key: string, value: { cursor: string | null }): Promise<void>;
+  clear(): Promise<void>;
+}
+
+/**
+ * @summary The part of Storage that Sync uses.
+ * @internal
+ */
+export interface IStorageLike extends IControlInterface {
+  readonly commands: {
+    collection(definition: { name: string }): unknown;
+  };
+}
 
 /**
  * @summary The kinds of change.
  * @public
  */
-export type ChangeOp = 'create' | 'update' | 'delete';
+export type TChangeOp = 'create' | 'update' | 'delete';
 
 /**
  * @summary Where a change is: waiting to be sent, failed for good, or in a conflict that waits for a choice.
  * @public
  */
-export type ChangeState = 'waiting' | 'failed' | 'conflict';
+export type TChangeState = 'waiting' | 'failed' | 'conflict';
 
 /**
  * @summary One change in the outbox.
@@ -53,7 +163,7 @@ export type ChangeState = 'waiting' | 'failed' | 'conflict';
  * @template T The type of the entity data.
  * @public
  */
-export interface Change<T = unknown> {
+export interface IChange<T = unknown> {
   /**
    * @summary The id of the change. Send it as the `Idempotency-Key`, so the server applies it once.
    */
@@ -69,7 +179,7 @@ export interface Change<T = unknown> {
   /**
    * @summary The kind of change.
    */
-  readonly op: ChangeOp;
+  readonly op: TChangeOp;
   /**
    * @summary The data, or `null` for a delete.
    */
@@ -89,7 +199,7 @@ export interface Change<T = unknown> {
   /**
    * @summary Where the change is.
    */
-  readonly state: ChangeState;
+  readonly state: TChangeState;
   /**
    * @summary Asks the server to overwrite its version (after a conflict).
    */
@@ -119,7 +229,7 @@ export interface Change<T = unknown> {
  * @template T The type of the entity data.
  * @public
  */
-export interface RemoteChange<T = unknown> {
+export interface IRemoteChange<T = unknown> {
   /**
    * @summary The id of the entity.
    */
@@ -138,7 +248,7 @@ export interface RemoteChange<T = unknown> {
  * @summary What a push handler returns: nothing for a success, or the server's version for a conflict.
  * @public
  */
-export type PushResult<T> = void | {
+export type TPushResult<T> = void | {
   /**
    * @summary The version of the server.
    */
@@ -154,7 +264,7 @@ export type PushResult<T> = void | {
  * - `manual`: keep the change in `conflicts` until `resolve`.
  * @public
  */
-export type ConflictStrategy = 'server-wins' | 'client-wins' | 'merge' | 'manual';
+export type TConflictStrategy = 'server-wins' | 'client-wins' | 'merge' | 'manual';
 
 /**
  * @summary The part of the Network control that Sync gives to handlers.
@@ -162,7 +272,7 @@ export type ConflictStrategy = 'server-wins' | 'client-wins' | 'merge' | 'manual
  * `status` of 4xx (except 408, 425 and 429) are permanent; other errors are transient.
  * @public
  */
-export interface SyncNetwork {
+export interface ISyncNetwork {
   /**
    * @summary The commands of the Network.
    */
@@ -194,11 +304,11 @@ export interface SyncNetwork {
  * @summary What a handler gets.
  * @public
  */
-export interface SyncTools {
+export interface ISyncTools {
   /**
    * @summary The Network.
    */
-  readonly network: SyncNetwork;
+  readonly network: ISyncNetwork;
 }
 
 /**
@@ -219,7 +329,7 @@ export interface SyncTools {
  * @template T The type of the entity data.
  * @public
  */
-export interface EntityDefinition<T> {
+export interface IEntityDefinition<T> {
   /**
    * @summary The name of the entity type.
    */
@@ -234,12 +344,12 @@ export interface EntityDefinition<T> {
    *   if (response.status === 409) return { conflict: response.data as Todo };
    * }
    * ```
-   * @param {Change<T>} change The change.
-   * @param {SyncTools} tools The Network.
-   * @returns {Promise<PushResult<T>>} Nothing, or the server's version for a conflict.
+   * @param {IChange<T>} change The change.
+   * @param {ISyncTools} tools The Network.
+   * @returns {Promise<TPushResult<T>>} Nothing, or the server's version for a conflict.
    * @throws {Error} When the push fails. A `status` of 4xx (not 408, 425, 429) makes the failure permanent.
    */
-  push(change: Change<T>, tools: SyncTools): Promise<PushResult<T>>;
+  push(change: IChange<T>, tools: ISyncTools): Promise<TPushResult<T>>;
   /**
    * @summary Gets the changes from the server since a cursor.
    * @example
@@ -248,13 +358,13 @@ export interface EntityDefinition<T> {
    * pull: async (cursor, { network }) => (await network.commands.request({ url: '/todos/changes', query: { since: cursor ?? '' } })).data
    * ```
    * @param {string | null} cursor The cursor of the last pull, or `null`.
-   * @param {SyncTools} tools The Network.
+   * @param {ISyncTools} tools The Network.
    * @returns The changes and the new cursor.
    */
   pull?(
     cursor: string | null,
-    tools: SyncTools,
-  ): Promise<{ readonly changes: readonly RemoteChange<T>[]; readonly cursor: string | null }>;
+    tools: ISyncTools,
+  ): Promise<{ readonly changes: readonly IRemoteChange<T>[]; readonly cursor: string | null }>;
   /**
    * @summary Writes a change from the server into the local data of the app.
    * @example
@@ -262,10 +372,10 @@ export interface EntityDefinition<T> {
    * ```ts
    * apply: (change) => (change.op === 'delete' ? todos.delete(change.entityId) : todos.set(change.entityId, change.data!))
    * ```
-   * @param {RemoteChange<T>} change The change from the server.
+   * @param {IRemoteChange<T>} change The change from the server.
    * @returns {void | Promise<void>} Resolves when the change is written.
    */
-  apply?(change: RemoteChange<T>): void | Promise<void>;
+  apply?(change: IRemoteChange<T>): void | Promise<void>;
   /**
    * @summary Merges the local and the server's version, for the `merge` strategy.
    * @example
@@ -281,7 +391,7 @@ export interface EntityDefinition<T> {
   /**
    * @summary The conflict strategy. The default is `server-wins`.
    */
-  readonly conflict?: ConflictStrategy;
+  readonly conflict?: TConflictStrategy;
 }
 
 /**
@@ -301,7 +411,7 @@ export interface EntityDefinition<T> {
  * @template T The type of the entity data.
  * @public
  */
-export interface EntityHandle<T> {
+export interface IEntityHandle<T> {
   /**
    * @summary The name of the entity type.
    */
@@ -315,9 +425,9 @@ export interface EntityHandle<T> {
    * ```
    * @param {string} entityId The id of the entity.
    * @param {T} data The data.
-   * @returns {Promise<Change<T> | null>} The change in the outbox, or `null` when it cancelled a waiting change.
+   * @returns {Promise<IChange<T> | null>} The change in the outbox, or `null` when it cancelled a waiting change.
    */
-  create(entityId: string, data: T): Promise<Change<T> | null>;
+  create(entityId: string, data: T): Promise<IChange<T> | null>;
   /**
    * @summary Records new data for an entity.
    * @example
@@ -327,9 +437,9 @@ export interface EntityHandle<T> {
    * ```
    * @param {string} entityId The id of the entity.
    * @param {T} data The data.
-   * @returns {Promise<Change<T> | null>} The change in the outbox.
+   * @returns {Promise<IChange<T> | null>} The change in the outbox.
    */
-  update(entityId: string, data: T): Promise<Change<T> | null>;
+  update(entityId: string, data: T): Promise<IChange<T> | null>;
   /**
    * @summary Records that an entity is deleted.
    * @example
@@ -338,9 +448,9 @@ export interface EntityHandle<T> {
    * await todos.remove('t1');
    * ```
    * @param {string} entityId The id of the entity.
-   * @returns {Promise<Change<T> | null>} The change in the outbox, or `null` when it cancelled a waiting create.
+   * @returns {Promise<IChange<T> | null>} The change in the outbox, or `null` when it cancelled a waiting create.
    */
-  remove(entityId: string): Promise<Change<T> | null>;
+  remove(entityId: string): Promise<IChange<T> | null>;
   /**
    * @summary Returns the changes of this entity type in the outbox, oldest first.
    * @example
@@ -348,16 +458,16 @@ export interface EntityHandle<T> {
    * ```ts
    * todos.pending().length;
    * ```
-   * @returns {Change<T>[]} The changes.
+   * @returns {IChange<T>[]} The changes.
    */
-  pending(): Change<T>[];
+  pending(): IChange<T>[];
 }
 
 /**
  * @summary The status of Sync.
  * @public
  */
-export type SyncStatus = 'IDLE' | 'SYNCING' | 'OFFLINE' | 'PAUSED' | 'ERROR';
+export type TSyncStatus = 'IDLE' | 'SYNCING' | 'OFFLINE' | 'PAUSED' | 'ERROR';
 
 /**
  * @summary The result of one sync run.
@@ -373,7 +483,7 @@ export type SyncStatus = 'IDLE' | 'SYNCING' | 'OFFLINE' | 'PAUSED' | 'ERROR';
  * ```
  * @public
  */
-export interface SyncReport {
+export interface ISyncReport {
   /**
    * @summary The changes that the server confirmed.
    */
@@ -410,11 +520,11 @@ export interface SyncReport {
  * ```
  * @public
  */
-export interface SyncData {
+export interface ISyncData {
   /**
    * @summary The status.
    */
-  status: SyncStatus;
+  status: TSyncStatus;
   /**
    * @summary The changes that wait to be sent.
    */
@@ -445,7 +555,7 @@ export interface SyncData {
  * @summary The payload of the broadcast `sync:failed`.
  * @public
  */
-export interface SyncFailed {
+export interface ISyncFailed {
   /**
    * @summary The id of the change.
    */
@@ -478,7 +588,7 @@ export interface SyncFailed {
  * ```
  * @public
  */
-export interface SyncOptions {
+export interface ISyncOptions {
   /**
    * @summary The time between automatic runs, in milliseconds, or `false`. The default is 300 000.
    */
@@ -505,7 +615,7 @@ export interface SyncOptions {
  * @summary The control interface of Sync.
  * @public
  */
-export interface SyncControl {
+export interface ISyncControl {
   /**
    * @summary The commands.
    */
@@ -517,10 +627,10 @@ export interface SyncControl {
      * ```ts
      * const todos = commands.entity<Todo>({ name: 'todos', push });
      * ```
-     * @param {EntityDefinition<T>} definition The definition.
-     * @returns {EntityHandle<T>} The handle.
+     * @param {IEntityDefinition<T>} definition The definition.
+     * @returns {IEntityHandle<T>} The handle.
      */
-    entity<T>(definition: EntityDefinition<T>): EntityHandle<T>;
+    entity<T>(definition: IEntityDefinition<T>): IEntityHandle<T>;
     /**
      * @summary Sends the outbox and pulls now.
      * @example
@@ -529,9 +639,9 @@ export interface SyncControl {
      * const report = await commands.syncNow();
      * ```
      * @param {object} [options] `pull: false` only sends.
-     * @returns {Promise<SyncReport>} What the run did.
+     * @returns {Promise<ISyncReport>} What the run did.
      */
-    syncNow(options?: { readonly pull?: boolean }): Promise<SyncReport>;
+    syncNow(options?: { readonly pull?: boolean }): Promise<ISyncReport>;
     /**
      * @summary Stops automatic runs until `resume`.
      * @example
@@ -595,9 +705,9 @@ export interface SyncControl {
      * ```ts
      * commands.outbox().filter((c) => c.state === 'failed');
      * ```
-     * @returns {Change[]} The changes.
+     * @returns {IChange[]} The changes.
      */
-    outbox(): Change[];
+    outbox(): IChange[];
   };
   /**
    * @summary The views.
@@ -606,6 +716,6 @@ export interface SyncControl {
     /**
      * @summary The state of Sync.
      */
-    readonly state: IView<Partial<SyncData>>;
+    readonly state: IView<Partial<ISyncData>>;
   };
 }

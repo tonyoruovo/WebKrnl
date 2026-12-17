@@ -17,7 +17,7 @@ import {
   type IGlobalStateControl,
 } from '@webkrnl/global-state';
 import { createNetwork } from '@webkrnl/network';
-import { SYNC_ID, createSync, type SyncControl } from '@webkrnl/sync';
+import { SYNC_ID, createSync, type ISyncControl } from '@webkrnl/sync';
 
 const applied = new Set<string>(); // the idempotency keys that the server applied
 let requests = 0;
@@ -40,7 +40,7 @@ const kernel = new Kernel([
   createSync({ intervalMs: false, retryBaseMs: 1 }),
 ]);
 await kernel.start();
-const sync = kernel.unit<SyncControl>(SYNC_ID).control!;
+const sync = kernel.unit<ISyncControl>(SYNC_ID).control!;
 const globalState = kernel.unit<IGlobalStateControl>(GLOBAL_STATE_ID).control!;
 
 const todos = sync.commands.entity<{ title: string }>({
@@ -90,7 +90,7 @@ Two people edit the same document. The server answers `409` with its version. Wi
 ```ts file=main.ts
 import { Kernel } from '@webkrnl/core';
 import { createNetwork } from '@webkrnl/network';
-import { SYNC_ID, createSync, type SyncControl } from '@webkrnl/sync';
+import { SYNC_ID, createSync, type ISyncControl } from '@webkrnl/sync';
 
 let serverTitle = 'Plan (edited by Bo)';
 // A fake server: a request without "x-force" conflicts.
@@ -108,7 +108,7 @@ const kernel = new Kernel([
   createSync({ intervalMs: false }),
 ]);
 await kernel.start();
-const sync = kernel.unit<SyncControl>(SYNC_ID).control!;
+const sync = kernel.unit<ISyncControl>(SYNC_ID).control!;
 
 const docs = sync.commands.entity<{ title: string }>({
   name: 'docs',

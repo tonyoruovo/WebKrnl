@@ -3,7 +3,7 @@
  * once for each Idempotency-Key. Tests can make the next request for a path
  * fail with a status, or apply it and then drop the response.
  */
-import type { Change, EntityDefinition, SyncTools } from '../src';
+import type { IChange, IEntityDefinition, ISyncTools } from '../src';
 
 export interface FakeServer {
   /** How many times the server applied each idempotency key. */
@@ -54,8 +54,8 @@ export function fakeServer(): FakeServer {
 }
 
 /** A REST push for an entity: PUT or DELETE /<entity>/<id>, with the change id as the key. */
-export function restPush<T>(entity: string): EntityDefinition<T>['push'] {
-  return async (change: Change<T>, { network }: SyncTools) => {
+export function restPush<T>(entity: string): IEntityDefinition<T>['push'] {
+  return async (change: IChange<T>, { network }: ISyncTools) => {
     const response = await network.commands.request<T>({
       url: `https://api.test/${entity}/${change.entityId}`,
       method: change.op === 'delete' ? 'DELETE' : 'PUT',

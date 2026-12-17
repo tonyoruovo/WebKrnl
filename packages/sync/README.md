@@ -36,14 +36,14 @@ Network is required; Storage is late-bound. Design: [ARCHITECTURE §19.3](../../
 ## Usage
 
 ```ts
-import { createSync, type SyncControl } from '@webkrnl/sync';
+import { createSync, type ISyncControl } from '@webkrnl/sync';
 
 const kernel = new Kernel([...centralized, createStorage(), createNetwork(), createSync()], {
   router: queue.router,
 });
 await kernel.start();
 
-const { commands, views } = kernel.unit<SyncControl>('sync').control!;
+const { commands, views } = kernel.unit<ISyncControl>('sync').control!;
 const todos = commands.entity<Todo>({
   name: 'todos',
   push: async (change, { network }) => {

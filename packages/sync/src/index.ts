@@ -25,14 +25,36 @@
  * @example
  * Declaring an entity from another subsystem
  * ```ts
- * import type { SyncControl } from '@webkrnl/sync';
+ * import type { ISyncControl } from '@webkrnl/sync';
  *
- * const todos = ctx.dependency<SyncControl>('sync')?.commands.entity<Todo>({ name: 'todos', push });
+ * const todos = ctx.dependency<ISyncControl>('sync')?.commands.entity<Todo>({ name: 'todos', push });
  * ```
  *
  * @author MathAid
  */
 
-export * from './outbox';
-export * from './sync';
-export * from './types';
+export { Outbox, byOrder, mergeOps } from './outbox';
+export { SYNC_COMPLETED, SYNC_FAILED, SYNC_ID } from './sync.const';
+export { isPermanent } from './sync.schema';
+export { createSync } from './sync';
+export type {
+  IChange,
+  TChangeOp,
+  TChangeState,
+  TConflictStrategy,
+  IEntityDefinition,
+  IEntityHandle,
+  IOutboxEditor,
+  IOutboxStore,
+  TPushResult,
+  IRemoteChange,
+  ISyncControl,
+  ISyncData,
+  ISyncFailed,
+  ISyncNetwork,
+  ISyncOptions,
+  ISyncReport,
+  TSyncStatus,
+  ISyncTools,
+} from './sync.types';
+export { SyncNetworkUnavailableError } from './sync.error';

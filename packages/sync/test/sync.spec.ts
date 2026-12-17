@@ -17,9 +17,9 @@ import {
   createSync,
   isPermanent,
   mergeOps,
-  type RemoteChange,
-  type SyncControl,
-  type SyncFailed,
+  type IRemoteChange,
+  type ISyncControl,
+  type ISyncFailed,
 } from '../src';
 
 import { fakeServer, restPush, type FakeServer } from './server';
@@ -37,14 +37,14 @@ async function tab(
   server: FakeServer,
   options: { environment?: IStaticEnvironment; database?: string } = {},
 ) {
-  const events: SyncFailed[] = [];
+  const events: ISyncFailed[] = [];
   const listener: ISubsystemDefinition = {
     id: 'listener',
     scope: 'tab',
     kind: 'featurized',
     state: { initial: {} },
     subscribes: [SYNC_FAILED],
-    receive: (packet) => void events.push(packet.take() as SyncFailed),
+    receive: (packet) => void events.push(packet.take() as ISyncFailed),
     control: () => NO_CONTROL,
   };
   const units: ISubsystemDefinition[] = [
@@ -70,7 +70,7 @@ async function tab(
   platforms.push(platform);
   await platform.start();
   await platform.settle();
-  return { platform, sync: platform.unit<SyncControl>(SYNC_ID).control!, events };
+  return { platform, sync: platform.unit<ISyncControl>(SYNC_ID).control!, events };
 }
 
 describe('the outbox', () => {
@@ -161,7 +161,7 @@ describe('failures and conflicts', () => {
   it('solves conflicts with each strategy', async () => {
     const server = fakeServer();
     const { sync } = await tab(server);
-    const applied: RemoteChange<Todo>[] = [];
+    const applied: IRemoteChange<Todo>[] = [];
     const define = (name: string, conflict: 'server-wins' | 'client-wins' | 'merge' | 'manual') =>
       sync.commands.entity<Todo>({
         name,
@@ -203,7 +203,7 @@ describe('failures and conflicts', () => {
       push: restPush<Todo>('todos'),
       pull: async (cursor, { network }) =>
         (
-          await network.commands.request<{ changes: RemoteChange<Todo>[]; cursor: string }>({
+          await network.commands.request<{ changes: IRemoteChange<Todo>[]; cursor: string }>({
             url: 'https://api.test/todos/changes',
             query: { since: cursor ?? '' },
           })

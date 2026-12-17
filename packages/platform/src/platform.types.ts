@@ -25,7 +25,7 @@ import type { IQueueControl, IQueueOptions } from '@webkrnl/queue';
 import type { IRealtimeControl, IRealtimeOptions } from '@webkrnl/realtime';
 import type { ISettingsControl, ISettingsOptions } from '@webkrnl/settings';
 import type { StorageControl, StorageOptions } from '@webkrnl/storage';
-import type { SyncControl, SyncOptions } from '@webkrnl/sync';
+import type { ISyncControl, ISyncOptions } from '@webkrnl/sync';
 import type { TranslationControl, TranslationOptions } from '@webkrnl/translation';
 
 /**
@@ -87,7 +87,7 @@ export interface IPlatformControls {
   /**
    * @summary Sync.
    */
-  readonly sync: SyncControl;
+  readonly sync: ISyncControl;
   /**
    * @summary Realtime.
    */
@@ -182,7 +182,7 @@ export interface IPlatformOptions {
   /**
    * @summary Sync.
    */
-  readonly sync?: boolean | SyncOptions;
+  readonly sync?: boolean | ISyncOptions;
   /**
    * @summary Realtime. Off unless its options (with the URL) are given.
    */

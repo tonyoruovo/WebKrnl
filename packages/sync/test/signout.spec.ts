@@ -7,7 +7,7 @@ import { createNetwork } from '@webkrnl/network';
 import { STORAGE_ID, createStorage, type StorageControl } from '@webkrnl/storage';
 import { describe, expect, it } from 'vitest';
 
-import { SYNC_ID, createSync, type SyncControl } from '../src';
+import { SYNC_ID, createSync, type ISyncControl } from '../src';
 
 import { fakeServer, restPush } from './server';
 
@@ -31,7 +31,7 @@ describe('Sync sign-out (ARCHITECTURE §5.1)', () => {
     ]);
     await platform.start();
     await platform.settle();
-    const sync = platform.unit<SyncControl>(SYNC_ID).control!;
+    const sync = platform.unit<ISyncControl>(SYNC_ID).control!;
     await expect.poll(() => sync.views.state.getSnapshot().persistent).toBe(true);
     auth.signIn('u1');
     await platform.settle();

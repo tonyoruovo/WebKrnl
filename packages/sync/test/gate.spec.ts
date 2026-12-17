@@ -18,7 +18,7 @@ import { createQueue } from '@webkrnl/queue';
 import { createStorage } from '@webkrnl/storage';
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { SYNC_ID, createSync, type SyncControl } from '../src';
+import { SYNC_ID, createSync, type ISyncControl } from '../src';
 
 import { fakeServer, pendingCount, restPush } from './server';
 
@@ -57,7 +57,7 @@ describe('M7 gate: offline to online', () => {
     kernels.push(kernel);
     await kernel.start();
     const globalState = kernel.unit<IGlobalStateControl>(GLOBAL_STATE_ID).control!;
-    const sync = kernel.unit<SyncControl>(SYNC_ID).control!;
+    const sync = kernel.unit<ISyncControl>(SYNC_ID).control!;
 
     // The invariant: what the user sees as pending is what really waits in the outbox.
     const mismatches: string[] = [];

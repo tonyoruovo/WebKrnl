@@ -24,7 +24,7 @@
  * ```ts
  * const kernel = new Kernel([createNetwork(), createStorage(), createSync()]);
  * await kernel.start();
- * const todos = kernel.unit<SyncControl>(SYNC_ID).control!.commands.entity<Todo>({ name: 'todos', push });
+ * const todos = kernel.unit<ISyncControl>(SYNC_ID).control!.commands.entity<Todo>({ name: 'todos', push });
  * ```
  *
  * @author MathAid
@@ -33,103 +33,40 @@
 import {
   computeBackoff,
   defineSubsystem,
-  type IControlInterface,
-  type TImportance,
+  watchSignOut,
   type ISubsystemDefinition,
   type IUnitContext,
   type IView,
-  watchSignOut,
 } from '@webkrnl/core';
 
-import { Outbox, mergeOps, type OutboxStore } from './outbox';
+import { Outbox, mergeOps } from './outbox';
+import { SYNC_ID, SYNC_FAILED, SYNC_COMPLETED } from './sync.const';
+import { SyncNetworkUnavailableError } from './sync.error';
+import {
+  after,
+  browserOnline,
+  documentVisible,
+  every,
+  watchBrowserOnline,
+  withLock,
+} from './sync.io';
+import { isPermanent } from './sync.schema';
 import type {
-  Change,
-  ChangeOp,
-  EntityDefinition,
-  EntityHandle,
-  SyncControl,
-  SyncData,
-  SyncFailed,
-  SyncNetwork,
-  SyncOptions,
-  SyncReport,
-} from './types';
-
-/**
- * @summary The id of the Sync subsystem.
- * @public
- */
-export const SYNC_ID = 'sync';
-
-/**
- * @summary The Tab broadcast after each run that did something. The payload is a {@linkcode SyncReport}.
- * @public
- */
-export const SYNC_COMPLETED = 'sync:completed';
-
-/**
- * @summary The Tab broadcast when a change fails for good. The payload is a {@linkcode SyncFailed}.
- * @public
- */
-export const SYNC_FAILED = 'sync:failed';
-
-/**
- * @summary Tells if a push error is permanent: a `status` of 4xx, except 408, 425 and 429.
- * @example
- * Example 1: A validation error
- * ```ts
- * isPermanent({ status: 422 }); // true
- * ```
- * @example
- * Example 2: Offline
- * ```ts
- * isPermanent(new OfflineError('offline', 'r1')); // false
- * ```
- * @param {unknown} error The error.
- * @returns {boolean} `true` when sending the change again cannot work.
- * @public
- */
-export function isPermanent(error: unknown): boolean {
-  const status = (error as { status?: unknown } | null)?.status;
-  return (
-    typeof status === 'number' && status >= 400 && status < 500 && ![408, 425, 429].includes(status)
-  );
-}
-
-/** The part of Global State that Sync uses. It does not import the package. */
-interface GlobalStateLike extends IControlInterface {
-  readonly commands: {
-    beginWork(work: {
-      id: string;
-      subsystemId: string;
-      importance: TImportance;
-      label?: string;
-    }): boolean;
-    endWork(id: string): void;
-  };
-  readonly views: {
-    readonly state: IView<{ readonly online?: boolean; readonly visible?: boolean }>;
-  };
-}
-
-/** The part of a Storage collection that Sync uses. */
-interface SyncStore extends OutboxStore {
-  subscribe(listener: (change: { remote: boolean }) => void): () => void;
-}
-
-/** The part of a Storage collection that keeps the pull cursors. */
-interface CursorStore {
-  get(key: string): Promise<{ cursor: string | null } | undefined>;
-  set(key: string, value: { cursor: string | null }): Promise<void>;
-  clear(): Promise<void>;
-}
-
-/** The part of Storage that Sync uses. */
-interface StorageLike extends IControlInterface {
-  readonly commands: {
-    collection(definition: { name: string }): unknown;
-  };
-}
+  ISyncOptions,
+  ISyncData,
+  ISyncControl,
+  IEntityDefinition,
+  ICursorStore,
+  ISyncReport,
+  IGlobalStateLike,
+  ISyncNetwork,
+  TChangeOp,
+  IChange,
+  ISyncFailed,
+  IStorageLike,
+  ISyncStore,
+  IEntityHandle,
+} from './sync.types';
 
 /**
  * @summary Makes the Sync subsystem.
@@ -146,24 +83,26 @@ interface StorageLike extends IControlInterface {
  * createSync({ intervalMs: false, retryBaseMs: 1 });
  * ```
  *
- * @param {SyncOptions} [options] The interval, the backoff, the name of the outbox, the clock and the ids.
- * @returns {ISubsystemDefinition<SyncData, SyncControl>} The definition, for the kernel.
+ * @param {ISyncOptions} [options] The interval, the backoff, the name of the outbox, the clock and the ids.
+ * @returns {ISubsystemDefinition<ISyncData, ISyncControl>} The definition, for the kernel.
  * @public
  */
-export function createSync(options: SyncOptions = {}): ISubsystemDefinition<SyncData, SyncControl> {
+export function createSync(
+  options: ISyncOptions = {},
+): ISubsystemDefinition<ISyncData, ISyncControl> {
   const now = options.now ?? Date.now;
   const ids = options.ids ?? (() => crypto.randomUUID());
   const name = options.name ?? 'default';
-  const entities = new Map<string, EntityDefinition<unknown>>();
+  const entities = new Map<string, IEntityDefinition<unknown>>();
   const cursors = new Map<string, string | null>();
-  let cursorStore: CursorStore | null = null;
-  let context: IUnitContext<SyncData> | null = null;
+  let cursorStore: ICursorStore | null = null;
+  let context: IUnitContext<ISyncData> | null = null;
   let online = true;
   let visible = true;
   let paused = false;
-  let running: Promise<SyncReport> | null = null;
-  let again: Promise<SyncReport> | null = null;
-  let retryTimer: ReturnType<typeof setTimeout> | undefined;
+  let running: Promise<ISyncReport> | null = null;
+  let again: Promise<ISyncReport> | null = null;
+  let cancelRetry: (() => void) | undefined;
   let retryRound = 0;
   let seq = 0;
   const shown = new Map<string, number>();
@@ -175,7 +114,7 @@ export function createSync(options: SyncOptions = {}): ISubsystemDefinition<Sync
     const waiting = outbox.list().filter((c) => c.state === 'waiting');
     const counts = new Map<string, number>();
     for (const change of waiting) counts.set(change.entity, (counts.get(change.entity) ?? 0) + 1);
-    const globalState = ctx.dependency<GlobalStateLike>('global-state');
+    const globalState = ctx.dependency<IGlobalStateLike>('global-state');
     for (const entity of new Set([...shown.keys(), ...counts.keys()])) {
       const count = counts.get(entity) ?? 0;
       if (shown.get(entity) === count) continue;
@@ -207,19 +146,19 @@ export function createSync(options: SyncOptions = {}): ISubsystemDefinition<Sync
 
   const network = () => {
     const control = context?.dependency<{
-      commands: SyncNetwork['commands'];
+      commands: ISyncNetwork['commands'];
       views: Record<string, IView<unknown>>;
     }>('network');
-    if (!control) throw new Error('[sync] The Network does not run.');
-    return { commands: control.commands } as SyncNetwork;
+    if (!control) throw new SyncNetworkUnavailableError();
+    return { commands: control.commands } as ISyncNetwork;
   };
 
   async function record(
     entity: string,
     entityId: string,
-    op: ChangeOp,
+    op: TChangeOp,
     data: unknown,
-  ): Promise<Change | null> {
+  ): Promise<IChange | null> {
     const result = await outbox.exclusive(async (edit) => {
       const waiting = edit
         .list()
@@ -232,11 +171,11 @@ export function createSync(options: SyncOptions = {}): ISubsystemDefinition<Sync
           await edit.delete(last.id);
           return null;
         }
-        const change: Change = { ...last, op: merged, data: merged === 'delete' ? null : data };
+        const change: IChange = { ...last, op: merged, data: merged === 'delete' ? null : data };
         await edit.put(change);
         return change;
       }
-      const change: Change = {
+      const change: IChange = {
         id: ids(),
         entity,
         entityId,
@@ -264,14 +203,14 @@ export function createSync(options: SyncOptions = {}): ISubsystemDefinition<Sync
     );
   }
 
-  function fail(change: Change, error: unknown) {
+  function fail(change: IChange, error: unknown) {
     const message = error instanceof Error ? error.message : String(error);
     const ctx = context;
     ctx?.report(error);
     ctx?.state.update(
       (s) => void (s.lastError = `[sync] ${change.entity}/${change.entityId}: ${message}`),
     );
-    const payload: SyncFailed = {
+    const payload: ISyncFailed = {
       changeId: change.id,
       entity: change.entity,
       entityId: change.entityId,
@@ -299,7 +238,7 @@ export function createSync(options: SyncOptions = {}): ISubsystemDefinition<Sync
       const key = `${current.entity}/${current.entityId}`;
       if (!definition || blocked.has(key)) continue;
       // Store the attempt first: from now on, this change never merges with a new one.
-      let change: Change = { ...current, attempts: current.attempts + 1 };
+      let change: IChange = { ...current, attempts: current.attempts + 1 };
       await outbox.put(change);
       for (let round = 0; ; round++) {
         try {
@@ -370,8 +309,8 @@ export function createSync(options: SyncOptions = {}): ISubsystemDefinition<Sync
     return pulled;
   }
 
-  function run(runOptions: { pull?: boolean } = {}): Promise<SyncReport> {
-    const report = (pushed = 0, pulled = 0, failed = 0): SyncReport => {
+  function run(runOptions: { pull?: boolean } = {}): Promise<ISyncReport> {
+    const report = (pushed = 0, pulled = 0, failed = 0): ISyncReport => {
       const all = outbox.list();
       return {
         pushed,
@@ -405,21 +344,19 @@ export function createSync(options: SyncOptions = {}): ISubsystemDefinition<Sync
               });
         return { ...result, pulled };
       };
-      const locks = typeof navigator !== 'undefined' ? navigator.locks : undefined;
       try {
-        const result = locks ? await locks.request(`platform-sync:${name}`, work) : await work();
-        clearTimeout(retryTimer);
+        const result = await withLock(`platform-sync:${name}`, work);
+        cancelRetry?.();
         if (result.transient && online && !paused) {
           // Retry with backoff; the round count grows until a run sends everything.
-          retryTimer = setTimeout(
-            () => void run({ pull: false }).catch((error: unknown) => ctx.report(error)),
+          cancelRetry = after(
             computeBackoff({
               base: options.retryBaseMs ?? 1_000,
               attempts: retryRound++,
               strategy: 'exponential-jitter',
             }),
+            () => void run({ pull: false }).catch((error: unknown) => ctx.report(error)),
           );
-          (retryTimer as { unref?: () => void }).unref?.();
         } else if (!result.transient) {
           retryRound = 0;
         }
@@ -463,7 +400,7 @@ export function createSync(options: SyncOptions = {}): ISubsystemDefinition<Sync
         lastSyncAt: null,
         lastError: null,
         persistent: false,
-      } as SyncData,
+      } as ISyncData,
       policy: {
         status: readable,
         pending: readable,
@@ -486,15 +423,12 @@ export function createSync(options: SyncOptions = {}): ISubsystemDefinition<Sync
       };
       let fromGlobal = false;
       let stopView: (() => void) | undefined;
-      const stopGlobal = ctx.watch<GlobalStateLike>('global-state', (globalState) => {
+      const stopGlobal = ctx.watch<IGlobalStateLike>('global-state', (globalState) => {
         stopView?.();
         stopView = undefined;
         shown.clear();
         fromGlobal = globalState !== undefined;
-        const browser = () => ({
-          online: typeof navigator === 'undefined' || navigator.onLine !== false,
-          visible: typeof document === 'undefined' || document.visibilityState !== 'hidden',
-        });
+        const browser = () => ({ online: browserOnline(), visible: documentVisible() });
         if (!globalState) return setEnvironment(browser());
         const read = () => {
           const s = globalState.views.state.getSnapshot();
@@ -504,16 +438,12 @@ export function createSync(options: SyncOptions = {}): ISubsystemDefinition<Sync
         read();
       });
       const onBrowser = () => {
-        if (!fromGlobal) setEnvironment({ online: navigator.onLine !== false, visible });
+        if (!fromGlobal) setEnvironment({ online: browserOnline(), visible });
       };
-      const events = typeof window !== 'undefined' && typeof window.addEventListener === 'function';
-      if (events) {
-        window.addEventListener('online', onBrowser);
-        window.addEventListener('offline', onBrowser);
-      }
+      const stopBrowser = watchBrowserOnline(onBrowser);
 
       let stopRemote: (() => void) | undefined;
-      const stopStorage = ctx.watch<StorageLike>('storage', (storage) => {
+      const stopStorage = ctx.watch<IStorageLike>('storage', (storage) => {
         stopRemote?.();
         stopRemote = undefined;
         if (!storage) {
@@ -523,8 +453,8 @@ export function createSync(options: SyncOptions = {}): ISubsystemDefinition<Sync
         }
         const collection = storage.commands.collection({
           name: `sync.outbox.${name}`,
-        }) as SyncStore;
-        cursorStore = storage.commands.collection({ name: `sync.cursors.${name}` }) as CursorStore;
+        }) as ISyncStore;
+        cursorStore = storage.commands.collection({ name: `sync.cursors.${name}` }) as ICursorStore;
         // Another tab changed the outbox: read it again.
         stopRemote = collection.subscribe((change) => {
           if (change.remote) void outbox.reload().catch((error: unknown) => ctx.report(error));
@@ -536,18 +466,17 @@ export function createSync(options: SyncOptions = {}): ISubsystemDefinition<Sync
       });
 
       const interval = options.intervalMs ?? 300_000;
-      const timer =
+      const stopTimer =
         interval === false
           ? undefined
-          : setInterval(() => {
+          : every(interval, () => {
               if (visible) void run().catch((error: unknown) => ctx.report(error));
-            }, interval);
-      (timer as { unref?: () => void } | undefined)?.unref?.();
+            });
       kick();
 
       // Sign-out (ARCHITECTURE §5.1): the changes of a user never reach the next user.
       const stopSignOut = watchSignOut(ctx, async () => {
-        clearTimeout(retryTimer);
+        cancelRetry?.();
         await outbox.clear();
         cursors.clear();
         await cursorStore?.clear();
@@ -559,19 +488,16 @@ export function createSync(options: SyncOptions = {}): ISubsystemDefinition<Sync
         stopSignOut();
         // Stop new runs, then let the current run end before Storage and Network stop.
         paused = true;
-        clearTimeout(retryTimer);
+        cancelRetry?.();
         await (again ?? running)?.catch(() => undefined);
         stopGlobal();
         stopView?.();
         stopStorage();
         stopRemote?.();
-        clearInterval(timer);
-        clearTimeout(retryTimer);
-        if (events) {
-          window.removeEventListener('online', onBrowser);
-          window.removeEventListener('offline', onBrowser);
-        }
-        const globalState = ctx.dependency<GlobalStateLike>('global-state');
+        stopTimer?.();
+        cancelRetry?.();
+        stopBrowser();
+        const globalState = ctx.dependency<IGlobalStateLike>('global-state');
         for (const entity of shown.keys()) globalState?.commands.endWork(`sync:${entity}`);
         shown.clear();
         context = null;
@@ -581,24 +507,25 @@ export function createSync(options: SyncOptions = {}): ISubsystemDefinition<Sync
 
     control: (ctx) => ({
       commands: {
-        entity<T>(definition: EntityDefinition<T>): EntityHandle<T> {
-          entities.set(definition.name, definition as EntityDefinition<unknown>);
+        entity<T>(definition: IEntityDefinition<T>): IEntityHandle<T> {
+          entities.set(definition.name, definition as IEntityDefinition<unknown>);
           kick();
           return {
             name: definition.name,
             create: (entityId, data) =>
-              record(definition.name, entityId, 'create', data) as Promise<Change<T> | null>,
+              record(definition.name, entityId, 'create', data) as Promise<IChange<T> | null>,
             update: (entityId, data) =>
-              record(definition.name, entityId, 'update', data) as Promise<Change<T> | null>,
+              record(definition.name, entityId, 'update', data) as Promise<IChange<T> | null>,
             remove: (entityId) =>
-              record(definition.name, entityId, 'delete', null) as Promise<Change<T> | null>,
-            pending: () => outbox.list().filter((c) => c.entity === definition.name) as Change<T>[],
+              record(definition.name, entityId, 'delete', null) as Promise<IChange<T> | null>,
+            pending: () =>
+              outbox.list().filter((c) => c.entity === definition.name) as IChange<T>[],
           };
         },
         syncNow: (runOptions?: { readonly pull?: boolean }) => run(runOptions),
         pause() {
           paused = true;
-          clearTimeout(retryTimer);
+          cancelRetry?.();
           showPending();
         },
         resume() {
