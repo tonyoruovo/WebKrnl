@@ -89,8 +89,7 @@ describe('defaultValue', () => {
     expect(defaultValue('object')).toBeNull();
   });
 
-  // FIXME(CC-33): fails since this spec first ran on 2026-12-17. The owner decides if the test or the code is wrong.
-  it.skip('returns callable function defaults', () => {
+  it('returns callable function defaults', () => {
     expect(defaultValue('function')()).toBeUndefined();
   });
 });
@@ -237,8 +236,7 @@ describe('object field helpers', () => {
     expect(equalsAllProps(lhs, { name: 'Ada' }, 'age')).toBe(false);
   });
 
-  // FIXME(CC-33): fails since this spec first ran on 2026-12-17. The owner decides if the test or the code is wrong.
-  it.skip('onlyIncludes allows falsy values and rejects extra or missing fields', () => {
+  it('onlyIncludes allows falsy values and rejects extra or missing fields', () => {
     expect(onlyIncludes({ name: 'Ada', admin: false }, 'name', 'admin')).toBe(true);
     expect(onlyIncludes({ name: 'Ada', age: 10 }, 'name')).toBe(false);
     expect(onlyIncludes({ name: 'Ada' })).toBe(false);
@@ -343,22 +341,21 @@ describe('constructor validation', () => {
 });
 
 describe('engineer promise outcome', () => {
-  // FIXME(CC-33): fails since this spec first ran on 2026-12-17. The owner decides if the test or the code is wrong.
-  it.skip('returns a tuple', async () => {
+  it('returns a tuple', async () => {
     await expect(toPromiseOutcome(createUser(5))).resolves.toHaveLength(2);
-    await expect(toPromiseOutcome(createUser(15, true), Error)).rejects.toHaveLength(1);
+    // A handled error resolves as a one-item tuple. It does not reject.
+    await expect(toPromiseOutcome(createUser(15, true), Error)).resolves.toHaveLength(1);
   });
-  // FIXME(CC-33): fails since this spec first ran on 2026-12-17. The owner decides if the test or the code is wrong.
-  it.skip('returns a valid result when successful', async () => {
-    await expect(toPromiseOutcome(createUser(20))).resolves.equals(
-      Object.freeze([undefined, new User()]),
-    );
+  it('returns a valid result when successful', async () => {
+    const outcome = await toPromiseOutcome(createUser(20));
+    expect(outcome).toStrictEqual([undefined, new User()]);
+    expect(Object.isFrozen(outcome)).toBe(true);
   });
-  // FIXME(CC-33): fails since this spec first ran on 2026-12-17. The owner decides if the test or the code is wrong.
-  it.skip('returns a valid error outcome when the input throws', async () => {
-    await expect(toPromiseOutcome(createUser(20, true), Error)).rejects.toBe(
-      Object.freeze(new Error()),
-    );
+  it('returns a valid error outcome when the input throws', async () => {
+    const outcome = await toPromiseOutcome(createUser(20, true), Error);
+    expect(outcome).toHaveLength(1);
+    expect(outcome[0]).toBeInstanceOf(Error);
+    expect(Object.isFrozen(outcome)).toBe(true);
   });
   it('throws when the input throws and the exact error(s) is/are not specified', async () => {
     await expect(toPromiseOutcome(createUser(15, true), TypeError)).rejects.toThrow(Error);

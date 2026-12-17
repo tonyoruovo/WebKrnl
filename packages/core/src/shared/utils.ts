@@ -1,6 +1,6 @@
 // Helpers - Note: functions prefixed with `t_` are internal and must not be called by external code
 
-import { isConstructible, isNil } from './schema';
+import { isNil } from './schema';
 import type {
   IBackoffOptions,
   TArray,
@@ -411,7 +411,8 @@ export function defaultValue<T extends TType>(type: T): TDefault<T> {
     case 'undefined':
       return undefined as TDefault<T>;
     case 'function':
-      return t_functionCtor(() => {}) as TDefault<T>;
+      // Not t_functionCtor: its cache keeps the first function that any caller gave it.
+      return (() => undefined) as TDefault<T>;
     case 'object':
       return null as TDefault<T>;
   }
@@ -846,9 +847,10 @@ export function requireProps<T>(
  *
  * If their types match, it then attempts one of two matching strategies:
  *
- * - Constructor-based matching: checks whether the supplied reference is
- *   recognized by `isConstructible` and whether the rejection value is an
- *   instance of that reference.
+ * - Constructor-based matching: checks whether the supplied reference is a
+ *   function and whether the rejection value is an `instanceof` it. This
+ *   includes the built-in errors (`Error`, `TypeError`), which are not class
+ *   syntax.
  * - Value-based matching: compares the rejection value and supplied
  *   reference using `defaultSorter`, accepting the match when the comparator
  *   returns `0`.
@@ -1007,7 +1009,8 @@ export async function toPromiseOutcome<T, TErrors extends unknown[] = []>(
     for (let i = 0; i < errorsToHandle.length; i++) {
       const errorType = errorsToHandle[i];
 
-      if (isConstructible(errorType) && error instanceof errorType) {
+      // `instanceof`, not isConstructible: built-in errors (Error, TypeError) are not class syntax.
+      if (typeof errorType === 'function' && error instanceof errorType) {
         return Object.freeze([error as TResolveInstance<TItemOf<TErrors>>] as const);
       } else if (typeof error === typeof errorType) {
         if (defaultSorter(typeof error)(error as never, errorType as never) === 0) {

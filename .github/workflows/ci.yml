@@ -66,3 +66,24 @@ jobs:
       - run: pnpm release:check
       - name: JSR dry run
         run: node scripts/jsr.ts check
+
+  deno:
+    name: Deno smoke tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 11
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Run the smoke tests under Deno
+        run: >-
+          deno test --allow-all --unstable-sloppy-imports --unstable-byonm
+          --unstable-bare-node-builtins tests/deno/smoke.deno.ts

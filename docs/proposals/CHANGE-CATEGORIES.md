@@ -68,6 +68,7 @@ A status has one of these values. **Open**: nobody answered the open questions y
 | CC-19 | 3     | Regroup the subsystems                                         | Open       |
 | CC-20 | 3     | Measure the boot cost of each subsystem                        | Open       |
 | CC-21 | 4     | Refactor the repository to the `core` conventions              | Open       |
+| CC-34 | 3     | No empty files, and an `EXAMPLES.md` in every source directory | Open       |
 | CC-22 | 4     | Load a subsystem after the kernel starts                       | Open       |
 | CC-23 | 4     | `@webkrnl/server-core`: a handler for the wire protocol        | Open       |
 | CC-24 | 4     | Runtime bindings: Node, Workers, Bun, Deno                     | Open       |
@@ -109,6 +110,7 @@ The owner set the first priority: **the code on the remote compiles, with no err
 8. **Tests are in `test/` or `tests/`.** They are not next to the source file. (Answer to CC-07.)
 9. **The application keeps its own record of units that it turned off, turned on or suspended.** The library does not persist it, and the documentation says this. (Answer to CC-11.)
 10. **The owner picks the repository name, at the time of the owner's choice.** No item waits on it for now. (Answer to CC-04 and CC-14.)
+11. **The breaking changes ship as `1.0.0`.** The restructure of the directories (it breaks imports of nested files) and the new type names are major changes. They stay on `staging` and go to `master` with the 1.0 release, after most of the current milestones. Do not open the pull request to `master` before the owner asks. (2026-12-17)
 
 ---
 
@@ -123,7 +125,7 @@ The owner set the first priority: **the code on the remote compiles, with no err
   - Updated 88 files in every package and in `tests/` to the new names of `core` (`IView`, `ISubsystemDefinition`, `TLogLevel`, ...). No alias with an old name was added.
   - Fixed the imports of `src/testing/index.ts`. `processor/worker.ts` re-exports `serveProcessor` again, so `@webkrnl/core/worker` works.
   - `test/route.spec.ts` gives its fake `navigation` explicit types, because `THostNavigation` now includes the overloads of the DOM `Navigation`.
-- **Left for the owner:** `core/src/shared/utils.spec.ts` moved to `core/test/shared.spec.ts`, so it runs for the first time. 5 of its 41 tests fail: "returns callable function defaults" (`defaultValue`), "onlyIncludes allows falsy values...", and three tests of `toPromiseOutcome`. They are `it.skip` with a `FIXME(CC-33)` comment. The owner decides if the test or the code is wrong.
+- **Resolved (2026-12-17, the owner asked to check both sides):** two were bugs in the code and three were bugs in the tests. `defaultValue('function')` returned the first function that reached the cache of `t_functionCtor`. It now returns a new no-op function. `onlyIncludes` returned `false` when the object had no other keys (`every` on an empty list). `toPromiseOutcome` did not match built-in errors such as `Error`, because `isConstructible` accepts only class syntax. It now uses `instanceof`. Three tests expected a rejection for a handled error, or compared arrays by identity. All 41 tests pass. Before: "returns callable function defaults" (`defaultValue`), "onlyIncludes allows falsy values...", and three tests of `toPromiseOutcome`. They are `it.skip` with a `FIXME(CC-33)` comment. The owner decides if the test or the code is wrong.
 - **After the gate (same day):** `check:docs` and `check:examples` also pass. The `EXAMPLES.md` files use the new names. The RPC message types got TSDoc and are marked `@internal`. The example `consent/gate-analytics` failed in about half of the runs, because it waited one `setTimeout(0)` for a broadcast. It now waits for `idle()` of the Queue router. The browser tests were not run on this machine (Playwright does not start here).
 - **Summary:** The restructure of `@webkrnl/core` in the working tree was not finished. On 2026-12-17, `pnpm typecheck` reports 511 errors in all 20 packages and in `tests/`. Make `pnpm typecheck`, `pnpm lint`, `pnpm format:check` and `pnpm test:node` pass. Then the owner can commit the restructure and push it.
 - **Context (checked on 2026-12-17):**
@@ -372,7 +374,7 @@ The owner set the first priority: **the code on the remote compiles, with no err
 ### CC-13: CI checks fixtures, examples and docs. A Deno runner.
 
 - **Source:** Request ("CI must validate fixtures among other things. Deno may need its own runner").
-- **Status:** Partly done on 2026-12-17 (not yet run in CI). `ci.yml` now runs `check:docs` (check job), `check:examples` (browser job), and a new release job with `pnpm build`, `pnpm release:check` and `node scripts/jsr.ts check`. The wire fixtures (`core/test/wire-fixtures.spec.ts`) and the conformance runner against an in-memory server (`realtime/test/conformance.spec.ts`) already run in `test:node`. **Open:** the Deno job, which needs the method decided first. `scripts/jsr.ts check` failed locally on Windows (it could not open a `package.json` it had changed, and left it changed). We expect Linux CI to pass. This is not verified.
+- **Status:** Partly done on 2026-12-17 (not yet run in CI). `ci.yml` now runs `check:docs` (check job), `check:examples` (browser job), and a new release job with `pnpm build`, `pnpm release:check` and `node scripts/jsr.ts check`. The wire fixtures (`core/test/wire-fixtures.spec.ts`) and the conformance runner against an in-memory server (`realtime/test/conformance.spec.ts`) already run in `test:node`. **Deno (decided 2026-12-17: smoke tests for now):** `tests/deno/smoke.deno.ts` has four tests with `node:test` and `node:assert`. The CI job `deno` runs them with the flags of `scripts/jsr.ts`. They passed under Node through Vitest. They did not run under Deno yet, because Deno is not installed on this machine. **JSR dry run:** the owner chose to ignore its Windows failure until the pull request to `master`. `scripts/jsr.ts check` failed locally on Windows (it could not open a `package.json` it had changed, and left it changed). We expect Linux CI to pass. This is not verified.
 - **Summary:** CI must run every check that `pnpm check` runs, and also the wire fixtures. A second runner must run the tests under Deno.
 - **Context:**
   - The CI workflow runs typecheck, lint, `format:check`, `test:node` and `test:browser`. It does not run `check:docs`, `check:examples`, the end-to-end tests, the build, `release:check` or the JSR check.
@@ -550,7 +552,7 @@ The owner set the first priority: **the code on the remote compiles, with no err
 ### CC-21: Refactor the repository to the `core` conventions
 
 - **Source:** Request.
-- **Status:** Open. The owner is in the middle of the work in `packages/core/src`. The work is not committed.
+- **Status:** Open. The work is in M15, the next milestone after CI (M14). The owner asked on 2026-12-17 when it is done: `core` is restructured and committed (CC-33), and the other 19 packages (for example `analytics`, which is still flat and uses names without the `I` and `T` prefixes) follow in M15, one package at a time.
 - **Summary:** The owner restructured `@webkrnl/core` into modules with role files and naming rules. Apply the same structure to all other packages, and update the docs.
 - **Context:**
   - The target is in `old-docs/contr.md`, in the code of `packages/core/src` and in the skill (CC-06).
@@ -573,6 +575,21 @@ The owner set the first priority: **the code on the remote compiles, with no err
 - **Decided (2026-12-17):** `export *` only in the root barrel and one level below `src` (C-03). All I/O code is in `*.io.ts`, and it returns cleanup functions where possible (C-09). A module-level `let` is allowed, but never exported. A getter and a setter give access (C-13). Region markers are not added yet (C-11). Validators are `isX` and `assertX` in `*.schema.ts` (C-05).
 - **Open questions:** Only the literal rule (C-06): strict, or only for named constants? And C-14 (cycles between files).
 - **Files:** `packages/*`.
+
+### CC-34: No empty files, and an `EXAMPLES.md` in every source directory
+
+- **Source:** The owner, 2026-12-17: "remove all empty directories/files i.e files with no non-comment code and ensure examples are using the correct names and are in each directory within every `src` dir".
+- **Status:** Open. The work is in M15, one package at a time, with CC-21.
+- **Summary:** A file that has only comments, and a directory that has no file, must go. Every directory under a `src` folder has an `EXAMPLES.md`. Its examples use the current names, and they cover the types, classes and functions that the restructure moved into that directory.
+- **Context:** The restructure of `core` left files that hold only a `@fileoverview` block, for example `state/lifecycle.ts` and `processor/worker.ts` (now one re-export). `core/src/shared/kernel/` has no `EXAMPLES.md`, although the kernel moved there.
+- **Required result:**
+  - A check in `scripts/check-examples.ts` (or a new script) fails when a directory under `src` has no `EXAMPLES.md`, and when a `.ts` file has no code outside comments.
+  - The examples of a directory cover its public members. The TSDoc `@see` links point to the right `EXAMPLES.md`.
+  - `pnpm check:examples` passes.
+- **Constraints:** A file that is a package entry point (`package.json` `exports`) stays, even if it only re-exports. Move its documentation to the place where the code now lives.
+- **Depends on:** CC-21 for the packages other than `core`.
+- **Open questions:** None.
+- **Files:** `packages/*/src/**`, `scripts/check-examples.ts`.
 
 ### CC-22: Load a subsystem after the kernel starts
 

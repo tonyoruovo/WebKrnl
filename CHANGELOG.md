@@ -9,6 +9,8 @@ The same history, with the reasons for each change, is in [`docs/devlog.md`](doc
 ### CI (2026-12-17)
 
 - CI runs `check:docs` and `check:examples`, and a new job builds every package and runs `release:check` and the JSR dry run.
+- A Deno job runs smoke tests (`tests/deno/smoke.deno.ts`).
+- Fixed (`core/shared`): `defaultValue('function')` returned a cached function of another caller. `onlyIncludes` returned `false` for an object with only the named keys. `toPromiseOutcome` did not handle built-in errors such as `Error`.
 
 ### Green build of the `core` restructure (2026-12-17)
 
@@ -18,7 +20,7 @@ The same history, with the reasons for each change, is in [`docs/devlog.md`](doc
 - Fixed: `@webkrnl/core/worker` exports `serveProcessor` again. `@webkrnl/core/testing` compiles again.
 - Changed: `processor.errors.ts` is `processor.error.ts`. The five `storage` backend barrels use named exports.
 - Docs: the `EXAMPLES.md` files use the new names, and the last 22 public members of `core` have TSDoc. The example `consent/gate-analytics` waits for the Queue to be idle, so it no longer fails by chance.
-- `pnpm typecheck`, `pnpm lint`, `pnpm format:check`, `pnpm check:docs`, `pnpm check:examples` and `pnpm test:node` pass. Five tests of `core/test/shared.spec.ts` are skipped and wait for the owner.
+- `pnpm typecheck`, `pnpm lint`, `pnpm format:check`, `pnpm check:docs`, `pnpm check:examples` and `pnpm test:node` pass.
 
 ### Documentation and conventions (2026-12-17)
 

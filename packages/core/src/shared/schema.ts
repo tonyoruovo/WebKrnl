@@ -170,8 +170,8 @@ export function onlyIncludes<T extends object, TKeys extends TArray<keyof T>>(
   if (keys.length === 0) return false;
   const excludedKeys = (Reflect.ownKeys(obj) as (keyof T)[]).filter((k) => !keys.includes(k));
   const keysDefined = keys.every((k) => !isUndefined(obj[k]));
-  const excludedKeysDefined = excludedKeys.every((k) => !isUndefined(obj[k]));
-  return keysDefined && !excludedKeysDefined;
+  const anyExcludedKeyDefined = excludedKeys.some((k) => !isUndefined(obj[k]));
+  return keysDefined && !anyExcludedKeyDefined;
 }
 
 /**

@@ -252,7 +252,7 @@ _Goal: CI checks everything that `pnpm check` checks._
 Items: CC-13. The move of the repository (CC-14) is deferred. The owner chooses the name and the time (CC-04).
 
 - Add CI jobs for `check:docs`, `check:examples`, the build, `release:check`, `jsr check` and the conformance fixtures.
-- Decide the Deno method in an ARCHITECTURE amendment. Then add the Deno job. The Deno job blocks a merge.
+- The Deno job runs smoke tests (`tests/deno/smoke.deno.ts`, decided 2026-12-17). It blocks a merge.
 
 **Gate:** CI is green on a pull request, with every job. When the owner starts CC-14, keep one source for the address in the code, and publish the next release candidate from the new repository. (The agent prepares the commands. The owner publishes.)
 
@@ -260,7 +260,9 @@ Items: CC-13. The move of the repository (CC-14) is deferred. The owner chooses 
 
 _Goal: every package follows the same structure and naming._
 
-Items: CC-21, CC-08, CC-09. CC-12 is suspended.
+Items: CC-21, CC-34, CC-08, CC-09. CC-12 is suspended.
+
+- Remove the files that have only comments, and give every directory under `src` an `EXAMPLES.md` that uses the current names (CC-34).
 
 - Make `check:docs`, `check:examples` and the browser tests pass again, if M13 left them red.
 - The owner decides the open points of `conflicts.md`: the literal rule (C-06) and the cycles between files (C-14).
@@ -363,6 +365,8 @@ M5 (hub) and M6/M7 can run in parallel after the pilot. M8 needs Realtime (M7) a
 ### 4.1 Versioning
 
 All packages share one version. **Milestone gates do not change the version** (decided 2026-10-01): it stays `0.0.2` until every milestone is complete **and** the alpha validation (§4.2) has passed. The next version is decided then.
+
+**Update (December 2026):** the restructure of `core` and the new type names are breaking changes. The owner decided that they ship as `1.0.0`. They stay on `staging` until most of the current milestones are done. Then the owner opens the pull request to `master`.
 
 **Update (October 2026):** the owner chose to publish release candidates before the alpha validation. The packages are at `0.1.0-rc.2`, and the `0.0.2` rule above applies to the private root package only. The packages target GitHub Packages, JSR and npm.
 
