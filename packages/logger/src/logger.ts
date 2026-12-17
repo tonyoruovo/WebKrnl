@@ -55,6 +55,10 @@ import {
   LEVEL_RANK,
   CONSOLE_METHOD,
   LOG_COLLECTION,
+  QUEUE_ID,
+  NOTIFICATION_ID,
+  STORAGE_ID,
+  AUTH_ID,
 } from './logger.const';
 import type {
   ILogEntry,
@@ -155,10 +159,10 @@ export function createLogger(
     scope: 'tab',
     kind: 'featurized',
     requires: [
-      { target: 'queue', kind: 'optional' },
-      { target: 'notification', kind: 'optional' },
-      { target: 'storage', kind: 'optional' },
-      { target: 'auth', kind: 'optional' },
+      { target: QUEUE_ID, kind: 'optional' },
+      { target: NOTIFICATION_ID, kind: 'optional' },
+      { target: STORAGE_ID, kind: 'optional' },
+      { target: AUTH_ID, kind: 'optional' },
     ],
     state: {
       initial: {
@@ -264,10 +268,10 @@ export function createLogger(
       }
       api = { log, enabled };
 
-      const stops = [follow('queue', 'packet'), follow('notification', 'broadcast')];
+      const stops = [follow(QUEUE_ID, 'packet'), follow(NOTIFICATION_ID, 'broadcast')];
       if (persist) {
         stops.push(
-          ctx.watch<ILogStorage>('storage', (storage) => {
+          ctx.watch<ILogStorage>(STORAGE_ID, (storage) => {
             if (!storage) {
               stored = null;
               storedSink.unbind();

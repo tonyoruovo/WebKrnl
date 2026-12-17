@@ -91,3 +91,39 @@ export const EXPORT_FORMATS = Object.freeze(['json', 'text'] as const);
  * @internal
  */
 export const TRACE_KINDS = Object.freeze(['packet', 'broadcast'] as const);
+
+/**
+ * @summary The id of the Auth subsystem (`@webkrnl/auth`).
+ * @description `@webkrnl/logger` does not depend on `@webkrnl/auth`, so it keeps its own copy.
+ * It must equal `AUTH_ID` of `@webkrnl/auth`. A test in `@webkrnl/platform` checks this.
+ * @constant
+ * @internal
+ */
+export const AUTH_ID = 'auth';
+
+/**
+ * @summary The id of the Notification subsystem (`@webkrnl/notification`).
+ * @description `@webkrnl/logger` does not depend on `@webkrnl/notification`, so it keeps its own copy.
+ * It must equal `NOTIFICATION_ID` of `@webkrnl/notification`. A test in `@webkrnl/platform` checks this.
+ * @constant
+ * @internal
+ */
+export const NOTIFICATION_ID = 'notification';
+
+/**
+ * @summary The id of the Queue subsystem (`@webkrnl/queue`).
+ * @description `@webkrnl/logger` does not depend on `@webkrnl/queue`, so it keeps its own copy.
+ * It must equal `QUEUE_ID` of `@webkrnl/queue`. A test in `@webkrnl/platform` checks this.
+ * @constant
+ * @internal
+ */
+export const QUEUE_ID = 'queue';
+
+/**
+ * @summary The id of the Storage subsystem (`@webkrnl/storage`).
+ * @description `@webkrnl/logger` does not depend on `@webkrnl/storage`, so it keeps its own copy.
+ * It must equal `STORAGE_ID` of `@webkrnl/storage`. A test in `@webkrnl/platform` checks this.
+ * @constant
+ * @internal
+ */
+export const STORAGE_ID = 'storage';
