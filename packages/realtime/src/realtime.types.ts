@@ -12,7 +12,13 @@ import type {
   THostKind,
 } from '@webkrnl/core';
 
-import type { REALTIME_STATUSES } from './realtime.const';
+import type {
+  REALTIME_STATUSES,
+  REALTIME_TRANSPORTS,
+  FRAME_TYPES,
+  PRESENCE_STATUSES,
+  SOCKET_AUTHS,
+} from './realtime.const';
 
 /**
  * @summary What the feature needs from the Realtime socket. Realtime gives it.
@@ -130,6 +136,12 @@ export interface IGlobalOptions {
 }
 
 /**
+ * @summary The transport that Realtime uses now.
+ * @public
+ */
+export type TRealtimeTransport = (typeof REALTIME_TRANSPORTS)[number];
+
+/**
  * @summary The state of the Global transport.
  * @example
  * Example 1: Online
@@ -147,7 +159,7 @@ export interface IGlobalData {
   /**
    * @summary How envelopes travel now.
    */
-  transport: 'socket' | 'http' | 'none';
+  transport: TRealtimeTransport;
   /**
    * @summary The envelopes that wait for an acknowledgement.
    */
@@ -270,6 +282,12 @@ export interface IAuthLike extends IControlInterface {
 }
 
 /**
+ * @summary The type of a frame of the wire protocol.
+ * @public
+ */
+export type TFrameType = (typeof FRAME_TYPES)[number];
+
+/**
  * @summary One message of the Realtime protocol.
  * @example
  * Example 1: A subscription
@@ -287,16 +305,7 @@ export interface IFrame {
   /**
    * @summary The kind of frame.
    */
-  readonly type:
-    | 'subscribe'
-    | 'unsubscribe'
-    | 'publish'
-    | 'message'
-    | 'ping'
-    | 'pong'
-    | 'presence'
-    | 'auth'
-    | 'ack';
+  readonly type: TFrameType;
   /**
    * @summary The topic, for subscribe, unsubscribe, publish and message.
    */
@@ -412,6 +421,12 @@ export type TSocketFactory = (url: string, protocols?: string | string[]) => ISo
 export type TRealtimeStatus = (typeof REALTIME_STATUSES)[number];
 
 /**
+ * @summary The presence of a user.
+ * @public
+ */
+export type TPresenceStatus = (typeof PRESENCE_STATUSES)[number];
+
+/**
  * @summary The presence of one peer.
  * @public
  */
@@ -419,7 +434,7 @@ export interface IPresence {
   /**
    * @summary `online`, `away` or `offline`.
    */
-  readonly status: 'online' | 'away' | 'offline';
+  readonly status: TPresenceStatus;
   /**
    * @summary When the peer last sent news, in Unix milliseconds.
    */
@@ -510,6 +525,12 @@ export interface IRealtimeMessage {
 }
 
 /**
+ * @summary Where the socket sends the token: in the URL query, or in the first message.
+ * @public
+ */
+export type TSocketAuth = (typeof SOCKET_AUTHS)[number];
+
+/**
  * @summary Options of {@linkcode createRealtime}.
  * @example
  * Example 1: An app
@@ -548,7 +569,7 @@ export interface IRealtimeOptions {
    * @summary How the access token of Auth reaches the server: in the first frame, in the URL, or not at all (the default).
    * @description Prefer `message`: a URL can end up in the logs of servers and proxies, and a frame does not.
    */
-  readonly auth?: 'query' | 'message' | false;
+  readonly auth?: TSocketAuth | false;
   /**
    * @summary Connects at start. The default is `true`.
    */

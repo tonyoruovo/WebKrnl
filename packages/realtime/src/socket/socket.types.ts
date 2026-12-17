@@ -4,7 +4,7 @@
  * @author MathAid
  */
 
-import type { TRealtimeStatus, TSocketFactory } from '../realtime.types';
+import type { TRealtimeStatus, TSocketFactory, TSocketAuth } from '../realtime.types';
 
 /**
  * @summary The configuration of the socket processor. The unit gives it to `setup`.
@@ -26,7 +26,7 @@ export interface ISocketConfig {
   /**
    * @summary How the token reaches the server.
    */
-  readonly auth: 'query' | 'message' | false;
+  readonly auth: TSocketAuth | false;
   /**
    * @summary The time between pings, in milliseconds.
    */

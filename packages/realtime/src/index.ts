@@ -60,5 +60,15 @@ export type {
   ISocketBridge,
   TSocketFactory,
   ISocketLike,
+  TRealtimeTransport,
+  TFrameType,
+  TPresenceStatus,
+  TSocketAuth,
 } from './realtime.types';
-export { isRealtimeStatus } from './realtime.schema';
+export {
+  isRealtimeStatus,
+  isRealtimeTransport,
+  isFrameType,
+  isPresenceStatus,
+  isSocketAuth,
+} from './realtime.schema';

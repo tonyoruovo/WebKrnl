@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
-import { isRealtimeStatus } from '../src';
+import {
+  isFrameType,
+  isPresenceStatus,
+  isRealtimeStatus,
+  isRealtimeTransport,
+  isSocketAuth,
+} from '../src';
 
 describe('the validators of the value lists', () => {
   const cases: [string, (value: unknown) => boolean, readonly string[], string][] = [
@@ -10,6 +16,15 @@ describe('the validators of the value lists', () => {
       ['connecting', 'open', 'closing', 'closed', 'reconnecting'],
       'CONNECTING',
     ],
+    ['isRealtimeTransport', isRealtimeTransport, ['socket', 'http', 'none'], 'SOCKET'],
+    [
+      'isFrameType',
+      isFrameType,
+      ['subscribe', 'unsubscribe', 'publish', 'message', 'ping', 'pong', 'presence', 'auth', 'ack'],
+      'SUBSCRIBE',
+    ],
+    ['isPresenceStatus', isPresenceStatus, ['online', 'away', 'offline'], 'ONLINE'],
+    ['isSocketAuth', isSocketAuth, ['query', 'message'], 'QUERY'],
   ];
 
   it.each(cases)('%s accepts every known value', (_name, validate, values) => {

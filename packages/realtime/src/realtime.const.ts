@@ -48,3 +48,49 @@ export const REALTIME_STATUSES = Object.freeze([
   'closed',
   'reconnecting',
 ] as const);
+
+/**
+ * @summary Every realtime transport.
+ * @description The values of {@linkcode TRealtimeTransport}, in a fixed order. The tuple is frozen.
+ * It is not exported from the package. Use {@linkcode isRealtimeTransport} to test a value.
+ * @constant
+ * @internal
+ */
+export const REALTIME_TRANSPORTS = Object.freeze(['socket', 'http', 'none'] as const);
+
+/**
+ * @summary Every frame type.
+ * @description The values of {@linkcode TFrameType}, in a fixed order. The tuple is frozen.
+ * It is not exported from the package. Use {@linkcode isFrameType} to test a value.
+ * @constant
+ * @internal
+ */
+export const FRAME_TYPES = Object.freeze([
+  'subscribe',
+  'unsubscribe',
+  'publish',
+  'message',
+  'ping',
+  'pong',
+  'presence',
+  'auth',
+  'ack',
+] as const);
+
+/**
+ * @summary Every presence status.
+ * @description The values of {@linkcode TPresenceStatus}, in a fixed order. The tuple is frozen.
+ * It is not exported from the package. Use {@linkcode isPresenceStatus} to test a value.
+ * @constant
+ * @internal
+ */
+export const PRESENCE_STATUSES = Object.freeze(['online', 'away', 'offline'] as const);
+
+/**
+ * @summary Every socket auth.
+ * @description The values of {@linkcode TSocketAuth}, in a fixed order. The tuple is frozen.
+ * It is not exported from the package. Use {@linkcode isSocketAuth} to test a value.
+ * @constant
+ * @internal
+ */
+export const SOCKET_AUTHS = Object.freeze(['query', 'message'] as const);
