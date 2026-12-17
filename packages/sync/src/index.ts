@@ -41,6 +41,8 @@ export {
   isChangeState,
   isConflictStrategy,
   isSyncStatus,
+  isRemoteChangeOp,
+  isConflictChoice,
 } from './sync.schema';
 export { createSync } from './sync';
 export type {
@@ -62,5 +64,7 @@ export type {
   ISyncReport,
   TSyncStatus,
   ISyncTools,
+  TRemoteChangeOp,
+  TConflictChoice,
 } from './sync.types';
 export { SyncNetworkUnavailableError } from './sync.error';

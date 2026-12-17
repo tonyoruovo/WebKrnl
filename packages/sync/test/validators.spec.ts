@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
-import { isChangeOp, isChangeState, isConflictStrategy, isSyncStatus } from '../src';
+import {
+  isChangeOp,
+  isChangeState,
+  isConflictChoice,
+  isConflictStrategy,
+  isRemoteChangeOp,
+  isSyncStatus,
+} from '../src';
 
 describe('the validators of the value lists', () => {
   const cases: [string, (value: unknown) => boolean, readonly string[], string][] = [
@@ -13,6 +20,8 @@ describe('the validators of the value lists', () => {
       'SERVER-WINS',
     ],
     ['isSyncStatus', isSyncStatus, ['IDLE', 'SYNCING', 'OFFLINE', 'PAUSED', 'ERROR'], 'idle'],
+    ['isRemoteChangeOp', isRemoteChangeOp, ['upsert', 'delete'], 'UPSERT'],
+    ['isConflictChoice', isConflictChoice, ['local', 'remote'], 'LOCAL'],
   ];
 
   it.each(cases)('%s accepts every known value', (_name, validate, values) => {

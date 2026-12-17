@@ -6,7 +6,14 @@
 
 import type { IControlInterface, TImportance, IView } from '@webkrnl/core';
 
-import type { CHANGE_OPS, CHANGE_STATES, CONFLICT_STRATEGIES, SYNC_STATUSES } from './sync.const';
+import type {
+  CHANGE_OPS,
+  CHANGE_STATES,
+  CONFLICT_STRATEGIES,
+  SYNC_STATUSES,
+  REMOTE_CHANGE_OPS,
+  CONFLICT_CHOICES,
+} from './sync.const';
 
 /**
  * @summary The part of a Storage collection that the outbox uses.
@@ -217,6 +224,12 @@ export interface IChange<T = unknown> {
 }
 
 /**
+ * @summary The operation of a change from the server.
+ * @public
+ */
+export type TRemoteChangeOp = (typeof REMOTE_CHANGE_OPS)[number];
+
+/**
  * @summary A change from the server, from a pull.
  * @example
  * Example 1: An upsert
@@ -239,7 +252,7 @@ export interface IRemoteChange<T = unknown> {
   /**
    * @summary `upsert` or `delete`.
    */
-  readonly op: 'upsert' | 'delete';
+  readonly op: TRemoteChangeOp;
   /**
    * @summary The data, for an upsert.
    */
@@ -614,6 +627,12 @@ export interface ISyncOptions {
 }
 
 /**
+ * @summary Which side wins a conflict.
+ * @public
+ */
+export type TConflictChoice = (typeof CONFLICT_CHOICES)[number];
+
+/**
  * @summary The control interface of Sync.
  * @public
  */
@@ -677,7 +696,7 @@ export interface ISyncControl {
      */
     resolve(
       changeId: string,
-      choice: 'local' | 'remote' | { readonly data: unknown },
+      choice: TConflictChoice | { readonly data: unknown },
     ): Promise<boolean>;
     /**
      * @summary Puts the failed changes back in the outbox.

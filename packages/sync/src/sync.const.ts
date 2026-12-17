@@ -68,3 +68,21 @@ export const SYNC_STATUSES = Object.freeze([
   'PAUSED',
   'ERROR',
 ] as const);
+
+/**
+ * @summary Every remote change op.
+ * @description The values of {@linkcode TRemoteChangeOp}, in a fixed order. The tuple is frozen.
+ * It is not exported from the package. Use {@linkcode isRemoteChangeOp} to test a value.
+ * @constant
+ * @internal
+ */
+export const REMOTE_CHANGE_OPS = Object.freeze(['upsert', 'delete'] as const);
+
+/**
+ * @summary Every conflict choice.
+ * @description The values of {@linkcode TConflictChoice}, in a fixed order. The tuple is frozen.
+ * It is not exported from the package. Use {@linkcode isConflictChoice} to test a value.
+ * @constant
+ * @internal
+ */
+export const CONFLICT_CHOICES = Object.freeze(['local', 'remote'] as const);

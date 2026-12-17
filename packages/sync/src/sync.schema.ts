@@ -5,8 +5,22 @@
  */
 import { isOneOf } from '@webkrnl/core';
 
-import { CHANGE_OPS, CHANGE_STATES, CONFLICT_STRATEGIES, SYNC_STATUSES } from './sync.const';
-import type { TChangeOp, TChangeState, TConflictStrategy, TSyncStatus } from './sync.types';
+import {
+  CHANGE_OPS,
+  CHANGE_STATES,
+  CONFLICT_STRATEGIES,
+  SYNC_STATUSES,
+  REMOTE_CHANGE_OPS,
+  CONFLICT_CHOICES,
+} from './sync.const';
+import type {
+  TChangeOp,
+  TChangeState,
+  TConflictStrategy,
+  TSyncStatus,
+  TRemoteChangeOp,
+  TConflictChoice,
+} from './sync.types';
 
 /**
  * @summary Tells if a push error is permanent: a `status` of 4xx, except 408, 425 and 429.
@@ -117,4 +131,48 @@ export function isConflictStrategy(value: unknown): value is TConflictStrategy {
  */
 export function isSyncStatus(value: unknown): value is TSyncStatus {
   return isOneOf(SYNC_STATUSES, value);
+}
+
+/**
+ * @summary Tells whether a value is a remote change op ({@linkcode TRemoteChangeOp}).
+ * @description Use it to check a value that comes from outside the program,
+ * for example from a configuration file or a message.
+ * @example
+ * Example 1: A valid value
+ * ```ts
+ * isRemoteChangeOp('upsert'); // true
+ * ```
+ * @example
+ * Example 2: An invalid value
+ * ```ts
+ * isRemoteChangeOp('UPSERT'); // false
+ * ```
+ * @param {unknown} value The value to test.
+ * @returns {boolean} `true` when `value` is a {@linkcode TRemoteChangeOp}.
+ * @public
+ */
+export function isRemoteChangeOp(value: unknown): value is TRemoteChangeOp {
+  return isOneOf(REMOTE_CHANGE_OPS, value);
+}
+
+/**
+ * @summary Tells whether a value is a conflict choice ({@linkcode TConflictChoice}).
+ * @description Use it to check a value that comes from outside the program,
+ * for example from a configuration file or a message.
+ * @example
+ * Example 1: A valid value
+ * ```ts
+ * isConflictChoice('local'); // true
+ * ```
+ * @example
+ * Example 2: An invalid value
+ * ```ts
+ * isConflictChoice('LOCAL'); // false
+ * ```
+ * @param {unknown} value The value to test.
+ * @returns {boolean} `true` when `value` is a {@linkcode TConflictChoice}.
+ * @public
+ */
+export function isConflictChoice(value: unknown): value is TConflictChoice {
+  return isOneOf(CONFLICT_CHOICES, value);
 }
