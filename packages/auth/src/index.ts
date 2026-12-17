@@ -49,5 +49,7 @@ export type {
   IAuthTools,
   IAuthUser,
   IElevation,
+  TAuthChangeReason,
+  TAuthPersist,
 } from './auth.types';
-export { isAuthStatus } from './auth.schema';
+export { isAuthStatus, isAuthChangeReason, isAuthPersist } from './auth.schema';

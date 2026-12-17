@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { isAuthStatus } from '../src';
+import { isAuthChangeReason, isAuthPersist, isAuthStatus } from '../src';
 
 describe('the validators of the value lists', () => {
   const cases: [string, (value: unknown) => boolean, readonly string[], string][] = [
@@ -10,6 +10,13 @@ describe('the validators of the value lists', () => {
       ['UNAUTHENTICATED', 'AUTHENTICATING', 'AUTHENTICATED', 'EXPIRED', 'ERROR'],
       'unauthenticated',
     ],
+    [
+      'isAuthChangeReason',
+      isAuthChangeReason,
+      ['login', 'logout', 'refresh', 'expired', 'restore'],
+      'LOGIN',
+    ],
+    ['isAuthPersist', isAuthPersist, ['encrypted', 'plain'], 'ENCRYPTED'],
   ];
 
   it.each(cases)('%s accepts every known value', (_name, validate, values) => {

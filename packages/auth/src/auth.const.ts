@@ -39,3 +39,27 @@ export const AUTH_STATUSES = Object.freeze([
   'EXPIRED',
   'ERROR',
 ] as const);
+
+/**
+ * @summary Every auth change reason.
+ * @description The values of {@linkcode TAuthChangeReason}, in a fixed order. The tuple is frozen.
+ * It is not exported from the package. Use {@linkcode isAuthChangeReason} to test a value.
+ * @constant
+ * @internal
+ */
+export const AUTH_CHANGE_REASONS = Object.freeze([
+  'login',
+  'logout',
+  'refresh',
+  'expired',
+  'restore',
+] as const);
+
+/**
+ * @summary Every auth persist.
+ * @description The values of {@linkcode TAuthPersist}, in a fixed order. The tuple is frozen.
+ * It is not exported from the package. Use {@linkcode isAuthPersist} to test a value.
+ * @constant
+ * @internal
+ */
+export const AUTH_PERSIST_MODES = Object.freeze(['encrypted', 'plain'] as const);

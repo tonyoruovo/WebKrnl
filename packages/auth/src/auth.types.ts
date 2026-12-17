@@ -6,7 +6,7 @@
 
 import type { IControlInterface, IView } from '@webkrnl/core';
 
-import type { AUTH_STATUSES } from './auth.const';
+import type { AUTH_STATUSES, AUTH_CHANGE_REASONS, AUTH_PERSIST_MODES } from './auth.const';
 
 /**
  * @summary The parts of the Network that Auth uses. It does not import the package.
@@ -363,6 +363,12 @@ export interface IAuthData {
 }
 
 /**
+ * @summary Why the session changed.
+ * @public
+ */
+export type TAuthChangeReason = (typeof AUTH_CHANGE_REASONS)[number];
+
+/**
  * @summary The payload of the Window broadcast `auth:changed`. It has no tokens.
  * @example
  * Example 1: A login in another tab
@@ -388,7 +394,7 @@ export interface IAuthChanged {
   /**
    * @summary What happened.
    */
-  readonly reason: 'login' | 'logout' | 'refresh' | 'expired' | 'restore';
+  readonly reason: TAuthChangeReason;
 }
 
 /**
@@ -419,6 +425,12 @@ export interface IAccessRequirement {
    */
   readonly level?: number;
 }
+
+/**
+ * @summary How the session is kept across reloads: encrypted by Crypto, or as plain text.
+ * @public
+ */
+export type TAuthPersist = (typeof AUTH_PERSIST_MODES)[number];
 
 /**
  * @summary Options of {@linkcode createAuth}.
@@ -474,7 +486,7 @@ export interface IAuthOptions<C> {
   /**
    * @summary How the session is kept in Storage: `encrypted` (the default), `plain`, or `false` for memory only.
    */
-  readonly persist?: 'encrypted' | 'plain' | false;
+  readonly persist?: TAuthPersist | false;
   /**
    * @summary The `fetch` function for handlers. The default is the global `fetch`.
    */
