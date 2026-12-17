@@ -49,6 +49,7 @@ import {
   every,
   watchBrowserOnline,
   withLock,
+  soon,
 } from './sync.io';
 import { isPermanent } from './sync.schema';
 import type {
@@ -198,9 +199,7 @@ export function createSync(
   /** Starts a run soon, when that can do something. */
   function kick() {
     if (!online || paused || !context) return;
-    queueMicrotask(
-      () => void run({ pull: false }).catch((error: unknown) => context?.report(error)),
-    );
+    soon(() => void run({ pull: false }).catch((error: unknown) => context?.report(error)));
   }
 
   function fail(change: IChange, error: unknown) {

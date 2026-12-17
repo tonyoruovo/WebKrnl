@@ -1,6 +1,6 @@
 /**
  * @fileoverview
- * @summary The I/O of `@webkrnl/sync`: Web Locks, timers, and the online and visible state of the browser.
+ * @summary The I/O of `@webkrnl/sync`: Web Locks, timers, microtasks, and the online and visible state of the browser.
  * @description Every effect outside the process is in this file (conventions, C-09).
  * A function that starts something returns the function that stops it.
  * @author MathAid
@@ -78,4 +78,14 @@ export function watchBrowserOnline(listener: () => void): () => void {
     window.removeEventListener('online', listener);
     window.removeEventListener('offline', listener);
   };
+}
+
+/**
+ * @summary Calls a function after the current task, as a microtask.
+ * @param {() => void} run The function.
+ * @returns {void}
+ * @internal
+ */
+export function soon(run: () => void): void {
+  queueMicrotask(run);
 }
