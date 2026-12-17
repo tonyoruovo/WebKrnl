@@ -28,7 +28,7 @@
 | ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Repository | A single package, not under git. `src/managers/package.json` declares `@webkrnl/managers`. Both `package.json` files are at version `0.0.1`.                         |
 | Code       | 13 managers as standalone classes. None of them exchanges packets: they are joined by constructor closures in `platform.ts`. `IPlatformWorker` is not used anywhere. |
-| Bus        | `MessageQueue`, `NotificationCenter`, `NotificationBridge`, `ChannelTransport`, `CorrelationRegistry`, and the envelope/callback packet split exist and are usable.  |
+| Bus        | `MessageQueue`, `INotificationCenter`, `NotificationBridge`, `ChannelTransport`, `CorrelationRegistry`, and the envelope/callback packet split exist and are usable. |
 | Tests      | 38 of 49 suites fail to load. There is no vitest config, so the `@/` path alias does not resolve, and `dist/` is collected as tests too.                             |
 | Types      | 21 `tsc` errors, mostly unused locals or parameters.                                                                                                                 |
 | Proposals  | 22 files. `design-system` is empty.                                                                                                                                  |

@@ -56,7 +56,7 @@ A status has one of these values. **Open**: nobody answered the open questions y
 | CC-07 | 1     | Naming differences in `@webkrnl/core`                          | Done       |
 | CC-08 | 2     | Magic strings become constants                                 | Decided    |
 | CC-09 | 2     | Merge variables that do the same thing                         | Approved   |
-| CC-10 | 2     | Possible double request in `EntityHandle.push`                 | Watch      |
+| CC-10 | 2     | Possible double request in `IEntityHandle.push`                | Watch      |
 | CC-11 | 2     | Switch off a unit or a subsystem                               | Decided    |
 | CC-12 | 2     | `Symbol.dispose` and `Symbol.asyncDispose`                     | Suspended  |
 | CC-13 | 2     | CI checks fixtures, examples and docs. A Deno runner.          | Done       |
@@ -311,7 +311,7 @@ The owner set the first priority: **the code on the remote compiles, with no err
 - **Open questions:** None. The audit report goes to the owner before any merge.
 - **Files:** every package.
 
-### CC-10: Possible double request in `EntityHandle.push`
+### CC-10: Possible double request in `IEntityHandle.push`
 
 - **Source:** Issue 4. The owner wrote that "it may be nothing".
 - **Status:** Watch. The owner wrote on 2026-12-17: "This seems benign, further observation is needed." Do no work now. We did not reproduce the problem.
@@ -422,14 +422,14 @@ The owner set the first priority: **the code on the remote compiles, with no err
 - **Summary:** `globalState.views.state.getSnapshot().online` is not reliable. The value changes only when the user switches tabs or windows. Other code depends on it, for example a scroll-pagination prefetcher that must know about connectivity and about how busy the platform is. The owner wants another way, for example a check of the health of a private server.
 - **Context:**
   - `createBrowserEnvironment` (`packages/global-state/src/environment.ts`) reads `navigator.onLine`. It listens to `online` and `offline` on the window and to `visibilitychange` on the document. `navigator.onLine` cannot detect a captive portal, a VPN problem, or a network with no internet access.
-  - `EnvironmentSource` has three members: `online()`, `visible()` and `subscribe(listener)`.
+  - `IEnvironmentSource` has three members: `online()`, `visible()` and `subscribe(listener)`.
   - `createGlobalState` (`packages/global-state/src/global-state.ts`) computes the state again when `ctx.statuses` or `environment.subscribe` fires. It has no option to add a feature.
   - **Cause in the application:** the notes app replaces `env.online` with a function that reads the result of its own online-probe subsystem. It does not replace `env.subscribe`. A result of the probe cannot make Global State read the value again. The state changes only when a browser event fires. A change of a unit status can also trigger it by chance (`busy(false)` ends a settle). This explains why the behavior looks erratic. **This is a hypothesis that we did not reproduce.**
   - **Problems in the notes app:** the probe uses 12 fixed public URLs (several with `http://`, which a page with `https://` blocks as mixed content). It sends `no-cors` requests, so it cannot read the status. It subscribes a new handler on each `suspend` or `resume` and it releases only the last one, so handlers leak. A `switch` case falls through (`case "resume": boot(scope);`).
   - **Cause in the library:** the library has no first-class way to supply a reachability value, and nothing lets other code push a value into Global State. `@webkrnl/sync` and `@webkrnl/network` read `navigator.onLine` themselves when Global State is absent.
   - The vanilla template does not have a probe. It shows only `state.online`. The notes app added its own.
 - **Required result:**
-  - A reachability source for `EnvironmentSource`. Compare two options. Option (a) is `createProbeEnvironment({ url, intervalMs, timeoutMs, fetch })`, which checks the health endpoint of the application. Option (b) is an `environment.set(partial)` method, which lets any code push a value. Compose the result with `navigator.onLine`.
+  - A reachability source for `IEnvironmentSource`. Compare two options. Option (a) is `createProbeEnvironment({ url, intervalMs, timeoutMs, fetch })`, which checks the health endpoint of the application. Option (b) is an `environment.set(partial)` method, which lets any code push a value. Compose the result with `navigator.onLine`.
   - `subscribe` always fires when the value changes.
   - "Reachable" stays separate from "busy" in the state. The prefetcher reads both.
   - The probe stops while the page is hidden, and it uses backoff while the server is down.
@@ -470,7 +470,7 @@ The owner set the first priority: **the code on the remote compiles, with no err
 - **Summary:** Storage fails or does not fit on Node. The owner wants one interface. Call sites then use a file system, a real database or a cloud service in the same way, on Node, Bun or Deno.
 - **Context:**
   - `IStorageBackend<TRaw>` already exists (`packages/storage/src/types.ts`, about line 557).
-  - The caller picks a backend by name: `backends: BackendKind[]` (it includes `memory`). The caller cannot give a backend object.
+  - The caller picks a backend by name: `backends: TBackendKind[]` (it includes `memory`). The caller cannot give a backend object.
   - The coordinator runs in a `SharedWorker` or `Worker` (`hosts` defaults to `['shared', 'virtual']`). Node has no `SharedWorker`.
   - The platform builds persistence with `createStatePersistence({ database })`, which takes an `indexedDB?: IDBFactory | null`. Its default is IndexedDB.
   - Crypto keys are guarded by `typeof indexedDB === 'undefined'`.

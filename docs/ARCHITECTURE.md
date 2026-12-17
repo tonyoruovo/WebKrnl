@@ -116,7 +116,7 @@ The kernel (`@webkrnl/core`) registers subsystem definitions, validates the depe
 
 ## 4. Lifecycle
 
-One state machine applies to every unit. It replaces `PlatformManagerExecutionState`, `SubsystemStatusType`, and the per-unit use of `PlatformStatus`.
+One state machine applies to every unit. It replaces `PlatformManagerExecutionState`, `SubsystemStatusType`, and the per-unit use of `TPlatformStatus`.
 
 ```text
                  init()                    all required deps READY
@@ -138,7 +138,7 @@ One state machine applies to every unit. It replaces `PlatformManagerExecutionSt
 - **SUSPENDED** covers bfcache (`pagehide` with `persisted`), hidden tabs, and platform back-pressure. Processors stop taking work. State is kept.
 - **Renew** (M10, §22.1): a running or suspended Page-scope unit goes back to `INITIALIZING` when the path changes. It is torn down first, and its state starts again from the initial value.
 - Centralized subsystems never enter `DESTROYING` on request. Only platform shutdown destroys them.
-- The platform status (`PlatformStatus` in GlobalState) is derived from the unit states. It is never set by hand.
+- The platform status (`TPlatformStatus` in GlobalState) is derived from the unit states. It is never set by hand.
 
 ---
 
@@ -826,7 +826,7 @@ Every package depends on `@webkrnl/core`. Global State is optional everywhere: w
 
 `@webkrnl/network` gives the subsystem `network` (featurized, Tab scope, no required dependency). It runs on the main thread (virtual host only): a `Response` body is a stream, and callers need it in their own realm.
 
-- **Requests.** `commands.request(config)` and the shorthands `get`, `post`, `put`, `patch` and `delete`. The result is a `NetworkResponse` with `status`, `headers`, `data` (parsed by content type), `fromCache` and `attempts`. Each request has an id, and `abort(id)` and `abortAll()` cancel requests.
+- **Requests.** `commands.request(config)` and the shorthands `get`, `post`, `put`, `patch` and `delete`. The result is an `INetworkResponse` with `status`, `headers`, `data` (parsed by content type), `fromCache` and `attempts`. Each request has an id, and `abort(id)` and `abortAll()` cancel requests.
 - **Timeouts.** Each request has a timeout (default 30 s). A timeout is a `NetworkTimeoutError`, not a network error.
 - **Retries.** A network error or a retryable status (408, 425, 429, 500, 502, 503, 504) retries with `computeBackoff` (§8, core). The Network honours `Retry-After`. Only idempotent methods retry, or a request that carries an `idempotencyKey` (sent as the `Idempotency-Key` header).
 - **Deduplication.** Identical in-flight `GET` requests share one fetch.
@@ -928,7 +928,7 @@ This section is the design of milestone M8. It makes §11.4 concrete, gives WebK
 
 ### 20.2 The Window relay
 
-- The feature gives a `WindowRelay` (§11.3): `publish(windowId, envelope)` sends on `platform:window:<windowId>`, `subscribe(windowId, listener)` receives from it, and `connected` is `true` while the socket is open or HTTP polling runs.
+- The feature gives an `IWindowRelay` (§11.3): `publish(windowId, envelope)` sends on `platform:window:<windowId>`, `subscribe(windowId, listener)` receives from it, and `connected` is `true` while the socket is open or HTTP polling runs.
 - The server forwards an envelope on `platform:window:<id>` only to the other connections that subscribed to the same window id (§11.4). The window id comes from the session cookie on the apex domain, so only the tabs of one browser session share it.
 - `@webkrnl/hub` binds the relay late: the window transport watches Realtime (`ctx.watch('realtime')`) and gives the relay of its `global` feature to the window client (`setRelay`). The client uses the relay only while the hub is not known to be `shared`, as before.
 

@@ -26,9 +26,9 @@ The kernel owns delivery, and the Notification Center (`@webkrnl/notification`) 
 
 ## Entry points
 
-| Import           | Contents                                                                                                                        |
-| ---------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| `@webkrnl/queue` | `createQueue`, `QUEUE_ID`, `QueueRejectedError`, and the types `QueueOptions`, `QueueControl`, `SettledPacket`, `DeadLetter`, … |
+| Import           | Contents                                                                                                                            |
+| ---------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `@webkrnl/queue` | `createQueue`, `QUEUE_ID`, `QueueRejectedError`, and the types `IQueueOptions`, `IQueueControl`, `ISettledPacket`, `IDeadLetter`, … |
 
 ## Usage
 

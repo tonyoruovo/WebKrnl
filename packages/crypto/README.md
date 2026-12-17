@@ -50,7 +50,7 @@ const signature = await commands.sign(body);
 const jwk = await commands.publicKey(); // send it to the server once
 ```
 
-From another subsystem, declare `{ target: 'crypto' }` in `requires` and use `ctx.dependency<CryptoControl>('crypto')`.
+From another subsystem, declare `{ target: 'crypto' }` in `requires` and use `ctx.dependency<ICryptoControl>('crypto')`.
 
 Storage does not send messages to Crypto. Its coordinator opens the same `KeyStore` and uses the cipher functions directly, so both make the same tokens and use the same keys. Give `createStorage` the same key source as `createCrypto`.
 

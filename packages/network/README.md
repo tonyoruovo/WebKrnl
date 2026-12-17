@@ -57,7 +57,7 @@ try {
 }
 ```
 
-From another subsystem, declare `{ target: 'network' }` in `requires` and use `ctx.dependency<NetworkControl>('network')`.
+From another subsystem, declare `{ target: 'network' }` in `requires` and use `ctx.dependency<INetworkControl>('network')`.
 
 ## Recommended flow
 

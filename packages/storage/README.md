@@ -68,7 +68,7 @@ await orders.lookup('status', 'open'); // reads only the open orders
 await commands.batch((batch) => batch.delete(cart, 'items').set(orders, id, order));
 ```
 
-From another subsystem, declare `{ target: 'storage', kind: 'optional' }` in `requires` and use `ctx.watch<StorageControl>('storage', ...)`. The Queue and the Logger do this to keep their dead letters and log entries.
+From another subsystem, declare `{ target: 'storage', kind: 'optional' }` in `requires` and use `ctx.watch<IStorageControl>('storage', ...)`. The Queue and the Logger do this to keep their dead letters and log entries.
 
 ### Collection options
 
@@ -136,11 +136,11 @@ Indexes support equality only. In an encrypted collection, an index stores an HM
 
 ## Events
 
-| Event             | Payload         | When                                          |
-| ----------------- | --------------- | --------------------------------------------- |
-| `storage:changed` | `StorageChange` | After each change, in this tab or another tab |
-| `storage:quota`   | `QuotaAlert`    | At the warning and the critical level         |
-| `storage:corrupt` | `CorruptEntry`  | When an entry cannot be read                  |
+| Event             | Payload          | When                                          |
+| ----------------- | ---------------- | --------------------------------------------- |
+| `storage:changed` | `IStorageChange` | After each change, in this tab or another tab |
+| `storage:quota`   | `IQuotaAlert`    | At the warning and the critical level         |
+| `storage:corrupt` | `ICorruptEntry`  | When an entry cannot be read                  |
 
 ## Kernel persistence
 
