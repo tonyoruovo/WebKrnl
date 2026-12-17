@@ -34,7 +34,16 @@ import {
   type IUnitContext,
 } from '@webkrnl/core';
 
-import { SKIP, AUTH_CHANGED, AUTH_ID, SESSION_COLLECTION } from './auth.const';
+import {
+  SKIP,
+  AUTH_CHANGED,
+  AUTH_ID,
+  SESSION_COLLECTION,
+  NETWORK_ID,
+  STORAGE_ID,
+  WINDOW_TRANSPORT_ID,
+  REFRESH_LOCK_NAME,
+} from './auth.const';
 import { AuthElevationUnavailableError, AuthLockedError, AuthNotSignedInError } from './auth.error';
 import { after, defaultFetch, sleep, withLock, pageOrigin } from './auth.io';
 import type {
@@ -274,7 +283,7 @@ export function createAuth<C = unknown>(
           }
         }
       };
-      return withLock('platform-auth:refresh', work);
+      return withLock(REFRESH_LOCK_NAME, work);
     })().finally(() => {
       refreshing = null;
     });
@@ -287,9 +296,9 @@ export function createAuth<C = unknown>(
     scope: 'window',
     kind: 'featurized',
     requires: [
-      { target: 'network', kind: 'optional' },
-      { target: 'storage', kind: 'optional' },
-      { target: 'window', kind: 'optional' },
+      { target: NETWORK_ID, kind: 'optional' },
+      { target: STORAGE_ID, kind: 'optional' },
+      { target: WINDOW_TRANSPORT_ID, kind: 'optional' },
     ],
     subscribes: [AUTH_CHANGED],
     state: {
@@ -318,7 +327,7 @@ export function createAuth<C = unknown>(
       // Storage is in the kernel and can still start: wait for it before a restore at start,
       // so a stored session of this origin wins over a new one from the server.
       const storageComing = () => {
-        const status = ctx.statuses.getSnapshot()['storage']?.status;
+        const status = ctx.statuses.getSnapshot()[STORAGE_ID]?.status;
         return (
           persist !== false && status !== undefined && status !== 'FAILED' && status !== 'DESTROYED'
         );
@@ -328,7 +337,7 @@ export function createAuth<C = unknown>(
         started = true; // Storage will not come: restore now, one time.
         void restoreNow();
       });
-      const stopStorage = ctx.watch<IStorageLike>('storage', (storage) => {
+      const stopStorage = ctx.watch<IStorageLike>(STORAGE_ID, (storage) => {
         store =
           storage && persist !== false
             ? storage.commands.collection({
@@ -364,7 +373,7 @@ export function createAuth<C = unknown>(
           .catch((error: unknown) => ctx.report(error));
       });
       let stopInterceptor: (() => void) | undefined;
-      const stopNetwork = ctx.watch<INetworkLike>('network', (control) => {
+      const stopNetwork = ctx.watch<INetworkLike>(NETWORK_ID, (control) => {
         stopInterceptor?.();
         stopInterceptor = undefined;
         network = control ?? null;

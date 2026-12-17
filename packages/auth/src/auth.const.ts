@@ -63,3 +63,37 @@ export const AUTH_CHANGE_REASONS = Object.freeze([
  * @internal
  */
 export const AUTH_PERSIST_MODES = Object.freeze(['encrypted', 'plain'] as const);
+
+/**
+ * @summary The id of the Network subsystem (`@webkrnl/network`).
+ * @description `@webkrnl/auth` does not depend on `@webkrnl/network`, so it keeps its own copy.
+ * It must equal `NETWORK_ID` of `@webkrnl/network`. A test in `@webkrnl/platform` checks this.
+ * @constant
+ * @internal
+ */
+export const NETWORK_ID = 'network';
+
+/**
+ * @summary The id of the Storage subsystem (`@webkrnl/storage`).
+ * @description `@webkrnl/auth` does not depend on `@webkrnl/storage`, so it keeps its own copy.
+ * It must equal `STORAGE_ID` of `@webkrnl/storage`. A test in `@webkrnl/platform` checks this.
+ * @constant
+ * @internal
+ */
+export const STORAGE_ID = 'storage';
+
+/**
+ * @summary The id of the Window transport subsystem (`@webkrnl/hub`).
+ * @description `@webkrnl/auth` does not depend on `@webkrnl/hub`, so it keeps its own copy.
+ * It must equal `WINDOW_TRANSPORT_ID` of `@webkrnl/hub`. A test in `@webkrnl/platform` checks this.
+ * @constant
+ * @internal
+ */
+export const WINDOW_TRANSPORT_ID = 'window';
+
+/**
+ * @summary The name of the Web Lock that lets one tab at a time refresh the session.
+ * @constant
+ * @internal
+ */
+export const REFRESH_LOCK_NAME = 'platform-auth:refresh';
