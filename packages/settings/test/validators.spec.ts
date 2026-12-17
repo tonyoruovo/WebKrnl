@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
-import { isBandwidthMode } from '../src';
+import { isBandwidthMode, isSettingKind } from '../src';
 
 describe('the validators of the value lists', () => {
   const cases: [string, (value: unknown) => boolean, readonly string[], string][] = [
     ['isBandwidthMode', isBandwidthMode, ['FULL', 'CONSERVATIVE', 'MINIMAL'], 'full'],
+    ['isSettingKind', isSettingKind, ['device', 'user'], 'DEVICE'],
   ];
 
   it.each(cases)('%s accepts every known value', (_name, validate, values) => {

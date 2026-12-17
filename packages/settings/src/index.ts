@@ -47,6 +47,7 @@ export type {
   ISettingsData,
   ISettingsHandlers,
   ISettingsOptions,
+  TSettingKind,
 } from './settings.types';
 export { SettingValueError } from './settings.error';
-export { isBandwidthMode } from './settings.schema';
+export { isBandwidthMode, isSettingKind } from './settings.schema';

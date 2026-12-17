@@ -6,7 +6,7 @@
 
 import type { IView, IControlInterface } from '@webkrnl/core';
 
-import type { BANDWIDTH_MODES } from './settings.const';
+import type { BANDWIDTH_MODES, SETTING_KINDS } from './settings.const';
 
 /**
  * @summary A value that a setting can have: JSON data.
@@ -25,6 +25,12 @@ export type TSettingValue =
  * @public
  */
 export type TBandwidthMode = (typeof BANDWIDTH_MODES)[number];
+
+/**
+ * @summary Where a setting applies: to this device, or to the user on every device.
+ * @public
+ */
+export type TSettingKind = (typeof SETTING_KINDS)[number];
 
 /**
  * @summary The definition of one setting.
@@ -69,7 +75,7 @@ export interface ISettingDefinition<T extends TSettingValue = TSettingValue> {
   /**
    * @summary Who the setting belongs to. The default is `device`.
    */
-  readonly kind?: 'device' | 'user';
+  readonly kind?: TSettingKind;
 }
 
 /**

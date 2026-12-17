@@ -5,8 +5,8 @@
  */
 import { isOneOf } from '@webkrnl/core';
 
-import { BANDWIDTH_MODES } from './settings.const';
-import type { TBandwidthMode } from './settings.types';
+import { BANDWIDTH_MODES, SETTING_KINDS } from './settings.const';
+import type { TBandwidthMode, TSettingKind } from './settings.types';
 
 /**
  * @summary Tells if a value is a BCP 47 locale tag.
@@ -43,4 +43,26 @@ export function isLocale(value: unknown): boolean {
  */
 export function isBandwidthMode(value: unknown): value is TBandwidthMode {
   return isOneOf(BANDWIDTH_MODES, value);
+}
+
+/**
+ * @summary Tells whether a value is a setting kind ({@linkcode TSettingKind}).
+ * @description Use it to check a value that comes from outside the program,
+ * for example from a configuration file or a message.
+ * @example
+ * Example 1: A valid value
+ * ```ts
+ * isSettingKind('device'); // true
+ * ```
+ * @example
+ * Example 2: An invalid value
+ * ```ts
+ * isSettingKind('DEVICE'); // false
+ * ```
+ * @param {unknown} value The value to test.
+ * @returns {boolean} `true` when `value` is a {@linkcode TSettingKind}.
+ * @public
+ */
+export function isSettingKind(value: unknown): value is TSettingKind {
+  return isOneOf(SETTING_KINDS, value);
 }

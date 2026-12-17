@@ -40,3 +40,12 @@ export const SETTINGS_STATE = 'settings:state';
  * @internal
  */
 export const BANDWIDTH_MODES = Object.freeze(['FULL', 'CONSERVATIVE', 'MINIMAL'] as const);
+
+/**
+ * @summary Every setting kind.
+ * @description The values of {@linkcode TSettingKind}, in a fixed order. The tuple is frozen.
+ * It is not exported from the package. Use {@linkcode isSettingKind} to test a value.
+ * @constant
+ * @internal
+ */
+export const SETTING_KINDS = Object.freeze(['device', 'user'] as const);
