@@ -17,7 +17,7 @@ import {
 import {
   NOTIFICATION_ID,
   createNotificationCenter,
-  type NotificationControl,
+  type INotificationControl,
 } from '@webkrnl/notification';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -399,14 +399,14 @@ describe('broadcasts', () => {
     });
     const heard = vi.fn();
     kernel
-      .unit<NotificationControl>(NOTIFICATION_ID)
+      .unit<INotificationControl>(NOTIFICATION_ID)
       .control!.commands.subscribe('news', heard, { subscriber: 'ui' });
 
     await port.send({ eventId: 'news', payload: { headline: 'hi' } });
 
     expect(heard).toHaveBeenCalledWith({ headline: 'hi' }, expect.anything());
     const [record] = kernel
-      .unit<NotificationControl>(NOTIFICATION_ID)
+      .unit<INotificationControl>(NOTIFICATION_ID)
       .control!.views.history.getSnapshot();
     expect(actions(record.trail)).toEqual([
       'sent:app',

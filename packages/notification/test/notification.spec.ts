@@ -13,8 +13,8 @@ import {
   CircuitBreakers,
   NOTIFICATION_ID,
   createNotificationCenter,
-  type NotificationControl,
-  type NotificationOptions,
+  type INotificationControl,
+  type INotificationOptions,
 } from '../src';
 
 const listener = (
@@ -42,12 +42,12 @@ const broadcast = (
   eventId = 'news',
 ): IPacketEnvelope => createEnvelope({ eventId, payload }, { source, scope: 'tab' });
 
-async function setup(subsystems: ISubsystemDefinition[], options: NotificationOptions = {}) {
+async function setup(subsystems: ISubsystemDefinition[], options: INotificationOptions = {}) {
   const clock = createTestClock(1_000);
   const notification = createNotificationCenter({ now: clock.now, ...options });
   const platform = createTestPlatform([notification.subsystem, ...subsystems], { clock });
   await platform.start();
-  const control = platform.unit<NotificationControl>(NOTIFICATION_ID).control!;
+  const control = platform.unit<INotificationControl>(NOTIFICATION_ID).control!;
   const fanOut = (envelope: IPacketEnvelope, remote = false) =>
     notification.fanOut(platform.kernel, envelope, { remote });
   return { platform, control, fanOut, clock };

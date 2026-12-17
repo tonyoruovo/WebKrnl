@@ -78,8 +78,8 @@ import {
 import {
   NOTIFICATION_ID,
   createNotificationCenter,
-  type NotificationControl,
-  type NotificationOptions,
+  type INotificationControl,
+  type INotificationOptions,
 } from '@webkrnl/notification';
 import { QUEUE_ID, createQueue, type QueueControl, type QueueOptions } from '@webkrnl/queue';
 import {
@@ -132,7 +132,7 @@ export interface PlatformControls {
   /**
    * @summary The Notification Center.
    */
-  readonly notification: NotificationControl;
+  readonly notification: INotificationControl;
   /**
    * @summary The Logger.
    */
@@ -226,7 +226,7 @@ export interface PlatformOptions {
   /**
    * @summary The options of the Notification Center.
    */
-  readonly notification?: NotificationOptions;
+  readonly notification?: INotificationOptions;
   /**
    * @summary The options of the Logger.
    */

@@ -34,7 +34,7 @@ import {
 import {
   NOTIFICATION_ID,
   createNotificationCenter,
-  type NotificationControl,
+  type INotificationControl,
 } from '@webkrnl/notification';
 import { expect, vi } from 'vitest';
 
@@ -111,7 +111,7 @@ export async function runFlows(environment: GlobalEnvironment): Promise<void> {
   await kernel.start();
 
   const queueControl = kernel.unit<QueueControl>(QUEUE_ID).control!;
-  const notificationControl = kernel.unit<NotificationControl>(NOTIFICATION_ID).control!;
+  const notificationControl = kernel.unit<INotificationControl>(NOTIFICATION_ID).control!;
   const globalState = kernel.unit<IGlobalStateControl>(GLOBAL_STATE_ID).control!;
   const ui = vi.fn();
   notificationControl.commands.subscribe('auth:login', ui, { subscriber: 'ui' });

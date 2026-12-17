@@ -29,44 +29,7 @@
  * @author MathAid
  */
 
-/**
- * @summary A breaker's state.
- * @public
- */
-export type CircuitStatus = 'CLOSED' | 'OPEN' | 'HALF_OPEN';
-
-/**
- * @summary One subscriber's breaker.
- *
- * @example
- * Example 1: A healthy subscriber
- * ```ts
- * // { status: 'CLOSED', failures: 0, openedAt: null }
- * ```
- *
- * @example
- * Example 2: A subscriber taken out of rotation
- * ```ts
- * // { status: 'OPEN', failures: 3, openedAt: 1700000000000 }
- * ```
- *
- * @public
- */
-export interface CircuitState {
-  /**
-   * @summary The status of the breaker: `CLOSED`, `OPEN` or `HALF_OPEN`.
-   */
-  readonly status: CircuitStatus;
-  /**
-   * @summary The number of failures in a row.
-   * @description A success sets it back to 0.
-   */
-  readonly failures: number;
-  /**
-   * @summary The time when the breaker last opened, in Unix milliseconds, or `null`.
-   */
-  readonly openedAt: number | null;
-}
+import type { ICircuitState } from './notification.types';
 
 /**
  * @summary Circuit breakers, one per subscriber key.
@@ -98,7 +61,7 @@ export interface CircuitState {
  * @public
  */
 export class CircuitBreakers {
-  readonly #states = new Map<string, CircuitState>();
+  readonly #states = new Map<string, ICircuitState>();
 
   /**
    * @summary Creates a set of breakers that share one configuration.
@@ -115,9 +78,9 @@ export class CircuitBreakers {
   /**
    * @summary Returns a subscriber's breaker.
    * @param {string} key The subscriber key.
-   * @returns {CircuitState} Its state; `CLOSED` for an unknown key.
+   * @returns {ICircuitState} Its state; `CLOSED` for an unknown key.
    */
-  state(key: string): CircuitState {
+  state(key: string): ICircuitState {
     return this.#states.get(key) ?? { status: 'CLOSED', failures: 0, openedAt: null };
   }
 

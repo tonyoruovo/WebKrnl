@@ -14,7 +14,7 @@ import {
   BroadcastRejectedError,
   NOTIFICATION_ID,
   createNotificationCenter,
-  type NotificationControl,
+  type INotificationControl,
 } from '@webkrnl/notification';
 import { createQueue } from '@webkrnl/queue';
 
@@ -55,7 +55,7 @@ try {
   if (error instanceof BroadcastRejectedError) console.log('refused:', error.message);
 }
 
-const history = kernel.unit<NotificationControl>(NOTIFICATION_ID).control!.views.history;
+const history = kernel.unit<INotificationControl>(NOTIFICATION_ID).control!.views.history;
 console.log(
   'history:',
   JSON.stringify(history.getSnapshot().map((r) => `${r.source}:${r.outcome}`)),
@@ -80,7 +80,7 @@ import { Kernel, NO_CONTROL, defineSubsystem, type IPacketPort } from '@webkrnl/
 import {
   NOTIFICATION_ID,
   createNotificationCenter,
-  type NotificationControl,
+  type INotificationControl,
 } from '@webkrnl/notification';
 import { createQueue } from '@webkrnl/queue';
 
@@ -101,7 +101,7 @@ const kernel = new Kernel([queue.subsystem, notification.subsystem, sync], {
 });
 await kernel.start();
 
-const { commands } = kernel.unit<NotificationControl>(NOTIFICATION_ID).control!;
+const { commands } = kernel.unit<INotificationControl>(NOTIFICATION_ID).control!;
 commands.subscribe(
   'sync:done',
   (payload) => console.log(`toast: ${(payload as { changes: number }).changes} changes synced`),
@@ -132,7 +132,7 @@ import { Kernel, NO_CONTROL, defineSubsystem, type IPacketPort } from '@webkrnl/
 import {
   NOTIFICATION_ID,
   createNotificationCenter,
-  type NotificationControl,
+  type INotificationControl,
 } from '@webkrnl/notification';
 import { createQueue } from '@webkrnl/queue';
 
@@ -158,7 +158,7 @@ const kernel = new Kernel([queue.subsystem, notification.subsystem, presence], {
   router: queue.router,
 });
 await kernel.start();
-const { commands, views } = kernel.unit<NotificationControl>(NOTIFICATION_ID).control!;
+const { commands, views } = kernel.unit<INotificationControl>(NOTIFICATION_ID).control!;
 
 commands.subscribe(
   'presence:changed',

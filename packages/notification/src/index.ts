@@ -33,9 +33,9 @@
  * @example
  * Listening to a broadcast from application code
  * ```ts
- * import type { NotificationControl } from '@webkrnl/notification';
+ * import type { INotificationControl } from '@webkrnl/notification';
  *
- * const { commands } = kernel.unit<NotificationControl>('notification').control!;
+ * const { commands } = kernel.unit<INotificationControl>('notification').control!;
  * commands.subscribe('settings:changed', (payload) => applySettings(payload));
  * ```
  *
@@ -43,5 +43,21 @@
  * @author MathAid
  */
 
-export * from './circuit-breaker';
-export * from './notification-center';
+export { CircuitBreakers } from './circuit-breaker';
+export { createNotificationCenter } from './notification-center';
+export { NOTIFICATION_ID } from './notification.const';
+export { BroadcastRejectedError } from './notification.error';
+export type {
+  IBroadcastRecord,
+  ICircuitState,
+  TCircuitStatus,
+  IDeliveryRecord,
+  IEventDefinition,
+  TEventListener,
+  IFanOutOptions,
+  INotificationCenter,
+  INotificationControl,
+  INotificationData,
+  INotificationOptions,
+  ISubscriptionOptions,
+} from './notification.types';

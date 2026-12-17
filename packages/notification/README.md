@@ -56,9 +56,9 @@ defineSubsystem({
 Application code subscribes through the control interface:
 
 ```ts
-import type { NotificationControl } from '@webkrnl/notification';
+import type { INotificationControl } from '@webkrnl/notification';
 
-const { commands, views } = kernel.unit<NotificationControl>('notification').control!;
+const { commands, views } = kernel.unit<INotificationControl>('notification').control!;
 const stop = commands.subscribe('auth:login', (payload) => showWelcome(payload), {
   subscriber: 'ui',
   maxExecutions: 1,
