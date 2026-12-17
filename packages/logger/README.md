@@ -42,13 +42,13 @@ const kernel = new Kernel(
 A subsystem logs through an optional dependency, so it also runs without a Logger:
 
 ```ts
-import type { LoggerControl } from '@webkrnl/logger';
+import type { ILoggerControl } from '@webkrnl/logger';
 
 defineSubsystem({
   id: 'storage',
   requires: [{ target: 'logger', kind: 'optional' }],
   init(ctx) {
-    const logger = ctx.dependency<LoggerControl>('logger');
+    const logger = ctx.dependency<ILoggerControl>('logger');
     logger?.commands.log('WARN', 'Quota low', {
       subsystemId: ctx.id,
       componentId: 'idb',

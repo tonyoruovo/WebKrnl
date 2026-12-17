@@ -15,8 +15,8 @@ import {
   LOGGER_ID,
   createLogger,
   formatEntry,
-  type LoggerControl,
-  type LoggerOptions,
+  type ILoggerControl,
+  type ILoggerOptions,
 } from '../src';
 
 const scheduler: IScheduler = {
@@ -35,12 +35,12 @@ afterEach(() => {
 });
 
 /** A logger alone, on the test platform. */
-async function alone(options: LoggerOptions = {}, persistence?: IStatePersistence) {
+async function alone(options: ILoggerOptions = {}, persistence?: IStatePersistence) {
   const platform = createTestPlatform([createLogger({ sessionId: 's1', now, ...options })], {
     persistence,
   });
   await platform.start();
-  return { platform, logger: platform.unit<LoggerControl>(LOGGER_ID).control! };
+  return { platform, logger: platform.unit<ILoggerControl>(LOGGER_ID).control! };
 }
 
 /** A logger with the Queue, the Notification Center, a sender and a failing target. */
@@ -74,7 +74,7 @@ async function wired() {
     { router: queue.router, ids: () => `id-${++ids}`, onError: (e) => errors.push(e) },
   );
   await kernel.start();
-  return { kernel, port: port!, logger: kernel.unit<LoggerControl>(LOGGER_ID).control!, errors };
+  return { kernel, port: port!, logger: kernel.unit<ILoggerControl>(LOGGER_ID).control!, errors };
 }
 
 describe('log', () => {

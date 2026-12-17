@@ -2,12 +2,18 @@ import type { ISubsystemDefinition } from '@webkrnl/core';
 import { createTestAuth, createTestPlatform } from '@webkrnl/core/testing';
 import { describe, expect, it } from 'vitest';
 
-import { LOGGER_ID, createLogger, type LogEntry, type LoggerControl, type StoredLog } from '../src';
+import {
+  LOGGER_ID,
+  createLogger,
+  type ILogEntry,
+  type ILoggerControl,
+  type IStoredLog,
+} from '../src';
 
 describe('Logger sign-out (ARCHITECTURE §5.1)', () => {
   it('wipes the entries in memory and in Storage', async () => {
-    const stored = new Map<string, LogEntry>();
-    const collection: StoredLog = {
+    const stored = new Map<string, ILogEntry>();
+    const collection: IStoredLog = {
       set: async (key, value) => void stored.set(key, value),
       entries: async () => [...stored].map(([key, value]) => ({ key, value })),
       clear: async () => stored.clear(),
@@ -26,7 +32,7 @@ describe('Logger sign-out (ARCHITECTURE §5.1)', () => {
       createLogger() as ISubsystemDefinition,
     ]);
     await platform.start();
-    const logger = platform.unit<LoggerControl>(LOGGER_ID).control!;
+    const logger = platform.unit<ILoggerControl>(LOGGER_ID).control!;
     auth.signIn('u1');
     await platform.settle();
     logger.commands.log('INFO', 'Opened order 42', { context: { email: 'ada@example.com' } });

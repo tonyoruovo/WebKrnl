@@ -11,7 +11,7 @@ import {
   type IScheduler,
   type ISubsystemDefinition,
 } from '@webkrnl/core';
-import { LOGGER_ID, createLogger, type LoggerControl } from '@webkrnl/logger';
+import { LOGGER_ID, createLogger, type ILoggerControl } from '@webkrnl/logger';
 import { QUEUE_ID, createQueue, type QueueControl } from '@webkrnl/queue';
 import { afterEach, describe, expect, it } from 'vitest';
 
@@ -65,7 +65,7 @@ async function session(database: string) {
     kernel,
     port: port!,
     queue: kernel.unit<QueueControl>(QUEUE_ID).control!,
-    logger: kernel.unit<LoggerControl>(LOGGER_ID).control!,
+    logger: kernel.unit<ILoggerControl>(LOGGER_ID).control!,
     storage: kernel.unit<StorageControl>(STORAGE_ID).control!,
   };
 }

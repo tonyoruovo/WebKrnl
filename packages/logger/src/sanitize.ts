@@ -28,69 +28,8 @@
  * @author MathAid
  */
 
-/**
- * @summary Key fragments treated as sensitive by default, matched case-insensitively.
- * @constant {readonly string[]}
- * @public
- */
-export const DEFAULT_SENSITIVE_PATTERNS: readonly string[] = [
-  'token',
-  'password',
-  'passwd',
-  'secret',
-  'authorization',
-  'cookie',
-  'credential',
-  'apikey',
-  'api_key',
-  'api-key',
-  'private',
-];
-
-/**
- * @summary What a redacted value is replaced with.
- * @constant {'[REDACTED]'}
- * @public
- */
-export const REDACTED = '[REDACTED]';
-
-/**
- * @summary Options for {@linkcode sanitize}.
- *
- * @description
- * `patterns` are key fragments, matched case-insensitively anywhere in a key
- * (default {@linkcode DEFAULT_SENSITIVE_PATTERNS}). `maxDepth` is how deep
- * nested objects are copied; deeper ones become `'[Truncated]'` (default 6).
- *
- * @example
- * Example 1: Also redacting card numbers
- * ```ts
- * const options: SanitizeOptions = { patterns: [...DEFAULT_SENSITIVE_PATTERNS, 'card'] };
- * ```
- *
- * @example
- * Example 2: Shallow copies only
- * ```ts
- * sanitize(context, { maxDepth: 1 });
- * ```
- *
- * @public
- */
-export interface SanitizeOptions {
-  /**
-   * @summary The key fragments to treat as sensitive.
-   * @description The match ignores case and looks anywhere in the key. The default is {@linkcode DEFAULT_SENSITIVE_PATTERNS}.
-   */
-  readonly patterns?: readonly string[];
-  /**
-   * @summary The depth up to which nested objects are copied.
-   * @description Deeper objects become `[Truncated]`. The default is 6.
-   */
-  readonly maxDepth?: number;
-}
-
-/** @summary Any function value, as `sanitize` sees it. */
-type AnyFunction = (...args: never[]) => unknown;
+import { DEFAULT_SENSITIVE_PATTERNS, REDACTED } from './logger.const';
+import type { TAnyFunction, ISanitizeOptions } from './logger.types';
 
 /**
  * @summary Describes a function by its name, never by its source.
@@ -98,11 +37,11 @@ type AnyFunction = (...args: never[]) => unknown;
  * JavaScript gives an anonymous function the name of the variable or of the
  * property key that holds it. A name that equals `key` came from the language,
  * not from the author, so it is left out.
- * @param {AnyFunction} fn The function to describe.
+ * @param {TAnyFunction} fn The function to describe.
  * @param {string} [key] The key of the property that holds `fn`, if any.
  * @returns {string} `'[Function name]'`, or `'[Function]'`.
  */
-function describeFunction(fn: AnyFunction, key?: string): string {
+function describeFunction(fn: TAnyFunction, key?: string): string {
   const name = typeof fn.name === 'string' ? fn.name : '';
   return name === '' || name === key ? '[Function]' : `[Function ${name}]`;
 }
@@ -139,14 +78,14 @@ function describeFunction(fn: AnyFunction, key?: string): string {
  * ```
  *
  * @param {Readonly<Record<string, unknown>>} context The context to copy.
- * @param {SanitizeOptions} [options] Patterns and depth.
+ * @param {ISanitizeOptions} [options] Patterns and depth.
  * @returns {Record<string, unknown>} The sanitized copy.
  *
  * @public
  */
 export function sanitize(
   context: Readonly<Record<string, unknown>>,
-  options: SanitizeOptions = {},
+  options: ISanitizeOptions = {},
 ): Record<string, unknown> {
   const patterns = (options.patterns ?? DEFAULT_SENSITIVE_PATTERNS).map((p) => p.toLowerCase());
   const maxDepth = options.maxDepth ?? 6;
@@ -159,7 +98,7 @@ export function sanitize(
   const copy = (value: unknown, depth: number, key?: string): unknown => {
     switch (typeof value) {
       case 'function':
-        return describeFunction(value as AnyFunction, key);
+        return describeFunction(value as TAnyFunction, key);
       case 'symbol':
         return value.description ?? '[Symbol]';
       case 'bigint':

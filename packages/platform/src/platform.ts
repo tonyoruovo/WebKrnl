@@ -68,7 +68,7 @@ import {
   type IWindowClientOptions,
   type IWindowTransportControl,
 } from '@webkrnl/hub';
-import { LOGGER_ID, createLogger, type LoggerControl, type LoggerOptions } from '@webkrnl/logger';
+import { LOGGER_ID, createLogger, type ILoggerControl, type ILoggerOptions } from '@webkrnl/logger';
 import {
   NETWORK_ID,
   createNetwork,
@@ -136,7 +136,7 @@ export interface PlatformControls {
   /**
    * @summary The Logger.
    */
-  readonly logger: LoggerControl;
+  readonly logger: ILoggerControl;
   /**
    * @summary The Window transport (`@webkrnl/hub`).
    */
@@ -230,7 +230,7 @@ export interface PlatformOptions {
   /**
    * @summary The options of the Logger.
    */
-  readonly logger?: LoggerOptions;
+  readonly logger?: ILoggerOptions;
   /**
    * @summary The Window transport. Without `hubUrl`, Window scope covers one origin.
    * @description On by default in a browser. Where there is no `location` (Node), it is on only with options that give an `origin`.
@@ -484,7 +484,7 @@ export function createPlatform(options: PlatformOptions = {}): Platform {
       if (unitId === LOGGER_ID) return;
       try {
         kernel
-          .unit<LoggerControl>(LOGGER_ID)
+          .unit<ILoggerControl>(LOGGER_ID)
           .control?.commands.log('ERROR', String((error as Error)?.message ?? error), {
             subsystemId: unitId,
           });

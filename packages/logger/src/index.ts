@@ -12,7 +12,7 @@
  *   +-- formatEntry       one entry as a line of text
  *   +-- LEVEL_RANK        DEBUG < INFO < WARN < ERROR < FATAL
  *   +-- sanitize          redacts secrets, describes values that cannot be cloned
- *   +-- types             LogEntry, LogOptions, LogQuery, TraceRecord, Trace, LoggerControl, ...
+ *   +-- types             ILogEntry, ILogOptions, ILogQuery, ITraceRecord, ITrace, ILoggerControl, ...
  *   ```
  *
  * @example
@@ -28,14 +28,36 @@
  * @example
  * Reading a trace
  * ```ts
- * import type { LoggerControl } from '@webkrnl/logger';
+ * import type { ILoggerControl } from '@webkrnl/logger';
  *
- * const { commands } = kernel.unit<LoggerControl>('logger').control!;
+ * const { commands } = kernel.unit<ILoggerControl>('logger').control!;
  * commands.trace(traceId);
  * ```
  *
  * @author MathAid
  */
 
-export * from './logger';
-export * from './sanitize';
+export {
+  DEFAULT_SENSITIVE_PATTERNS,
+  LEVEL_RANK,
+  LOGGER_ID,
+  LOG_COLLECTION,
+  REDACTED,
+} from './logger.const';
+export { createLogger, formatEntry } from './logger';
+export type {
+  ILogEntry,
+  ILogOptions,
+  ILogQuery,
+  ILogStorage,
+  ILoggerControl,
+  ILoggerData,
+  ILoggerOptions,
+  IObservedPacket,
+  ISanitizeOptions,
+  IStoredLog,
+  ITrace,
+  ITraceRecord,
+  ITrailSource,
+} from './logger.types';
+export { sanitize } from './sanitize';

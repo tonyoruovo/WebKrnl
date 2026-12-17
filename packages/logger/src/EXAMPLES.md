@@ -10,11 +10,11 @@ A request fails and the code logs the request. The Logger removes the token from
 
 ```ts file=main.ts
 import { Kernel } from '@webkrnl/core';
-import { LOGGER_ID, createLogger, type LoggerControl } from '@webkrnl/logger';
+import { LOGGER_ID, createLogger, type ILoggerControl } from '@webkrnl/logger';
 
 const kernel = new Kernel([createLogger({ sessionId: 'session-1', now: () => 0 })]);
 await kernel.start();
-const { commands } = kernel.unit<LoggerControl>(LOGGER_ID).control!;
+const { commands } = kernel.unit<ILoggerControl>(LOGGER_ID).control!;
 
 commands.setLevel('WARN');
 commands.setLevel('DEBUG', 'sync');
@@ -45,7 +45,7 @@ The Logger observes each packet that the Queue settles. A failed request becomes
 
 ```ts file=main.ts
 import { Kernel, NO_CONTROL, defineSubsystem, type IPacketPort } from '@webkrnl/core';
-import { LOGGER_ID, createLogger, type LoggerControl } from '@webkrnl/logger';
+import { LOGGER_ID, createLogger, type ILoggerControl } from '@webkrnl/logger';
 import { createNotificationCenter } from '@webkrnl/notification';
 import { createQueue } from '@webkrnl/queue';
 
@@ -81,7 +81,7 @@ await checkout!
   .request({ eventId: 'payments:charge', payload: { amount: 42 }, target: 'payments' })
   .catch(() => undefined);
 
-const logger = kernel.unit<LoggerControl>(LOGGER_ID).control!;
+const logger = kernel.unit<ILoggerControl>(LOGGER_ID).control!;
 const [failure] = logger.commands.query({ levels: ['ERROR'] });
 console.log('log:', failure.message);
 
@@ -108,17 +108,17 @@ The Logger starts before storage. It buffers entries until a sink is bound, then
 
 ```ts file=main.ts
 import { Kernel } from '@webkrnl/core';
-import { LOGGER_ID, createLogger, type LogEntry, type LoggerControl } from '@webkrnl/logger';
+import { LOGGER_ID, createLogger, type ILogEntry, type ILoggerControl } from '@webkrnl/logger';
 
 const kernel = new Kernel([createLogger({ now: () => Date.UTC(2026, 9, 3, 9, 30) })]);
 await kernel.start();
-const { commands } = kernel.unit<LoggerControl>(LOGGER_ID).control!;
+const { commands } = kernel.unit<ILoggerControl>(LOGGER_ID).control!;
 
 commands.log('INFO', 'App started');
 commands.log('WARN', 'Quota at 90%', { subsystemId: 'storage', componentId: 'idb' });
 
 // Later, storage is ready and binds a sink.
-const stored: LogEntry[] = [];
+const stored: ILogEntry[] = [];
 await commands.bindSink((entry) => void stored.push(entry));
 commands.log('INFO', 'User signed in', { subsystemId: 'auth' });
 console.log('stored entries:', JSON.stringify(stored.map((e) => e.message)));
@@ -176,7 +176,7 @@ A support page shows the errors from before the last reload. With Storage in the
 
 ```ts file=main.ts
 import { Kernel } from '@webkrnl/core';
-import { LOGGER_ID, createLogger, type LoggerControl } from '@webkrnl/logger';
+import { LOGGER_ID, createLogger, type ILoggerControl } from '@webkrnl/logger';
 import { createStorage } from '@webkrnl/storage';
 
 async function pageLoad(sessionId: string) {
@@ -185,7 +185,7 @@ async function pageLoad(sessionId: string) {
     createStorage({ domain: 'shop', hosts: ['virtual'], keys: null, quota: false }),
   ]);
   await kernel.start();
-  return { kernel, logger: kernel.unit<LoggerControl>(LOGGER_ID).control! };
+  return { kernel, logger: kernel.unit<ILoggerControl>(LOGGER_ID).control! };
 }
 
 const first = await pageLoad('session-1');
