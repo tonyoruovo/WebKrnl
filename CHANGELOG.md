@@ -50,6 +50,9 @@ Each package is split into role files, its types use the `I` and `T` prefixes, i
 - Ten packages moved their last I/O globals to their `*.io.ts` file (`analytics`, `auth`, `crypto`, `global-state`, `hub`, `network`, `platform`, `realtime`, `sync`, `translation`).
 - Lint: ESLint now rejects, in `packages/*/src`, an `enum`, a default export, `export let`, `export *` below the first folder level, and I/O globals, Node built-ins or JSON imports outside an I/O file.
 
+- Value lists (CC-08): 61 lists in 15 packages are frozen tuples with a derived type and a public validator (`isAuthStatus`, `isHttpMethod`, `isBackendKind`, `isTextDirection`, ...). 34 inline unions got public type names (`TTextDirection`, `TDensity`, `TWindowConnection`, `TDeliveryOutcome`, ...). The accepted values did not change. `TEMPLATES` of `@webkrnl/create` is now frozen. The op kinds of the storage backends are aliases of `TTransactionOpKind`.
+- Subsystem, processor and lock ids are constants in the code (CC-08). No value changed.
+
 ### `@webkrnl/analytics` follows the conventions (2026-12-17, CC-21)
 
 - **Breaking (types):** `AnalyticsControl`, `AnalyticsData`, `AnalyticsBatch`, `AnalyticsEvent`, `AnalyticsOptions` and `HistogramSummary` are now `IAnalyticsControl`, `IAnalyticsData`, `IAnalyticsBatch`, `IAnalyticsEvent`, `IAnalyticsOptions` and `IHistogramSummary`.

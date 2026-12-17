@@ -54,7 +54,7 @@ A status has one of these values. **Open**: nobody answered the open questions y
 | CC-05 | 1     | New `docs/` and `old-docs/`                                    | Done       |
 | CC-06 | 1     | A skill for the conventions                                    | Done       |
 | CC-07 | 1     | Naming differences in `@webkrnl/core`                          | Done       |
-| CC-08 | 2     | Magic strings become constants                                 | Decided    |
+| CC-08 | 2     | Magic strings become constants                                 | Done       |
 | CC-09 | 2     | Merge variables that do the same thing                         | Approved   |
 | CC-10 | 2     | Possible double request in `IEntityHandle.push`                | Watch      |
 | CC-11 | 2     | Switch off a unit or a subsystem                               | Decided    |
@@ -280,7 +280,14 @@ The owner set the first priority: **the code on the remote compiles, with no err
 ### CC-08: Magic strings become constants
 
 - **Source:** Issue 9. The owner wrote "magic numbers". The examples show that the owner means magic strings.
-- **Status:** Decided on 2026-12-17. The work is in M15.
+- **Status:** Done on 2026-12-17 (M15), except the rule for the other literals, which waits for C-06.
+- **What we did:**
+  - 61 value lists in 15 packages are now frozen `as const` tuples in `*.const.ts`. Each type comes from its tuple (`type TX = (typeof X)[number]`), and each has a public validator in `*.schema.ts` (`isAuthStatus`, `isHttpMethod`, `isBackendKind`, `isTextDirection`, ...), built on `isOneOf` of `@webkrnl/core`. Tests: `test/validators.spec.ts` in each package.
+  - 34 of these lists were inline unions without a name (for example `direction: 'ltr' | 'rtl'`). They now have public type names (`TTextDirection`, `TDensity`, `TWindowConnection`, `TDeliveryOutcome`, `TSocketAuth`, ...).
+  - The tuples are internal. Only `TEMPLATES` of `@webkrnl/create` was already public, so it is now frozen.
+  - The four op kinds of the storage backends (`TCacheOpKind`, `TIDBOpKind`, `TWALOpKind`, `TWebStorageOpKind`) are now aliases of `TTransactionOpKind`, because they had the same values.
+  - 88 bare subsystem ids (`target: 'storage'`, `ctx.dependency('settings')`, `ctx.watch('network')`) are now constants. A package that depends on the owner package imports its constant. The other packages keep an internal copy, and `packages/platform/test/peer-ids.spec.ts` checks that each copy equals the original. The processor ids (`CRYPTO_PROCESSOR_ID`, `COORDINATOR_PROCESSOR_ID`, ...) and the refresh lock name of `auth` are constants too.
+- **Kept as literals on purpose:** the key lists of `Pick` and `Omit`, DOM event and `console` method names, the internal tab messages of `global-state`, the structural views of a type of another package (the HTTP methods of `INetworkLike` in `realtime` and of `ISyncNetwork` in `sync`), and the exempt `realtime/src/conformance.ts`. A comparison with a typed value (`status === 'open'`) stays, because the type checks it. Whether such literals must also become constants is the open rule C-06.
 - **Summary:** A string that has a meaning must have a name in a `*.const.ts` file. The type comes from that name. The caller uses a frozen array or an enum, not a bare string.
 - **Context:**
   - `packages/core/src/unit/unit.const.ts` is the model: `UNIT_STATUSES` is a tuple `as const`, and `TUnitStatus` comes from it. `packet.const.ts` uses `const enum` (`Importance`, `LogLevel`) and a union type that accepts both the enum and the string.
@@ -295,7 +302,7 @@ The owner set the first priority: **the code on the remote compiles, with no err
   - Each `*.schema.ts` file has the run-time checks (`isX`, `canX`) for the values. A user can call them to test a value.
   - The types come from the tuple: `type TX = (typeof X)[number]`.
 - **What this changes:** `packages/core/src` now has `const enum` declarations (`Importance`, `LogLevel`, the processor and transport constants). Replace them with frozen tuples, and replace each use. This also removes most of the 56 members that `check:docs` reports without TSDoc (CC-07), because the new constants get a TSDoc block when we write them. The risk that we flagged before (Node type stripping, `isolatedModules`, consumers of `dist/*.d.ts`) no longer applies.
-- **Open questions:** The tuples that the notes app or other packages already export as public values: which ones need the "must be public" exception? Decide per case.
+- **Open questions:** The tuples that the notes app or other packages already export as public values: which ones need the "must be public" exception? Decide per case. (In the library only `TEMPLATES` was public. It is frozen.)
 - **Files:** every `packages/*/src/*.const.ts`, and the files that use bare strings.
 
 ### CC-09: Merge variables that do the same thing
