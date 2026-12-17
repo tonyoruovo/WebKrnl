@@ -1,6 +1,6 @@
 /**
  * @fileoverview
- * @summary The I/O of `@webkrnl/network`: `fetch`, timers, and the online state of the browser.
+ * @summary The I/O of `@webkrnl/network`: `fetch`, timers, the online state of the browser and the URL of the page.
  * @description Every effect outside the process is in this file (conventions, C-09).
  * A function that starts something returns the function that stops it.
  * @author MathAid
@@ -75,4 +75,13 @@ export function watchBrowserOnline(listener: () => void): () => void {
     window.removeEventListener('online', listener);
     window.removeEventListener('offline', listener);
   };
+}
+
+/**
+ * @summary The URL of the page, or `undefined` outside a page.
+ * @returns {string | undefined} `location.href`, if it is not empty.
+ * @internal
+ */
+export function pageHref(): string | undefined {
+  return (typeof location !== 'undefined' && location.href) || undefined;
 }

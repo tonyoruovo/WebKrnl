@@ -50,7 +50,14 @@ import {
   NetworkError,
   HttpError,
 } from './network.error';
-import { after, browserOnline, defaultFetch, sleep, watchBrowserOnline } from './network.io';
+import {
+  after,
+  browserOnline,
+  defaultFetch,
+  sleep,
+  watchBrowserOnline,
+  pageHref,
+} from './network.io';
 import { isRawBody } from './network.schema';
 import type {
   THttpMethod,
@@ -114,9 +121,7 @@ export function createNetwork(
   options: INetworkOptions = {},
 ): ISubsystemDefinition<INetworkData, INetworkControl> {
   const now = options.now ?? Date.now;
-  const base =
-    options.baseUrl ??
-    (typeof location !== 'undefined' && location.href ? location.href : 'http://localhost/');
+  const base = options.baseUrl ?? pageHref() ?? 'http://localhost/';
   const maxConcurrent = options.maxConcurrent ?? 6;
   const cache = new ResponseCache(options.cacheEntries ?? 200);
   const breakers =
