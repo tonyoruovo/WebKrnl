@@ -7,7 +7,7 @@ import { createConsent } from '@webkrnl/consent';
 import { Kernel, type IScheduler, type ISubsystemDefinition } from '@webkrnl/core';
 import { createNotificationCenter } from '@webkrnl/notification';
 import { createQueue } from '@webkrnl/queue';
-import { SETTINGS_ID, createSettings, type SettingsControl } from '@webkrnl/settings';
+import { SETTINGS_ID, createSettings, type ISettingsControl } from '@webkrnl/settings';
 import { createTranslation } from '@webkrnl/translation';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -333,7 +333,7 @@ describe('the subsystem', () => {
       }),
     ] as ISubsystemDefinition[];
     const { kernel, root, ds, stored } = await boot({}, units);
-    const settings = kernel.unit<SettingsControl>(SETTINGS_ID).control!;
+    const settings = kernel.unit<ISettingsControl>(SETTINGS_ID).control!;
 
     await ds.commands.setAppearance({ colorScheme: 'dark' });
     expect(settings.commands.get('appearance.colorScheme')).toBe('dark');

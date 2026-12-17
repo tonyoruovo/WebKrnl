@@ -62,9 +62,9 @@ const kernel = new Kernel(
 A settings page:
 
 ```ts
-import type { SettingsControl } from '@webkrnl/settings';
+import type { ISettingsControl } from '@webkrnl/settings';
 
-const { commands, views } = kernel.unit<SettingsControl>('settings').control!;
+const { commands, views } = kernel.unit<ISettingsControl>('settings').control!;
 
 views.values.subscribe(() => render(views.values.getSnapshot()));
 dataSaver.onchange = () => void commands.set('dataSaver', dataSaver.checked);

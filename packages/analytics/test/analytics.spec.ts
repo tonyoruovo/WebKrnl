@@ -9,7 +9,7 @@ import { createGlobalState, createStaticEnvironment } from '@webkrnl/global-stat
 import { createNetwork } from '@webkrnl/network';
 import { createNotificationCenter } from '@webkrnl/notification';
 import { createQueue } from '@webkrnl/queue';
-import { SETTINGS_ID, createSettings, type SettingsControl } from '@webkrnl/settings';
+import { SETTINGS_ID, createSettings, type ISettingsControl } from '@webkrnl/settings';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import {
@@ -290,7 +290,7 @@ describe('the data saver', () => {
       { flushIntervalMs: 20, batchSize: 2 },
       [createSettings()],
     );
-    await kernel.unit<SettingsControl>(SETTINGS_ID).control!.commands.set('dataSaver', true);
+    await kernel.unit<ISettingsControl>(SETTINGS_ID).control!.commands.set('dataSaver', true);
     consent.commands.grant('analytics');
     await vi.waitFor(() => expect(analytics.views.state.getSnapshot().collecting).toBe(true));
     analytics.commands.track('one');

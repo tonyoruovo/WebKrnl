@@ -7,7 +7,7 @@ import { Kernel, NO_CONTROL, type IScheduler, type ISubsystemDefinition } from '
 import { createNetwork } from '@webkrnl/network';
 import { createNotificationCenter } from '@webkrnl/notification';
 import { createQueue } from '@webkrnl/queue';
-import { SETTINGS_ID, createSettings, type SettingsControl } from '@webkrnl/settings';
+import { SETTINGS_ID, createSettings, type ISettingsControl } from '@webkrnl/settings';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import {
@@ -191,7 +191,7 @@ describe('Settings', () => {
       createConsent(),
       createSettings(),
     ]);
-    const settings = kernel.unit<SettingsControl>(SETTINGS_ID).control!;
+    const settings = kernel.unit<ISettingsControl>(SETTINGS_ID).control!;
     await settings.commands.set('locale', 'fr');
     await vi.waitFor(() => expect(i18n.views.state.getSnapshot().locale).toBe('fr'));
     await i18n.commands.ready();

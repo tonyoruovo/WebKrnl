@@ -11,7 +11,7 @@ The page shows every value, with the defaults. The user turns on the data saver 
 ```ts file=main.ts
 import { Kernel } from '@webkrnl/core';
 import { createConsent } from '@webkrnl/consent';
-import { SETTINGS_ID, createSettings, type SettingsControl } from '@webkrnl/settings';
+import { SETTINGS_ID, createSettings, type ISettingsControl } from '@webkrnl/settings';
 
 const kernel = new Kernel([
   createConsent(),
@@ -22,7 +22,7 @@ const kernel = new Kernel([
   }),
 ]);
 await kernel.start();
-const { commands, views } = kernel.unit<SettingsControl>(SETTINGS_ID).control!;
+const { commands, views } = kernel.unit<ISettingsControl>(SETTINGS_ID).control!;
 
 console.log('before:', JSON.stringify(views.values.getSnapshot()));
 await commands.update({ dataSaver: true, 'editor.fontSize': 16 });
@@ -50,7 +50,7 @@ The language is a `user` setting, so it goes to the server. The first save fails
 ```ts file=main.ts
 import { Kernel } from '@webkrnl/core';
 import { createConsent } from '@webkrnl/consent';
-import { SETTINGS_ID, createSettings, type SettingsControl } from '@webkrnl/settings';
+import { SETTINGS_ID, createSettings, type ISettingsControl } from '@webkrnl/settings';
 
 let online = false;
 const kernel = new Kernel(
@@ -68,7 +68,7 @@ const kernel = new Kernel(
   { onError: (error) => console.log('reported:', (error as Error).message) },
 );
 await kernel.start();
-const { commands } = kernel.unit<SettingsControl>(SETTINGS_ID).control!;
+const { commands } = kernel.unit<ISettingsControl>(SETTINGS_ID).control!;
 
 const first = commands.set('locale', 'fr-FR');
 console.log('at once:', commands.get('locale'));

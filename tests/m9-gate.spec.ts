@@ -37,8 +37,8 @@ import { createRealtime, type ISocketLike } from '@webkrnl/realtime';
 import {
   SETTINGS_ID,
   createSettings,
-  type SettingValue,
-  type SettingsControl,
+  type TSettingValue,
+  type ISettingsControl,
 } from '@webkrnl/settings';
 import { createStorage } from '@webkrnl/storage';
 import { createSync } from '@webkrnl/sync';
@@ -77,7 +77,7 @@ function socket(): ISocketLike {
 describe('M9 gate: the whole catalogue', () => {
   it('boots, and the product subsystems work together', async () => {
     const stamp = Date.now();
-    const userSettings = new Map<string, SettingValue>([['locale', 'fr']]);
+    const userSettings = new Map<string, TSettingValue>([['locale', 'fr']]);
     const batches: IAnalyticsBatch[] = [];
     const handlers: IAuthHandlers<{ user: string }> = {
       login: async ({ user }) => ({
@@ -158,7 +158,7 @@ describe('M9 gate: the whole catalogue', () => {
     await vi.waitFor(() => expect(globalState.views.state.getSnapshot().status).toBe('IDLE'));
     expect(globalState.views.state.getSnapshot().tabs).toBeGreaterThanOrEqual(1);
 
-    const settings = kernel.unit<SettingsControl>(SETTINGS_ID).control!;
+    const settings = kernel.unit<ISettingsControl>(SETTINGS_ID).control!;
     const i18n = kernel.unit<TranslationControl>(TRANSLATION_ID).control!;
     const analytics = kernel.unit<IAnalyticsControl>(ANALYTICS_ID).control!;
     const consent = kernel.unit<IConsentControl>(CONSENT_ID).control!;

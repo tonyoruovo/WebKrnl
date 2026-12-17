@@ -26,7 +26,7 @@
  * @author MathAid
  */
 
-import type { SettingDefinition } from '@webkrnl/settings';
+import type { ISettingDefinition } from '@webkrnl/settings';
 
 import { APPEARANCE_KEYS, DEFAULT_APPEARANCE, THEME_STORAGE_KEY } from './design-system.const';
 import type {
@@ -68,7 +68,7 @@ export const CHECKS: Readonly<Record<keyof IAppearancePreferences, (value: unkno
  *
  * @public
  */
-export const APPEARANCE_SETTINGS: Readonly<Record<string, SettingDefinition>> = Object.fromEntries(
+export const APPEARANCE_SETTINGS: Readonly<Record<string, ISettingDefinition>> = Object.fromEntries(
   (Object.keys(APPEARANCE_KEYS) as (keyof IAppearancePreferences)[]).map((key) => [
     APPEARANCE_KEYS[key],
     { default: DEFAULT_APPEARANCE[key], validate: CHECKS[key], kind: 'device' as const },

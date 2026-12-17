@@ -13,8 +13,8 @@ import {
   SETTINGS_ID,
   createSettings,
   optimisticUpdate,
-  type SettingsControl,
-  type SettingsOptions,
+  type ISettingsControl,
+  type ISettingsOptions,
 } from '../src';
 
 const scheduler: IScheduler = {
@@ -32,7 +32,7 @@ afterEach(async () => {
 let clock = 1_000;
 
 async function boot(
-  options: SettingsOptions = {},
+  options: ISettingsOptions = {},
   extra: {
     persistence?: ReturnType<typeof createMemoryPersistence>;
     units?: ISubsystemDefinition[];
@@ -60,7 +60,7 @@ async function boot(
   return {
     kernel,
     errors,
-    settings: kernel.unit<SettingsControl>(SETTINGS_ID).control!,
+    settings: kernel.unit<ISettingsControl>(SETTINGS_ID).control!,
     consent: kernel.unit<IConsentControl>('consent').control!,
   };
 }

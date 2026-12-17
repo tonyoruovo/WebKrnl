@@ -1,0 +1,33 @@
+/**
+ * @fileoverview
+ * @summary The constants of `@webkrnl/settings`.
+ * @author MathAid
+ */
+
+/**
+ * @summary The id the Settings subsystem registers under.
+ * @constant {'settings'}
+ * @public
+ */
+export const SETTINGS_ID = 'settings';
+
+/**
+ * @summary The event broadcast (Window scope) after each change, with the changed {@linkcode ISettingRecord}s.
+ * @constant {'settings:changed'}
+ * @public
+ */
+export const SETTINGS_CHANGED = 'settings:changed';
+
+/**
+ * @summary The event a starting Settings broadcasts to ask the other tabs for their records.
+ * @constant {'settings:sync'}
+ * @public
+ */
+export const SETTINGS_SYNC = 'settings:sync';
+
+/**
+ * @summary The event other tabs answer `settings:sync` with: their records.
+ * @constant {'settings:state'}
+ * @public
+ */
+export const SETTINGS_STATE = 'settings:state';

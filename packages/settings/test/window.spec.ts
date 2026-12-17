@@ -14,7 +14,7 @@ import { createNotificationCenter } from '@webkrnl/notification';
 import { createQueue } from '@webkrnl/queue';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { SETTINGS_ID, createSettings, type SettingsOptions, type SettingsControl } from '../src';
+import { SETTINGS_ID, createSettings, type ISettingsOptions, type ISettingsControl } from '../src';
 
 const scheduler: IScheduler = {
   kind: 'timeout',
@@ -32,7 +32,7 @@ let clock = 1_000;
 
 async function tab(
   channel: string,
-  options: SettingsOptions = {},
+  options: ISettingsOptions = {},
   persistence?: IStatePersistence,
 ) {
   const notification = createNotificationCenter();
@@ -55,7 +55,7 @@ async function tab(
         .connection,
     ).toBe('connected'),
   );
-  return kernel.unit<SettingsControl>(SETTINGS_ID).control!;
+  return kernel.unit<ISettingsControl>(SETTINGS_ID).control!;
 }
 
 describe('Settings in Window scope', () => {

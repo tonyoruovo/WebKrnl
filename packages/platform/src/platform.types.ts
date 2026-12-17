@@ -23,7 +23,7 @@ import type { INetworkControl, INetworkOptions } from '@webkrnl/network';
 import type { INotificationControl, INotificationOptions } from '@webkrnl/notification';
 import type { IQueueControl, IQueueOptions } from '@webkrnl/queue';
 import type { IRealtimeControl, IRealtimeOptions } from '@webkrnl/realtime';
-import type { SettingsControl, SettingsOptions } from '@webkrnl/settings';
+import type { ISettingsControl, ISettingsOptions } from '@webkrnl/settings';
 import type { StorageControl, StorageOptions } from '@webkrnl/storage';
 import type { SyncControl, SyncOptions } from '@webkrnl/sync';
 import type { TranslationControl, TranslationOptions } from '@webkrnl/translation';
@@ -75,7 +75,7 @@ export interface IPlatformControls {
   /**
    * @summary Settings.
    */
-  readonly settings: SettingsControl;
+  readonly settings: ISettingsControl;
   /**
    * @summary Network.
    */
@@ -170,7 +170,7 @@ export interface IPlatformOptions {
   /**
    * @summary Settings. With the Design System, its appearance settings are added.
    */
-  readonly settings?: boolean | SettingsOptions;
+  readonly settings?: boolean | ISettingsOptions;
   /**
    * @summary Network.
    */
