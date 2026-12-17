@@ -76,7 +76,15 @@ import {
   type IFingerprintTrail,
 } from '@webkrnl/core';
 
-import { TIERS, QUEUE_ID, TASK_PRIORITY, DEAD_LETTER_COLLECTION } from './queue.const';
+import {
+  TIERS,
+  QUEUE_ID,
+  TASK_PRIORITY,
+  DEAD_LETTER_COLLECTION,
+  GLOBAL_STATE_ID,
+  STORAGE_ID,
+  AUTH_ID,
+} from './queue.const';
 import { QueueRejectedError } from './queue.error';
 import { after } from './queue.io';
 import type {
@@ -209,7 +217,7 @@ export function createQueue(options: IQueueOptions = {}): IQueue {
     }
   };
 
-  const admission = () => context?.dependency<IAdmissionControl>('global-state');
+  const admission = () => context?.dependency<IAdmissionControl>(GLOBAL_STATE_ID);
 
   function refuse(envelope: IPacketEnvelope, reason: TRejectionReason, detail?: string): never {
     const message = detail ?? reason;
@@ -429,9 +437,9 @@ export function createQueue(options: IQueueOptions = {}): IQueue {
     scope: 'tab',
     kind: 'centralized',
     requires: [
-      { target: 'global-state', kind: 'optional' },
-      { target: 'storage', kind: 'optional' },
-      { target: 'auth', kind: 'optional' },
+      { target: GLOBAL_STATE_ID, kind: 'optional' },
+      { target: STORAGE_ID, kind: 'optional' },
+      { target: AUTH_ID, kind: 'optional' },
     ],
     state: {
       initial: {
@@ -464,7 +472,7 @@ export function createQueue(options: IQueueOptions = {}): IQueue {
       const stopStorage =
         options.persistDeadLetters === false
           ? () => {}
-          : ctx.watch<ICollectionSource>('storage', (storage) => {
+          : ctx.watch<ICollectionSource>(STORAGE_ID, (storage) => {
               // A unit with the id `storage` that is not Storage (a test double) has no collections.
               if (typeof storage?.commands?.collection !== 'function') {
                 stored = null;

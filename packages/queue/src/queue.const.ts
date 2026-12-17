@@ -66,3 +66,30 @@ export const SETTLE_OUTCOMES = Object.freeze([
   'dead-lettered',
   'rejected',
 ] as const);
+
+/**
+ * @summary The id of the Auth subsystem (`@webkrnl/auth`).
+ * @description `@webkrnl/queue` does not depend on `@webkrnl/auth`, so it keeps its own copy.
+ * It must equal `AUTH_ID` of `@webkrnl/auth`. A test in `@webkrnl/platform` checks this.
+ * @constant
+ * @internal
+ */
+export const AUTH_ID = 'auth';
+
+/**
+ * @summary The id of the Global State subsystem (`@webkrnl/global-state`).
+ * @description `@webkrnl/queue` does not depend on `@webkrnl/global-state`, so it keeps its own copy.
+ * It must equal `GLOBAL_STATE_ID` of `@webkrnl/global-state`. A test in `@webkrnl/platform` checks this.
+ * @constant
+ * @internal
+ */
+export const GLOBAL_STATE_ID = 'global-state';
+
+/**
+ * @summary The id of the Storage subsystem (`@webkrnl/storage`).
+ * @description `@webkrnl/queue` does not depend on `@webkrnl/storage`, so it keeps its own copy.
+ * It must equal `STORAGE_ID` of `@webkrnl/storage`. A test in `@webkrnl/platform` checks this.
+ * @constant
+ * @internal
+ */
+export const STORAGE_ID = 'storage';
