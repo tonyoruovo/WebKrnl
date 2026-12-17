@@ -1,7 +1,16 @@
-import type { CanonicalKey, ICanonicalKeySegments, UnderlyingPlatform } from './types';
-import { anyNil, isNil } from './util';
+/**
+ * @fileoverview
+ * @summary The undefined of `@webkrnl/storage`.
+ * @author MathAid
+ */
 
-const PLATFORMS = new Set<UnderlyingPlatform>([
+import { SEP } from './storage.const';
+import { CanonicalKeyError } from './storage.error';
+import { isNil } from './storage.schema';
+import type { TUnderlyingPlatform, ICanonicalKeySegments, TCanonicalKey } from './storage.types';
+import { anyNil } from './storage.utils';
+
+const PLATFORMS = new Set<TUnderlyingPlatform>([
   'android',
   'ios',
   'win',
@@ -16,8 +25,6 @@ const PLATFORMS = new Set<UnderlyingPlatform>([
   'iot',
 ]);
 
-const SEP = ':';
-
 /**
  * Build a canonical key string from its constituent segments.
  *
@@ -29,19 +36,20 @@ const SEP = ':';
  * - `platformVersion` is a positive integer.
  * - No segment (except `actualKey`) contains the separator character.
  */
-export function buildCanonicalKey(segments: ICanonicalKeySegments): CanonicalKey {
+export function buildCanonicalKey(segments: ICanonicalKeySegments): TCanonicalKey {
   const { domain, platform, platformVersion, callingModule, actualKey } = segments;
 
-  if (!domain) throw new Error('[CanonicalKey] "domain" must not be empty.');
-  if (!platform) throw new Error('[CanonicalKey] "platform" must not be empty.');
-  if (!callingModule) throw new Error('[CanonicalKey] "callingModule" must not be empty.');
-  if (!actualKey) throw new Error('[CanonicalKey] "actualKey" must not be empty.');
+  if (!domain) throw new CanonicalKeyError('[CanonicalKey] "domain" must not be empty.');
+  if (!platform) throw new CanonicalKeyError('[CanonicalKey] "platform" must not be empty.');
+  if (!callingModule)
+    throw new CanonicalKeyError('[CanonicalKey] "callingModule" must not be empty.');
+  if (!actualKey) throw new CanonicalKeyError('[CanonicalKey] "actualKey" must not be empty.');
 
   if (!PLATFORMS.has(platform)) {
-    throw new Error(`[CanonicalKey] Unknown platform "${platform}".`);
+    throw new CanonicalKeyError(`[CanonicalKey] Unknown platform "${platform}".`);
   }
   if (!Number.isInteger(platformVersion) || platformVersion < 0) {
-    throw new Error(
+    throw new CanonicalKeyError(
       `[CanonicalKey] "platformVersion" must be a non-negative integer, got ${platformVersion}.`,
     );
   }
@@ -51,14 +59,14 @@ export function buildCanonicalKey(segments: ICanonicalKeySegments): CanonicalKey
     ['callingModule', callingModule],
   ] as const) {
     if (val.includes(SEP)) {
-      throw new Error(
+      throw new CanonicalKeyError(
         `[CanonicalKey] Segment "${name}" must not contain the separator character "${SEP}". ` +
           `Got: "${val}"`,
       );
     }
   }
 
-  return `${domain}${SEP}${platform}${SEP}${platformVersion}${SEP}${callingModule}${SEP}${actualKey}` as CanonicalKey;
+  return `${domain}${SEP}${platform}${SEP}${platformVersion}${SEP}${callingModule}${SEP}${actualKey}` as TCanonicalKey;
 }
 
 /**
@@ -74,14 +82,14 @@ export function parseCanonicalKey(key: string): ICanonicalKeySegments | null {
   const actualKey = rest.join(SEP); // rejoin in case actualKey contained ':'
 
   if (!domain || !platform || !platformVersionStr || !callingModule || !actualKey) return null;
-  if (!PLATFORMS.has(platform as UnderlyingPlatform)) return null;
+  if (!PLATFORMS.has(platform as TUnderlyingPlatform)) return null;
 
   const platformVersion = Number(platformVersionStr);
   if (!Number.isInteger(platformVersion) || platformVersion < 0) return null;
 
   return {
     domain,
-    platform: platform as UnderlyingPlatform,
+    platform: platform as TUnderlyingPlatform,
     platformVersion,
     callingModule,
     actualKey,
@@ -93,16 +101,18 @@ export function parseCanonicalKey(key: string): ICanonicalKeySegments | null {
  * e.g. `"myapp:chrome:130:auth-module:"` matches every key that module wrote.
  */
 export function buildModulePrefix(path: ICanonicalKeySegments): string;
+
 /**
  * Build a prefix string for querying all keys within a given module scope.
  * e.g. `"myapp:chrome:130:auth-module:"` matches every key that module wrote.
  */
 export function buildModulePrefix(
   domain: string,
-  platform: UnderlyingPlatform,
+  platform: TUnderlyingPlatform,
   platformVersion: number,
   callingModule: string,
 ): string;
+
 export function buildModulePrefix(...args: unknown[]): string {
   const [domain, platform, platformVersion, callingModule] = args;
   if (isNil(domain)) return '';

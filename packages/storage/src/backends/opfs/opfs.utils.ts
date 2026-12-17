@@ -20,23 +20,19 @@
  * in-memory manifest - callers (i.e., OPFSBackend) are responsible for
  * updating the manifest after calling helpers.
  */
-import type { CanonicalKey } from '../../types';
 
+import { CanonicalKeyError } from '../../storage.error';
+import type { TCanonicalKey } from '../../storage.types';
+
+import { MANIFEST_FILENAME, WAL_FILENAME } from './opfs.const';
 import { decodeBytes, encodeString } from './opfs.io';
 import type {
-  IFileIOAdapter,
   IIOAdapterFactory,
-  Manifest,
-  ManifestWire,
-  WALFile,
+  TManifest,
+  IFileIOAdapter,
+  TManifestWire,
+  IWALFile,
 } from './opfs.types';
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Manifest helpers
-// ─────────────────────────────────────────────────────────────────────────────
-
-/** Filename of the manifest inside the OPFS root directory. */
-export const MANIFEST_FILENAME = '_manifest.json';
 
 /**
  * Read and deserialize `_manifest.json` from the OPFS root directory.
@@ -57,14 +53,14 @@ export const MANIFEST_FILENAME = '_manifest.json';
 export async function readManifest(
   dir: FileSystemDirectoryHandle,
   factory: IIOAdapterFactory,
-): Promise<Manifest> {
+): Promise<TManifest> {
   let adapter: IFileIOAdapter | null = null;
   try {
     const handle = await dir.getFileHandle(MANIFEST_FILENAME, { create: true });
     adapter = await factory.open(handle);
     const bytes = await adapter.readAll();
     if (bytes.byteLength === 0) return new Map();
-    const wire = JSON.parse(decodeBytes(bytes)) as ManifestWire;
+    const wire = JSON.parse(decodeBytes(bytes)) as TManifestWire;
     return new Map(wire);
   } catch {
     // Corrupt or unreadable manifest - start fresh; WAL replay handles recovery
@@ -82,7 +78,7 @@ export async function readManifest(
  * every successful transaction commit. The manifest file is fully replaced
  * on each write - no partial updates.
  *
- * `Map` is serialized as a `ManifestWire` array because `JSON.stringify(map)`
+ * `Map` is serialized as a `TManifestWire` array because `JSON.stringify(map)`
  * produces `{}`.
  *
  * @param dir      - The OPFS root directory handle.
@@ -92,9 +88,9 @@ export async function readManifest(
 export async function writeManifest(
   dir: FileSystemDirectoryHandle,
   factory: IIOAdapterFactory,
-  manifest: Manifest,
+  manifest: TManifest,
 ): Promise<void> {
-  const wire: ManifestWire = [...manifest.entries()];
+  const wire: TManifestWire = [...manifest.entries()];
   const bytes: Uint8Array = encodeString(JSON.stringify(wire));
   let adapter: IFileIOAdapter | null = null;
   try {
@@ -105,13 +101,6 @@ export async function writeManifest(
     await adapter?.close();
   }
 }
-
-// ─────────────────────────────────────────────────────────────────────────────
-// WAL helpers
-// ─────────────────────────────────────────────────────────────────────────────
-
-/** Filename of the WAL inside the OPFS root directory. */
-export const WAL_FILENAME = '_wal.json';
 
 /**
  * Read and deserialize `_wal.json` from the OPFS root directory.
@@ -132,14 +121,14 @@ export const WAL_FILENAME = '_wal.json';
 export async function readWAL(
   dir: FileSystemDirectoryHandle,
   factory: IIOAdapterFactory,
-): Promise<WALFile | null> {
+): Promise<IWALFile | null> {
   let adapter: IFileIOAdapter | null = null;
   try {
     const handle = await dir.getFileHandle(WAL_FILENAME, { create: true });
     adapter = await factory.open(handle);
     const bytes = await adapter.readAll();
     if (bytes.byteLength === 0) return null;
-    return JSON.parse(decodeBytes(bytes)) as WALFile;
+    return JSON.parse(decodeBytes(bytes)) as IWALFile;
   } catch {
     return null;
   } finally {
@@ -148,7 +137,7 @@ export async function readWAL(
 }
 
 /**
- * Serialize and write a {@link WALFile} to `_wal.json`.
+ * Serialize and write a {@link IWALFile} to `_wal.json`.
  *
  * @remarks
  * This is always the **first** step of a transaction commit. Writing the WAL
@@ -162,7 +151,7 @@ export async function readWAL(
 export async function writeWAL(
   dir: FileSystemDirectoryHandle,
   factory: IIOAdapterFactory,
-  wal: WALFile,
+  wal: IWALFile,
 ): Promise<void> {
   const bytes = encodeString(JSON.stringify(wal));
   let adapter: IFileIOAdapter | null = null;
@@ -233,10 +222,12 @@ export async function clearWAL(
  * @returns   The OPFS-relative path (no leading slash).
  * @throws    If `key` has fewer than 5 colon-delimited segments.
  */
-export function keyToFilePath(key: CanonicalKey): string {
+export function keyToFilePath(key: TCanonicalKey): string {
   const parts = key.split(':');
   if (parts.length < 5) {
-    throw new Error(`[OPFS] Cannot derive file path from malformed canonical key: "${key}"`);
+    throw new CanonicalKeyError(
+      `[OPFS] Cannot derive file path from malformed canonical key: "${key}"`,
+    );
   }
   const [domain, platform, version, module, ...rest] = parts;
   // actualKey may contain colons - percent-encode them for filesystem safety

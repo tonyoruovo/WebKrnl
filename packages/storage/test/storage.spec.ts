@@ -15,11 +15,11 @@ import {
   StorageValidationError,
   createStatePersistence,
   createStorage,
-  type CorruptEntry,
-  type QuotaAlert,
-  type StorageChange,
-  type StorageControl,
-  type StorageOptions,
+  type ICorruptEntry,
+  type IQuotaAlert,
+  type IStorageChange,
+  type IStorageControl,
+  type IStorageOptions,
 } from '../src';
 
 const platforms: ReturnType<typeof createTestPlatform>[] = [];
@@ -51,7 +51,7 @@ async function raw(
 }
 
 /** One "tab": a platform with Storage on the main thread, and a listener of Storage broadcasts. */
-async function tab(options: StorageOptions & { crypto?: boolean } = {}) {
+async function tab(options: IStorageOptions & { crypto?: boolean } = {}) {
   const events: { eventId: string; payload: unknown }[] = [];
   const listener: ISubsystemDefinition = {
     id: 'listener',
@@ -84,7 +84,7 @@ async function tab(options: StorageOptions & { crypto?: boolean } = {}) {
   await platform.start();
   return {
     platform,
-    storage: platform.unit<StorageControl>(STORAGE_ID).control!,
+    storage: platform.unit<IStorageControl>(STORAGE_ID).control!,
     crypto: crypto ? platform.unit<ICryptoControl>(CRYPTO_ID).control! : undefined,
     events,
   };
@@ -156,7 +156,7 @@ describe('Storage', () => {
     expect(
       events
         .filter((e) => e.eventId === STORAGE_CORRUPT)
-        .map((e) => (e.payload as CorruptEntry).key),
+        .map((e) => (e.payload as ICorruptEntry).key),
     ).toEqual(['old']);
   });
 
@@ -208,7 +208,7 @@ describe('Storage', () => {
     expect(await vault.get('pin')).toBeUndefined();
     expect(await vault.count()).toBe(0);
     await platform.settle();
-    const corrupt = events.find((e) => e.eventId === STORAGE_CORRUPT)?.payload as CorruptEntry;
+    const corrupt = events.find((e) => e.eventId === STORAGE_CORRUPT)?.payload as ICorruptEntry;
     expect(corrupt).toMatchObject({
       collection: 'vault',
       key: 'pin',
@@ -294,8 +294,8 @@ describe('Storage', () => {
     const database = fresh();
     const first = await tab({ database });
     const second = await tab({ database });
-    const seen: StorageChange[] = [];
-    const remote: StorageChange[] = [];
+    const seen: IStorageChange[] = [];
+    const remote: IStorageChange[] = [];
     first.storage.commands.collection({ name: 'cart' }).subscribe((change) => seen.push(change));
     second.storage.commands.collection({ name: 'cart' }).subscribe((change) => remote.push(change));
 
@@ -368,7 +368,7 @@ describe('Storage', () => {
         return events.filter((e) => e.eventId === STORAGE_QUOTA).length;
       })
       .toBeGreaterThan(0);
-    const alert = events.find((e) => e.eventId === STORAGE_QUOTA)!.payload as QuotaAlert;
+    const alert = events.find((e) => e.eventId === STORAGE_QUOTA)!.payload as IQuotaAlert;
     expect(alert.level).toBe('critical');
     expect(storage.views.state.getSnapshot().quota).not.toBeNull();
   });

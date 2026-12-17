@@ -34,7 +34,7 @@
  */
 
 import { WebStorageBackend } from './webstorage.backend';
-import type { WebStorageConfig } from './webstorage.types';
+import type { IWebStorageConfig } from './webstorage.types';
 
 /**
  * @summary `sessionStorage`-backed implementation of `IStorageBackend<string>`.
@@ -76,13 +76,13 @@ export class SessionStorageBackend extends WebStorageBackend {
 
   /**
    * @summary Makes a `SessionStorageBackend`.
-   * @param config - Optional configuration. See {@link WebStorageConfig}.
+   * @param config - Optional configuration. See {@link IWebStorageConfig}.
    *
    * @throws {DOMException} `SecurityError` if `window.sessionStorage` is not
    *   accessible in the current execution environment (e.g., sandboxed iframe
    *   without `allow-same-origin`).
    */
-  constructor(config: WebStorageConfig = {}) {
+  constructor(config: IWebStorageConfig = {}) {
     super(window.sessionStorage, 'sessionstorage', config);
   }
 }

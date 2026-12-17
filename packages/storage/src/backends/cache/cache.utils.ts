@@ -1,16 +1,18 @@
-// ─────────────────────────────────────────────────────────────────────────────
-// URL key helpers
-// ─────────────────────────────────────────────────────────────────────────────
+/**
+ * @fileoverview
+ * @summary The undefined of `@webkrnl/backends` (cache).
+ * @author MathAid
+ */
 
-import type { CanonicalKey, StorageEnvelope } from '../../types';
+import type { TCanonicalKey, IStorageEnvelope } from '../../storage.types';
 
 import {
   CACHE_KEY_NAMESPACE,
-  HDR_BACKEND,
-  HDR_EXPIRES_AT,
   HDR_SCHEMA_VERSION,
-  HDR_WEIGHT,
   HDR_WRITTEN_AT,
+  HDR_EXPIRES_AT,
+  HDR_WEIGHT,
+  HDR_BACKEND,
 } from './cache.const';
 
 /**
@@ -40,7 +42,7 @@ import {
  * @see {@link urlToCanonicalKey} for the inverse operation.
  * @see {@link CACHE_KEY_NAMESPACE} for the namespace constant.
  */
-export function canonicalKeyToURL(key: CanonicalKey): string {
+export function canonicalKeyToURL(key: TCanonicalKey): string {
   return `${CACHE_KEY_NAMESPACE}/${encodeURIComponent(key)}`;
 }
 
@@ -61,14 +63,15 @@ export function canonicalKeyToURL(key: CanonicalKey): string {
  *
  * @see {@link canonicalKeyToURL} for the forward direction.
  */
-export function urlToCanonicalKey(url: string): CanonicalKey | null {
+export function urlToCanonicalKey(url: string): TCanonicalKey | null {
   const prefix = `${CACHE_KEY_NAMESPACE}/`;
   if (!url.startsWith(prefix)) return null;
-  return decodeURIComponent(url.slice(prefix.length)) as CanonicalKey;
+  return decodeURIComponent(url.slice(prefix.length)) as TCanonicalKey;
 }
+
 // ── Helper: build a Response from an envelope ─────────────────────────────
 
-export function buildResponse(envelope: StorageEnvelope<string>): Response {
+export function buildResponse(envelope: IStorageEnvelope<string>): Response {
   const body = JSON.stringify(envelope);
   const headers = new Headers();
   headers.set('Content-Type', 'application/json');
@@ -83,9 +86,9 @@ export function buildResponse(envelope: StorageEnvelope<string>): Response {
 
 // ── Helper: extract envelope from a Response ──────────────────────────────
 
-export async function extractEnvelope(response: Response): Promise<StorageEnvelope<string>> {
+export async function extractEnvelope(response: Response): Promise<IStorageEnvelope<string>> {
   const text = await response.text();
-  return JSON.parse(text) as StorageEnvelope<string>;
+  return JSON.parse(text) as IStorageEnvelope<string>;
 }
 
 // ── Helper: get expires_at from headers without reading body ──────────────

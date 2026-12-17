@@ -1,20 +1,32 @@
-import type {
-  BackendKind,
-  CanonicalKey,
-  CapabilityResult,
-  EvictionPolicy,
-  IStorageBackend,
-  QuotaEstimate,
-  ReadOptions,
-  StorageEnvelope,
-  StorageQuery,
-  TransactionStrength,
-  WriteOptions,
-} from '../../types';
-import { sizeOf } from '../../util';
+/**
+ * @fileoverview
+ * @summary The undefined of `@webkrnl/backends` (memory).
+ * @author MathAid
+ */
 
-import { useMemoryStore, type MemoryStore } from './memory.store';
-import { MemoryTransaction, type BufferedOp } from './memory.transaction';
+import {
+  BackendNotReadyError,
+  TransactionStrengthError,
+  UnknownTransactionError,
+} from '../../storage.error';
+import type {
+  IStorageBackend,
+  TBackendKind,
+  TTransactionStrength,
+  ICapabilityResult,
+  TCanonicalKey,
+  IStorageEnvelope,
+  IWriteOptions,
+  IReadOptions,
+  IStorageQuery,
+  IQuotaEstimate,
+  TEvictionPolicy,
+} from '../../storage.types';
+import { sizeOf } from '../../storage.utils';
+
+import { useMemoryStore } from './memory.store';
+import { MemoryTransaction } from './memory.transaction';
+import type { IMemoryStore, IBufferedOp } from './memory.types';
 
 /**
  * @summary The memory backend: a `Map` of envelopes, with no durability.
@@ -55,7 +67,7 @@ import { MemoryTransaction, type BufferedOp } from './memory.transaction';
  * @public
  */
 export class MemoryBackend implements IStorageBackend<unknown> {
-  private store: MemoryStore;
+  private store: IMemoryStore;
 
   /**
    * @summary Makes a memory backend on the shared store of the module.
@@ -68,7 +80,7 @@ export class MemoryBackend implements IStorageBackend<unknown> {
    * @summary The kind of the backend: `memory`.
    * @returns The kind of the backend.
    */
-  get kind(): BackendKind {
+  get kind(): TBackendKind {
     return this.store.kind;
   }
 
@@ -76,7 +88,7 @@ export class MemoryBackend implements IStorageBackend<unknown> {
    * @summary The strongest transaction of the backend: `best-effort`.
    * @returns The strongest transaction strength.
    */
-  get transactionStrength(): TransactionStrength {
+  get transactionStrength(): TTransactionStrength {
     return this.store.transactionStrength;
   }
 
@@ -97,11 +109,11 @@ export class MemoryBackend implements IStorageBackend<unknown> {
    * ```ts
    * await backend.probe(); // { available: true, latency: 0.01 }
    * ```
-   * @returns {Promise<CapabilityResult>} `available: true` and the latency of the test.
+   * @returns {Promise<ICapabilityResult>} `available: true` and the latency of the test.
    */
-  async probe(): Promise<CapabilityResult> {
+  async probe(): Promise<ICapabilityResult> {
     const start = performance.now();
-    const testKey = '__probe__' as CanonicalKey;
+    const testKey = '__probe__' as TCanonicalKey;
     this.store._store.set(testKey, {
       payload: 'ok',
       schema_version: 0,
@@ -156,16 +168,16 @@ export class MemoryBackend implements IStorageBackend<unknown> {
    * ```ts
    * await backend.write(key, envelope);
    * ```
-   * @param {CanonicalKey} key The key.
-   * @param {StorageEnvelope<unknown>} envelope The envelope.
-   * @param {WriteOptions} [options] The transaction of the write.
+   * @param {TCanonicalKey} key The key.
+   * @param {IStorageEnvelope<unknown>} envelope The envelope.
+   * @param {IWriteOptions} [options] The transaction of the write.
    * @returns {Promise<void>} Resolves when the write is done or buffered.
-   * @throws {Error} When the backend is not initialized, or the transaction is not open.
+   * @throws {BackendNotReadyError | UnknownTransactionError} When the backend is not initialized, or the transaction is not open.
    */
   async write(
-    key: CanonicalKey,
-    envelope: StorageEnvelope<unknown>,
-    options?: WriteOptions,
+    key: TCanonicalKey,
+    envelope: IStorageEnvelope<unknown>,
+    options?: IWriteOptions,
   ): Promise<void> {
     this._assertInitialized();
 
@@ -187,12 +199,15 @@ export class MemoryBackend implements IStorageBackend<unknown> {
    * ```ts
    * const envelope = await backend.read(key);
    * ```
-   * @param {CanonicalKey} key The key.
-   * @param {ReadOptions} [options] Expiry handling.
-   * @returns {Promise<StorageEnvelope<unknown> | null>} The envelope, or `null` when it is missing or expired.
-   * @throws {Error} When the backend is not initialized.
+   * @param {TCanonicalKey} key The key.
+   * @param {IReadOptions} [options] Expiry handling.
+   * @returns {Promise<IStorageEnvelope<unknown> | null>} The envelope, or `null` when it is missing or expired.
+   * @throws {BackendNotReadyError} When the backend is not initialized.
    */
-  async read(key: CanonicalKey, options?: ReadOptions): Promise<StorageEnvelope<unknown> | null> {
+  async read(
+    key: TCanonicalKey,
+    options?: IReadOptions,
+  ): Promise<IStorageEnvelope<unknown> | null> {
     this._assertInitialized();
 
     const entry = this.store._store.get(key) ?? null;
@@ -217,13 +232,13 @@ export class MemoryBackend implements IStorageBackend<unknown> {
    * ```ts
    * await backend.delete(key);
    * ```
-   * @param {CanonicalKey} key The key.
+   * @param {TCanonicalKey} key The key.
    * @param {object} [options] The transaction of the delete.
    * @returns {Promise<void>} Resolves when the delete is done or buffered.
-   * @throws {Error} When the backend is not initialized, or the transaction is not open.
+   * @throws {BackendNotReadyError | UnknownTransactionError} When the backend is not initialized, or the transaction is not open.
    */
   async delete(
-    key: CanonicalKey,
+    key: TCanonicalKey,
     options?: { transactionId?: string; signal?: AbortSignal },
   ): Promise<void> {
     this._assertInitialized();
@@ -248,7 +263,7 @@ export class MemoryBackend implements IStorageBackend<unknown> {
    * @param {string} [prefix] The prefix. Without it, the store is emptied.
    * @param {object} [options] The transaction and the signal of the clear.
    * @returns {Promise<void>} Resolves when the entries are deleted or the clear is buffered.
-   * @throws {Error} When the backend is not initialized, or the signal aborts.
+   * @throws {BackendNotReadyError} When the backend is not initialized, or the signal aborts.
    */
   async clear(
     prefix?: string,
@@ -287,19 +302,19 @@ export class MemoryBackend implements IStorageBackend<unknown> {
    * ```ts
    * await backend.query({ prefix: 'shop:browser:1:orders:', limit: 20 });
    * ```
-   * @param {StorageQuery} q The criteria.
+   * @param {IStorageQuery} q The criteria.
    * @param {object} [options] The signal of the query.
-   * @returns {Promise<Array<{ key: CanonicalKey; envelope: StorageEnvelope<unknown> }>>} The matching entries, in insertion order.
-   * @throws {Error} When the backend is not initialized, or the signal aborts.
+   * @returns {Promise<Array<{ key: TCanonicalKey; envelope: IStorageEnvelope<unknown> }>>} The matching entries, in insertion order.
+   * @throws {BackendNotReadyError} When the backend is not initialized, or the signal aborts.
    */
   async query(
-    q: StorageQuery,
+    q: IStorageQuery,
     options?: { signal?: AbortSignal },
-  ): Promise<Array<{ key: CanonicalKey; envelope: StorageEnvelope<unknown> }>> {
+  ): Promise<Array<{ key: TCanonicalKey; envelope: IStorageEnvelope<unknown> }>> {
     this._assertInitialized();
 
     const excludeExpired = q.excludeExpired ?? true;
-    const results: Array<{ key: CanonicalKey; envelope: StorageEnvelope<unknown> }> = [];
+    const results: Array<{ key: TCanonicalKey; envelope: IStorageEnvelope<unknown> }> = [];
 
     for (const [key, envelope] of this.store._store) {
       options?.signal?.throwIfAborted();
@@ -330,7 +345,7 @@ export class MemoryBackend implements IStorageBackend<unknown> {
    * ```
    * @param {string} [prefix] The prefix. Without it, all entries count.
    * @returns {Promise<number>} The number of entries.
-   * @throws {Error} When the backend is not initialized.
+   * @throws {BackendNotReadyError} When the backend is not initialized.
    */
   async count(prefix?: string): Promise<number> {
     this._assertInitialized();
@@ -351,23 +366,23 @@ export class MemoryBackend implements IStorageBackend<unknown> {
    * ```ts
    * const tx = await backend.beginTransaction();
    * ```
-   * @param {TransactionStrength} [strength] The strength to ask for. Only `best-effort` is possible.
+   * @param {TTransactionStrength} [strength] The strength to ask for. Only `best-effort` is possible.
    * @returns {Promise<MemoryTransaction<any>>} The transaction.
-   * @throws {Error} When the backend is not initialized, or a stronger transaction is asked for.
+   * @throws {BackendNotReadyError | TransactionStrengthError} When the backend is not initialized, or a stronger transaction is asked for.
    */
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  async beginTransaction(strength?: TransactionStrength): Promise<MemoryTransaction<any>> {
+  async beginTransaction(strength?: TTransactionStrength): Promise<MemoryTransaction<any>> {
     this._assertInitialized();
 
     if (strength && strength !== 'best-effort') {
-      throw new Error(
+      throw new TransactionStrengthError(
         `[MemoryBackend] Requested transaction strength "${strength}" but ` +
           `this backend only supports "${this.transactionStrength}". Use IndexedDB for stronger guarantees.`,
       );
     }
 
     const tx = new MemoryTransaction<unknown>(
-      (txId: string, ops: BufferedOp<unknown>[]) => this._applyOps(txId, ops),
+      (txId: string, ops: IBufferedOp<unknown>[]) => this._applyOps(txId, ops),
       (txId: string) => this.store._transactions.delete(txId),
     );
     this.store._transactions.set(tx.id, tx);
@@ -405,10 +420,10 @@ export class MemoryBackend implements IStorageBackend<unknown> {
    * ```ts
    * const { used, ratio } = await backend.estimateQuota();
    * ```
-   * @returns {Promise<QuotaEstimate>} The estimate.
-   * @throws {Error} When the backend is not initialized.
+   * @returns {Promise<IQuotaEstimate>} The estimate.
+   * @throws {BackendNotReadyError} When the backend is not initialized.
    */
-  async estimateQuota(): Promise<QuotaEstimate> {
+  async estimateQuota(): Promise<IQuotaEstimate> {
     this._assertInitialized();
 
     let used = 0;
@@ -443,17 +458,17 @@ export class MemoryBackend implements IStorageBackend<unknown> {
    * await backend.evict(1024 * 1024, 'lfu');
    * ```
    * @param {number} targetBytes The bytes to free.
-   * @param {EvictionPolicy} policy The tie-break between entries of the same weight.
+   * @param {TEvictionPolicy} policy The tie-break between entries of the same weight.
    * @param {Function} [comparator] The order for the `user` policy.
    * @returns {Promise<number>} The bytes freed (an estimate from {@linkcode sizeOf}).
-   * @throws {Error} When the backend is not initialized.
+   * @throws {BackendNotReadyError} When the backend is not initialized.
    */
   async evict(
     targetBytes: number,
-    policy: EvictionPolicy,
+    policy: TEvictionPolicy,
     comparator?: (
-      a: { key: CanonicalKey; envelope: StorageEnvelope<unknown> },
-      b: { key: CanonicalKey; envelope: StorageEnvelope<unknown> },
+      a: { key: TCanonicalKey; envelope: IStorageEnvelope<unknown> },
+      b: { key: TCanonicalKey; envelope: IStorageEnvelope<unknown> },
     ) => number,
   ): Promise<number> {
     this._assertInitialized();
@@ -500,24 +515,26 @@ export class MemoryBackend implements IStorageBackend<unknown> {
 
   private _assertInitialized() {
     if (!this.store._initialized) {
-      throw new Error('[MemoryBackend] Backend not initialized. Call initialize() first.');
+      throw new BackendNotReadyError(
+        '[MemoryBackend] Backend not initialized. Call initialize() first.',
+      );
     }
   }
 
-  private _isExpired(envelope: StorageEnvelope<unknown>): boolean {
+  private _isExpired(envelope: IStorageEnvelope<unknown>): boolean {
     return envelope.expires_at !== null && envelope.expires_at < Date.now();
   }
 
   private _getTransaction(id: string): MemoryTransaction<unknown> {
     const tx = this.store._transactions.get(id);
     if (!tx) {
-      throw new Error(`[MemoryBackend] No active transaction with id "${id}".`);
+      throw new UnknownTransactionError(`[MemoryBackend] No active transaction with id "${id}".`);
     }
     return tx as MemoryTransaction<unknown>;
   }
 
   /** Applies a committed batch in one step. One JavaScript thread makes it atomic. */
-  private _applyOps(txId: string, ops: BufferedOp<unknown>[]): void {
+  private _applyOps(txId: string, ops: IBufferedOp<unknown>[]): void {
     for (const op of ops) {
       switch (op.kind) {
         case 'write':
@@ -547,9 +564,9 @@ export class MemoryBackend implements IStorageBackend<unknown> {
   }
 
   private _defaultTieBreak(
-    a: { key: CanonicalKey; envelope: StorageEnvelope<unknown> },
-    b: { key: CanonicalKey; envelope: StorageEnvelope<unknown> },
-    policy: EvictionPolicy,
+    a: { key: TCanonicalKey; envelope: IStorageEnvelope<unknown> },
+    b: { key: TCanonicalKey; envelope: IStorageEnvelope<unknown> },
+    policy: TEvictionPolicy,
   ): number {
     switch (policy) {
       case 'lru':

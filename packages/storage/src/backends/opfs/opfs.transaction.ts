@@ -54,14 +54,15 @@
  */
 
 import { buildCanonicalKey, buildModulePrefix, parseCanonicalKey } from '../../keys';
+import { TransactionSettledError } from '../../storage.error';
 import type {
-  CanonicalKey,
+  TTransactionStrength,
+  TCanonicalKey,
   ICanonicalKeySegments,
-  ITxOpPredicate,
-  TransactionStrength,
-} from '../../types';
+  TTxOpPredicate,
+} from '../../storage.types';
 
-import type { IOPFSTransaction, ManifestEntry, WALOp } from './opfs.types';
+import type { IOPFSTransaction, TWALOp, IManifestEntry } from './opfs.types';
 
 /**
  * @summary WAL-backed compensating transaction for {@link OPFSBackend}.
@@ -146,7 +147,7 @@ export class OPFSTransaction implements IOPFSTransaction {
   /**
    * @summary Fixed at `'compensating'` - OPFS cannot offer serializable transactions.
    */
-  readonly strength: Extract<TransactionStrength, 'compensating'> = 'compensating';
+  readonly strength: Extract<TTransactionStrength, 'compensating'> = 'compensating';
 
   /**
    * Accumulated op buffer.
@@ -157,7 +158,7 @@ export class OPFSTransaction implements IOPFSTransaction {
    * Exposed as `readonly ops` on {@link IOPFSTransaction} for inspection;
    * external callers must not mutate this array.
    */
-  private readonly _ops: WALOp[] = [];
+  private readonly _ops: TWALOp[] = [];
 
   /**
    * Flag for open/close status
@@ -168,8 +169,8 @@ export class OPFSTransaction implements IOPFSTransaction {
    * @summary The buffered operations, oldest first.
    * @returns The buffered operations, oldest first.
    */
-  get operations(): readonly WALOp[] {
-    return this._ops as Readonly<WALOp[]>;
+  get operations(): readonly TWALOp[] {
+    return this._ops as Readonly<TWALOp[]>;
   }
 
   /**
@@ -182,7 +183,7 @@ export class OPFSTransaction implements IOPFSTransaction {
    *   be garbage collected.
    */
   constructor(
-    private readonly _onCommit: (txId: string, ops: WALOp[]) => Promise<void>,
+    private readonly _onCommit: (txId: string, ops: TWALOp[]) => Promise<void>,
     private readonly _onRollback: (id: string) => void,
   ) {
     this.id = crypto.randomUUID();
@@ -199,7 +200,12 @@ export class OPFSTransaction implements IOPFSTransaction {
    * @param payloadB64 - Base64-encoded encrypted payload bytes.
    * @param meta       - Manifest metadata for this entry.
    */
-  bufferWrite(key: CanonicalKey, filePath: string, payloadB64: string, meta: ManifestEntry): void {
+  bufferWrite(
+    key: TCanonicalKey,
+    filePath: string,
+    payloadB64: string,
+    meta: IManifestEntry,
+  ): void {
     this._assertOpen();
     this._ops.push({ kind: 'write', key, filePath, payloadB64, meta });
   }
@@ -209,7 +215,7 @@ export class OPFSTransaction implements IOPFSTransaction {
    * @param key      - Canonical key to delete.
    * @param filePath - OPFS-relative path for the data file to remove.
    */
-  bufferDelete(key: CanonicalKey, filePath: string): void {
+  bufferDelete(key: TCanonicalKey, filePath: string): void {
     this._assertOpen();
     this._ops.push({ kind: 'delete', key, filePath });
   }
@@ -265,7 +271,7 @@ export class OPFSTransaction implements IOPFSTransaction {
    * @param {number} index The position of the operation, from 0.
    * @returns The removed operation, or `undefined` for a position that does not exist.
    */
-  rollback(index: number): Promise<Readonly<[WALOp | undefined]>>;
+  rollback(index: number): Promise<Readonly<[TWALOp | undefined]>>;
   /**
    * @summary Removes the buffered operations on one key. The transaction stays open.
    * @example
@@ -273,10 +279,10 @@ export class OPFSTransaction implements IOPFSTransaction {
    * ```ts
    * await tx.rollback(key);
    * ```
-   * @param {CanonicalKey} canonicalKey The key.
+   * @param {TCanonicalKey} canonicalKey The key.
    * @returns The removed operations.
    */
-  rollback(canonicalKey: CanonicalKey): Promise<ReadonlyArray<WALOp>>;
+  rollback(canonicalKey: TCanonicalKey): Promise<ReadonlyArray<TWALOp>>;
   /**
    * @summary Removes the buffered operations under a key or a module prefix. The transaction stays open.
    * @example
@@ -287,7 +293,7 @@ export class OPFSTransaction implements IOPFSTransaction {
    * @param {ICanonicalKeySegments} segments The segments of the key or the prefix.
    * @returns The removed operations.
    */
-  rollback(segments: ICanonicalKeySegments): Promise<ReadonlyArray<WALOp>>;
+  rollback(segments: ICanonicalKeySegments): Promise<ReadonlyArray<TWALOp>>;
   /**
    * @summary Removes the buffered operations that match a predicate. The transaction stays open.
    * @example
@@ -295,10 +301,10 @@ export class OPFSTransaction implements IOPFSTransaction {
    * ```ts
    * await tx.rollback((op) => op.kind === 'delete');
    * ```
-   * @param {ITxOpPredicate} predicate Returns `true` for an operation to remove.
+   * @param {TTxOpPredicate} predicate Returns `true` for an operation to remove.
    * @returns The removed operations.
    */
-  rollback(predicate: ITxOpPredicate): Promise<ReadonlyArray<WALOp>>;
+  rollback(predicate: TTxOpPredicate): Promise<ReadonlyArray<TWALOp>>;
   /**
    * @summary Rolls back all buffered operations, or removes some of them. See the overloads.
    * @example
@@ -308,11 +314,11 @@ export class OPFSTransaction implements IOPFSTransaction {
    * ```
    * @param token Nothing, a position, a key, key segments or a predicate.
    * @returns Nothing for a full rollback, else the removed operations.
-   * @throws {Error} When the transaction is settled.
+   * @throws {TransactionSettledError} When the transaction is settled.
    */
   async rollback(
-    token?: number | CanonicalKey | ICanonicalKeySegments | ITxOpPredicate,
-  ): Promise<void | Readonly<[WALOp | undefined]> | ReadonlyArray<WALOp>> {
+    token?: number | TCanonicalKey | ICanonicalKeySegments | TTxOpPredicate,
+  ): Promise<void | Readonly<[TWALOp | undefined]> | ReadonlyArray<TWALOp>> {
     this._assertOpen();
     // Not `!token`: index 0 is a partial rollback.
     if (token === undefined) {
@@ -381,7 +387,7 @@ export class OPFSTransaction implements IOPFSTransaction {
         }
 
         // Remove in reverse order so earlier indices stay valid during splice.
-        const removed: WALOp[] = [];
+        const removed: TWALOp[] = [];
         for (let i = indicesToRemove.length - 1; i >= 0; i--) {
           removed.unshift(Object.freeze(this._ops.splice(indicesToRemove[i], 1)[0]));
         }
@@ -399,11 +405,11 @@ export class OPFSTransaction implements IOPFSTransaction {
 
   /**
    * Assert the transaction has not yet been committed or rolled back.
-   * @throws {Error} If the transaction is already settled.
+   * @throws {TransactionSettledError} If the transaction is already settled.
    */
   private _assertOpen(): void {
     if (this._settled) {
-      throw new Error(
+      throw new TransactionSettledError(
         `[OPFSTransaction:${this.id}] Transaction is already settled. ` +
           'Create a new transaction for further operations.',
       );

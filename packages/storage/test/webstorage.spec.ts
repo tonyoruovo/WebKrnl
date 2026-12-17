@@ -21,7 +21,7 @@
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { CanonicalKey, StorageEnvelope, WebStorageTransaction } from '../src';
+import type { TCanonicalKey, IStorageEnvelope, WebStorageTransaction } from '../src';
 import { LocalStorageBackend, SessionStorageBackend } from '../src';
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -78,17 +78,17 @@ function createMockStorage(quotaBytes?: number): Storage & { _data: Map<string, 
 // Test helpers
 // ─────────────────────────────────────────────────────────────────────────────
 
-const KEY_A = 'myapp:chrome:130:auth:session' as CanonicalKey;
-const KEY_B = 'myapp:chrome:130:auth:refresh' as CanonicalKey;
-const KEY_C = 'myapp:chrome:130:prefs:theme' as CanonicalKey;
+const KEY_A = 'myapp:chrome:130:auth:session' as TCanonicalKey;
+const KEY_B = 'myapp:chrome:130:auth:refresh' as TCanonicalKey;
+const KEY_C = 'myapp:chrome:130:prefs:theme' as TCanonicalKey;
 
 const PREFIX_AUTH = 'myapp:chrome:130:auth:';
 // const PREFIX_ALL   = 'myapp:'
 
 function env(
-  overrides: Partial<StorageEnvelope<string>> = {},
+  overrides: Partial<IStorageEnvelope<string>> = {},
   kind: 'localstorage' | 'sessionstorage' = 'localstorage',
-): StorageEnvelope<string> {
+): IStorageEnvelope<string> {
   return {
     payload: 'encrypted-payload',
     schema_version: 1,
@@ -100,7 +100,7 @@ function env(
   };
 }
 
-function expiredEnv(overrides: Partial<StorageEnvelope<string>> = {}): StorageEnvelope<string> {
+function expiredEnv(overrides: Partial<IStorageEnvelope<string>> = {}): IStorageEnvelope<string> {
   return env({ expires_at: Date.now() - 1, ...overrides });
 }
 

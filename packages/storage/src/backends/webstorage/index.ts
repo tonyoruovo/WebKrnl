@@ -4,9 +4,9 @@ export { WebStorageBackend } from './webstorage.backend';
 export { WebStorageTransaction } from './webstorage.transaction';
 export type {
   IWebStorageTransaction,
-  WebStorageBufferedOp,
-  WebStorageConfig,
-  WebStorageKind,
-  WebStorageOpKind,
-  WebStorageSnapshot,
+  TWebStorageBufferedOp,
+  IWebStorageConfig,
+  TWebStorageKind,
+  TWebStorageOpKind,
+  TWebStorageSnapshot,
 } from './webstorage.types';

@@ -6,7 +6,7 @@
  * and `SessionStorageBackend`. It implements the full `IStorageBackend<string>`
  * contract against any `Storage` object injected at construction time. The two
  * concrete subclasses differ only in which `Storage` handle they inject and
- * what `BackendKind` label they carry.
+ * what `TBackendKind` label they carry.
  *
  * ## Why a shared abstraction
  * `localStorage` and `sessionStorage` expose an identical synchronous API
@@ -32,13 +32,13 @@
  * keys that start with the prefix, making co-existence with other consumers safe.
  *
  * ## Data format
- * Values are stored as `JSON.stringify(StorageEnvelope<string>)`. The envelope
+ * Values are stored as `JSON.stringify(IStorageEnvelope<string>)`. The envelope
  * `payload` field is an already-encrypted, already-serialized string supplied
  * by the pipeline layer — this backend never sees or needs to understand the
  * payload's content.
  *
  * ```
- * pipeline: validate -> serialize -> encrypt -> StorageEnvelope<string>
+ * pipeline: validate -> serialize -> encrypt -> IStorageEnvelope<string>
  *                                                      │
  *                                              JSON.stringify
  *                                                      │
@@ -100,41 +100,33 @@
  * @see {@link WebStorageTransaction} for the transaction implementation.
  */
 
+import {
+  BackendNotReadyError,
+  TransactionStrengthError,
+  UnknownTransactionError,
+} from '../../storage.error';
 import type {
-  BackendKind,
-  CanonicalKey,
-  CapabilityResult,
-  EvictionPolicy,
   IStorageBackend,
-  QuotaEstimate,
-  ReadOptions,
-  StorageEnvelope,
-  StorageQuery,
-  TransactionStrength,
-  WriteOptions,
-} from '../../types';
+  TBackendKind,
+  TTransactionStrength,
+  TCanonicalKey,
+  ICapabilityResult,
+  IStorageEnvelope,
+  IWriteOptions,
+  IReadOptions,
+  IStorageQuery,
+  IQuotaEstimate,
+  TEvictionPolicy,
+} from '../../storage.types';
 
+import { DEFAULT_PREFIX, ENTRY_OVERHEAD_BYTES } from './webstorage.const';
 import { WebStorageTransaction } from './webstorage.transaction';
 import type {
+  TWebStorageKind,
+  IWebStorageConfig,
+  TWebStorageBufferedOp,
   IWebStorageTransaction,
-  WebStorageBufferedOp,
-  WebStorageConfig,
-  WebStorageKind,
 } from './webstorage.types';
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Constants
-// ─────────────────────────────────────────────────────────────────────────────
-
-/** Default key prefix applied to every storage key written by this backend. */
-const DEFAULT_PREFIX = '__storage__';
-
-/**
- * Approximate byte overhead per entry beyond the payload itself.
- * Accounts for the envelope JSON structure (metadata fields).
- * Used as a minimum floor when estimating bytes to free during recovery.
- */
-const ENTRY_OVERHEAD_BYTES = 256;
 
 // ─────────────────────────────────────────────────────────────────────────────
 // WebStorageBackend
@@ -146,7 +138,7 @@ const ENTRY_OVERHEAD_BYTES = 256;
  * @description
  * `WebStorageBackend` implements `IStorageBackend<string>` against any `Storage`
  * object. Concrete subclasses (`LocalStorageBackend`, `SessionStorageBackend`)
- * inject the appropriate `Storage` handle and `BackendKind` label via `super()`.
+ * inject the appropriate `Storage` handle and `TBackendKind` label via `super()`.
  * No other code differs between the two concrete backends.
  *
  * **When to use**: positioned as the tertiary or quaternary persistent backend
@@ -183,7 +175,7 @@ export abstract class WebStorageBackend implements IStorageBackend<string> {
   /**
    * @summary The kind of the backend.
    */
-  readonly kind: BackendKind;
+  readonly kind: TBackendKind;
 
   /**
    * @summary The strongest transaction that the backend can give.
@@ -191,7 +183,7 @@ export abstract class WebStorageBackend implements IStorageBackend<string> {
    * Snapshot-based compensating transactions: ops buffered, Storage restored
    * on rollback. No WAL, no crash recovery.
    */
-  readonly transactionStrength: TransactionStrength = 'compensating';
+  readonly transactionStrength: TTransactionStrength = 'compensating';
 
   /**
    * @summary Priority set by the concrete subclass.
@@ -214,18 +206,18 @@ export abstract class WebStorageBackend implements IStorageBackend<string> {
    * Used as tie-breaker during LFU eviction. Resets on page reload and on
    * entry overwrite.
    */
-  private _readCount: Map<CanonicalKey, number> = new Map();
+  private _readCount: Map<TCanonicalKey, number> = new Map();
 
   /**
    * @param storage    - The underlying `Storage` object to delegate to.
    * @param storageKind - `'localstorage'` or `'sessionstorage'`, used as the
-   *   `BackendKind` label on every written envelope.
+   *   `TBackendKind` label on every written envelope.
    * @param config     - Optional configuration overrides.
    */
   protected constructor(
     storage: Storage,
-    storageKind: WebStorageKind,
-    config: WebStorageConfig = {},
+    storageKind: TWebStorageKind,
+    config: IWebStorageConfig = {},
   ) {
     this._storage = storage;
     this._prefix = config.keyPrefix ?? DEFAULT_PREFIX;
@@ -253,7 +245,7 @@ export abstract class WebStorageBackend implements IStorageBackend<string> {
    *
    * @returns `{ available: true, latency }` or `{ available: false, reason }`.
    */
-  async probe(): Promise<CapabilityResult> {
+  async probe(): Promise<ICapabilityResult> {
     const start = performance.now();
     const probeKey = `${this._prefix}__probe__`;
 
@@ -322,7 +314,7 @@ export abstract class WebStorageBackend implements IStorageBackend<string> {
   // ── Core CRUD ─────────────────────────────────────────────────────────────
 
   /**
-   * @summary Write a `StorageEnvelope<string>` under `key`.
+   * @summary Write a `IStorageEnvelope<string>` under `key`.
    *
    * @description
    * Serializes the envelope to JSON and calls `storage.setItem(prefixedKey, json)`.
@@ -337,13 +329,13 @@ export abstract class WebStorageBackend implements IStorageBackend<string> {
    * @param envelope - The already-encrypted, already-serialized envelope.
    * @param options  - Optional write options (transactionId, signal).
    *
-   * @throws {Error} If not initialized.
+   * @throws {BackendNotReadyError} If not initialized.
    * @throws {DOMException} If `QuotaExceededError` persists after recovery.
    */
   async write(
-    key: CanonicalKey,
-    envelope: StorageEnvelope<string>,
-    options?: WriteOptions,
+    key: TCanonicalKey,
+    envelope: IStorageEnvelope<string>,
+    options?: IWriteOptions,
   ): Promise<void> {
     this._assertInitialized();
     options?.signal?.throwIfAborted();
@@ -363,7 +355,7 @@ export abstract class WebStorageBackend implements IStorageBackend<string> {
   }
 
   /**
-   * @summary Read the raw `StorageEnvelope<string>` stored under `key`.
+   * @summary Read the raw `IStorageEnvelope<string>` stored under `key`.
    *
    * @description
    * Looks up the prefixed storage key via `storage.getItem`. Returns `null`
@@ -379,18 +371,18 @@ export abstract class WebStorageBackend implements IStorageBackend<string> {
    * @param options - Optional read options.
    * @returns The raw envelope, or `null` if absent, expired, or corrupt.
    *
-   * @throws {Error} If not initialized.
+   * @throws {BackendNotReadyError} If not initialized.
    */
-  async read(key: CanonicalKey, options?: ReadOptions): Promise<StorageEnvelope<string> | null> {
+  async read(key: TCanonicalKey, options?: IReadOptions): Promise<IStorageEnvelope<string> | null> {
     this._assertInitialized();
 
     const storageKey = this._toStorageKey(key);
     const raw = this._storage.getItem(storageKey);
     if (raw === null) return null;
 
-    let envelope: StorageEnvelope<string>;
+    let envelope: IStorageEnvelope<string>;
     try {
-      envelope = JSON.parse(raw) as StorageEnvelope<string>;
+      envelope = JSON.parse(raw) as IStorageEnvelope<string>;
     } catch {
       // Corrupt entry — remove silently and return null.
       this._storage.removeItem(storageKey);
@@ -419,10 +411,10 @@ export abstract class WebStorageBackend implements IStorageBackend<string> {
    * @param key     - The canonical key to delete.
    * @param options - Optional `{ transactionId?, signal? }`.
    *
-   * @throws {Error} If not initialized.
+   * @throws {BackendNotReadyError} If not initialized.
    */
   async delete(
-    key: CanonicalKey,
+    key: TCanonicalKey,
     options?: { transactionId?: string; signal?: AbortSignal },
   ): Promise<void> {
     this._assertInitialized();
@@ -456,7 +448,7 @@ export abstract class WebStorageBackend implements IStorageBackend<string> {
    * @param prefix  - Optional canonical key prefix. Omit to clear all own entries.
    * @param options - Optional `{ signal?, transactionId? }`.
    *
-   * @throws {Error} If not initialized.
+   * @throws {BackendNotReadyError} If not initialized.
    */
   async clear(
     prefix?: string,
@@ -504,16 +496,16 @@ export abstract class WebStorageBackend implements IStorageBackend<string> {
    * @param options - Optional `{ signal? }`.
    * @returns Array of `{ key, envelope }` pairs.
    *
-   * @throws {Error} If not initialized.
+   * @throws {BackendNotReadyError} If not initialized.
    */
   async query(
-    q: StorageQuery,
+    q: IStorageQuery,
     options?: { signal?: AbortSignal },
-  ): Promise<Array<{ key: CanonicalKey; envelope: StorageEnvelope<string> }>> {
+  ): Promise<Array<{ key: TCanonicalKey; envelope: IStorageEnvelope<string> }>> {
     this._assertInitialized();
 
     const excludeExpired = q.excludeExpired ?? true;
-    const results: Array<{ key: CanonicalKey; envelope: StorageEnvelope<string> }> = [];
+    const results: Array<{ key: TCanonicalKey; envelope: IStorageEnvelope<string> }> = [];
 
     for (const { canonicalKey, storageKey } of this._ownKeys(q.prefix)) {
       options?.signal?.throwIfAborted();
@@ -521,9 +513,9 @@ export abstract class WebStorageBackend implements IStorageBackend<string> {
       const raw = this._storage.getItem(storageKey);
       if (raw === null) continue;
 
-      let envelope: StorageEnvelope<string>;
+      let envelope: IStorageEnvelope<string>;
       try {
-        envelope = JSON.parse(raw) as StorageEnvelope<string>;
+        envelope = JSON.parse(raw) as IStorageEnvelope<string>;
       } catch {
         this._storage.removeItem(storageKey);
         this._readCount.delete(canonicalKey);
@@ -556,7 +548,7 @@ export abstract class WebStorageBackend implements IStorageBackend<string> {
    * @param prefix - Optional canonical key prefix.
    * @returns Integer count of matching entries.
    *
-   * @throws {Error} If not initialized.
+   * @throws {BackendNotReadyError} If not initialized.
    */
   async count(prefix?: string): Promise<number> {
     this._assertInitialized();
@@ -586,14 +578,14 @@ export abstract class WebStorageBackend implements IStorageBackend<string> {
    *   `'serializable'`.
    * @returns A `WebStorageTransaction` typed as `ITransaction`.
    *
-   * @throws {Error} If `strength === 'serializable'`.
-   * @throws {Error} If not initialized.
+   * @throws {TransactionStrengthError} If `strength === 'serializable'`.
+   * @throws {BackendNotReadyError} If not initialized.
    */
-  async beginTransaction(strength?: TransactionStrength): Promise<WebStorageTransaction> {
+  async beginTransaction(strength?: TTransactionStrength): Promise<WebStorageTransaction> {
     this._assertInitialized();
 
     if (strength === 'serializable') {
-      throw new Error(
+      throw new TransactionStrengthError(
         `[${this.kind}] "serializable" transactions are not supported. ` +
           'Web Storage provides "compensating" strength. Use IndexedDB for serializable transactions.',
       );
@@ -601,7 +593,7 @@ export abstract class WebStorageBackend implements IStorageBackend<string> {
 
     const tx = new WebStorageTransaction(
       this._storage,
-      (txId: string, ops: WebStorageBufferedOp[]) => this._applyCommit(txId, ops),
+      (txId: string, ops: TWebStorageBufferedOp[]) => this._applyCommit(txId, ops),
       (txId: string) => this._transactions.delete(txId),
     );
     this._transactions.set(tx.id, tx);
@@ -637,9 +629,9 @@ export abstract class WebStorageBackend implements IStorageBackend<string> {
    *
    * @returns `{ used, available, ratio }` where `used` is in bytes.
    *
-   * @throws {Error} If not initialized.
+   * @throws {BackendNotReadyError} If not initialized.
    */
-  async estimateQuota(): Promise<QuotaEstimate> {
+  async estimateQuota(): Promise<IQuotaEstimate> {
     this._assertInitialized();
 
     let used = 0;
@@ -688,27 +680,27 @@ export abstract class WebStorageBackend implements IStorageBackend<string> {
    * @param comparator  - Custom comparator; only used when `policy === 'user'`.
    * @returns Approximate bytes freed.
    *
-   * @throws {Error} If not initialized.
+   * @throws {BackendNotReadyError} If not initialized.
    */
   async evict(
     targetBytes: number,
-    policy: EvictionPolicy,
+    policy: TEvictionPolicy,
     comparator?: (
-      a: { key: CanonicalKey; envelope: StorageEnvelope<string> },
-      b: { key: CanonicalKey; envelope: StorageEnvelope<string> },
+      a: { key: TCanonicalKey; envelope: IStorageEnvelope<string> },
+      b: { key: TCanonicalKey; envelope: IStorageEnvelope<string> },
     ) => number,
   ): Promise<number> {
     this._assertInitialized();
 
     // ── Phase 1: sweep expired entries ──────────────────────────────────────
     let freed = 0;
-    const stale: Array<{ canonicalKey: CanonicalKey; storageKey: string; bytes: number }> = [];
+    const stale: Array<{ canonicalKey: TCanonicalKey; storageKey: string; bytes: number }> = [];
 
     for (const { canonicalKey, storageKey } of this._ownKeys()) {
       const raw = this._storage.getItem(storageKey);
       if (raw === null) continue;
       try {
-        const envelope = JSON.parse(raw) as StorageEnvelope<string>;
+        const envelope = JSON.parse(raw) as IStorageEnvelope<string>;
         if (this._isExpired(envelope)) {
           stale.push({
             canonicalKey,
@@ -732,9 +724,9 @@ export abstract class WebStorageBackend implements IStorageBackend<string> {
 
     // ── Phase 2: weighted eviction ────────────────────────────────────────
     const candidates: Array<{
-      canonicalKey: CanonicalKey;
+      canonicalKey: TCanonicalKey;
       storageKey: string;
-      envelope: StorageEnvelope<string>;
+      envelope: IStorageEnvelope<string>;
       bytes: number;
     }> = [];
 
@@ -742,7 +734,7 @@ export abstract class WebStorageBackend implements IStorageBackend<string> {
       const raw = this._storage.getItem(storageKey);
       if (raw === null) continue;
       try {
-        const envelope = JSON.parse(raw) as StorageEnvelope<string>;
+        const envelope = JSON.parse(raw) as IStorageEnvelope<string>;
         candidates.push({
           canonicalKey,
           storageKey,
@@ -802,7 +794,7 @@ export abstract class WebStorageBackend implements IStorageBackend<string> {
    * `_transactions.delete(txId)` is called in a `finally` block to remove
    * the settled transaction regardless.
    */
-  private async _applyCommit(txId: string, ops: WebStorageBufferedOp[]): Promise<void> {
+  private async _applyCommit(txId: string, ops: TWebStorageBufferedOp[]): Promise<void> {
     try {
       for (const op of ops) {
         switch (op.kind) {
@@ -879,7 +871,7 @@ export abstract class WebStorageBackend implements IStorageBackend<string> {
       const raw = this._storage.getItem(storageKey);
       if (raw === null) continue;
       try {
-        const envelope = JSON.parse(raw) as StorageEnvelope<string>;
+        const envelope = JSON.parse(raw) as IStorageEnvelope<string>;
         if (this._isExpired(envelope)) {
           this._storage.removeItem(storageKey);
           this._readCount.delete(canonicalKey);
@@ -900,7 +892,7 @@ export abstract class WebStorageBackend implements IStorageBackend<string> {
    */
   private _evictLRUSync(targetBytes: number): void {
     const candidates: Array<{
-      canonicalKey: CanonicalKey;
+      canonicalKey: TCanonicalKey;
       storageKey: string;
       written_at: number;
       bytes: number;
@@ -910,7 +902,7 @@ export abstract class WebStorageBackend implements IStorageBackend<string> {
       const raw = this._storage.getItem(storageKey);
       if (raw === null) continue;
       try {
-        const envelope = JSON.parse(raw) as StorageEnvelope<string>;
+        const envelope = JSON.parse(raw) as IStorageEnvelope<string>;
         candidates.push({
           canonicalKey,
           storageKey,
@@ -950,7 +942,7 @@ export abstract class WebStorageBackend implements IStorageBackend<string> {
    * '__storage__myapp:chrome:130:auth:session'
    * ```
    */
-  private _toStorageKey(canonicalKey: CanonicalKey): string {
+  private _toStorageKey(canonicalKey: TCanonicalKey): string {
     return `${this._prefix}${canonicalKey}`;
   }
 
@@ -958,9 +950,9 @@ export abstract class WebStorageBackend implements IStorageBackend<string> {
    * Extract the canonical key from a prefixed storage key.
    * Returns `null` if the storage key does not start with the prefix.
    */
-  private _fromStorageKey(storageKey: string): CanonicalKey | null {
+  private _fromStorageKey(storageKey: string): TCanonicalKey | null {
     if (!storageKey.startsWith(this._prefix)) return null;
-    return storageKey.slice(this._prefix.length) as CanonicalKey;
+    return storageKey.slice(this._prefix.length) as TCanonicalKey;
   }
 
   /**
@@ -979,8 +971,8 @@ export abstract class WebStorageBackend implements IStorageBackend<string> {
    */
   private *_ownKeys(
     canonicalPrefix?: string,
-  ): Iterable<{ canonicalKey: CanonicalKey; storageKey: string }> &
-    Iterator<{ canonicalKey: CanonicalKey; storageKey: string }> {
+  ): Iterable<{ canonicalKey: TCanonicalKey; storageKey: string }> &
+    Iterator<{ canonicalKey: TCanonicalKey; storageKey: string }> {
     // Snapshot the key list to avoid concurrent-modification issues during
     // lazy deletion inside query/evict loops.
     const snapshot: string[] = [];
@@ -1001,17 +993,20 @@ export abstract class WebStorageBackend implements IStorageBackend<string> {
 
   private _assertInitialized(): void {
     if (!this._initialized) {
-      throw new Error(`[${this.kind}] Backend not initialized. Call initialize() first.`);
+      throw new BackendNotReadyError(
+        `[${this.kind}] Backend not initialized. Call initialize() first.`,
+      );
     }
   }
 
-  private _isExpired(envelope: StorageEnvelope<string>): boolean {
+  private _isExpired(envelope: IStorageEnvelope<string>): boolean {
     return envelope.expires_at !== null && envelope.expires_at < Date.now();
   }
 
   private _getTransaction(id: string): IWebStorageTransaction {
     const tx = this._transactions.get(id);
-    if (!tx) throw new Error(`[${this.kind}] No active transaction with id "${id}".`);
+    if (!tx)
+      throw new UnknownTransactionError(`[${this.kind}] No active transaction with id "${id}".`);
     return tx;
   }
 
@@ -1022,11 +1017,11 @@ export abstract class WebStorageBackend implements IStorageBackend<string> {
   }
 
   private _defaultTieBreak(
-    aKey: CanonicalKey,
-    aEnv: StorageEnvelope<string>,
-    bKey: CanonicalKey,
-    bEnv: StorageEnvelope<string>,
-    policy: EvictionPolicy,
+    aKey: TCanonicalKey,
+    aEnv: IStorageEnvelope<string>,
+    bKey: TCanonicalKey,
+    bEnv: IStorageEnvelope<string>,
+    policy: TEvictionPolicy,
   ): number {
     switch (policy) {
       case 'lru':

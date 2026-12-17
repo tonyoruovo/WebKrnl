@@ -17,11 +17,11 @@
  * The Cache API was designed for intercepting and caching HTTP responses in
  * Service Workers. Its native key type is a `Request` object (or a URL string),
  * and its native value type is a `Response` object. Neither maps naturally to
- * the storage subsystem's `CanonicalKey → StorageEnvelope` model, so this
+ * the storage subsystem's `TCanonicalKey → IStorageEnvelope` model, so this
  * backend wraps every entry:
  *
  * - **Key**: canonical key string → synthetic URL (`https://<namespace>/<key>`)
- * - **Value**: `StorageEnvelope<string>` → JSON body → `Response` object
+ * - **Value**: `IStorageEnvelope<string>` → JSON body → `Response` object
  *
  * This adapter layer is entirely internal. Callers interact only with the
  * standard `IStorageBackend<string>` interface.
@@ -35,12 +35,12 @@
  */
 
 import type {
-  BackendKind,
-  CanonicalKey,
-  ITransaction,
+  TBackendKind,
+  TCanonicalKey,
   ITransactionOp,
-  TransactionStrength,
-} from '../../types';
+  ITransaction,
+  TTransactionStrength,
+} from '../../storage.types';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Lightweight in-memory index entry
@@ -49,11 +49,11 @@ import type {
 /**
  * Metadata mirror for a single cache entry, held in the in-memory `_index`.
  *
- * Mirrors `StorageEnvelope` fields needed for TTL checking, eviction
+ * Mirrors `IStorageEnvelope` fields needed for TTL checking, eviction
  * candidate sorting, and prefix-filtered queries — without the `payload`
  * field, which lives exclusively in the Cache API response body.
  */
-export interface CacheIndexEntry {
+export interface ICacheIndexEntry {
   /**
    * @summary The schema version of the entry.
    */
@@ -73,7 +73,7 @@ export interface CacheIndexEntry {
   /**
    * @summary The backend that wrote the entry.
    */
-  backend: BackendKind;
+  backend: TBackendKind;
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -84,7 +84,7 @@ export interface CacheIndexEntry {
  * @summary Construction-time configuration for `CacheBackend`.
  *
  * @description
- * `CacheBackendConfig` controls the two knobs that isolate and tune the
+ * `ICacheBackendConfig` controls the two knobs that isolate and tune the
  * CacheStorage backend at construction time. Both fields are optional;
  * defaults are documented per-field.
  *
@@ -115,7 +115,7 @@ export interface CacheIndexEntry {
  *
  * @see {@link CacheBackend} for the implementation that consumes this config.
  */
-export interface CacheBackendConfig {
+export interface ICacheBackendConfig {
   /**
    * @summary Name of the Cache bucket opened via `caches.open(cacheName)`.
    * @description
@@ -150,24 +150,24 @@ export interface CacheBackendConfig {
  * `CacheTransaction`.
  *
  * @description
- * `CacheOpKind` narrows the set of mutation types that the Cache backend's
+ * `TCacheOpKind` narrows the set of mutation types that the Cache backend's
  * transaction implementation uses in its internal op buffer. It mirrors the
- * `TransactionOpKind` from `storage.types` but is typed here as a standalone
- * literal union so that the `CacheBufferedOp` discriminant is explicit and
+ * `TTransactionOpKind` from `storage.types` but is typed here as a standalone
+ * literal union so that the `TCacheBufferedOp` discriminant is explicit and
  * exhaustively checkable by TypeScript without importing the shared union.
  *
  * Read ops do not appear here — reads are never buffered in a transaction
  * buffer because they do not change state and require no journaling.
  *
- * @see {@link CacheBufferedOp} for the full per-op shape.
+ * @see {@link TCacheBufferedOp} for the full per-op shape.
  */
-export type CacheOpKind = 'write' | 'delete' | 'clear';
+export type TCacheOpKind = 'write' | 'delete' | 'clear';
 
 /**
  * @summary A single buffered operation inside a `CacheTransaction`.
  *
  * @description
- * `CacheBufferedOp` is the element type of `CacheTransaction`'s internal
+ * `TCacheBufferedOp` is the element type of `CacheTransaction`'s internal
  * `_ops` array. Each element represents a single mutation that the caller
  * has staged but not yet committed to the live Cache bucket.
  *
@@ -183,19 +183,19 @@ export type CacheOpKind = 'write' | 'delete' | 'clear';
  *   is cleared on commit.
  *
  * The payload is stored as `envelopeJson` (a pre-serialized JSON string)
- * rather than as a raw `StorageEnvelope` object. This mirrors the on-disk
+ * rather than as a raw `IStorageEnvelope` object. This mirrors the on-disk
  * representation and avoids a second serialization pass at commit time.
  *
  * @template TRaw — Constrained to `string` in the cache backend context.
- *   CacheStorage stores `StorageEnvelope<string>` because the payload has
+ *   CacheStorage stores `IStorageEnvelope<string>` because the payload has
  *   already been encrypted and serialized by the pipeline layer before
  *   reaching this backend.
  *
  * @example Snapshot of a write op inside a transaction buffer
  * ```ts
- * const op: CacheBufferedOp = {
+ * const op: TCacheBufferedOp = {
  *   kind:         'write',
- *   key:          'myapp:chrome:130:auth:session' as CanonicalKey,
+ *   key:          'myapp:chrome:130:auth:session' as TCanonicalKey,
  *   envelopeJson: JSON.stringify({
  *     payload:        'AES-GCM-ENCRYPTED',
  *     schema_version: 2,
@@ -210,7 +210,7 @@ export type CacheOpKind = 'write' | 'delete' | 'clear';
  * @see {@link CacheTransaction} for the transaction class that holds these ops.
  * @see {@link ICacheTransaction} for the public interface consumed by the backend.
  */
-export type CacheBufferedOp =
+export type TCacheBufferedOp =
   | ({
       /**
        * @summary The kind of operation: `write`.
@@ -219,7 +219,7 @@ export type CacheBufferedOp =
       /**
        * @summary The key to write.
        */
-      key: CanonicalKey;
+      key: TCanonicalKey;
       /**
        * @summary The envelope, as JSON text.
        */
@@ -233,7 +233,7 @@ export type CacheBufferedOp =
       /**
        * @summary The key to delete.
        */
-      key: CanonicalKey;
+      key: TCanonicalKey;
     } & ITransactionOp)
   | ({
       /**
@@ -295,26 +295,26 @@ export interface ICacheTransaction extends ITransaction {
   /**
    * @summary Always `'best-effort'` — CacheStorage cannot provide serializable or compensating transactions.
    */
-  readonly strength: Extract<TransactionStrength, 'best-effort'>;
+  readonly strength: Extract<TTransactionStrength, 'best-effort'>;
 
   /**
    * @summary The accumulated op buffer. Exposed for inspection; do not mutate externally.
    */
-  readonly operations: ReadonlyArray<CacheBufferedOp>;
+  readonly operations: ReadonlyArray<TCacheBufferedOp>;
 
   /**
    * @summary Buffer a write op.
    * @param key          - The canonical key being written.
-   * @param envelopeJson - The pre-serialized JSON string of `StorageEnvelope<string>`.
+   * @param envelopeJson - The pre-serialized JSON string of `IStorageEnvelope<string>`.
    *   Storing the serialized form avoids a redundant `JSON.stringify` at commit time.
    */
-  bufferWrite(key: CanonicalKey, envelopeJson: string): void;
+  bufferWrite(key: TCanonicalKey, envelopeJson: string): void;
 
   /**
    * @summary Buffer a delete op.
    * @param key - The canonical key of the entry to delete.
    */
-  bufferDelete(key: CanonicalKey): void;
+  bufferDelete(key: TCanonicalKey): void;
 
   /**
    * @summary Buffer a clear op.

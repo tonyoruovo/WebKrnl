@@ -26,7 +26,7 @@
  * ## Data flow: write (non-transactional)
  * ```txt
  * Pipeline
- *   │  value -> zod.parse -> serialize -> encrypt -> StorageEnvelope<string>
+ *   │  value -> zod.parse -> serialize -> encrypt -> IStorageEnvelope<string>
  *   ▼
  * IDBBackend.write(key, envelope)
  *   │
@@ -54,7 +54,7 @@
  *   │
  *   ├── _readCount[key]++
  *   │
- *   └── return StorageEnvelope reconstructed from IDBRecord
+ *   └── return IStorageEnvelope reconstructed from IDBRecord
  * ```
  *
  * ## Transaction commit sequence (serializable)
@@ -96,31 +96,32 @@
  * @see {@link idb.utils} for IDB Promise wrappers and cursor helpers.
  */
 
+import { BackendNotReadyError, UnknownTransactionError } from '../../storage.error';
 import type {
-  BackendKind,
-  CanonicalKey,
-  CapabilityResult,
-  EvictionPolicy,
   IStorageBackend,
-  QuotaEstimate,
-  ReadOptions,
-  StorageEnvelope,
-  StorageQuery,
-  TransactionStrength,
-  WriteOptions,
-} from '../../types';
+  TBackendKind,
+  TTransactionStrength,
+  TCanonicalKey,
+  ICapabilityResult,
+  IStorageEnvelope,
+  IWriteOptions,
+  IReadOptions,
+  IStorageQuery,
+  IQuotaEstimate,
+  TEvictionPolicy,
+} from '../../storage.types';
 
 import { IDBTransaction } from './idb.transaction';
-import type { IDBBackendConfig, IDBBufferedOp, IDBRecord } from './idb.types';
+import type { IDBBackendConfig, IDBRecord, TIDBBufferedOp } from './idb.types';
 import {
+  openDatabase,
+  idbTransactionDone,
+  idbRequest,
+  cursorDeleteMatching,
+  cursorCollectPrefix,
+  countPrefix,
   collectByWeight,
   collectExpired,
-  countPrefix,
-  cursorCollectPrefix,
-  cursorDeleteMatching,
-  idbRequest,
-  idbTransactionDone,
-  openDatabase,
 } from './idb.utils';
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -131,7 +132,7 @@ import {
  * @summary IndexedDB-backed implementation of `IStorageBackend<string>`.
  *
  * @description
- * `IDBBackend` stores `StorageEnvelope<string>` values as flat `IDBRecord`
+ * `IDBBackend` stores `IStorageEnvelope<string>` values as flat `IDBRecord`
  * objects inside a single IndexedDB object store (`entries`). Each canonical
  * key becomes the IDB key; the encrypted payload and metadata fields are stored
  * alongside it as record properties.
@@ -160,7 +161,7 @@ import {
  *
  * await backend.initialize()
  *
- * const key = 'myapp:chrome:130:auth:session' as CanonicalKey
+ * const key = 'myapp:chrome:130:auth:session' as TCanonicalKey
  * await backend.write(key, {
  *   payload:        'AES-GCM-ENCRYPTED',
  *   schema_version: 1,
@@ -195,7 +196,7 @@ export class IDBBackend implements IStorageBackend<string> {
   /**
    * @summary The kind of the backend.
    */
-  readonly kind: BackendKind = 'indexeddb';
+  readonly kind: TBackendKind = 'indexeddb';
 
   /**
    * @summary The strongest transaction that the backend can give.
@@ -203,7 +204,7 @@ export class IDBBackend implements IStorageBackend<string> {
    * Backed by native IDB `readwrite` transactions. All other backends sit
    * below this in the strength hierarchy.
    */
-  readonly transactionStrength: TransactionStrength = 'serializable';
+  readonly transactionStrength: TTransactionStrength = 'serializable';
 
   /**
    * @summary Priority 0 — highest in the fallback chain. IDB is always preferred when available.
@@ -226,7 +227,7 @@ export class IDBBackend implements IStorageBackend<string> {
    * Used as the tie-breaker during LFU eviction. Resets to zero on page reload
    * and on entry overwrite.
    */
-  private _readCount: Map<CanonicalKey, number> = new Map();
+  private _readCount: Map<TCanonicalKey, number> = new Map();
 
   /**
    * @summary Makes a `IDBBackend`.
@@ -255,7 +256,7 @@ export class IDBBackend implements IStorageBackend<string> {
    *
    * @returns `{ available: true, latency }` or `{ available: false, reason }`.
    */
-  async probe(): Promise<CapabilityResult> {
+  async probe(): Promise<ICapabilityResult> {
     const start = performance.now();
     const probeName = `__idb_probe_${Date.now()}__`;
     let probeDb: IDBDatabase | null = null;
@@ -348,7 +349,7 @@ export class IDBBackend implements IStorageBackend<string> {
   // ── Core CRUD ─────────────────────────────────────────────────────────────
 
   /**
-   * @summary Write a `StorageEnvelope<string>` under `key`.
+   * @summary Write a `IStorageEnvelope<string>` under `key`.
    *
    * @description
    * Builds an `IDBRecord` from the envelope and key, then issues a `store.put`
@@ -362,13 +363,13 @@ export class IDBBackend implements IStorageBackend<string> {
    * @param envelope - The already-encrypted, already-serialized envelope.
    * @param options  - Optional write options (transactionId, signal).
    *
-   * @throws {Error} If not initialized.
+   * @throws {BackendNotReadyError} If not initialized.
    * @throws {DOMException} If the IDB transaction fails.
    */
   async write(
-    key: CanonicalKey,
-    envelope: StorageEnvelope<string>,
-    options?: WriteOptions,
+    key: TCanonicalKey,
+    envelope: IStorageEnvelope<string>,
+    options?: IWriteOptions,
   ): Promise<void> {
     this._assertInitialized();
     options?.signal?.throwIfAborted();
@@ -397,7 +398,7 @@ export class IDBBackend implements IStorageBackend<string> {
   }
 
   /**
-   * @summary Read the raw `StorageEnvelope<string>` stored under `key`.
+   * @summary Read the raw `IStorageEnvelope<string>` stored under `key`.
    *
    * @description
    * Issues a `store.get(key)` in a `readonly` transaction. Returns `null` if
@@ -411,10 +412,10 @@ export class IDBBackend implements IStorageBackend<string> {
    * @param options - Optional read options.
    * @returns The raw envelope, or `null` if absent or expired.
    *
-   * @throws {Error} If not initialized.
+   * @throws {BackendNotReadyError} If not initialized.
    * @throws {DOMException} If the IDB request fails.
    */
-  async read(key: CanonicalKey, options?: ReadOptions): Promise<StorageEnvelope<string> | null> {
+  async read(key: TCanonicalKey, options?: IReadOptions): Promise<IStorageEnvelope<string> | null> {
     this._assertInitialized();
 
     const tx = this._db!.transaction([this._storeName], 'readonly');
@@ -447,11 +448,11 @@ export class IDBBackend implements IStorageBackend<string> {
    * @param key     - The canonical key to delete.
    * @param options - Optional `{ transactionId?, signal? }`.
    *
-   * @throws {Error} If not initialized.
+   * @throws {BackendNotReadyError} If not initialized.
    * @throws {DOMException} If the IDB transaction fails.
    */
   async delete(
-    key: CanonicalKey,
+    key: TCanonicalKey,
     options?: { transactionId?: string; signal?: AbortSignal },
   ): Promise<void> {
     this._assertInitialized();
@@ -479,7 +480,7 @@ export class IDBBackend implements IStorageBackend<string> {
    * @param prefix  - Optional canonical key prefix. Absent = clear entire store.
    * @param options - Optional `{ signal?, transactionId? }`.
    *
-   * @throws {Error} If not initialized.
+   * @throws {BackendNotReadyError} If not initialized.
    * @throws {DOMException} If the IDB transaction fails.
    */
   async clear(
@@ -523,12 +524,12 @@ export class IDBBackend implements IStorageBackend<string> {
    * @param options - Optional `{ signal? }`.
    * @returns Array of `{ key, envelope }` pairs.
    *
-   * @throws {Error} If not initialized.
+   * @throws {BackendNotReadyError} If not initialized.
    */
   async query(
-    q: StorageQuery,
+    q: IStorageQuery,
     options?: { signal?: AbortSignal },
-  ): Promise<Array<{ key: CanonicalKey; envelope: StorageEnvelope<string> }>> {
+  ): Promise<Array<{ key: TCanonicalKey; envelope: IStorageEnvelope<string> }>> {
     this._assertInitialized();
 
     const excludeExpired = q.excludeExpired ?? true;
@@ -536,8 +537,8 @@ export class IDBBackend implements IStorageBackend<string> {
     const store = tx.objectStore(this._storeName);
     const records = await cursorCollectPrefix(store, q.prefix);
 
-    const results: Array<{ key: CanonicalKey; envelope: StorageEnvelope<string> }> = [];
-    const toDelete: CanonicalKey[] = [];
+    const results: Array<{ key: TCanonicalKey; envelope: IStorageEnvelope<string> }> = [];
+    const toDelete: TCanonicalKey[] = [];
 
     for (const record of records) {
       options?.signal?.throwIfAborted();
@@ -571,7 +572,7 @@ export class IDBBackend implements IStorageBackend<string> {
    * @param prefix - Optional canonical key prefix.
    * @returns Integer count of matching entries.
    *
-   * @throws {Error} If not initialized.
+   * @throws {BackendNotReadyError} If not initialized.
    */
   async count(prefix?: string): Promise<number> {
     this._assertInitialized();
@@ -596,14 +597,14 @@ export class IDBBackend implements IStorageBackend<string> {
    * @param strength - Optional strength hint. Any value is accepted.
    * @returns An `IDBTransaction` typed as `ITransaction`.
    *
-   * @throws {Error} If not initialized.
+   * @throws {BackendNotReadyError} If not initialized.
    */
-  async beginTransaction(strength?: TransactionStrength): Promise<IDBTransaction> {
+  async beginTransaction(strength?: TTransactionStrength): Promise<IDBTransaction> {
     this._assertInitialized();
     void strength; // All strengths are accepted; IDB always provides serializable.
 
     const tx = new IDBTransaction(
-      (txId: string, ops: IDBBufferedOp[]) => this._applyCommit(txId, ops),
+      (txId: string, ops: TIDBBufferedOp[]) => this._applyCommit(txId, ops),
       (txId: string) => this._transactions.delete(txId),
     );
     this._transactions.set(tx.id, tx);
@@ -634,9 +635,9 @@ export class IDBBackend implements IStorageBackend<string> {
    *
    * @returns `{ used, available, ratio }` in bytes.
    *
-   * @throws {Error} If not initialized.
+   * @throws {BackendNotReadyError} If not initialized.
    */
-  async estimateQuota(): Promise<QuotaEstimate> {
+  async estimateQuota(): Promise<IQuotaEstimate> {
     this._assertInitialized();
     try {
       const estimate = await navigator.storage.estimate();
@@ -692,14 +693,14 @@ export class IDBBackend implements IStorageBackend<string> {
    * @param comparator  - Custom comparator; used only when `policy === 'user'`.
    * @returns Approximate bytes freed.
    *
-   * @throws {Error} If not initialized.
+   * @throws {BackendNotReadyError} If not initialized.
    */
   async evict(
     targetBytes: number,
-    policy: EvictionPolicy,
+    policy: TEvictionPolicy,
     comparator?: (
-      a: { key: CanonicalKey; envelope: StorageEnvelope<string> },
-      b: { key: CanonicalKey; envelope: StorageEnvelope<string> },
+      a: { key: TCanonicalKey; envelope: IStorageEnvelope<string> },
+      b: { key: TCanonicalKey; envelope: IStorageEnvelope<string> },
     ) => number,
   ): Promise<number> {
     this._assertInitialized();
@@ -738,7 +739,7 @@ export class IDBBackend implements IStorageBackend<string> {
       return this._defaultTieBreak(a, b, policy);
     });
 
-    const toEvict: CanonicalKey[] = [];
+    const toEvict: TCanonicalKey[] = [];
     for (const rec of candidates) {
       if (freed >= targetBytes) break;
       freed += this._approximateBytes(rec);
@@ -772,7 +773,7 @@ export class IDBBackend implements IStorageBackend<string> {
    * transaction atomically. `idbTransactionDone` then rejects, the error
    * propagates to the caller's `commit()` await, and no partial writes survive.
    */
-  private async _applyCommit(txId: string, ops: IDBBufferedOp[]): Promise<void> {
+  private async _applyCommit(txId: string, ops: TIDBBufferedOp[]): Promise<void> {
     try {
       if (ops.length === 0) return;
 
@@ -822,7 +823,7 @@ export class IDBBackend implements IStorageBackend<string> {
   // ── Private: atomic op primitives ─────────────────────────────────────────
 
   /** Delete one record by key. Idempotent. */
-  private async _deleteRecord(key: CanonicalKey): Promise<void> {
+  private async _deleteRecord(key: TCanonicalKey): Promise<void> {
     const nativeTx = this._db!.transaction([this._storeName], 'readwrite');
     const store = nativeTx.objectStore(this._storeName);
     store.delete(key);
@@ -834,7 +835,9 @@ export class IDBBackend implements IStorageBackend<string> {
 
   private _assertInitialized(): void {
     if (!this._initialized || !this._db) {
-      throw new Error('[IDBBackend] Backend not initialized. Call initialize() first.');
+      throw new BackendNotReadyError(
+        '[IDBBackend] Backend not initialized. Call initialize() first.',
+      );
     }
   }
 
@@ -844,11 +847,12 @@ export class IDBBackend implements IStorageBackend<string> {
 
   private _getTransaction(id: string): IDBTransaction {
     const tx = this._transactions.get(id);
-    if (!tx) throw new Error(`[IDBBackend] No active transaction with id "${id}".`);
+    if (!tx)
+      throw new UnknownTransactionError(`[IDBBackend] No active transaction with id "${id}".`);
     return tx;
   }
 
-  private _recordToEnvelope(record: IDBRecord): StorageEnvelope<string> {
+  private _recordToEnvelope(record: IDBRecord): IStorageEnvelope<string> {
     return {
       payload: record.payload,
       schema_version: record.schema_version,
@@ -865,7 +869,7 @@ export class IDBBackend implements IStorageBackend<string> {
     return JSON.stringify(record).length * 2;
   }
 
-  private _defaultTieBreak(a: IDBRecord, b: IDBRecord, policy: EvictionPolicy): number {
+  private _defaultTieBreak(a: IDBRecord, b: IDBRecord, policy: TEvictionPolicy): number {
     switch (policy) {
       case 'lru':
       case 'fifo':

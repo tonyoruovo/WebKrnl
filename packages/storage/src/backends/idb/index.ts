@@ -33,17 +33,18 @@
  *
  * @author MathAid
  */
+
 export { IDBBackend } from './idb.backend';
+export { DB_VERSION } from './idb.const';
 export { IDBTransaction } from './idb.transaction';
 export type {
   IDBBackendConfig,
-  IDBBufferedOp,
-  IDBOpKind,
+  TIDBBufferedOp,
+  TIDBOpKind,
   IDBRecord,
   IIDBTransaction,
 } from './idb.types';
 export {
-  DB_VERSION,
   collectByWeight,
   collectExpired,
   countPrefix,

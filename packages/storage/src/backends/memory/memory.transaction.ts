@@ -1,35 +1,21 @@
-import { buildCanonicalKey, buildModulePrefix, parseCanonicalKey } from '../../keys';
-import type {
-  CanonicalKey,
-  ICanonicalKeySegments,
-  ITransaction,
-  ITransactionOp,
-  ITxOpPredicate,
-  StorageEnvelope,
-  TransactionStrength,
-} from '../../types';
-
 /**
- * @summary A buffered operation of a {@linkcode MemoryTransaction}.
- * @example
- * Example 1: A buffered write
- * ```ts
- * // { kind: 'write', key: 'shop:browser:1:cart:items', envelope: { payload: [], ... } }
- * ```
- * @example
- * Example 2: A buffered delete
- * ```ts
- * // { kind: 'delete', key: 'shop:browser:1:cart:items' }
- * ```
- * @template TRaw The type of the payload.
- * @public
+ * @fileoverview
+ * @summary The undefined of `@webkrnl/backends` (memory).
+ * @author MathAid
  */
-export interface BufferedOp<TRaw> extends ITransactionOp {
-  /**
-   * @summary The envelope of a write.
-   */
-  envelope?: StorageEnvelope<TRaw>;
-}
+
+import { buildCanonicalKey, buildModulePrefix, parseCanonicalKey } from '../../keys';
+import { TransactionSettledError } from '../../storage.error';
+import type {
+  ITransaction,
+  TTransactionStrength,
+  TCanonicalKey,
+  IStorageEnvelope,
+  ICanonicalKeySegments,
+  TTxOpPredicate,
+} from '../../storage.types';
+
+import type { IBufferedOp } from './memory.types';
 
 /**
  * @summary A `best-effort` transaction of the memory backend.
@@ -65,16 +51,16 @@ export class MemoryTransaction<TRaw> implements ITransaction {
   /**
    * @summary The atomicity of the transaction.
    */
-  readonly strength: TransactionStrength = 'best-effort';
+  readonly strength: TTransactionStrength = 'best-effort';
 
-  private readonly _ops: BufferedOp<TRaw>[] = [];
+  private readonly _ops: IBufferedOp<TRaw>[] = [];
   private _settled = false;
 
   /**
    * @summary The buffered operations, oldest first.
    * @returns The buffered operations, oldest first.
    */
-  get operations(): readonly BufferedOp<TRaw>[] {
+  get operations(): readonly IBufferedOp<TRaw>[] {
     return this._ops as Readonly<typeof this._ops>; //Object.freeze(this._ops)
   }
 
@@ -84,7 +70,7 @@ export class MemoryTransaction<TRaw> implements ITransaction {
    * @param _onRollback Removes the transaction from the open transactions of the backend.
    */
   constructor(
-    private readonly _onCommit: (txId: string, ops: BufferedOp<TRaw>[]) => void,
+    private readonly _onCommit: (txId: string, ops: IBufferedOp<TRaw>[]) => void,
     private readonly _onRollback?: (txId: string) => void,
   ) {
     this.id = crypto.randomUUID();
@@ -99,12 +85,12 @@ export class MemoryTransaction<TRaw> implements ITransaction {
    * ```ts
    * tx.bufferWrite(key, envelope);
    * ```
-   * @param {CanonicalKey} key The key.
-   * @param {StorageEnvelope<TRaw>} envelope The envelope.
+   * @param {TCanonicalKey} key The key.
+   * @param {IStorageEnvelope<TRaw>} envelope The envelope.
    * @returns {void}
-   * @throws {Error} When the transaction is settled.
+   * @throws {TransactionSettledError} When the transaction is settled.
    */
-  bufferWrite(key: CanonicalKey, envelope: StorageEnvelope<TRaw>) {
+  bufferWrite(key: TCanonicalKey, envelope: IStorageEnvelope<TRaw>) {
     this._assertOpen();
     this._ops.push({ kind: 'write', key, envelope });
   }
@@ -116,11 +102,11 @@ export class MemoryTransaction<TRaw> implements ITransaction {
    * ```ts
    * tx.bufferDelete(key);
    * ```
-   * @param {CanonicalKey} key The key.
+   * @param {TCanonicalKey} key The key.
    * @returns {void}
-   * @throws {Error} When the transaction is settled.
+   * @throws {TransactionSettledError} When the transaction is settled.
    */
-  bufferDelete(key: CanonicalKey) {
+  bufferDelete(key: TCanonicalKey) {
     this._assertOpen();
     this._ops.push({ kind: 'delete', key });
   }
@@ -134,7 +120,7 @@ export class MemoryTransaction<TRaw> implements ITransaction {
    * ```
    * @param {string} [prefix] The prefix. Without it, the commit empties the store.
    * @returns {void}
-   * @throws {Error} When the transaction is settled.
+   * @throws {TransactionSettledError} When the transaction is settled.
    */
   bufferClear(prefix?: string) {
     this._assertOpen();
@@ -151,7 +137,7 @@ export class MemoryTransaction<TRaw> implements ITransaction {
    * await tx.commit();
    * ```
    * @returns {Promise<void>} Resolves when the operations are applied.
-   * @throws {Error} When the transaction is settled.
+   * @throws {TransactionSettledError} When the transaction is settled.
    * @throws {ReferenceError} When an operation throws. The buffer is dropped.
    */
   async commit(): Promise<void> {
@@ -186,7 +172,7 @@ export class MemoryTransaction<TRaw> implements ITransaction {
    * @param {number} index The position of the operation, from 0.
    * @returns The removed operation, or `undefined` for a position that does not exist.
    */
-  rollback(index: number): Promise<Readonly<[BufferedOp<TRaw> | undefined]>>;
+  rollback(index: number): Promise<Readonly<[IBufferedOp<TRaw> | undefined]>>;
   /**
    * @summary Removes the buffered operations on one key. The transaction stays open.
    * @example
@@ -194,10 +180,10 @@ export class MemoryTransaction<TRaw> implements ITransaction {
    * ```ts
    * await tx.rollback(key);
    * ```
-   * @param {CanonicalKey} canonicalKey The key.
+   * @param {TCanonicalKey} canonicalKey The key.
    * @returns The removed operations.
    */
-  rollback(canonicalKey: CanonicalKey): Promise<ReadonlyArray<BufferedOp<TRaw>>>;
+  rollback(canonicalKey: TCanonicalKey): Promise<ReadonlyArray<IBufferedOp<TRaw>>>;
   /**
    * @summary Removes the buffered operations under a key or a module prefix. The transaction stays open.
    * @example
@@ -208,7 +194,7 @@ export class MemoryTransaction<TRaw> implements ITransaction {
    * @param {ICanonicalKeySegments} segments The segments of the key or the prefix.
    * @returns The removed operations.
    */
-  rollback(segments: ICanonicalKeySegments): Promise<ReadonlyArray<BufferedOp<TRaw>>>;
+  rollback(segments: ICanonicalKeySegments): Promise<ReadonlyArray<IBufferedOp<TRaw>>>;
   /**
    * @summary Removes the buffered operations that match a predicate. The transaction stays open.
    * @example
@@ -216,10 +202,10 @@ export class MemoryTransaction<TRaw> implements ITransaction {
    * ```ts
    * await tx.rollback((op) => op.kind === 'delete');
    * ```
-   * @param {ITxOpPredicate} predicate Returns `true` for an operation to remove.
+   * @param {TTxOpPredicate} predicate Returns `true` for an operation to remove.
    * @returns The removed operations.
    */
-  rollback(predicate: ITxOpPredicate): Promise<ReadonlyArray<BufferedOp<TRaw>>>;
+  rollback(predicate: TTxOpPredicate): Promise<ReadonlyArray<IBufferedOp<TRaw>>>;
   /**
    * @summary Rolls back all buffered operations, or removes some of them. See the overloads.
    * @example
@@ -229,11 +215,11 @@ export class MemoryTransaction<TRaw> implements ITransaction {
    * ```
    * @param token Nothing, a position, a key, key segments or a predicate.
    * @returns Nothing for a full rollback, else the removed operations.
-   * @throws {Error} When the transaction is settled.
+   * @throws {TransactionSettledError} When the transaction is settled.
    */
   async rollback(
-    token?: number | CanonicalKey | ICanonicalKeySegments | ITxOpPredicate,
-  ): Promise<void | Readonly<[BufferedOp<TRaw> | undefined]> | ReadonlyArray<BufferedOp<TRaw>>> {
+    token?: number | TCanonicalKey | ICanonicalKeySegments | TTxOpPredicate,
+  ): Promise<void | Readonly<[IBufferedOp<TRaw> | undefined]> | ReadonlyArray<IBufferedOp<TRaw>>> {
     this._assertOpen();
     if (token === undefined) {
       this._settled = true;
@@ -300,7 +286,7 @@ export class MemoryTransaction<TRaw> implements ITransaction {
         }
 
         // Remove in reverse order so earlier indices stay valid during splice.
-        const removed: BufferedOp<TRaw>[] = [];
+        const removed: IBufferedOp<TRaw>[] = [];
         for (let i = indicesToRemove.length - 1; i >= 0; i--) {
           removed.unshift(Object.freeze(this._ops.splice(indicesToRemove[i], 1)[0]));
         }
@@ -324,7 +310,9 @@ export class MemoryTransaction<TRaw> implements ITransaction {
 
   private _assertOpen() {
     if (this._settled) {
-      throw new Error(`[MemoryTransaction:${this.id}] Transaction already settled.`);
+      throw new TransactionSettledError(
+        `[MemoryTransaction:${this.id}] Transaction already settled.`,
+      );
     }
   }
 }

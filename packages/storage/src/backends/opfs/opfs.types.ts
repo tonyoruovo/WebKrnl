@@ -20,14 +20,41 @@
  */
 
 import type {
-  BackendKind,
-  CanonicalKey,
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  EvictionPolicy,
-  ITransaction,
+  TBackendKind,
+  TCanonicalKey,
   ITransactionOp,
-  TransactionStrength,
-} from '../../types';
+  ITransaction,
+  TTransactionStrength,
+} from '../../storage.types';
+
+/**
+ * @summary A `FileSystemSyncAccessHandle` (WebWorker-lib only), narrowed to the members this file calls.
+ * @remarks Declared locally instead of `/// <reference lib="WebWorker" />`
+ * (JSR bans triple-slash directives that modify globals, and it would
+ * otherwise force every consumer's own `lib` to include `WebWorker`) and
+ * without a `declare global` augmentation (JSR bans those too - see
+ * {@link IOPFSFileHandleWithSync}).
+ * @internal
+ */
+export interface IOPFSSyncAccessHandle {
+  getSize(): number;
+  read(buffer: ArrayBufferView, options?: { at?: number }): number;
+  write(buffer: ArrayBufferView, options?: { at?: number }): number;
+  truncate(newSize: number): void;
+  flush(): void;
+  close(): void;
+}
+
+/**
+ * @summary A `FileSystemFileHandle` with the WebWorker-only `createSyncAccessHandle` member.
+ * @remarks A local, non-global extension of the public `FileSystemFileHandle`
+ * shape, cast at the one call site that needs it, rather than augmenting the
+ * ambient global (which JSR's publish check rejects).
+ * @internal
+ */
+export interface IOPFSFileHandleWithSync extends FileSystemFileHandle {
+  createSyncAccessHandle(): Promise<IOPFSSyncAccessHandle>;
+}
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Execution context
@@ -44,12 +71,12 @@ import type {
  *
  * The backend detects the context automatically at construction time via
  * {@link detectIOAdapterFactory}, but callers can override it through
- * {@link OPFSBackendConfig.context} (useful in tests).
+ * {@link IOPFSBackendConfig.context} (useful in tests).
  *
  * @see {@link IIOAdapterFactory}
  * @see {@link https://developer.mozilla.org/en-US/docs/Web/API/FileSystemSyncAccessHandle | MDN: FileSystemSyncAccessHandle}
  */
-export type OPFSExecutionContext = 'worker' | 'main-thread';
+export type TOPFSExecutionContext = 'worker' | 'main-thread';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Manifest
@@ -61,13 +88,13 @@ export type OPFSExecutionContext = 'worker' | 'main-thread';
  * The manifest deliberately excludes `payload`. Payload bytes live exclusively
  * in individual data files on OPFS. This separation means that `count()`,
  * prefix-filtered `query()`, TTL sweeps, and quota estimates all run against
- * the in-memory `Map<CanonicalKey, ManifestEntry>` with zero file I/O.
+ * the in-memory `Map<TCanonicalKey, IManifestEntry>` with zero file I/O.
  * Data files are only opened when a caller explicitly needs the payload
  * (i.e., `read()` or a full `query()`).
  *
  * @example
  * ```ts
- * const entry: ManifestEntry = {
+ * const entry: IManifestEntry = {
  *   schema_version: 2,
  *   written_at:     Date.now(),
  *   expires_at:     Date.now() + 60_000,
@@ -78,7 +105,7 @@ export type OPFSExecutionContext = 'worker' | 'main-thread';
  * }
  * ```
  */
-export interface ManifestEntry {
+export interface IManifestEntry {
   /**
    * @summary Schema version stamped at write time. Used to detect stale entries needing migration.
    */
@@ -92,13 +119,13 @@ export interface ManifestEntry {
    */
   expires_at: number | null;
   /**
-   * @summary User-defined eviction weight. Higher = more important = evicted last. Primary sort key during eviction; tie-broken by {@link EvictionPolicy}.
+   * @summary User-defined eviction weight. Higher = more important = evicted last. Primary sort key during eviction; tie-broken by {@link TEvictionPolicy}.
    */
   weight: number;
   /**
    * @summary Which backend wrote this entry. Always `'opfs'` for entries written by this backend.
    */
-  backend: BackendKind;
+  backend: TBackendKind;
   /**
    * @summary Relative path within the OPFS root directory where the payload file lives.
    * @description
@@ -124,10 +151,10 @@ export interface ManifestEntry {
  * kept in memory for the lifetime of the backend instance. Rewritten to disk
  * after every successful mutation (direct or transactional).
  *
- * On-disk format is {@link ManifestWire} (a plain JSON array, since
+ * On-disk format is {@link TManifestWire} (a plain JSON array, since
  * `JSON.stringify(Map)` produces `{}`).
  */
-export type Manifest = Map<CanonicalKey, ManifestEntry>;
+export type TManifest = Map<TCanonicalKey, IManifestEntry>;
 
 /**
  * Wire format of the manifest file (`_manifest.json`).
@@ -145,7 +172,7 @@ export type Manifest = Map<CanonicalKey, ManifestEntry>;
  * ]
  * ```
  */
-export type ManifestWire = Array<[CanonicalKey, ManifestEntry]>;
+export type TManifestWire = Array<[TCanonicalKey, IManifestEntry]>;
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Write-ahead log (WAL)
@@ -163,7 +190,7 @@ export type ManifestWire = Array<[CanonicalKey, ManifestEntry]>;
  * Read-your-own-writes semantics (reading an uncommitted write within the
  * same transaction) is a pipeline-layer concern, not a WAL concern.
  */
-export type WALOpKind = 'write' | 'delete' | 'clear';
+export type TWALOpKind = 'write' | 'delete' | 'clear';
 
 /**
  * A WAL op that records the intent to write a new entry (or overwrite an
@@ -174,7 +201,7 @@ export type WALOpKind = 'write' | 'delete' | 'clear';
  * be serialized to JSON without binary escaping issues. Decoded back to
  * `Uint8Array` during `OPFSBackend._applyWALOps`.
  */
-export interface WALWriteOp extends ITransactionOp {
+export interface IWALWriteOp extends ITransactionOp {
   /**
    * @summary The kind of operation: `write`.
    */
@@ -182,7 +209,7 @@ export interface WALWriteOp extends ITransactionOp {
   /**
    * @summary The key to write.
    */
-  key: CanonicalKey;
+  key: TCanonicalKey;
   /**
    * @summary Relative path within the OPFS root. Stored here so replay does not need to re-derive it.
    */
@@ -194,7 +221,7 @@ export interface WALWriteOp extends ITransactionOp {
   /**
    * @summary Manifest metadata to persist alongside the payload.
    */
-  meta: ManifestEntry;
+  meta: IManifestEntry;
 }
 
 /**
@@ -205,7 +232,7 @@ export interface WALWriteOp extends ITransactionOp {
  * even if the in-memory manifest has already been cleared (e.g., on crash
  * recovery before the manifest is loaded).
  */
-export interface WALDeleteOp extends ITransactionOp {
+export interface IWALDeleteOp extends ITransactionOp {
   /**
    * @summary The kind of operation: `delete`.
    */
@@ -213,7 +240,7 @@ export interface WALDeleteOp extends ITransactionOp {
   /**
    * @summary The key to delete.
    */
-  key: CanonicalKey;
+  key: TCanonicalKey;
   /**
    * @summary The path of the data file, relative to the OPFS root. Replay uses it when the manifest is not loaded.
    */
@@ -224,7 +251,7 @@ export interface WALDeleteOp extends ITransactionOp {
  * A WAL op that records the intent to clear all entries matching an optional
  * key prefix, or the entire store if `prefix` is omitted.
  */
-export interface WALClearOp extends ITransactionOp {
+export interface IWALClearOp extends ITransactionOp {
   /**
    * @summary The kind of operation: `clear`.
    */
@@ -281,7 +308,7 @@ export interface WALClearOp extends ITransactionOp {
  * returns it. The backend never knows what the string contains. Encryption and schema
  * are entirely the pipeline's concern.
  */
-export type WALOp = WALWriteOp | WALDeleteOp | WALClearOp;
+export type TWALOp = IWALWriteOp | IWALDeleteOp | IWALClearOp;
 
 /**
  * The complete contents of the `_wal.json` file.
@@ -299,11 +326,11 @@ export type WALOp = WALWriteOp | WALDeleteOp | WALClearOp;
  * Before WAL written      | Nothing applied -> no recovery needed
  * WAL written, no ops     | Replay WAL -> reach intended final state
  * Ops partial, no manifest│ Replay WAL (ops are idempotent) -> consistent
- * Manifest written        | Replay WAL -> manifest already up-to-date -> consistent
+ * TManifest written        | Replay WAL -> manifest already up-to-date -> consistent
  * WAL cleared             | Nothing to recover
  * ```
  */
-export interface WALFile {
+export interface IWALFile {
   /**
    * @summary ID of the transaction that generated these ops. Used for diagnostics/logging.
    */
@@ -311,7 +338,7 @@ export interface WALFile {
   /**
    * @summary The operations to replay, in order.
    */
-  ops: WALOp[];
+  ops: TWALOp[];
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -399,7 +426,7 @@ export interface IIOAdapterFactory {
   /**
    * @summary The execution context this factory targets.
    */
-  readonly context: OPFSExecutionContext;
+  readonly context: TOPFSExecutionContext;
   /**
    * @summary Opens an adapter on a file.
    * @example
@@ -435,7 +462,7 @@ export interface IIOAdapterFactory {
  * const backend = new OPFSBackend()
  * ```
  */
-export interface OPFSBackendConfig {
+export interface IOPFSBackendConfig {
   /**
    * @summary Name of the root directory created inside the OPFS origin root.
    * @description
@@ -456,7 +483,7 @@ export interface OPFSBackendConfig {
    *
    * @defaultValue auto-detected via {@link detectIOAdapterFactory}
    */
-  context?: OPFSExecutionContext;
+  context?: TOPFSExecutionContext;
 
   /**
    * @summary Maximum time in milliseconds to wait for a `FileSystemSyncAccessHandle` lock before aborting the operation.
@@ -499,27 +526,27 @@ export interface IOPFSTransaction extends ITransaction {
   /**
    * @summary Always `'compensating'` - OPFS cannot provide serializable transactions.
    */
-  readonly strength: Extract<TransactionStrength, 'compensating'>;
+  readonly strength: Extract<TTransactionStrength, 'compensating'>;
   /**
    * @summary The accumulated op buffer. Exposed for inspection; do not mutate externally.
    */
-  readonly operations: readonly WALOp[];
+  readonly operations: readonly TWALOp[];
   /**
-   * @summary Buffer a write op. Called by {@link OPFSBackend.write} when a `transactionId` is present in `WriteOptions`.
-   * @param {CanonicalKey} key The key.
+   * @summary Buffer a write op. Called by {@link OPFSBackend.write} when a `transactionId` is present in `IWriteOptions`.
+   * @param {TCanonicalKey} key The key.
    * @param {string} filePath The path of the data file.
    * @param {string} payloadB64 The payload bytes, in base64.
-   * @param {ManifestEntry} meta The manifest metadata of the entry.
+   * @param {IManifestEntry} meta The manifest metadata of the entry.
    * @returns {void}
    */
-  bufferWrite(key: CanonicalKey, filePath: string, payloadB64: string, meta: ManifestEntry): void;
+  bufferWrite(key: TCanonicalKey, filePath: string, payloadB64: string, meta: IManifestEntry): void;
   /**
    * @summary Buffer a delete op. Called by {@link OPFSBackend.delete} when a `transactionId` is present.
-   * @param {CanonicalKey} key The key.
+   * @param {TCanonicalKey} key The key.
    * @param {string} filePath The path of the data file.
    * @returns {void}
    */
-  bufferDelete(key: CanonicalKey, filePath: string): void;
+  bufferDelete(key: TCanonicalKey, filePath: string): void;
   /**
    * @summary Buffer a clear op. Called by {@link OPFSBackend.clear} when a `transactionId` is present.
    * @param {string} [prefix] The prefix. Without it, the commit clears every entry.

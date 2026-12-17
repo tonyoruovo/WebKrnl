@@ -4,7 +4,7 @@ import type { ISubsystemDefinition } from '@webkrnl/core';
 import { createTestAuth, createTestPlatform } from '@webkrnl/core/testing';
 import { createGlobalState, createStaticEnvironment } from '@webkrnl/global-state';
 import { createNetwork } from '@webkrnl/network';
-import { STORAGE_ID, createStorage, type StorageControl } from '@webkrnl/storage';
+import { STORAGE_ID, createStorage, type IStorageControl } from '@webkrnl/storage';
 import { describe, expect, it } from 'vitest';
 
 import { SYNC_ID, createSync, type ISyncControl } from '../src';
@@ -48,7 +48,7 @@ describe('Sync sign-out (ARCHITECTURE §5.1)', () => {
     await expect.poll(() => sync.commands.outbox().length).toBe(0);
     expect(sync.views.state.getSnapshot().pending).toBe(0);
     const stored = platform
-      .unit<StorageControl>(STORAGE_ID)
+      .unit<IStorageControl>(STORAGE_ID)
       .control!.commands.collection({ name: 'sync.outbox.default' });
     expect(await stored.count()).toBe(0);
 

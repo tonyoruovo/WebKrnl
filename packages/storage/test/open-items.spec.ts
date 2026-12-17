@@ -13,8 +13,8 @@ import {
   KeyMismatchError,
   STORAGE_ID,
   createStorage,
-  type StorageControl,
-  type StorageOptions,
+  type IStorageControl,
+  type IStorageOptions,
 } from '../src';
 
 const platforms: ReturnType<typeof createTestPlatform>[] = [];
@@ -26,7 +26,7 @@ let counter = 0;
 const fresh = () => `open-${Date.now()}-${++counter}`;
 
 /** A tab with Storage, and Crypto when `cryptoDatabase` is given. */
-async function tab(options: StorageOptions & { cryptoDatabase?: string } = {}) {
+async function tab(options: IStorageOptions & { cryptoDatabase?: string } = {}) {
   const { cryptoDatabase, ...storageOptions } = options;
   const units: ISubsystemDefinition[] = [
     createStorage({
@@ -49,7 +49,7 @@ async function tab(options: StorageOptions & { cryptoDatabase?: string } = {}) {
   await platform.settle();
   return {
     platform,
-    storage: platform.unit<StorageControl>(STORAGE_ID).control!,
+    storage: platform.unit<IStorageControl>(STORAGE_ID).control!,
     crypto: cryptoDatabase ? platform.unit<ICryptoControl>(CRYPTO_ID).control! : undefined,
   };
 }

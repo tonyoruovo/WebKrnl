@@ -39,12 +39,12 @@
  */
 
 import type {
-  BackendKind,
-  CanonicalKey,
-  ITransaction,
+  TCanonicalKey,
+  TBackendKind,
   ITransactionOp,
-  TransactionStrength,
-} from '../../types';
+  ITransaction,
+  TTransactionStrength,
+} from '../../storage.types';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // On-disk record shape
@@ -97,7 +97,7 @@ export interface IDBRecord {
   /**
    * @summary Canonical storage key — the IDB keyPath. Auto-indexed by the object store.
    */
-  key: CanonicalKey;
+  key: TCanonicalKey;
   /**
    * @summary Encrypted, serialized payload. Opaque to this backend.
    */
@@ -126,7 +126,7 @@ export interface IDBRecord {
   /**
    * @summary Which backend wrote this entry. Always `'indexeddb'` for this backend's writes.
    */
-  backend: BackendKind;
+  backend: TBackendKind;
   /**
    * @summary The HMAC tag of the payload, when the collection is encrypted.
    */
@@ -199,21 +199,21 @@ export interface IDBBackendConfig {
  * @summary The op-kind discriminant for operations buffered in `IDBTransaction`.
  *
  * @description
- * `IDBOpKind` narrows the set of mutation types that appear in a transaction's
+ * `TIDBOpKind` narrows the set of mutation types that appear in a transaction's
  * op buffer. Reads are excluded — they do not change state and require no
  * journaling. This is the same three-way discriminant used by all other backends
  * in this subsystem, kept as a standalone literal union here for explicit
  * exhaustive checks in `IDBTransaction`.
  *
- * @see {@link IDBBufferedOp} for the full per-op shape.
+ * @see {@link TIDBBufferedOp} for the full per-op shape.
  */
-export type IDBOpKind = 'write' | 'delete' | 'clear';
+export type TIDBOpKind = 'write' | 'delete' | 'clear';
 
 /**
  * @summary A single buffered operation held inside an `IDBTransaction`.
  *
  * @description
- * `IDBBufferedOp` is the element type of `IDBTransaction`'s internal `_ops`
+ * `TIDBBufferedOp` is the element type of `IDBTransaction`'s internal `_ops`
  * array. Each element represents a mutation that the caller has staged but not
  * yet applied to the live IndexedDB object store.
  *
@@ -234,9 +234,9 @@ export type IDBOpKind = 'write' | 'delete' | 'clear';
  *
  * @example A write op inside the buffer
  * ```ts
- * const op: IDBBufferedOp = {
+ * const op: TIDBBufferedOp = {
  *   kind:   'write',
- *   key:    'myapp:chrome:130:auth:session' as CanonicalKey,
+ *   key:    'myapp:chrome:130:auth:session' as TCanonicalKey,
  *   record: {
  *     key:            'myapp:chrome:130:auth:session',
  *     payload:        'ENCRYPTED',
@@ -252,7 +252,7 @@ export type IDBOpKind = 'write' | 'delete' | 'clear';
  * @see {@link IDBTransaction} for the transaction class that holds these ops.
  * @see {@link IIDBTransaction} for the public-internal interface.
  */
-export type IDBBufferedOp =
+export type TIDBBufferedOp =
   | ({
       /**
        * @summary The kind of operation: `write`.
@@ -261,7 +261,7 @@ export type IDBBufferedOp =
       /**
        * @summary The key to write.
        */
-      key: CanonicalKey;
+      key: TCanonicalKey;
       /**
        * @summary The record to put in the object store.
        */
@@ -275,7 +275,7 @@ export type IDBBufferedOp =
       /**
        * @summary The key to delete.
        */
-      key: CanonicalKey;
+      key: TCanonicalKey;
     } & ITransactionOp)
   | ({
       /**
@@ -336,25 +336,25 @@ export interface IIDBTransaction extends ITransaction {
   /**
    * @summary Always `'serializable'` — backed by a native IDB readwrite transaction.
    */
-  readonly strength: Extract<TransactionStrength, 'serializable'>;
+  readonly strength: Extract<TTransactionStrength, 'serializable'>;
 
   /**
    * @summary The accumulated op buffer. Exposed for inspection; do not mutate externally.
    */
-  readonly operations: ReadonlyArray<IDBBufferedOp>;
+  readonly operations: ReadonlyArray<TIDBBufferedOp>;
 
   /**
    * @summary Buffer a write op.
    * @param key    - The canonical key (also embedded in `record.key`).
    * @param record - The pre-built `IDBRecord` ready to pass to `store.put()`.
    */
-  bufferWrite(key: CanonicalKey, record: IDBRecord): void;
+  bufferWrite(key: TCanonicalKey, record: IDBRecord): void;
 
   /**
    * @summary Buffer a delete op.
    * @param key - The canonical key to delete on commit.
    */
-  bufferDelete(key: CanonicalKey): void;
+  bufferDelete(key: TCanonicalKey): void;
 
   /**
    * @summary Buffer a clear op.

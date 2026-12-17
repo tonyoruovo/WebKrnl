@@ -24,7 +24,7 @@ import type { INotificationControl, INotificationOptions } from '@webkrnl/notifi
 import type { IQueueControl, IQueueOptions } from '@webkrnl/queue';
 import type { IRealtimeControl, IRealtimeOptions } from '@webkrnl/realtime';
 import type { ISettingsControl, ISettingsOptions } from '@webkrnl/settings';
-import type { StorageControl, StorageOptions } from '@webkrnl/storage';
+import type { IStorageControl, IStorageOptions } from '@webkrnl/storage';
 import type { ISyncControl, ISyncOptions } from '@webkrnl/sync';
 import type { ITranslationControl, ITranslationOptions } from '@webkrnl/translation';
 
@@ -67,7 +67,7 @@ export interface IPlatformControls {
   /**
    * @summary Storage.
    */
-  readonly storage: StorageControl;
+  readonly storage: IStorageControl;
   /**
    * @summary Consent.
    */
@@ -162,7 +162,7 @@ export interface IPlatformOptions {
   /**
    * @summary Storage. The default database is `<appName>-data`.
    */
-  readonly storage?: boolean | StorageOptions;
+  readonly storage?: boolean | IStorageOptions;
   /**
    * @summary Consent.
    */

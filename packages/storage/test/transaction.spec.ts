@@ -10,11 +10,11 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type {
-  CanonicalKey,
+  TCanonicalKey,
   ICanonicalKeySegments,
-  ManifestEntry,
-  StorageEnvelope,
-  WALWriteOp,
+  IManifestEntry,
+  IStorageEnvelope,
+  IWALWriteOp,
 } from '../src';
 import { CacheTransaction, MemoryTransaction, OPFSTransaction } from '../src';
 
@@ -22,14 +22,14 @@ import { CacheTransaction, MemoryTransaction, OPFSTransaction } from '../src';
 // Shared fixtures
 // ───────────────────────────────────────────────────────────────────────────
 
-const KEY_A = 'myapp:chrome:130:auth:session' as CanonicalKey;
-const KEY_B = 'myapp:chrome:130:auth:refresh-token' as CanonicalKey;
-const KEY_C = 'myapp:chrome:130:prefs:theme' as CanonicalKey;
+const KEY_A = 'myapp:chrome:130:auth:session' as TCanonicalKey;
+const KEY_B = 'myapp:chrome:130:auth:refresh-token' as TCanonicalKey;
+const KEY_C = 'myapp:chrome:130:prefs:theme' as TCanonicalKey;
 
 function makeEnvelope(
   payload = 'enc-1',
-  overrides: Partial<StorageEnvelope<string>> = {},
-): StorageEnvelope<string> {
+  overrides: Partial<IStorageEnvelope<string>> = {},
+): IStorageEnvelope<string> {
   return {
     payload,
     schema_version: 1,
@@ -41,7 +41,7 @@ function makeEnvelope(
   };
 }
 
-const OPFS_META: ManifestEntry = {
+const OPFS_META: IManifestEntry = {
   schema_version: 1,
   written_at: Date.now(),
   expires_at: null,
@@ -374,7 +374,7 @@ describe('OPFSTransaction', () => {
   describe('buffer methods', () => {
     it('bufferWrite stores WAL op with b64 payload and meta', () => {
       tx.bufferWrite(KEY_A, 'myapp/chrome/130/auth/session', 'aGVsbG8=', OPFS_META);
-      const op = tx.operations[0] as WALWriteOp;
+      const op = tx.operations[0] as IWALWriteOp;
       expect(op.kind).toBe('write');
       expect(op.key).toBe(KEY_A);
       expect(op.filePath).toBe('myapp/chrome/130/auth/session');

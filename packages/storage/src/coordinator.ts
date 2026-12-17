@@ -29,489 +29,52 @@
  */
 
 import {
-  canEvaluate,
   defineProcessor,
+  canEvaluate,
   fromPortable,
   type IProcessorModule,
   type IProcessorScope,
 } from '@webkrnl/core';
-import { KeyStore, type ICryptoConfig } from '@webkrnl/crypto';
+import { KeyStore } from '@webkrnl/crypto';
 
 import { CacheBackend } from './backends/cache';
 import { IDBBackend } from './backends/idb';
 import { MemoryBackend } from './backends/memory';
 import { OPFSBackend } from './backends/opfs';
 import { LocalStorageBackend, SessionStorageBackend } from './backends/webstorage';
-import {
-  entryOf,
-  indexKeys,
-  indexModule,
-  reverseKey,
-  valueParts,
-  type IndexValue,
-} from './indexes';
+import { indexModule, reverseKey, indexKeys, valueParts, entryOf } from './indexes';
 import { buildCanonicalKey } from './keys';
-import { CorruptEntryError, decode, encode, type CollectionSpec } from './pipeline';
+import { encode, decode } from './pipeline';
+import { WORKER_CHAIN, PERSISTENT_BACKENDS } from './storage.const';
+import { CorruptEntryError, StorageOperationError, StorageSetupError } from './storage.error';
 import type {
-  BackendKind,
-  CanonicalKey,
-  EvictionPolicy,
+  TBackendKind,
+  TStorageRequest,
   IStorageBackend,
-  QuotaEstimate,
-  StorageEnvelope,
-  UnderlyingPlatform,
-} from './types';
-
-/**
- * @summary The backends that keep data after a reload.
- * @public
- */
-export const PERSISTENT_BACKENDS: readonly BackendKind[] = [
-  'indexeddb',
-  'opfs',
-  'cache',
-  'localstorage',
-];
-
-/**
- * @summary The backend chain in a worker.
- * @public
- */
-export const WORKER_CHAIN: readonly BackendKind[] = ['indexeddb', 'opfs', 'cache'];
+  ICoordinatorOptions,
+  ICoordinatorConfig,
+  ICollectionSpec,
+  TCanonicalKey,
+  IStorageEnvelope,
+  ICoordinatorStatus,
+  IReadResult,
+  IListResult,
+  IQuotaEstimate,
+} from './storage.types';
 
 /**
  * @summary The backend chain on the main thread.
  * @public
  */
-export const MAIN_CHAIN: readonly BackendKind[] = [
+export const MAIN_CHAIN: readonly TBackendKind[] = [
   ...WORKER_CHAIN,
   'localstorage',
   'sessionstorage',
   'memory',
 ];
 
-/**
- * @summary The first segments of every canonical key of one app.
- * @public
- */
-export interface Namespace {
-  /**
-   * @summary The name of the app or site.
-   */
-  readonly domain: string;
-  /**
-   * @summary The platform segment.
-   */
-  readonly platform: UnderlyingPlatform;
-  /**
-   * @summary The version segment. Increase it to start with a new namespace.
-   */
-  readonly platformVersion: number;
-}
-
-/**
- * @summary The configuration of the coordinator. The subsystem gives it to `setup`.
- *
- * @example
- * Example 1: The defaults of an app
- * ```ts
- * const config: CoordinatorConfig = { namespace: { domain: 'shop', platform: 'browser', platformVersion: 1 }, database: '__platform_storage', keys: { source: { kind: 'device' } } };
- * ```
- *
- * @example
- * Example 2: Memory only, no encryption
- * ```ts
- * const config: CoordinatorConfig = { namespace, database: 'test', backends: ['memory'], keys: null };
- * ```
- *
- * @public
- */
-export interface CoordinatorConfig {
-  /**
-   * @summary The namespace of the keys.
-   */
-  readonly namespace: Namespace;
-  /**
-   * @summary The name of the IndexedDB database, the OPFS folder and the cache.
-   */
-  readonly database: string;
-  /**
-   * @summary The backend chain. The default depends on the host.
-   */
-  readonly backends?: readonly BackendKind[];
-  /**
-   * @summary The key store of `@webkrnl/crypto` to open, or `null` for no encryption.
-   */
-  readonly keys: ICryptoConfig | null;
-}
-
-/**
- * @summary One write or delete of a batch.
- * @public
- */
-export type BatchOperation =
-  | {
-      /**
-       * @summary Writes a value.
-       */
-      readonly op: 'set';
-      /**
-       * @summary The collection.
-       */
-      readonly spec: CollectionSpec;
-      /**
-       * @summary The key in the collection.
-       */
-      readonly key: string;
-      /**
-       * @summary The value.
-       */
-      readonly value: unknown;
-      /**
-       * @summary The time to live of this write, in milliseconds.
-       */
-      readonly ttl?: number | null;
-    }
-  | {
-      /**
-       * @summary Deletes a value.
-       */
-      readonly op: 'delete';
-      /**
-       * @summary The collection.
-       */
-      readonly spec: CollectionSpec;
-      /**
-       * @summary The key in the collection.
-       */
-      readonly key: string;
-    };
-
-/**
- * @summary The requests that the coordinator handles.
- * @description Functions in a request (the functions of a spec, `where`,
- * `comparator`) travel as portable functions.
- * @public
- */
-export type StorageRequest =
-  | {
-      /**
-       * @summary Returns the {@linkcode CoordinatorStatus}.
-       */
-      readonly op: 'status';
-    }
-  | {
-      /**
-       * @summary Reads one value. It returns a {@linkcode ReadResult}.
-       */
-      readonly op: 'get';
-      /**
-       * @summary The collection.
-       */
-      readonly spec: CollectionSpec;
-      /**
-       * @summary The key in the collection.
-       */
-      readonly key: string;
-    }
-  | {
-      /**
-       * @summary Writes one value.
-       */
-      readonly op: 'set';
-      /**
-       * @summary The collection.
-       */
-      readonly spec: CollectionSpec;
-      /**
-       * @summary The key in the collection.
-       */
-      readonly key: string;
-      /**
-       * @summary The value.
-       */
-      readonly value: unknown;
-      /**
-       * @summary The time to live of this write, in milliseconds, or `null` for no expiry.
-       */
-      readonly ttl?: number | null;
-      /**
-       * @summary The eviction weight of this write.
-       */
-      readonly weight?: number;
-    }
-  | {
-      /**
-       * @summary Deletes one value.
-       */
-      readonly op: 'delete';
-      /**
-       * @summary The collection.
-       */
-      readonly spec: CollectionSpec;
-      /**
-       * @summary The key in the collection.
-       */
-      readonly key: string;
-    }
-  | {
-      /**
-       * @summary Returns the entries of a collection. It returns a {@linkcode ListResult}.
-       */
-      readonly op: 'list';
-      /**
-       * @summary The collection.
-       */
-      readonly spec: CollectionSpec;
-      /**
-       * @summary Keeps the entries for which it returns `true`.
-       */
-      readonly where?: (value: unknown, key: string) => boolean;
-      /**
-       * @summary Returns only the keys, without decoding the values.
-       */
-      readonly keysOnly?: boolean;
-      /**
-       * @summary The largest number of entries.
-       */
-      readonly limit?: number;
-      /**
-       * @summary The number of entries to skip.
-       */
-      readonly offset?: number;
-    }
-  | {
-      /**
-       * @summary Returns the entries whose index has a value. It returns a {@linkcode ListResult}.
-       */
-      readonly op: 'lookup';
-      /**
-       * @summary The collection.
-       */
-      readonly spec: CollectionSpec;
-      /**
-       * @summary The name of the index.
-       */
-      readonly index: string;
-      /**
-       * @summary The value to look up.
-       */
-      readonly value: IndexValue;
-      /**
-       * @summary Keeps the entries for which it returns `true`.
-       */
-      readonly where?: (value: unknown, key: string) => boolean;
-      /**
-       * @summary The largest number of entries.
-       */
-      readonly limit?: number;
-      /**
-       * @summary The number of entries to skip.
-       */
-      readonly offset?: number;
-    }
-  | {
-      /**
-       * @summary Builds all index entries of a collection again. It returns the number of entries indexed.
-       */
-      readonly op: 'reindex';
-      /**
-       * @summary The collection.
-       */
-      readonly spec: CollectionSpec;
-    }
-  | {
-      /**
-       * @summary Counts the entries of a collection.
-       */
-      readonly op: 'count';
-      /**
-       * @summary The collection.
-       */
-      readonly spec: CollectionSpec;
-    }
-  | {
-      /**
-       * @summary Deletes the entries of a collection, or of the whole namespace.
-       */
-      readonly op: 'clear';
-      /**
-       * @summary The collection. Without it, the whole namespace is cleared.
-       */
-      readonly spec?: CollectionSpec;
-    }
-  | {
-      /**
-       * @summary Applies writes and deletes in one backend transaction.
-       */
-      readonly op: 'batch';
-      /**
-       * @summary The operations, in order.
-       */
-      readonly operations: readonly BatchOperation[];
-    }
-  | {
-      /**
-       * @summary Migrates every old entry of a collection. It returns the number migrated.
-       */
-      readonly op: 'migrate';
-      /**
-       * @summary The collection.
-       */
-      readonly spec: CollectionSpec;
-    }
-  | {
-      /**
-       * @summary Returns the {@linkcode QuotaEstimate} of the backend.
-       */
-      readonly op: 'estimate';
-    }
-  | {
-      /**
-       * @summary Deletes entries to free space. It returns the bytes freed.
-       */
-      readonly op: 'evict';
-      /**
-       * @summary The bytes to free.
-       */
-      readonly bytes: number;
-      /**
-       * @summary The tie-break between entries of the same weight.
-       */
-      readonly policy: EvictionPolicy;
-      /**
-       * @summary The order for the `user` policy.
-       */
-      readonly comparator?: (
-        a: { key: CanonicalKey; envelope: StorageEnvelope<unknown> },
-        b: { key: CanonicalKey; envelope: StorageEnvelope<unknown> },
-      ) => number;
-    }
-  | {
-      /**
-       * @summary Opens the key store again, after a rotation or `forget` in Crypto.
-       */
-      readonly op: 'reload-keys';
-    };
-
-/**
- * @summary What the coordinator reports about itself.
- * @example
- * Example 1: In a shared worker
- * ```ts
- * // { backend: 'indexeddb', probes: { indexeddb: true }, persistent: true, encryption: true, keyIds: { encrypt: '3f…', hmac: '9a…' }, locks: true }
- * ```
- * @example
- * Example 2: After a failover, with no persistent backend
- * ```ts
- * // { backend: 'memory', probes: { indexeddb: false, opfs: false, ... , memory: true }, persistent: false, encryption: false, keyIds: null, locks: true }
- * ```
- * @public
- */
-export interface CoordinatorStatus {
-  /**
-   * @summary The active backend.
-   */
-  readonly backend: BackendKind;
-  /**
-   * @summary The probe result of each backend that was tried.
-   */
-  readonly probes: Readonly<Partial<Record<BackendKind, boolean>>>;
-  /**
-   * @summary Tells if the data survives a reload.
-   */
-  readonly persistent: boolean;
-  /**
-   * @summary Tells if encryption is configured.
-   */
-  readonly encryption: boolean;
-  /**
-   * @summary The ids of the active encryption and HMAC keys, or `null` when the keys are not open.
-   * @description Storage compares them with the state of Crypto (the key check).
-   */
-  readonly keyIds: {
-    /**
-     * @summary The id of the active encryption key.
-     */
-    readonly encrypt: string;
-    /**
-     * @summary The id of the active HMAC key.
-     */
-    readonly hmac: string;
-  } | null;
-  /**
-   * @summary Tells if requests run inside a Web Lock, so more than one coordinator keeps one order.
-   */
-  readonly locks: boolean;
-}
-
-/**
- * @summary The result of a `get`.
- * @example
- * Example 1: Found
- * ```ts
- * // { found: true, value: { total: 3 } }
- * ```
- * @example
- * Example 2: A corrupt entry
- * ```ts
- * // { found: false, corrupt: 'The integrity tag is wrong.' }
- * ```
- * @public
- */
-export interface ReadResult {
-  /**
-   * @summary Tells if the key has a readable value.
-   */
-  readonly found: boolean;
-  /**
-   * @summary The value, when found.
-   */
-  readonly value?: unknown;
-  /**
-   * @summary Why the entry is corrupt. The coordinator deleted it.
-   */
-  readonly corrupt?: string;
-}
-
-/**
- * @summary The result of a `list`.
- * @example
- * Example 1: Two entries
- * ```ts
- * // { entries: [{ key: 'a', value: 1 }, { key: 'b', value: 2 }], corrupt: [] }
- * ```
- * @example
- * Example 2: Keys only
- * ```ts
- * // { entries: [{ key: 'a' }, { key: 'b' }], corrupt: [] }
- * ```
- * @public
- */
-export interface ListResult {
-  /**
-   * @summary The matching entries, oldest write first.
-   */
-  readonly entries: ReadonlyArray<{ readonly key: string; readonly value?: unknown }>;
-  /**
-   * @summary The keys of corrupt entries that the coordinator found and deleted.
-   */
-  readonly corrupt: readonly string[];
-}
-
-/**
- * @summary Options of {@linkcode createCoordinator}.
- * @public
- */
-export interface CoordinatorOptions {
-  /**
-   * @summary The IndexedDB factory for the key store on the main thread. `null` keeps keys in memory.
-   */
-  readonly indexedDB?: IDBFactory | null;
-}
-
 /** The requests that do not change data. They take the Web Lock in `shared` mode. */
-const READ_ONLY: ReadonlySet<StorageRequest['op']> = new Set([
+const READ_ONLY: ReadonlySet<TStorageRequest['op']> = new Set([
   'status',
   'list',
   'lookup',
@@ -524,7 +87,7 @@ function lockManager(): LockManager | null {
   return (typeof navigator !== 'undefined' && navigator.locks) || null;
 }
 
-function makeBackend(kind: BackendKind, database: string): IStorageBackend<unknown> {
+function makeBackend(kind: TBackendKind, database: string): IStorageBackend<unknown> {
   switch (kind) {
     case 'indexeddb':
       return new IDBBackend({ dbName: database }) as IStorageBackend<unknown>;
@@ -551,16 +114,16 @@ function makeBackend(kind: BackendKind, database: string): IStorageBackend<unkno
  * ```ts
  * serveProcessor(createCoordinator());
  * ```
- * @param {CoordinatorOptions} [options] The IndexedDB factory of the key store.
- * @returns {IProcessorModule<StorageRequest, unknown>} The processor.
+ * @param {ICoordinatorOptions} [options] The IndexedDB factory of the key store.
+ * @returns {IProcessorModule<TStorageRequest, unknown>} The processor.
  * @public
  */
 export function createCoordinator(
-  options: CoordinatorOptions = {},
-): IProcessorModule<StorageRequest, unknown> {
-  let config: CoordinatorConfig | null = null;
+  options: ICoordinatorOptions = {},
+): IProcessorModule<TStorageRequest, unknown> {
+  let config: ICoordinatorConfig | null = null;
   let backend: IStorageBackend<unknown> | null = null;
-  let probes: Partial<Record<BackendKind, boolean>> = {};
+  let probes: Partial<Record<TBackendKind, boolean>> = {};
   let keys: Promise<KeyStore> | null = null;
   let queue: Promise<unknown> = Promise.resolve();
   const factory =
@@ -569,12 +132,12 @@ export function createCoordinator(
       : (options.indexedDB ?? (typeof indexedDB === 'undefined' ? undefined : indexedDB));
 
   const active = () => {
-    if (!backend || !config) throw new Error('The Storage coordinator is not set up.');
+    if (!backend || !config) throw new StorageSetupError('The Storage coordinator is not set up.');
     return { backend, config };
   };
-  const keyOf = (spec: CollectionSpec, key: string): CanonicalKey =>
+  const keyOf = (spec: ICollectionSpec, key: string): TCanonicalKey =>
     buildCanonicalKey({ ...active().config.namespace, callingModule: spec.name, actualKey: key });
-  const prefixOf = (spec?: CollectionSpec) => {
+  const prefixOf = (spec?: ICollectionSpec) => {
     const { domain, platform, platformVersion } = active().config.namespace;
     return `${domain}:${platform}:${platformVersion}:${spec ? `${spec.name}:` : ''}`;
   };
@@ -582,7 +145,7 @@ export function createCoordinator(
   const keyStore = async (needed: boolean): Promise<KeyStore | null> => {
     const source = active().config.keys;
     if (!source) {
-      if (needed) throw new Error('[storage] Encryption is not configured.');
+      if (needed) throw new StorageSetupError('[storage] Encryption is not configured.');
       return null;
     }
     keys ??= KeyStore.open(source, factory).catch((error: unknown) => {
@@ -593,7 +156,7 @@ export function createCoordinator(
   };
 
   async function write(
-    spec: CollectionSpec,
+    spec: ICollectionSpec,
     key: string,
     value: unknown,
     ttl?: number | null,
@@ -609,8 +172,8 @@ export function createCoordinator(
     await apply(await indexOps(spec, key, value));
   }
 
-  type Op = { key: CanonicalKey; envelope?: StorageEnvelope<unknown> };
-  const marker = (spec: CollectionSpec, payload = ''): StorageEnvelope<unknown> => ({
+  type Op = { key: TCanonicalKey; envelope?: IStorageEnvelope<unknown> };
+  const marker = (spec: ICollectionSpec, payload = ''): IStorageEnvelope<unknown> => ({
     payload: `:${payload}`,
     schema_version: 0,
     written_at: Date.now(),
@@ -618,7 +181,7 @@ export function createCoordinator(
     weight: spec.weight,
     backend: active().backend.kind,
   });
-  const indexSpec = (spec: CollectionSpec): CollectionSpec => ({
+  const indexSpec = (spec: ICollectionSpec): ICollectionSpec => ({
     ...spec,
     name: indexModule(spec.name),
   });
@@ -629,10 +192,10 @@ export function createCoordinator(
    * A batch passes `pending`: the reverse entries that its earlier operations changed.
    */
   async function indexOps(
-    spec: CollectionSpec,
+    spec: ICollectionSpec,
     key: string,
     value: unknown,
-    pending?: Map<CanonicalKey, string[]>,
+    pending?: Map<TCanonicalKey, string[]>,
   ): Promise<Op[]> {
     const index = indexSpec(spec);
     const reverse = keyOf(index, reverseKey(key));
@@ -667,13 +230,13 @@ export function createCoordinator(
   }
 
   /** Deletes an entry and its index entries. */
-  async function remove(spec: CollectionSpec, key: string) {
+  async function remove(spec: ICollectionSpec, key: string) {
     await active().backend.delete(keyOf(spec, key));
     await apply(await indexOps(spec, key, undefined));
   }
 
   /** Deletes the oldest entries of a collection above its `maxEntries`. */
-  async function trim(spec: CollectionSpec) {
+  async function trim(spec: ICollectionSpec) {
     if (spec.maxEntries === null) return;
     // Counting is cheap; read the entries only when there are too many.
     if ((await active().backend.count(prefixOf(spec))) <= spec.maxEntries) return;
@@ -685,7 +248,11 @@ export function createCoordinator(
     }
   }
 
-  async function read(spec: CollectionSpec, key: CanonicalKey, envelope: StorageEnvelope<unknown>) {
+  async function read(
+    spec: ICollectionSpec,
+    key: TCanonicalKey,
+    envelope: IStorageEnvelope<unknown>,
+  ) {
     const flags = typeof envelope.payload === 'string' ? envelope.payload.split(':', 1)[0] : '';
     const store = await keyStore(flags.includes('e'));
     const decoded = await decode(envelope, spec, store);
@@ -701,7 +268,7 @@ export function createCoordinator(
     return decoded.value;
   }
 
-  async function run(request: StorageRequest): Promise<unknown> {
+  async function run(request: TStorageRequest): Promise<unknown> {
     switch (request.op) {
       case 'status':
         return {
@@ -715,20 +282,20 @@ export function createCoordinator(
             )
             .catch(() => null),
           locks: lockManager() !== null,
-        } satisfies CoordinatorStatus;
+        } satisfies ICoordinatorStatus;
       case 'get': {
         const key = keyOf(request.spec, request.key);
         const envelope = await active().backend.read(key);
-        if (!envelope) return { found: false } satisfies ReadResult;
+        if (!envelope) return { found: false } satisfies IReadResult;
         try {
           return {
             found: true,
             value: await read(request.spec, key, envelope),
-          } satisfies ReadResult;
+          } satisfies IReadResult;
         } catch (error) {
           if (!(error instanceof CorruptEntryError)) throw error;
           await remove(request.spec, request.key);
-          return { found: false, corrupt: error.message } satisfies ReadResult;
+          return { found: false, corrupt: error.message } satisfies IReadResult;
         }
       }
       case 'set':
@@ -766,7 +333,7 @@ export function createCoordinator(
         return {
           entries: entries.slice(offset, offset + (request.limit ?? entries.length)),
           corrupt,
-        } satisfies ListResult;
+        } satisfies IListResult;
       }
       case 'lookup': {
         const index = indexSpec(request.spec);
@@ -774,7 +341,7 @@ export function createCoordinator(
           request.value,
           request.spec.encrypt ? await keyStore(true) : null,
         );
-        const found = new Map<string, CanonicalKey[]>();
+        const found = new Map<string, TCanonicalKey[]>();
         for (const part of parts) {
           const prefix = `${prefixOf(index)}${encodeURIComponent(request.index)}:${part}:`;
           for (const row of await active().backend.query({ prefix })) {
@@ -782,7 +349,7 @@ export function createCoordinator(
             found.set(key, [...(found.get(key) ?? []), row.key]);
           }
         }
-        const rows: Array<{ key: string; envelope: StorageEnvelope<unknown> }> = [];
+        const rows: Array<{ key: string; envelope: IStorageEnvelope<unknown> }> = [];
         for (const [key, markers] of found) {
           const envelope = await active().backend.read(keyOf(request.spec, key));
           if (envelope) {
@@ -821,7 +388,7 @@ export function createCoordinator(
         return {
           entries: entries.slice(offset, offset + (request.limit ?? entries.length)),
           corrupt,
-        } satisfies ListResult;
+        } satisfies IListResult;
       }
       case 'reindex': {
         await active().backend.clear(prefixOf(indexSpec(request.spec)));
@@ -849,7 +416,7 @@ export function createCoordinator(
       case 'batch': {
         // Encode first, so a bad value fails before the transaction opens.
         const prepared: Op[] = [];
-        const pending = new Map<CanonicalKey, string[]>();
+        const pending = new Map<TCanonicalKey, string[]>();
         for (const operation of request.operations) {
           const key = keyOf(operation.spec, operation.key);
           if (operation.op === 'delete') {
@@ -899,7 +466,7 @@ export function createCoordinator(
         return migrated;
       }
       case 'estimate':
-        return active().backend.estimateQuota() satisfies Promise<QuotaEstimate>;
+        return active().backend.estimateQuota() satisfies Promise<IQuotaEstimate>;
       case 'evict':
         return active().backend.evict(request.bytes, request.policy, request.comparator);
       case 'reload-keys':
@@ -907,16 +474,20 @@ export function createCoordinator(
         await keyStore(false);
         return undefined;
       default:
-        throw new Error(`Unknown Storage operation "${(request as { op: string }).op}".`);
+        throw new StorageOperationError(
+          `Unknown Storage operation "${(request as { op: string }).op}".`,
+        );
     }
   }
 
-  return defineProcessor<StorageRequest, unknown>({
+  return defineProcessor<TStorageRequest, unknown>({
     async setup(scope: IProcessorScope, value) {
-      config = value as CoordinatorConfig;
+      config = value as ICoordinatorConfig;
       const inWorker = scope.host !== 'virtual';
       if (inWorker && !canEvaluate()) {
-        throw new Error('[storage] This worker cannot evaluate portable functions (CSP).');
+        throw new StorageSetupError(
+          '[storage] This worker cannot evaluate portable functions (CSP).',
+        );
       }
       probes = {};
       for (const kind of config.backends ?? (inWorker ? WORKER_CHAIN : MAIN_CHAIN)) {
@@ -932,11 +503,11 @@ export function createCoordinator(
           probes[kind] = false;
         }
       }
-      if (!backend) throw new Error('[storage] No storage backend is available.');
+      if (!backend) throw new StorageSetupError('[storage] No storage backend is available.');
       if (inWorker && !PERSISTENT_BACKENDS.includes(backend.kind)) {
         await backend.close();
         backend = null;
-        throw new Error('[storage] This worker has no persistent backend.');
+        throw new StorageSetupError('[storage] This worker has no persistent backend.');
       }
       // A worker that cannot open the keys refuses (WebKit cannot store a CryptoKey from a
       // shared worker). The main thread keeps going, and tries the keys again at first use.
@@ -946,12 +517,14 @@ export function createCoordinator(
         if (!inWorker) return;
         await backend.close();
         backend = null;
-        throw new Error('[storage] This worker cannot open the keys.', { cause: error });
+        throw new StorageSetupError('[storage] This worker cannot open the keys.', {
+          cause: error,
+        });
       }
     },
 
     handle(message) {
-      const request = fromPortable<StorageRequest>(message);
+      const request = fromPortable<TStorageRequest>(message);
       // One order for every coordinator of the origin (docs/ARCHITECTURE.md §18.3).
       const locks = lockManager();
       const locked = () =>

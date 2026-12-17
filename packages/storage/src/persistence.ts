@@ -24,59 +24,9 @@
  * @author MathAid
  */
 
-import type { IPersistedState, IStatePersistence } from '@webkrnl/core';
+import type { IPersistedState } from '@webkrnl/core';
 
-/**
- * @summary Options of {@linkcode createStatePersistence}.
- * @example
- * Example 1: A separate database
- * ```ts
- * createStatePersistence({ database: 'shop-state' });
- * ```
- * @example
- * Example 2: Memory only, for tests
- * ```ts
- * createStatePersistence({ indexedDB: null, localStorage: null });
- * ```
- * @public
- */
-export interface StatePersistenceOptions {
-  /**
-   * @summary The name of the IndexedDB database, and the prefix of `localStorage` keys. The default is `__platform_state`.
-   */
-  readonly database?: string;
-  /**
-   * @summary The IndexedDB factory. `null` skips IndexedDB.
-   */
-  readonly indexedDB?: IDBFactory | null;
-  /**
-   * @summary The `localStorage` to fall back to. `null` skips it.
-   */
-  readonly localStorage?: Storage | null;
-}
-
-/**
- * @summary A {@linkcode IStatePersistence} that tells where it keeps the state.
- * @public
- */
-export interface StorageStatePersistence extends IStatePersistence {
-  /**
-   * @summary Where the state is kept. It is known after the first `load` or `save`.
-   * @example
-   * Checking
-   * ```ts
-   * await persistence.ready(); // 'indexeddb'
-   * ```
-   * @returns {Promise<'indexeddb' | 'localstorage' | 'memory'>} The kind of store.
-   */
-  ready(): Promise<'indexeddb' | 'localstorage' | 'memory'>;
-}
-
-interface Store {
-  readonly kind: 'indexeddb' | 'localstorage' | 'memory';
-  get(id: string): Promise<IPersistedState<object> | undefined>;
-  put(id: string, state: IPersistedState<object>): Promise<void>;
-}
+import type { IStore, IStatePersistenceOptions, IStorageStatePersistence } from './storage.types';
 
 const request = <T>(r: IDBRequest<T>) =>
   new Promise<T>((resolve, reject) => {
@@ -84,7 +34,7 @@ const request = <T>(r: IDBRequest<T>) =>
     r.onerror = () => reject(r.error);
   });
 
-async function openIndexedDB(factory: IDBFactory, name: string): Promise<Store> {
+async function openIndexedDB(factory: IDBFactory, name: string): Promise<IStore> {
   const open = factory.open(name, 1);
   open.onupgradeneeded = () => open.result.createObjectStore('state');
   const db = await request(open);
@@ -96,7 +46,7 @@ async function openIndexedDB(factory: IDBFactory, name: string): Promise<Store> 
   };
 }
 
-function webStorage(storage: Storage, prefix: string): Store {
+function webStorage(storage: Storage, prefix: string): IStore {
   return {
     kind: 'localstorage',
     async get(id) {
@@ -109,7 +59,7 @@ function webStorage(storage: Storage, prefix: string): Store {
   };
 }
 
-function memory(): Store {
+function memory(): IStore {
   const map = new Map<string, IPersistedState<object>>();
   return {
     kind: 'memory',
@@ -133,15 +83,15 @@ function memory(): Store {
  * const persistence = createStatePersistence();
  * console.log(await persistence.ready()); // 'indexeddb'
  * ```
- * @param {StatePersistenceOptions} [options] The database and the stores to try.
- * @returns {StorageStatePersistence} The adapter.
+ * @param {IStatePersistenceOptions} [options] The database and the stores to try.
+ * @returns {IStorageStatePersistence} The adapter.
  * @public
  */
 export function createStatePersistence(
-  options: StatePersistenceOptions = {},
-): StorageStatePersistence {
+  options: IStatePersistenceOptions = {},
+): IStorageStatePersistence {
   const name = options.database ?? '__platform_state';
-  let opened: Promise<Store> | null = null;
+  let opened: Promise<IStore> | null = null;
   const open = () =>
     (opened ??= (async () => {
       const factory =

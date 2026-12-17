@@ -20,18 +20,18 @@
  */
 import { describe, expect, it, vi } from 'vitest';
 
-import type { CanonicalKey, ICanonicalKeySegments, IDBBufferedOp, IDBRecord } from '../src';
+import type { TCanonicalKey, ICanonicalKeySegments, TIDBBufferedOp, IDBRecord } from '../src';
 import { IDBTransaction } from '../src';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Constants
 // ─────────────────────────────────────────────────────────────────────────────
 
-const KEY_A = 'myapp:chrome:130:auth:session' as CanonicalKey;
-const KEY_B = 'myapp:chrome:130:auth:refresh' as CanonicalKey;
-const KEY_C = 'myapp:chrome:130:prefs:theme' as CanonicalKey;
+const KEY_A = 'myapp:chrome:130:auth:session' as TCanonicalKey;
+const KEY_B = 'myapp:chrome:130:auth:refresh' as TCanonicalKey;
+const KEY_C = 'myapp:chrome:130:prefs:theme' as TCanonicalKey;
 
-function makeRecord(key: CanonicalKey, weight = 5): IDBRecord {
+function makeRecord(key: TCanonicalKey, weight = 5): IDBRecord {
   return {
     key,
     payload: 'ENCRYPTED',
@@ -317,7 +317,7 @@ describe('IDBTransaction — rollback(ICanonicalKeySegments)', () => {
     };
     const removed = await tx.rollback(exactSegments);
     expect(removed).toHaveLength(1);
-    expect((removed as IDBBufferedOp[])[0]).toMatchObject({ key: KEY_A });
+    expect((removed as TIDBBufferedOp[])[0]).toMatchObject({ key: KEY_A });
     expect(tx.operations).toHaveLength(1);
     expect(tx.operations[0].key).toBe(KEY_B);
   });
@@ -345,7 +345,7 @@ describe('IDBTransaction — rollback(predicate)', () => {
 
     const removed = await tx.rollback((op) => op.kind === 'delete');
     expect(removed).toHaveLength(1);
-    expect((removed as IDBBufferedOp[])[0]).toMatchObject({ kind: 'delete' });
+    expect((removed as TIDBBufferedOp[])[0]).toMatchObject({ kind: 'delete' });
     expect(tx.operations.map((o) => o.kind)).toEqual(['write', 'clear']);
   });
 

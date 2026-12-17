@@ -15,7 +15,7 @@ import { LOGGER_ID, createLogger, type ILoggerControl } from '@webkrnl/logger';
 import { QUEUE_ID, createQueue, type IQueueControl } from '@webkrnl/queue';
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { STORAGE_ID, createStorage, type StorageControl } from '../src';
+import { STORAGE_ID, createStorage, type IStorageControl } from '../src';
 
 const scheduler: IScheduler = {
   kind: 'timeout',
@@ -66,7 +66,7 @@ async function session(database: string) {
     port: port!,
     queue: kernel.unit<IQueueControl>(QUEUE_ID).control!,
     logger: kernel.unit<ILoggerControl>(LOGGER_ID).control!,
-    storage: kernel.unit<StorageControl>(STORAGE_ID).control!,
+    storage: kernel.unit<IStorageControl>(STORAGE_ID).control!,
   };
 }
 

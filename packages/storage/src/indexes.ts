@@ -23,34 +23,11 @@
  * @author MathAid
  */
 
-import { toBase64Url, utf8, type IKeyRecord, type KeyStore } from '@webkrnl/crypto';
+import { utf8, toBase64Url, type IKeyRecord, type KeyStore } from '@webkrnl/crypto';
 
-/**
- * @summary A value that an index function can return: one value, or several for a multi-entry index.
- * @public
- */
-export type IndexValue = string | number | boolean;
-
-/**
- * @summary An index function: returns the index value (or values) of a stored value.
- * @description It runs in the coordinator, maybe in a worker, so it must be self-contained.
- * @public
- */
-export type IndexFunction = (
-  value: unknown,
-) => IndexValue | readonly IndexValue[] | null | undefined;
-
-/**
- * @summary The suffix of the reserved module that keeps the index entries of a collection.
- * @public
- */
-export const INDEX_MODULE_SUFFIX = '~index';
-
-/**
- * @summary The first part of the key of a reverse entry.
- * @public
- */
-export const REVERSE_PREFIX = '@:';
+import { INDEX_MODULE_SUFFIX, REVERSE_PREFIX } from './storage.const';
+import { StorageValueError } from './storage.error';
+import type { TIndexValue, TIndexFunction } from './storage.types';
 
 /**
  * @summary Returns the reserved module of the index entries of a collection.
@@ -96,12 +73,12 @@ async function hmacPart(record: IKeyRecord, json: string): Promise<string> {
  * ```ts
  * await valueParts('open', null); // ['%22open%22']
  * ```
- * @param {IndexValue} value The value to look up.
+ * @param {TIndexValue} value The value to look up.
  * @param {KeyStore | null} keys The key store, for an encrypted collection. `null` for a plain collection.
  * @returns {Promise<string[]>} The value parts.
  * @public
  */
-export async function valueParts(value: IndexValue, keys: KeyStore | null): Promise<string[]> {
+export async function valueParts(value: TIndexValue, keys: KeyStore | null): Promise<string[]> {
   const json = JSON.stringify(value);
   if (!keys) return [encodeURIComponent(json)];
   const records = keys.records().filter((record) => record.purpose === 'hmac');
@@ -116,16 +93,16 @@ export async function valueParts(value: IndexValue, keys: KeyStore | null): Prom
  * await indexKeys({ tag: (o) => (o as { tags: string[] }).tags }, 'o1', { tags: ['a', 'b'] }, null);
  * // ['tag:%22a%22:o1', 'tag:%22b%22:o1']
  * ```
- * @param {Readonly<Record<string, IndexFunction>>} indexes The index functions, by name.
+ * @param {Readonly<Record<string, TIndexFunction>>} indexes The index functions, by name.
  * @param {string} key The key of the entry.
  * @param {unknown} value The value of the entry.
  * @param {KeyStore | null} keys The key store, for an encrypted collection. `null` for a plain collection.
  * @returns {Promise<string[]>} The keys, without repeats.
- * @throws {TypeError} When an index function returns a value that is not a string, number or boolean.
+ * @throws {StorageValueError} When an index function returns a value that is not a string, number or boolean.
  * @public
  */
 export async function indexKeys(
-  indexes: Readonly<Record<string, IndexFunction>>,
+  indexes: Readonly<Record<string, TIndexFunction>>,
   key: string,
   value: unknown,
   keys: KeyStore | null,
@@ -137,7 +114,7 @@ export async function indexKeys(
     if (result === null || result === undefined) continue;
     for (const item of Array.isArray(result) ? result : [result]) {
       if (!['string', 'number', 'boolean'].includes(typeof item)) {
-        throw new TypeError(
+        throw new StorageValueError(
           `[storage] The index "${name}" returned a value that is not a string, number or boolean.`,
         );
       }

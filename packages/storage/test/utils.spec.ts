@@ -5,10 +5,10 @@
 import { describe, expect, it } from 'vitest';
 
 import type {
-  CanonicalKey,
+  TCanonicalKey,
   ICanonicalKeySegments,
-  StorageEnvelope,
-  UnderlyingPlatform,
+  IStorageEnvelope,
+  TUnderlyingPlatform,
 } from '../src';
 import {
   base64ToBytes,
@@ -37,15 +37,15 @@ import {
 
 const VALID_SEGMENTS: ICanonicalKeySegments = {
   domain: 'myapp',
-  platform: 'chrome' as unknown as UnderlyingPlatform,
+  platform: 'chrome' as unknown as TUnderlyingPlatform,
   platformVersion: 130,
   callingModule: 'auth',
   actualKey: 'session-token',
 };
 
-const VALID_KEY: CanonicalKey = 'myapp:chrome:130:auth:session-token';
+const VALID_KEY: TCanonicalKey = 'myapp:chrome:130:auth:session-token';
 
-function makeEnvelope(overrides: Partial<StorageEnvelope<string>> = {}): StorageEnvelope<string> {
+function makeEnvelope(overrides: Partial<IStorageEnvelope<string>> = {}): IStorageEnvelope<string> {
   return {
     payload: 'encrypted-payload-string',
     schema_version: 1,
@@ -80,7 +80,7 @@ describe('buildCanonicalKey', () => {
 
   it('throws when platform is empty', () => {
     expect(() =>
-      buildCanonicalKey({ ...VALID_SEGMENTS, platform: '' as UnderlyingPlatform }),
+      buildCanonicalKey({ ...VALID_SEGMENTS, platform: '' as TUnderlyingPlatform }),
     ).toThrow('[CanonicalKey] "platform" must not be empty');
   });
 
@@ -98,7 +98,7 @@ describe('buildCanonicalKey', () => {
 
   it('throws on unknown platform', () => {
     expect(() =>
-      buildCanonicalKey({ ...VALID_SEGMENTS, platform: 'unknown' as UnderlyingPlatform }),
+      buildCanonicalKey({ ...VALID_SEGMENTS, platform: 'unknown' as TUnderlyingPlatform }),
     ).toThrow('Unknown platform "unknown"');
   });
 
@@ -194,7 +194,7 @@ describe('buildModulePrefix', () => {
   });
 
   it('builds from individual arguments', () => {
-    const prefix = buildModulePrefix('myapp', 'chrome' as UnderlyingPlatform, 130, 'auth');
+    const prefix = buildModulePrefix('myapp', 'chrome' as TUnderlyingPlatform, 130, 'auth');
     expect(prefix).toBe('myapp:chrome:130:auth:');
   });
 
@@ -208,7 +208,7 @@ describe('buildModulePrefix', () => {
 
   it('returns empty string for nil callingModule (args overload)', () => {
     expect(
-      buildModulePrefix('myapp', 'chrome' as UnderlyingPlatform, 130, undefined as never),
+      buildModulePrefix('myapp', 'chrome' as TUnderlyingPlatform, 130, undefined as never),
     ).toBe('');
   });
 });
@@ -225,7 +225,7 @@ describe('canonicalKeyToURL / urlToCanonicalKey', () => {
   });
 
   it('round-trips a key with colons in actualKey', () => {
-    const key = 'myapp:chrome:130:auth:theme:dark' as CanonicalKey;
+    const key = 'myapp:chrome:130:auth:theme:dark' as TCanonicalKey;
     expect(urlToCanonicalKey(canonicalKeyToURL(key))).toBe(key);
   });
 
@@ -238,7 +238,7 @@ describe('canonicalKeyToURL / urlToCanonicalKey', () => {
   });
 
   it('urlToCanonicalKey handles URL-encoded colons', () => {
-    const key = 'myapp:chrome:130:auth:test%3Akey' as CanonicalKey;
+    const key = 'myapp:chrome:130:auth:test%3Akey' as TCanonicalKey;
     expect(urlToCanonicalKey(canonicalKeyToURL(key))).toBe('myapp:chrome:130:auth:test%3Akey');
   });
 });
@@ -366,12 +366,12 @@ describe('keyToFilePath', () => {
   });
 
   it('percent-encodes colons in actualKey', () => {
-    const key = 'myapp:chrome:130:auth:theme:dark' as CanonicalKey;
+    const key = 'myapp:chrome:130:auth:theme:dark' as TCanonicalKey;
     expect(keyToFilePath(key)).toBe('myapp/chrome/130/auth/theme%3Adark');
   });
 
   it('throws for malformed key (too few segments)', () => {
-    expect(() => keyToFilePath('a:b:c' as CanonicalKey)).toThrow('malformed canonical key');
+    expect(() => keyToFilePath('a:b:c' as TCanonicalKey)).toThrow('malformed canonical key');
   });
 });
 

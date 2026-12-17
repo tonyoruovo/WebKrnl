@@ -21,7 +21,7 @@
 import 'fake-indexeddb/auto';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import type { CanonicalKey, IDBRecord } from '../src';
+import type { TCanonicalKey, IDBRecord } from '../src';
 import {
   DB_VERSION,
   collectByWeight,
@@ -41,16 +41,16 @@ import {
 const DB_NAME = 'test-utils';
 const STORE_NAME = 'entries';
 
-const KEY_A = 'myapp:chrome:130:auth:session' as CanonicalKey;
-const KEY_B = 'myapp:chrome:130:auth:refresh' as CanonicalKey;
-const KEY_C = 'myapp:chrome:130:prefs:theme' as CanonicalKey;
-const KEY_D = 'otherapp:firefox:100:data:thing' as CanonicalKey;
+const KEY_A = 'myapp:chrome:130:auth:session' as TCanonicalKey;
+const KEY_B = 'myapp:chrome:130:auth:refresh' as TCanonicalKey;
+const KEY_C = 'myapp:chrome:130:prefs:theme' as TCanonicalKey;
+const KEY_D = 'otherapp:firefox:100:data:thing' as TCanonicalKey;
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Helpers
 // ─────────────────────────────────────────────────────────────────────────────
 
-function makeRecord(key: CanonicalKey, overrides: Partial<IDBRecord> = {}): IDBRecord {
+function makeRecord(key: TCanonicalKey, overrides: Partial<IDBRecord> = {}): IDBRecord {
   return {
     key,
     payload: 'enc-payload',
@@ -77,7 +77,7 @@ async function seed(db: IDBDatabase, records: IDBRecord[]): Promise<void> {
 }
 
 /** Read one raw record directly (bypasses IDBBackend). */
-async function getRecord(db: IDBDatabase, key: CanonicalKey): Promise<IDBRecord | undefined> {
+async function getRecord(db: IDBDatabase, key: TCanonicalKey): Promise<IDBRecord | undefined> {
   const tx = db.transaction([STORE_NAME], 'readonly');
   const store = tx.objectStore(STORE_NAME);
   return idbRequest<IDBRecord | undefined>(store.get(key));

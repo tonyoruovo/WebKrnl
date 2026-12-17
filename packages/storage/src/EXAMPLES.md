@@ -10,13 +10,18 @@ A settings page keeps the preferences of the user in a collection. The schema va
 
 ```ts file=main.ts
 import { Kernel } from '@webkrnl/core';
-import { STORAGE_ID, createStorage, type SchemaLike, type StorageControl } from '@webkrnl/storage';
+import {
+  STORAGE_ID,
+  createStorage,
+  type ISchemaLike,
+  type IStorageControl,
+} from '@webkrnl/storage';
 
 interface Prefs {
   theme: 'light' | 'dark';
   fontSize: number;
 }
-const Prefs: SchemaLike<Prefs> = {
+const Prefs: ISchemaLike<Prefs> = {
   safeParse(value) {
     const v = value as Prefs;
     const ok = (v?.theme === 'light' || v?.theme === 'dark') && typeof v.fontSize === 'number';
@@ -34,7 +39,7 @@ const kernel = new Kernel([
   }),
 ]);
 await kernel.start();
-const { commands } = kernel.unit<StorageControl>(STORAGE_ID).control!;
+const { commands } = kernel.unit<IStorageControl>(STORAGE_ID).control!;
 
 const prefs = commands.collection({ name: 'prefs', schema: Prefs });
 await prefs.set('main', { theme: 'dark', fontSize: 16 });
@@ -64,7 +69,7 @@ A notes app keeps private notes. With `encrypt: true`, the coordinator encrypts 
 
 ```ts file=main.ts
 import { Kernel } from '@webkrnl/core';
-import { STORAGE_ID, createStorage, useMemoryStore, type StorageControl } from '@webkrnl/storage';
+import { STORAGE_ID, createStorage, useMemoryStore, type IStorageControl } from '@webkrnl/storage';
 
 const kernel = new Kernel([
   createStorage({
@@ -76,7 +81,7 @@ const kernel = new Kernel([
   }),
 ]);
 await kernel.start();
-const { commands } = kernel.unit<StorageControl>(STORAGE_ID).control!;
+const { commands } = kernel.unit<IStorageControl>(STORAGE_ID).control!;
 
 const notes = commands.collection<string>({ name: 'notes', encrypt: true, compress: true });
 await notes.set('door', 'The door code is 4512.');
@@ -106,7 +111,7 @@ Version 2 of an app adds tags to drafts. Old drafts migrate when they are read, 
 
 ```ts file=main.ts
 import { Kernel } from '@webkrnl/core';
-import { STORAGE_ID, createStorage, type StorageControl } from '@webkrnl/storage';
+import { STORAGE_ID, createStorage, type IStorageControl } from '@webkrnl/storage';
 
 const kernel = new Kernel([
   createStorage({
@@ -118,7 +123,7 @@ const kernel = new Kernel([
   }),
 ]);
 await kernel.start();
-const { commands } = kernel.unit<StorageControl>(STORAGE_ID).control!;
+const { commands } = kernel.unit<IStorageControl>(STORAGE_ID).control!;
 
 // Version 1 of the app wrote these drafts.
 const v1 = commands.collection<{ title: string }>({ name: 'drafts' });
@@ -149,7 +154,7 @@ An orders page shows the open orders, 2 at a time. The `where` function runs in 
 
 ```ts file=main.ts
 import { Kernel } from '@webkrnl/core';
-import { STORAGE_ID, createStorage, type StorageControl } from '@webkrnl/storage';
+import { STORAGE_ID, createStorage, type IStorageControl } from '@webkrnl/storage';
 
 interface Order {
   total: number;
@@ -166,7 +171,7 @@ const kernel = new Kernel([
   }),
 ]);
 await kernel.start();
-const { commands } = kernel.unit<StorageControl>(STORAGE_ID).control!;
+const { commands } = kernel.unit<IStorageControl>(STORAGE_ID).control!;
 
 const orders = commands.collection<Order>({ name: 'orders' });
 await orders.set('o1', { total: 12, open: false });
@@ -196,7 +201,7 @@ A search box remembers the last 3 searches. With `maxEntries`, each write remove
 
 ```ts file=main.ts
 import { Kernel } from '@webkrnl/core';
-import { STORAGE_ID, createStorage, type StorageControl } from '@webkrnl/storage';
+import { STORAGE_ID, createStorage, type IStorageControl } from '@webkrnl/storage';
 
 const kernel = new Kernel([
   createStorage({
@@ -208,7 +213,7 @@ const kernel = new Kernel([
   }),
 ]);
 await kernel.start();
-const { commands } = kernel.unit<StorageControl>(STORAGE_ID).control!;
+const { commands } = kernel.unit<IStorageControl>(STORAGE_ID).control!;
 
 const searches = commands.collection<string>({ name: 'searches', maxEntries: 3 });
 for (const query of ['tea', 'green tea', 'teapot', 'cups', 'saucers']) {
@@ -230,7 +235,7 @@ At checkout, the cart empties and an order appears. A batch applies both in one 
 
 ```ts file=main.ts
 import { Kernel } from '@webkrnl/core';
-import { STORAGE_ID, createStorage, type StorageControl } from '@webkrnl/storage';
+import { STORAGE_ID, createStorage, type IStorageControl } from '@webkrnl/storage';
 
 const kernel = new Kernel([
   createStorage({
@@ -242,7 +247,7 @@ const kernel = new Kernel([
   }),
 ]);
 await kernel.start();
-const { commands } = kernel.unit<StorageControl>(STORAGE_ID).control!;
+const { commands } = kernel.unit<IStorageControl>(STORAGE_ID).control!;
 
 const cart = commands.collection<string[]>({ name: 'cart' });
 const orders = commands.collection<{ items: string[] }>({ name: 'orders' });
@@ -269,7 +274,7 @@ A cart badge updates when the cart changes, in this tab or in another tab. `subs
 
 ```ts file=main.ts
 import { Kernel } from '@webkrnl/core';
-import { STORAGE_ID, createStorage, type StorageControl } from '@webkrnl/storage';
+import { STORAGE_ID, createStorage, type IStorageControl } from '@webkrnl/storage';
 
 const kernel = new Kernel([
   createStorage({
@@ -281,7 +286,7 @@ const kernel = new Kernel([
   }),
 ]);
 await kernel.start();
-const { commands } = kernel.unit<StorageControl>(STORAGE_ID).control!;
+const { commands } = kernel.unit<IStorageControl>(STORAGE_ID).control!;
 
 const cart = commands.collection<string[]>({ name: 'cart' });
 const stop = cart.subscribe((change) =>
@@ -358,7 +363,7 @@ An orders page shows the open orders, and a gift view shows the orders with the 
 
 ```ts file=main.ts
 import { Kernel } from '@webkrnl/core';
-import { STORAGE_ID, createStorage, type StorageControl } from '@webkrnl/storage';
+import { STORAGE_ID, createStorage, type IStorageControl } from '@webkrnl/storage';
 
 interface Order {
   status: 'open' | 'paid';
@@ -375,7 +380,7 @@ const kernel = new Kernel([
   }),
 ]);
 await kernel.start();
-const { commands } = kernel.unit<StorageControl>(STORAGE_ID).control!;
+const { commands } = kernel.unit<IStorageControl>(STORAGE_ID).control!;
 
 const orders = commands.collection<Order>({
   name: 'orders',
@@ -408,7 +413,7 @@ Storage must use the keys of Crypto, so that `crypto.forget()` also erases the e
 ```ts file=main.ts
 import { Kernel } from '@webkrnl/core';
 import { createCrypto, toBase64Url, type TKeySource } from '@webkrnl/crypto';
-import { STORAGE_ID, createStorage, type StorageControl } from '@webkrnl/storage';
+import { STORAGE_ID, createStorage, type IStorageControl } from '@webkrnl/storage';
 
 // In an app, this material comes from your server. Each key is 32 random bytes.
 const source: TKeySource = {
@@ -430,7 +435,7 @@ async function start(storageSource: TKeySource) {
   ]);
   await kernel.start();
   await new Promise((resolve) => setTimeout(resolve, 20)); // the check runs after Crypto starts
-  return { kernel, storage: kernel.unit<StorageControl>(STORAGE_ID).control! };
+  return { kernel, storage: kernel.unit<IStorageControl>(STORAGE_ID).control! };
 }
 
 const same = await start(source);

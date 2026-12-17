@@ -1,3 +1,9 @@
+/**
+ * @fileoverview
+ * @summary The constants of `@webkrnl/backends` (cache).
+ * @author MathAid
+ */
+
 // ─────────────────────────────────────────────────────────────────────────────
 // URL-keying scheme
 // ─────────────────────────────────────────────────────────────────────────────
@@ -37,16 +43,20 @@ export const CACHE_KEY_NAMESPACE = 'https://storage.internal';
 // Custom response header names
 // ─────────────────────────────────────────────────────────────────────────────
 
-/** Monotonically increasing schema version — mirrors `StorageEnvelope.schema_version`. */
+/** Monotonically increasing schema version — mirrors `IStorageEnvelope.schema_version`. */
 export const HDR_SCHEMA_VERSION = 'x-storage-schema-version';
-/** Unix ms write timestamp — mirrors `StorageEnvelope.written_at`. */
+
+/** Unix ms write timestamp — mirrors `IStorageEnvelope.written_at`. */
 export const HDR_WRITTEN_AT = 'x-storage-written-at';
+
 /**
  * Unix ms expiry timestamp. The sentinel value `'-1'` means no expiry
- * (mirrors `StorageEnvelope.expires_at === null`).
+ * (mirrors `IStorageEnvelope.expires_at === null`).
  */
 export const HDR_EXPIRES_AT = 'x-storage-expires-at';
-/** User-defined eviction weight — mirrors `StorageEnvelope.weight`. */
+
+/** User-defined eviction weight — mirrors `IStorageEnvelope.weight`. */
 export const HDR_WEIGHT = 'x-storage-weight';
-/** The {@link BackendKind} string — always `'cache'` for this backend. */
+
+/** The {@link TBackendKind} string — always `'cache'` for this backend. */
 export const HDR_BACKEND = 'x-storage-backend';

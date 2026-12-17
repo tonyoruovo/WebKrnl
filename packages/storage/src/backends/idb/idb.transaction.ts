@@ -68,14 +68,15 @@
  */
 
 import { buildCanonicalKey, buildModulePrefix, parseCanonicalKey } from '../../keys';
+import { TransactionSettledError } from '../../storage.error';
 import type {
-  CanonicalKey,
+  TTransactionStrength,
+  TCanonicalKey,
   ICanonicalKeySegments,
-  ITxOpPredicate,
-  TransactionStrength,
-} from '../../types';
+  TTxOpPredicate,
+} from '../../storage.types';
 
-import type { IDBBufferedOp, IDBRecord, IIDBTransaction } from './idb.types';
+import type { IIDBTransaction, TIDBBufferedOp, IDBRecord } from './idb.types';
 
 /**
  * @summary Buffer-and-replay serializable transaction for `IDBBackend`.
@@ -139,13 +140,13 @@ export class IDBTransaction implements IIDBTransaction {
    * @summary Always `'serializable'` — ops are applied inside a native IDB `readwrite` transaction at commit time.
    * @inheritDoc
    */
-  readonly strength: Extract<TransactionStrength, 'serializable'> = 'serializable';
+  readonly strength: Extract<TTransactionStrength, 'serializable'> = 'serializable';
 
   /**
    * Accumulated op buffer. Populated by `buffer*` methods; read by
    * `_onCommit` at commit time. Cleared on full rollback.
    */
-  private readonly _ops: IDBBufferedOp[] = [];
+  private readonly _ops: TIDBBufferedOp[] = [];
 
   /** Whether this transaction has been committed or fully rolled back. */
   private _settled = false;
@@ -154,7 +155,7 @@ export class IDBTransaction implements IIDBTransaction {
    * @summary The buffered operations, oldest first.
    * @returns The buffered operations, oldest first.
    */
-  get operations(): ReadonlyArray<IDBBufferedOp> {
+  get operations(): ReadonlyArray<TIDBBufferedOp> {
     return this._ops;
   }
 
@@ -170,7 +171,7 @@ export class IDBTransaction implements IIDBTransaction {
    *   `_transactions` registry after full rollback so it can be GC'd.
    */
   constructor(
-    private readonly _onCommit: (txId: string, ops: IDBBufferedOp[]) => Promise<void>,
+    private readonly _onCommit: (txId: string, ops: TIDBBufferedOp[]) => Promise<void>,
     private readonly _onRollback: (txId: string) => void,
   ) {
     this.id = crypto.randomUUID();
@@ -189,9 +190,9 @@ export class IDBTransaction implements IIDBTransaction {
    * @param key    - The canonical key (must equal `record.key`).
    * @param record - The complete `IDBRecord` to store.
    *
-   * @throws {Error} If the transaction has already been settled.
+   * @throws {TransactionSettledError} If the transaction has already been settled.
    */
-  bufferWrite(key: CanonicalKey, record: IDBRecord): void {
+  bufferWrite(key: TCanonicalKey, record: IDBRecord): void {
     this._assertOpen();
     this._ops.push({ kind: 'write', key, record });
   }
@@ -206,9 +207,9 @@ export class IDBTransaction implements IIDBTransaction {
    *
    * @param key - The canonical key to delete on commit.
    *
-   * @throws {Error} If the transaction has already been settled.
+   * @throws {TransactionSettledError} If the transaction has already been settled.
    */
-  bufferDelete(key: CanonicalKey): void {
+  bufferDelete(key: TCanonicalKey): void {
     this._assertOpen();
     this._ops.push({ kind: 'delete', key });
   }
@@ -224,7 +225,7 @@ export class IDBTransaction implements IIDBTransaction {
    *
    * @param prefix - Optional key prefix. Absent = clear entire store.
    *
-   * @throws {Error} If the transaction has already been settled.
+   * @throws {TransactionSettledError} If the transaction has already been settled.
    */
   bufferClear(prefix?: string): void {
     this._assertOpen();
@@ -248,7 +249,7 @@ export class IDBTransaction implements IIDBTransaction {
    *
    * After this resolves, the transaction is settled and cannot be reused.
    *
-   * @throws {Error} If the transaction has already been settled.
+   * @throws {TransactionSettledError} If the transaction has already been settled.
    * @throws {DOMException} Re-throws any IDB error from `_onCommit`.
    */
   async commit(): Promise<void> {
@@ -278,7 +279,7 @@ export class IDBTransaction implements IIDBTransaction {
    * @param {number} index The position of the operation, from 0.
    * @returns The removed operation, or `undefined` for a position that does not exist.
    */
-  rollback(index: number): Promise<Readonly<[IDBBufferedOp | undefined]>>;
+  rollback(index: number): Promise<Readonly<[TIDBBufferedOp | undefined]>>;
   /**
    * @summary Removes the buffered operations on one key. The transaction stays open.
    * @example
@@ -286,10 +287,10 @@ export class IDBTransaction implements IIDBTransaction {
    * ```ts
    * await tx.rollback(key);
    * ```
-   * @param {CanonicalKey} canonicalKey The key.
+   * @param {TCanonicalKey} canonicalKey The key.
    * @returns The removed operations.
    */
-  rollback(canonicalKey: CanonicalKey): Promise<ReadonlyArray<IDBBufferedOp>>;
+  rollback(canonicalKey: TCanonicalKey): Promise<ReadonlyArray<TIDBBufferedOp>>;
   /**
    * @summary Removes the buffered operations under a key or a module prefix. The transaction stays open.
    * @example
@@ -300,7 +301,7 @@ export class IDBTransaction implements IIDBTransaction {
    * @param {ICanonicalKeySegments} segments The segments of the key or the prefix.
    * @returns The removed operations.
    */
-  rollback(segments: ICanonicalKeySegments): Promise<ReadonlyArray<IDBBufferedOp>>;
+  rollback(segments: ICanonicalKeySegments): Promise<ReadonlyArray<TIDBBufferedOp>>;
   /**
    * @summary Removes the buffered operations that match a predicate. The transaction stays open.
    * @example
@@ -308,10 +309,10 @@ export class IDBTransaction implements IIDBTransaction {
    * ```ts
    * await tx.rollback((op) => op.kind === 'delete');
    * ```
-   * @param {ITxOpPredicate} predicate Returns `true` for an operation to remove.
+   * @param {TTxOpPredicate} predicate Returns `true` for an operation to remove.
    * @returns The removed operations.
    */
-  rollback(predicate: ITxOpPredicate): Promise<ReadonlyArray<IDBBufferedOp>>;
+  rollback(predicate: TTxOpPredicate): Promise<ReadonlyArray<TIDBBufferedOp>>;
 
   /**
    * @summary Roll back all (or a specified subset of) buffered ops.
@@ -330,11 +331,11 @@ export class IDBTransaction implements IIDBTransaction {
    *
    * ### Token dispatch
    * - `number` — removes the op at that zero-based index.
-   * - `CanonicalKey` (string) — removes all ops whose `key` equals the argument.
+   * - `TCanonicalKey` (string) — removes all ops whose `key` equals the argument.
    * - `ICanonicalKeySegments` — if `actualKey` is set, delegates to the key
    *   overload; otherwise builds a module prefix and removes all ops whose key
    *   starts with it.
-   * - `ITxOpPredicate` (function) — removes all ops for which the predicate
+   * - `TTxOpPredicate` (function) — removes all ops for which the predicate
    *   returns truthy.
    *
    * Removed ops are returned frozen. On any internal error, resolves with `[]`.
@@ -342,11 +343,11 @@ export class IDBTransaction implements IIDBTransaction {
    * @param token - Optional token controlling which ops are removed.
    * @returns `void` on full rollback; frozen array of removed ops on partial.
    *
-   * @throws {Error} If the transaction has already been settled.
+   * @throws {TransactionSettledError} If the transaction has already been settled.
    */
   async rollback(
-    token?: number | CanonicalKey | ICanonicalKeySegments | ITxOpPredicate,
-  ): Promise<void | Readonly<[IDBBufferedOp | undefined]> | ReadonlyArray<IDBBufferedOp>> {
+    token?: number | TCanonicalKey | ICanonicalKeySegments | TTxOpPredicate,
+  ): Promise<void | Readonly<[TIDBBufferedOp | undefined]> | ReadonlyArray<TIDBBufferedOp>> {
     this._assertOpen();
 
     if (token === undefined) {
@@ -356,7 +357,7 @@ export class IDBTransaction implements IIDBTransaction {
       return;
     }
 
-    return new Promise<Readonly<[IDBBufferedOp | undefined]> | ReadonlyArray<IDBBufferedOp>>(
+    return new Promise<Readonly<[TIDBBufferedOp | undefined]> | ReadonlyArray<TIDBBufferedOp>>(
       (resolve) => {
         try {
           const indicesToRemove: number[] = [];
@@ -379,7 +380,7 @@ export class IDBTransaction implements IIDBTransaction {
                   platform: segments.platform,
                   platformVersion: segments.platformVersion,
                 }),
-              ).then((r) => resolve(r as ReadonlyArray<IDBBufferedOp>));
+              ).then((r) => resolve(r as ReadonlyArray<TIDBBufferedOp>));
               return;
             }
             const prefix = buildModulePrefix(
@@ -410,7 +411,7 @@ export class IDBTransaction implements IIDBTransaction {
           }
 
           // Remove in reverse order so earlier indices remain valid during splice.
-          const removed: IDBBufferedOp[] = [];
+          const removed: TIDBBufferedOp[] = [];
           for (let i = indicesToRemove.length - 1; i >= 0; i--) {
             removed.unshift(Object.freeze(this._ops.splice(indicesToRemove[i], 1)[0]));
           }
@@ -429,12 +430,12 @@ export class IDBTransaction implements IIDBTransaction {
   /**
    * @summary Assert that this transaction has not yet been settled.
    *
-   * @throws {Error} With a descriptive message including the transaction ID
+   * @throws {TransactionSettledError} With a descriptive message including the transaction ID
    *   if the transaction is already in the settled state.
    */
   private _assertOpen(): void {
     if (this._settled) {
-      throw new Error(
+      throw new TransactionSettledError(
         `[IDBTransaction:${this.id}] Transaction is already settled. ` +
           'Create a new transaction for further operations.',
       );

@@ -13,8 +13,8 @@
  * ╔══════════════════════════════════════════════════════════════════════╗
  * ║                         FACADE  [NOT YET BUILT]                      ║
  * ║                                                                      ║
- * ║  • Resolves actualKey -> CanonicalKey via buildCanonicalKey()         ║
- * ║  • Resolves actualKey -> CanonicalKey via buildCanonicalKey()         ║
+ * ║  • Resolves actualKey -> TCanonicalKey via buildCanonicalKey()         ║
+ * ║  • Resolves actualKey -> TCanonicalKey via buildCanonicalKey()         ║
  * ║  • For transaction(): calls beginTransaction(), injects tx.id into   ║
  * ║    every op in the block, then commit() or rollback() on exit        ║
  * ║  • Forwards all ops to the pipeline                                  ║
@@ -32,7 +32,7 @@
  * ║     (skipped for memory)             3. encryption.decrypt(payload)  ║
  * ║  3. encryption.encrypt(str)             (skipped for memory)         ║
  * ║     (skipped for memory)             4. MigrationRunner.migrate()    ║
- * ║  4. wrap in StorageEnvelope             if schema_version stale      ║
+ * ║  4. wrap in IStorageEnvelope             if schema_version stale      ║
  * ║  5. backend.write(key, envelope)     5. schema.deserialize(str)      ║
  * ║                                         (skipped for memory)         ║
  * ║                                      6. zod.parse(result)            ║
@@ -44,11 +44,11 @@
  * ║                         MemoryBackend                                ║
  * ║                                                                      ║
  * ║  ┌──────────────────────────────────────────────────────────────┐    ║
- * ║  |                 MemoryStore (plain singleton)                |    ║
+ * ║  |                 IMemoryStore (plain singleton)                |    ║
  * ║  |                                                              |    ║
- * ║  |  _store: Map<CanonicalKey, StorageEnvelope>                  |    ║
+ * ║  |  _store: Map<TCanonicalKey, IStorageEnvelope>                  |    ║
  * ║  |  _transactions: Map<string, MemoryTransaction>               |    ║
- * ║  |  _readCount: Map<CanonicalKey, number>        (LFU support)  |    ║
+ * ║  |  _readCount: Map<TCanonicalKey, number>        (LFU support)  |    ║
  * ║  |  _initialized: boolean                                       |    ║
  * ║  └──────────────────────────────────────────────────────────────┘    ║
  * ║                                                                      ║
@@ -114,8 +114,8 @@
  * @file index.ts
  * @version 0.0.1
  */
-export { MemoryBackend } from './memory';
+
 export { useMemoryStore } from './memory.store';
-export type { MemoryStore } from './memory.store';
 export { MemoryTransaction } from './memory.transaction';
-export type { BufferedOp } from './memory.transaction';
+export { MemoryBackend } from './memory';
+export type { IBufferedOp, IMemoryStore } from './memory.types';

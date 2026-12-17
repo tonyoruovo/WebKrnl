@@ -33,21 +33,92 @@
  * @example
  * Using it from another subsystem
  * ```ts
- * import type { StorageControl } from '@webkrnl/storage';
+ * import type { IStorageControl } from '@webkrnl/storage';
  *
- * const drafts = ctx.dependency<StorageControl>('storage')?.commands.collection({ name: 'drafts' });
+ * const drafts = ctx.dependency<IStorageControl>('storage')?.commands.collection({ name: 'drafts' });
  * ```
  *
  * @author MathAid
  */
 
 export * from './backends';
-export * from './collection';
-export * from './coordinator';
-export * from './indexes';
-export * from './keys';
-export * from './persistence';
-export * from './pipeline';
-export * from './storage';
-export * from './types';
-export * from './util';
+export { Batch, Collection, specOf } from './collection';
+export { MAIN_CHAIN, createCoordinator } from './coordinator';
+export { entryOf, indexKeys, indexModule, reverseKey, valueParts } from './indexes';
+export { buildCanonicalKey, buildModulePrefix, parseCanonicalKey } from './keys';
+export { createStatePersistence } from './persistence';
+export { decode, encode } from './pipeline';
+export {
+  INDEX_MODULE_SUFFIX,
+  PERSISTENT_BACKENDS,
+  REVERSE_PREFIX,
+  STORAGE_CHANGED,
+  STORAGE_CORRUPT,
+  STORAGE_ID,
+  STORAGE_QUOTA,
+  WORKER_CHAIN,
+} from './storage.const';
+export {
+  BackendNotReadyError,
+  CanonicalKeyError,
+  CollectionDefinitionError,
+  CorruptEntryError,
+  KeyMismatchError,
+  StorageOperationError,
+  StorageSetupError,
+  StorageValidationError,
+  StorageValueError,
+  TransactionCommitError,
+  TransactionSettledError,
+  TransactionStrengthError,
+  UnknownTransactionError,
+} from './storage.error';
+export { isNil } from './storage.schema';
+export { createStorage } from './storage';
+export type {
+  TBackendKind,
+  TBatchOperation,
+  TCanonicalKey,
+  ICapabilityResult,
+  ICollectionDefinition,
+  ICollectionHost,
+  ICollectionSpec,
+  ICoordinatorConfig,
+  ICoordinatorOptions,
+  ICoordinatorStatus,
+  ICorruptEntry,
+  IDecoded,
+  IEntriesOptions,
+  TEvictionPolicy,
+  ICanonicalKeySegments,
+  IStorageBackend,
+  ITransaction,
+  ITransactionOp,
+  TTxOpPredicate,
+  TIndexFunction,
+  TIndexValue,
+  TKeyCheck,
+  IListResult,
+  TMigration,
+  INamespace,
+  IQuotaAlert,
+  IQuotaEstimate,
+  IReadOptions,
+  IReadResult,
+  TSafeParseResult,
+  ISchemaLike,
+  IStatePersistenceOptions,
+  IStorageChange,
+  IStorageControl,
+  IStorageData,
+  IStorageEnvelope,
+  IStorageOptions,
+  IStorageQuery,
+  TStorageRequest,
+  IStorageStatePersistence,
+  TTransactionOpKind,
+  TTransactionStrength,
+  TUnderlyingPlatform,
+  IWriteOptions,
+} from './storage.types';
+export { anyNil, sizeOf } from './storage.utils';

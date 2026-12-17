@@ -24,7 +24,12 @@
  * `webstorage.types` is a leaf: it imports nothing from within this module.
  */
 
-import type { CanonicalKey, ITransaction, ITransactionOp, TransactionStrength } from '../../types';
+import type {
+  TCanonicalKey,
+  ITransactionOp,
+  ITransaction,
+  TTransactionStrength,
+} from '../../storage.types';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Storage handle discriminator
@@ -34,7 +39,7 @@ import type { CanonicalKey, ITransaction, ITransactionOp, TransactionStrength } 
  * @summary Discriminates between the two browser Web Storage handles.
  *
  * @description
- * `WebStorageKind` is the single axis of variation between `LocalStorageBackend`
+ * `TWebStorageKind` is the single axis of variation between `LocalStorageBackend`
  * and `SessionStorageBackend`. Every behavioural difference between the two
  * backends — persistence scope, availability in private browsing, eviction
  * lifetime — derives from which native `Storage` object is injected at
@@ -42,8 +47,8 @@ import type { CanonicalKey, ITransaction, ITransactionOp, TransactionStrength } 
  *
  * The shared `WebStorageBackend` class is instantiated by two thin concrete
  * subclasses, each of which passes the appropriate `Storage` handle along with
- * a `WebStorageKind` label that becomes the `BackendKind` on every written
- * `StorageEnvelope`.
+ * a `TWebStorageKind` label that becomes the `TBackendKind` on every written
+ * `IStorageEnvelope`.
  *
  * @example
  * ```ts
@@ -54,7 +59,7 @@ import type { CanonicalKey, ITransaction, ITransactionOp, TransactionStrength } 
  * super(window.sessionStorage, 'sessionstorage', config)
  * ```
  */
-export type WebStorageKind = 'localstorage' | 'sessionstorage';
+export type TWebStorageKind = 'localstorage' | 'sessionstorage';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Backend configuration
@@ -65,7 +70,7 @@ export type WebStorageKind = 'localstorage' | 'sessionstorage';
  * two concrete subclasses.
  *
  * @description
- * `WebStorageConfig` exposes two optional knobs. Both have sensible defaults
+ * `IWebStorageConfig` exposes two optional knobs. Both have sensible defaults
  * that make zero-argument construction (`new LocalStorageBackend()`) correct
  * for the common case.
  *
@@ -97,7 +102,7 @@ export type WebStorageKind = 'localstorage' | 'sessionstorage';
  *
  * @see {@link WebStorageBackend} for the implementation that consumes this config.
  */
-export interface WebStorageConfig {
+export interface IWebStorageConfig {
   /**
    * @summary String prepended to every storage key written by this backend.
    * @description
@@ -134,19 +139,19 @@ export interface WebStorageConfig {
  * `WebStorageTransaction`.
  *
  * @description
- * `WebStorageOpKind` narrows the mutation types that appear in a transaction's
+ * `TWebStorageOpKind` narrows the mutation types that appear in a transaction's
  * op buffer to the three things that can change stored state. Reads are absent
  * by design — they do not modify state and require no journaling.
  *
- * @see {@link WebStorageBufferedOp} for the full per-op shape.
+ * @see {@link TWebStorageBufferedOp} for the full per-op shape.
  */
-export type WebStorageOpKind = 'write' | 'delete' | 'clear';
+export type TWebStorageOpKind = 'write' | 'delete' | 'clear';
 
 /**
  * @summary A single buffered operation held inside a `WebStorageTransaction`.
  *
  * @description
- * `WebStorageBufferedOp` is the element type of `WebStorageTransaction`'s
+ * `TWebStorageBufferedOp` is the element type of `WebStorageTransaction`'s
  * internal `_ops` array. Each element represents a mutation that the caller
  * has staged but not yet applied to the `Storage` object.
  *
@@ -167,9 +172,9 @@ export type WebStorageOpKind = 'write' | 'delete' | 'clear';
  *
  * @example Write op inside a transaction buffer
  * ```ts
- * const op: WebStorageBufferedOp = {
+ * const op: TWebStorageBufferedOp = {
  *   kind:  'write',
- *   key:   'myapp:chrome:130:auth:session' as CanonicalKey,
+ *   key:   'myapp:chrome:130:auth:session' as TCanonicalKey,
  *   json:  JSON.stringify({ payload: 'ENCRYPTED', schema_version: 1, ... }),
  * }
  * ```
@@ -177,7 +182,7 @@ export type WebStorageOpKind = 'write' | 'delete' | 'clear';
  * @see {@link WebStorageTransaction} for the transaction class that holds these ops.
  * @see {@link IWebStorageTransaction} for the public interface consumed by the backend.
  */
-export type WebStorageBufferedOp =
+export type TWebStorageBufferedOp =
   | ({
       /**
        * @summary The kind of operation: `write`.
@@ -186,7 +191,7 @@ export type WebStorageBufferedOp =
       /**
        * @summary The key to write.
        */
-      key: CanonicalKey;
+      key: TCanonicalKey;
       /**
        * @summary The envelope, as JSON text.
        */
@@ -200,7 +205,7 @@ export type WebStorageBufferedOp =
       /**
        * @summary The key to delete.
        */
-      key: CanonicalKey;
+      key: TCanonicalKey;
     } & ITransactionOp)
   | ({
       /**
@@ -218,7 +223,7 @@ export type WebStorageBufferedOp =
  * began, used to restore prior state on rollback.
  *
  * @description
- * `WebStorageSnapshot` is a `Map` from **storage keys** (the prefixed,
+ * `TWebStorageSnapshot` is a `Map` from **storage keys** (the prefixed,
  * stringified keys as they appear in the `Storage` object, not canonical keys)
  * to their raw JSON string values at the moment the snapshot was taken.
  *
@@ -234,7 +239,7 @@ export type WebStorageBufferedOp =
  * @example Snapshot after two ops touch KEY_A and KEY_B
  * ```ts
  * // Before transaction: KEY_A existed; KEY_B did not.
- * const snapshot: WebStorageSnapshot = new Map([
+ * const snapshot: TWebStorageSnapshot = new Map([
  *   ['__storage__myapp:chrome:130:auth:session', '{"payload":"OLD","..."}'],
  *   ['__storage__myapp:chrome:130:auth:refresh', null],
  * ])
@@ -243,7 +248,7 @@ export type WebStorageBufferedOp =
  *
  * @see {@link WebStorageTransaction} for where the snapshot is populated and applied.
  */
-export type WebStorageSnapshot = Map<string, string | null>;
+export type TWebStorageSnapshot = Map<string, string | null>;
 
 // ─────────────────────────────────────────────────────────────────────────────
 // WebStorage transaction interface
@@ -293,12 +298,12 @@ export interface IWebStorageTransaction extends ITransaction {
   /**
    * @summary Always `'compensating'` — snapshot + restore, no true ACID isolation.
    */
-  readonly strength: Extract<TransactionStrength, 'compensating'>;
+  readonly strength: Extract<TTransactionStrength, 'compensating'>;
 
   /**
    * @summary The accumulated op buffer. Exposed for inspection; do not mutate externally.
    */
-  readonly operations: ReadonlyArray<WebStorageBufferedOp>;
+  readonly operations: ReadonlyArray<TWebStorageBufferedOp>;
 
   /**
    * @summary Record the current value of a storage key before the first transaction mutation touches it.
@@ -316,15 +321,15 @@ export interface IWebStorageTransaction extends ITransaction {
   /**
    * @summary Buffer a write operation.
    * @param key  - The canonical key being written.
-   * @param json - Pre-serialized `JSON.stringify(StorageEnvelope<string>)`.
+   * @param json - Pre-serialized `JSON.stringify(IStorageEnvelope<string>)`.
    */
-  bufferWrite(key: CanonicalKey, json: string): void;
+  bufferWrite(key: TCanonicalKey, json: string): void;
 
   /**
    * @summary Buffer a delete operation.
    * @param key - The canonical key to delete on commit.
    */
-  bufferDelete(key: CanonicalKey): void;
+  bufferDelete(key: TCanonicalKey): void;
 
   /**
    * @summary Buffer a clear operation.

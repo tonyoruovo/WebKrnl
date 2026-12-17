@@ -39,7 +39,7 @@ The package has no dependency on `zod`: a schema is any object with `safeParse`,
 
 ```ts
 import { createCrypto } from '@webkrnl/crypto';
-import { createStatePersistence, createStorage, type StorageControl } from '@webkrnl/storage';
+import { createStatePersistence, createStorage, type IStorageControl } from '@webkrnl/storage';
 import { z } from 'zod';
 
 const kernel = new Kernel([...centralized, createCrypto(), createStorage({ domain: 'shop' })], {
@@ -48,7 +48,7 @@ const kernel = new Kernel([...centralized, createCrypto(), createStorage({ domai
 });
 await kernel.start();
 
-const { commands } = kernel.unit<StorageControl>('storage').control!;
+const { commands } = kernel.unit<IStorageControl>('storage').control!;
 const cart = commands.collection({
   name: 'cart',
   schema: z.array(z.string()),

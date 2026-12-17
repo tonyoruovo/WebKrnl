@@ -4,7 +4,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { CacheBackend, type CanonicalKey, type StorageEnvelope } from '../src';
+import { CacheBackend, type TCanonicalKey, type IStorageEnvelope } from '../src';
 
 // ───────────────────────────────────────────────────────────────────────────
 // Mock the caches API
@@ -46,11 +46,11 @@ let mockCaches: CacheStorage;
 // Helpers
 // ───────────────────────────────────────────────────────────────────────────
 
-const KEY_A = 'myapp:chrome:130:auth:session' as CanonicalKey;
-const KEY_B = 'myapp:chrome:130:auth:refresh' as CanonicalKey;
-const KEY_C = 'myapp:chrome:130:prefs:theme' as CanonicalKey;
+const KEY_A = 'myapp:chrome:130:auth:session' as TCanonicalKey;
+const KEY_B = 'myapp:chrome:130:auth:refresh' as TCanonicalKey;
+const KEY_C = 'myapp:chrome:130:prefs:theme' as TCanonicalKey;
 
-function env(overrides: Partial<StorageEnvelope<string>> = {}): StorageEnvelope<string> {
+function env(overrides: Partial<IStorageEnvelope<string>> = {}): IStorageEnvelope<string> {
   return {
     payload: 'encrypted',
     schema_version: 1,
@@ -229,7 +229,7 @@ describe('CacheBackend', () => {
     });
 
     it('excludes expired entries lazily', async () => {
-      const expiredKey = 'myapp:chrome:130:auth:old' as CanonicalKey;
+      const expiredKey = 'myapp:chrome:130:auth:old' as TCanonicalKey;
       await backend.write(KEY_A, env({ expires_at: null }));
       await backend.write(expiredKey, env({ expires_at: Date.now() - 1 }));
       const results = await backend.query({});

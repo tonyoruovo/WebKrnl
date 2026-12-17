@@ -13,18 +13,18 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type {
-  CanonicalKey,
+  TCanonicalKey,
   IIOAdapterFactory,
   IStorageBackend,
-  MemoryStore,
-  StorageEnvelope,
+  IMemoryStore,
+  IStorageEnvelope,
 } from '../src';
 
 // ───────────────────────────────────────────────────────────────────────────
 // Helpers (shared across backends)
 // ───────────────────────────────────────────────────────────────────────────
 
-function env(overrides: Partial<StorageEnvelope<string>> = {}): StorageEnvelope<string> {
+function env(overrides: Partial<IStorageEnvelope<string>> = {}): IStorageEnvelope<string> {
   return {
     payload: 'x'.repeat(100),
     schema_version: 1,
@@ -36,8 +36,8 @@ function env(overrides: Partial<StorageEnvelope<string>> = {}): StorageEnvelope<
   };
 }
 
-function makeKey(i: number): CanonicalKey {
-  return `stress:chrome:130:module:key-${String(i).padStart(5, '0')}` as CanonicalKey;
+function makeKey(i: number): TCanonicalKey {
+  return `stress:chrome:130:module:key-${String(i).padStart(5, '0')}` as TCanonicalKey;
 }
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -45,7 +45,7 @@ function makeKey(i: number): CanonicalKey {
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 describe('MemoryBackend – stress', () => {
-  let mockStore: MemoryStore;
+  let mockStore: IMemoryStore;
   let backend: IStorageBackend<any>;
 
   beforeEach(async () => {
@@ -57,7 +57,7 @@ describe('MemoryBackend – stress', () => {
       _initialized: false,
       _transactions: new Map(),
       _readCount: new Map(),
-    } as MemoryStore;
+    } as IMemoryStore;
     // Fresh module graph, so each test's store is the one the backend uses.
     vi.resetModules();
     vi.doMock('../src/backends/memory/memory.store', () => ({
@@ -119,7 +119,7 @@ describe('MemoryBackend – stress', () => {
   });
 
   it('rapid write-read-delete cycles (1000 iterations)', async () => {
-    const key = 'stress:chrome:130:mod:hot-key' as CanonicalKey;
+    const key = 'stress:chrome:130:mod:hot-key' as TCanonicalKey;
     for (let i = 0; i < 1000; i++) {
       await backend.write(key, env({ payload: `iteration-${i}` }));
       const result = await backend.read(key);
@@ -131,7 +131,7 @@ describe('MemoryBackend – stress', () => {
 
   it('large payload (1 MB string)', async () => {
     const bigPayload = 'x'.repeat(1_000_000);
-    const key = 'stress:chrome:130:mod:big' as CanonicalKey;
+    const key = 'stress:chrome:130:mod:big' as TCanonicalKey;
     await backend.write(key, env({ payload: bigPayload }));
     const result = await backend.read(key);
     expect(result!.payload).toBe(bigPayload);
@@ -290,7 +290,7 @@ describe('CacheBackend – stress', () => {
   });
 
   it('rapid write-overwrite cycle (same key 500 times)', async () => {
-    const key = 'stress:chrome:130:mod:hotkey' as CanonicalKey;
+    const key = 'stress:chrome:130:mod:hotkey' as TCanonicalKey;
     for (let i = 0; i < 500; i++) {
       await backend.write(key, env({ payload: `v${i}` }));
     }
@@ -476,7 +476,7 @@ describe('OPFSBackend – stress', () => {
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 describe('Abuse & edge cases – shared patterns', () => {
-  let mockStore: MemoryStore;
+  let mockStore: IMemoryStore;
   let backend: IStorageBackend<any>;
 
   beforeEach(async () => {
@@ -488,7 +488,7 @@ describe('Abuse & edge cases – shared patterns', () => {
       _initialized: false,
       _transactions: new Map(),
       _readCount: new Map(),
-    } as MemoryStore;
+    } as IMemoryStore;
     // Fresh module graph, so each test's store is the one the backend uses.
     vi.resetModules();
     vi.doMock('../src/backends/memory/memory.store', () => ({
@@ -500,7 +500,7 @@ describe('Abuse & edge cases – shared patterns', () => {
   });
 
   it('write to a key then read with expired TTL returns null', async () => {
-    const key = 'abuse:chrome:130:mod:ttl' as CanonicalKey;
+    const key = 'abuse:chrome:130:mod:ttl' as TCanonicalKey;
     await backend.write(key, env({ expires_at: Date.now() + 100 }));
     // Not expired yet
     expect(await backend.read(key)).not.toBeNull();
@@ -533,56 +533,59 @@ describe('Abuse & edge cases – shared patterns', () => {
     const tx = await backend.beginTransaction();
     await tx.commit();
     await expect(
-      backend.write('abuse:chrome:130:mod:key' as CanonicalKey, env(), { transactionId: tx.id }),
+      backend.write('abuse:chrome:130:mod:key' as TCanonicalKey, env(), { transactionId: tx.id }),
     ).rejects.toThrow();
   });
 
   it('delete non-existent key with transaction then commit', async () => {
     const tx = await backend.beginTransaction();
-    await backend.delete('abuse:chrome:130:mod:ghost' as CanonicalKey, { transactionId: tx.id });
+    await backend.delete('abuse:chrome:130:mod:ghost' as TCanonicalKey, { transactionId: tx.id });
     await tx.commit(); // Should not throw
     expect(backend.isTransactionActive(tx.id)).toBe(false);
   });
 
   it('clear with empty prefix matches nothing', async () => {
-    await backend.write('abuse:chrome:130:mod:a' as CanonicalKey, env());
+    await backend.write('abuse:chrome:130:mod:a' as TCanonicalKey, env());
     await backend.clear('zzz-nonexistent:');
     expect(await backend.count()).toBe(1);
   });
 
   it('query with offset beyond results returns empty', async () => {
-    await backend.write('abuse:chrome:130:mod:a' as CanonicalKey, env());
+    await backend.write('abuse:chrome:130:mod:a' as TCanonicalKey, env());
     const results = await backend.query({ offset: 100 });
     expect(results).toHaveLength(0);
   });
 
   it('query with limit 0 returns empty', async () => {
-    await backend.write('abuse:chrome:130:mod:a' as CanonicalKey, env());
+    await backend.write('abuse:chrome:130:mod:a' as TCanonicalKey, env());
     const results = await backend.query({ limit: 0 });
     expect(results).toHaveLength(0);
   });
 
   it('write with weight=0 and evict', async () => {
     await backend.write(
-      'abuse:chrome:130:mod:zero' as CanonicalKey,
+      'abuse:chrome:130:mod:zero' as TCanonicalKey,
       env({ weight: 0, expires_at: null }),
     );
     const freed = await backend.evict(1, 'fifo');
     expect(freed).toBeGreaterThan(0);
-    expect(await backend.read('abuse:chrome:130:mod:zero' as CanonicalKey)).toBeNull();
+    expect(await backend.read('abuse:chrome:130:mod:zero' as TCanonicalKey)).toBeNull();
   });
 
   it('rapid initialize/close cycles (10x)', async () => {
     for (let i = 0; i < 10; i++) {
       await backend.initialize();
-      await backend.write('abuse:chrome:130:mod:cycle' as CanonicalKey, env());
+      await backend.write('abuse:chrome:130:mod:cycle' as TCanonicalKey, env());
       await backend.close();
     }
   });
 
   it('schema_version filtering in query', async () => {
     for (let v = 1; v <= 5; v++) {
-      await backend.write(`abuse:chrome:130:mod:v${v}` as CanonicalKey, env({ schema_version: v }));
+      await backend.write(
+        `abuse:chrome:130:mod:v${v}` as TCanonicalKey,
+        env({ schema_version: v }),
+      );
     }
     const v3 = await backend.query({ schema_version: 3 });
     expect(v3).toHaveLength(1);
@@ -590,7 +593,7 @@ describe('Abuse & edge cases – shared patterns', () => {
   });
 
   it('count with non-matching prefix returns 0', async () => {
-    await backend.write('abuse:chrome:130:mod:a' as CanonicalKey, env());
+    await backend.write('abuse:chrome:130:mod:a' as TCanonicalKey, env());
     expect(await backend.count('zzz:')).toBe(0);
   });
 
@@ -600,13 +603,13 @@ describe('Abuse & edge cases – shared patterns', () => {
     const tx2 = await backend.beginTransaction();
     const tx3 = await backend.beginTransaction();
 
-    await backend.write('abuse:chrome:130:mod:tx1' as CanonicalKey, env({ payload: 'from-tx1' }), {
+    await backend.write('abuse:chrome:130:mod:tx1' as TCanonicalKey, env({ payload: 'from-tx1' }), {
       transactionId: tx1.id,
     });
-    await backend.write('abuse:chrome:130:mod:tx2' as CanonicalKey, env({ payload: 'from-tx2' }), {
+    await backend.write('abuse:chrome:130:mod:tx2' as TCanonicalKey, env({ payload: 'from-tx2' }), {
       transactionId: tx2.id,
     });
-    await backend.write('abuse:chrome:130:mod:tx3' as CanonicalKey, env({ payload: 'from-tx3' }), {
+    await backend.write('abuse:chrome:130:mod:tx3' as TCanonicalKey, env({ payload: 'from-tx3' }), {
       transactionId: tx3.id,
     });
 
@@ -615,13 +618,13 @@ describe('Abuse & edge cases – shared patterns', () => {
     await tx2.commit();
     await tx3.commit();
 
-    expect(await backend.read('abuse:chrome:130:mod:tx1' as CanonicalKey)).not.toBeNull();
-    expect(await backend.read('abuse:chrome:130:mod:tx2' as CanonicalKey)).not.toBeNull();
-    expect(await backend.read('abuse:chrome:130:mod:tx3' as CanonicalKey)).not.toBeNull();
+    expect(await backend.read('abuse:chrome:130:mod:tx1' as TCanonicalKey)).not.toBeNull();
+    expect(await backend.read('abuse:chrome:130:mod:tx2' as TCanonicalKey)).not.toBeNull();
+    expect(await backend.read('abuse:chrome:130:mod:tx3' as TCanonicalKey)).not.toBeNull();
   });
 
   it('transaction: write + rollback + write + commit (reuse pattern)', async () => {
-    const key = 'abuse:chrome:130:mod:reuse' as CanonicalKey;
+    const key = 'abuse:chrome:130:mod:reuse' as TCanonicalKey;
 
     const tx1 = await backend.beginTransaction();
     await backend.write(key, env({ payload: 'will-be-rolled-back' }), { transactionId: tx1.id });
@@ -636,7 +639,7 @@ describe('Abuse & edge cases – shared patterns', () => {
 
   it('partial rollback by predicate removes all deletes', async () => {
     const tx = await backend.beginTransaction();
-    const key = 'abuse:chrome:130:mod:pred' as CanonicalKey;
+    const key = 'abuse:chrome:130:mod:pred' as TCanonicalKey;
     await backend.write(key, env(), { transactionId: tx.id });
     await backend.delete(key, { transactionId: tx.id });
     // Remove all delete ops

@@ -26,333 +26,23 @@
 
 import { toPortable } from '@webkrnl/core';
 
-import type { BatchOperation, ListResult, ReadResult, StorageRequest } from './coordinator';
-import type { IndexFunction, IndexValue } from './indexes';
-import type { CollectionSpec, Migration } from './pipeline';
+import { CollectionDefinitionError, StorageValidationError } from './storage.error';
+import type {
+  ICollectionSpec,
+  ISchemaLike,
+  ICollectionHost,
+  ICollectionDefinition,
+  TIndexFunction,
+  TStorageRequest,
+  IReadResult,
+  IEntriesOptions,
+  IListResult,
+  TIndexValue,
+  IStorageChange,
+  TBatchOperation,
+} from './storage.types';
 
-/**
- * @summary A schema that can validate a value: a zod schema, or anything with the same `safeParse`.
- * @example
- * Example 1: zod
- * ```ts
- * const schema: SchemaLike<string[]> = z.array(z.string());
- * ```
- * @example
- * Example 2: Without a library
- * ```ts
- * const schema: SchemaLike<number> = { safeParse: (v) => typeof v === 'number' ? { success: true, data: v } : { success: false, error: 'not a number' } };
- * ```
- * @template T The type of a valid value.
- * @public
- */
-export interface SchemaLike<T> {
-  /**
-   * @summary Validates a value.
-   * @example
-   * Validating
-   * ```ts
-   * schema.safeParse(['tea']); // { success: true, data: ['tea'] }
-   * ```
-   * @param {unknown} value The value.
-   * @returns The valid value, or the error.
-   */
-  safeParse(value: unknown): SafeParseResult<T>;
-}
-
-/**
- * @summary The result of {@linkcode SchemaLike.safeParse}.
- * @example
- * Example 1: Valid
- * ```ts
- * // { success: true, data: ['tea'] }
- * ```
- * @example
- * Example 2: Not valid
- * ```ts
- * // { success: false, error: ZodError }
- * ```
- * @template T The type of a valid value.
- * @public
- */
-export type SafeParseResult<T> =
-  | {
-      /**
-       * @summary The value is valid.
-       */
-      success: true;
-      /**
-       * @summary The valid value.
-       */
-      data: T;
-    }
-  | {
-      /**
-       * @summary The value is not valid.
-       */
-      success: false;
-      /**
-       * @summary What is wrong, for example a `ZodError`.
-       */
-      error: unknown;
-    };
-
-/**
- * @summary The definition of a collection.
- *
- * @description
- * The functions (`serialize`, `deserialize`, `migrations`) run in the
- * coordinator, maybe in a worker. They must be self-contained: they can use
- * their parameters and the globals of the runtime, but no closure variables
- * or imports (docs/ARCHITECTURE.md §8.8).
- *
- * @example
- * Example 1: A small collection
- * ```ts
- * commands.collection({ name: 'prefs', schema: z.object({ theme: z.enum(['light', 'dark']) }) });
- * ```
- *
- * @example
- * Example 2: Encrypted, at version 2, with a limit
- * ```ts
- * commands.collection({
- *   name: 'drafts',
- *   schema: Draft,
- *   version: 2,
- *   migrations: { 2: (old) => ({ ...(old as object), tags: [] }) },
- *   encrypt: true,
- *   maxEntries: 50,
- * });
- * ```
- *
- * @template T The type of the values.
- * @public
- */
-export interface CollectionDefinition<T> {
-  /**
-   * @summary The name. It is the module segment of the canonical keys.
-   */
-  readonly name: string;
-  /**
-   * @summary Validates each value before a write and after a read.
-   */
-  readonly schema?: SchemaLike<T>;
-  /**
-   * @summary The schema version of new entries. The default is 1.
-   */
-  readonly version?: number;
-  /**
-   * @summary The migration steps, by the version that they make.
-   * @description `migrations[2]` turns a version 1 value into a version 2 value.
-   */
-  readonly migrations?: Readonly<Record<number, Migration>>;
-  /**
-   * @summary The time to live of an entry, in milliseconds. The default is no expiry.
-   */
-  readonly ttl?: number | null;
-  /**
-   * @summary The eviction weight. A higher weight is evicted later. The default is 1.
-   */
-  readonly weight?: number;
-  /**
-   * @summary Encrypts the entries with the keys of `@webkrnl/crypto`, and adds an HMAC tag.
-   */
-  readonly encrypt?: boolean;
-  /**
-   * @summary Compresses the entries with gzip. Use it for large text values.
-   */
-  readonly compress?: boolean;
-  /**
-   * @summary The largest number of entries. A write deletes the oldest entries above it.
-   */
-  readonly maxEntries?: number;
-  /**
-   * @summary Turns a value into text. The default is `JSON.stringify`.
-   */
-  readonly serialize?: (value: T) => string;
-  /**
-   * @summary Turns text back into a value. The default is `JSON.parse`.
-   */
-  readonly deserialize?: (text: string) => T;
-  /**
-   * @summary Query indexes, by name. Each function returns the index value of a value, or an array for several.
-   * @description `lookup(name, value)` then finds entries without reading
-   * the whole collection. The functions run in the coordinator, so they must
-   * be self-contained. In an encrypted collection, the index stores an HMAC
-   * of each value, not the value. After a change to the functions, call `reindex()`.
-   */
-  readonly indexes?: Readonly<
-    Record<string, (value: T) => IndexValue | readonly IndexValue[] | null | undefined>
-  >;
-}
-
-/**
- * @summary A change to stored data, in this tab or in another tab.
- * @example
- * Example 1: A write in this tab
- * ```ts
- * // { collection: 'cart', key: 'items', op: 'set', remote: false }
- * ```
- * @example
- * Example 2: A clear in another tab
- * ```ts
- * // { collection: 'cart', key: null, op: 'clear', remote: true }
- * ```
- * @public
- */
-export interface StorageChange {
-  /**
-   * @summary The collection, or `null` when the whole namespace was cleared.
-   */
-  readonly collection: string | null;
-  /**
-   * @summary The key, or `null` for a clear.
-   */
-  readonly key: string | null;
-  /**
-   * @summary What happened.
-   */
-  readonly op: 'set' | 'delete' | 'clear';
-  /**
-   * @summary Tells if another tab made the change.
-   */
-  readonly remote: boolean;
-}
-
-/**
- * @summary A value failed validation with the schema of its collection.
- * @example
- * Catching it
- * ```ts
- * try { await prefs.set('main', { theme: 'blue' }); } catch (error) { if (error instanceof StorageValidationError) showError(error.issues); }
- * ```
- * @public
- */
-export class StorageValidationError extends Error {
-  /**
-   * @summary The name of the error: `StorageValidationError`.
-   */
-  override readonly name = 'StorageValidationError';
-
-  /**
-   * @summary Makes the error.
-   * @param {string} collection The collection.
-   * @param {string} key The key.
-   * @param {unknown} issues The error of the schema.
-   */
-  constructor(
-    collection: string,
-    key: string,
-    /**
-     * @summary The error of the schema, for example a `ZodError`.
-     */
-    readonly issues: unknown,
-  ) {
-    super(`[storage] The value for "${collection}:${key}" does not match the schema.`, {
-      cause: issues,
-    });
-  }
-}
-
-/**
- * @summary What a collection needs from the Storage subsystem.
- * @public
- */
-export interface CollectionHost {
-  /**
-   * @summary Sends a request to the coordinator.
-   * @example
-   * Calling
-   * ```ts
-   * await host.call({ op: 'count', spec });
-   * ```
-   * @param {StorageRequest} request The request.
-   * @returns {Promise<unknown>} The result.
-   */
-  call(request: StorageRequest): Promise<unknown>;
-  /**
-   * @summary Announces a change made in this tab.
-   * @example
-   * Announcing
-   * ```ts
-   * host.changed({ collection: 'cart', key: 'items', op: 'set' });
-   * ```
-   * @param {Omit<StorageChange, 'remote'>} change The change.
-   * @returns {void}
-   */
-  changed(change: Omit<StorageChange, 'remote'>): void;
-  /**
-   * @summary Announces a corrupt entry.
-   * @example
-   * Announcing
-   * ```ts
-   * host.corrupt('vault', 'pin', 'The integrity tag is wrong.');
-   * ```
-   * @param {string} collection The collection.
-   * @param {string} key The key.
-   * @param {string} reason Why the entry is corrupt.
-   * @returns {void}
-   */
-  corrupt(collection: string, key: string, reason: string): void;
-  /**
-   * @summary Refuses a write that Storage must not do now.
-   * @description Storage refuses encrypted writes while its keys do not match the keys of Crypto.
-   * @example
-   * Checking before a write
-   * ```ts
-   * host.assertWritable('vault', true);
-   * ```
-   * @param {string} collection The collection.
-   * @param {boolean} encrypted Tells if the write is encrypted.
-   * @returns {void}
-   * @throws {Error} When the write is refused.
-   */
-  assertWritable(collection: string, encrypted: boolean): void;
-  /**
-   * @summary Listens to the changes of one collection.
-   * @example
-   * Listening
-   * ```ts
-   * const stop = host.listen('cart', (change) => render());
-   * ```
-   * @param {string} collection The collection.
-   * @param {Function} listener Gets each change.
-   * @returns {() => void} Stops listening.
-   */
-  listen(collection: string, listener: (change: StorageChange) => void): () => void;
-}
-
-/**
- * @summary Options of {@linkcode Collection.entries}.
- * @example
- * Example 1: A page
- * ```ts
- * await orders.entries({ limit: 20, offset: 40 });
- * ```
- * @example
- * Example 2: A filter that runs in the coordinator
- * ```ts
- * await orders.entries({ where: (order) => (order as { open: boolean }).open });
- * ```
- * @template T The type of the values.
- * @public
- */
-export interface EntriesOptions<T> {
-  /**
-   * @summary Keeps the entries for which it returns `true`.
-   * @description It runs in the coordinator, before validation, so it must be self-contained.
-   */
-  readonly where?: (value: T, key: string) => boolean;
-  /**
-   * @summary The largest number of entries.
-   */
-  readonly limit?: number;
-  /**
-   * @summary The number of entries to skip.
-   */
-  readonly offset?: number;
-}
-
-const specs = new WeakMap<object, CollectionSpec>();
+const specs = new WeakMap<object, ICollectionSpec>();
 
 /**
  * @summary Returns the spec of a collection, for a batch.
@@ -362,12 +52,13 @@ const specs = new WeakMap<object, CollectionSpec>();
  * operations.push({ op: 'delete', spec: specOf(cart), key: 'items' });
  * ```
  * @param {Collection<unknown>} collection The collection.
- * @returns {CollectionSpec} The spec.
+ * @returns {ICollectionSpec} The spec.
  * @public
  */
-export function specOf(collection: Collection<unknown>): CollectionSpec {
+export function specOf(collection: Collection<unknown>): ICollectionSpec {
   const spec = specs.get(collection);
-  if (!spec) throw new Error('[storage] Not a collection of this Storage subsystem.');
+  if (!spec)
+    throw new CollectionDefinitionError('[storage] Not a collection of this Storage subsystem.');
   return spec;
 }
 
@@ -396,24 +87,24 @@ export class Collection<T> {
    * @summary The name of the collection.
    */
   readonly name: string;
-  readonly #schema: SchemaLike<T> | undefined;
-  readonly #spec: CollectionSpec;
-  readonly #host: CollectionHost;
+  readonly #schema: ISchemaLike<T> | undefined;
+  readonly #spec: ICollectionSpec;
+  readonly #host: ICollectionHost;
 
   /**
    * @summary Makes a collection. Use `commands.collection(definition)` instead.
-   * @param {CollectionDefinition<T>} definition The definition.
-   * @param {CollectionHost} host The Storage subsystem.
+   * @param {ICollectionDefinition<T>} definition The definition.
+   * @param {ICollectionHost} host The Storage subsystem.
    */
-  constructor(definition: CollectionDefinition<T>, host: CollectionHost) {
+  constructor(definition: ICollectionDefinition<T>, host: ICollectionHost) {
     if (!/^[\w.-]+$/.test(definition.name)) {
-      throw new Error(
+      throw new CollectionDefinitionError(
         `[storage] The collection name "${definition.name}" may use only letters, digits, "_", "." and "-".`,
       );
     }
     for (const index of Object.keys(definition.indexes ?? {})) {
       if (!/^[\w.-]+$/.test(index)) {
-        throw new Error(
+        throw new CollectionDefinitionError(
           `[storage] The index name "${index}" may use only letters, digits, "_", "." and "-".`,
         );
       }
@@ -435,7 +126,7 @@ export class Collection<T> {
       ...(definition.deserialize ? { deserialize: definition.deserialize } : {}),
       ...(definition.migrations ? { migrations: definition.migrations } : {}),
       ...(definition.indexes
-        ? { indexes: definition.indexes as Readonly<Record<string, IndexFunction>> }
+        ? { indexes: definition.indexes as Readonly<Record<string, TIndexFunction>> }
         : {}),
     };
     specs.set(this, this.#spec);
@@ -460,8 +151,8 @@ export class Collection<T> {
     return result.data;
   }
 
-  async #call<R>(request: StorageRequest): Promise<R> {
-    return (await this.#host.call(toPortable(request) as StorageRequest)) as R;
+  async #call<R>(request: TStorageRequest): Promise<R> {
+    return (await this.#host.call(toPortable(request) as TStorageRequest)) as R;
   }
 
   /**
@@ -477,7 +168,7 @@ export class Collection<T> {
    * @returns {Promise<T | undefined>} The value, or `undefined` when there is none.
    */
   async get(key: string): Promise<T | undefined> {
-    const result = await this.#call<ReadResult>({ op: 'get', spec: this.#spec, key });
+    const result = await this.#call<IReadResult>({ op: 'get', spec: this.#spec, key });
     if (result.corrupt) this.#host.corrupt(this.name, key, result.corrupt);
     if (!result.found) return undefined;
     try {
@@ -549,11 +240,11 @@ export class Collection<T> {
    * ```ts
    * const open = await orders.entries({ where: (order) => order.status === 'open' });
    * ```
-   * @param {EntriesOptions<T>} [options] A filter and a page.
+   * @param {IEntriesOptions<T>} [options] A filter and a page.
    * @returns {Promise<Array<{ key: string; value: T }>>} The entries.
    */
-  async entries(options: EntriesOptions<T> = {}): Promise<Array<{ key: string; value: T }>> {
-    const result = await this.#call<ListResult>({
+  async entries(options: IEntriesOptions<T> = {}): Promise<Array<{ key: string; value: T }>> {
+    const result = await this.#call<IListResult>({
       op: 'list',
       spec: this.#spec,
       where: options.where as ((value: unknown, key: string) => boolean) | undefined,
@@ -572,20 +263,22 @@ export class Collection<T> {
    * const open = await orders.lookup('status', 'open', { limit: 20 });
    * ```
    * @param {string} index The name of the index.
-   * @param {IndexValue} value The value to find.
-   * @param {EntriesOptions<T>} [options] A filter and a page.
+   * @param {TIndexValue} value The value to find.
+   * @param {IEntriesOptions<T>} [options] A filter and a page.
    * @returns {Promise<Array<{ key: string; value: T }>>} The entries.
-   * @throws {Error} When the collection has no index with this name.
+   * @throws {CollectionDefinitionError} When the collection has no index with this name.
    */
   async lookup(
     index: string,
-    value: IndexValue,
-    options: EntriesOptions<T> = {},
+    value: TIndexValue,
+    options: IEntriesOptions<T> = {},
   ): Promise<Array<{ key: string; value: T }>> {
     if (!this.#spec.indexes?.[index]) {
-      throw new Error(`[storage] The collection "${this.name}" has no index "${index}".`);
+      throw new CollectionDefinitionError(
+        `[storage] The collection "${this.name}" has no index "${index}".`,
+      );
     }
-    const result = await this.#call<ListResult>({
+    const result = await this.#call<IListResult>({
       op: 'lookup',
       spec: this.#spec,
       index,
@@ -611,7 +304,7 @@ export class Collection<T> {
   }
 
   /** Validates the entries of a list result, and announces the corrupt ones. */
-  #accept(result: ListResult): Array<{ key: string; value: T }> {
+  #accept(result: IListResult): Array<{ key: string; value: T }> {
     for (const key of result.corrupt) {
       this.#host.corrupt(this.name, key, 'The entry does not decode.');
     }
@@ -636,7 +329,7 @@ export class Collection<T> {
    * @returns {Promise<string[]>} The keys.
    */
   async keys(): Promise<string[]> {
-    const result = await this.#call<ListResult>({ op: 'list', spec: this.#spec, keysOnly: true });
+    const result = await this.#call<IListResult>({ op: 'list', spec: this.#spec, keysOnly: true });
     return result.entries.map((entry) => entry.key);
   }
 
@@ -690,7 +383,7 @@ export class Collection<T> {
    * @param {Function} listener Gets each change.
    * @returns {() => void} Stops listening.
    */
-  subscribe(listener: (change: StorageChange) => void): () => void {
+  subscribe(listener: (change: IStorageChange) => void): () => void {
     return this.#host.listen(this.name, listener);
   }
 }
@@ -716,7 +409,7 @@ export class Batch {
   /**
    * @summary The operations, in order.
    */
-  readonly operations: BatchOperation[] = [];
+  readonly operations: TBatchOperation[] = [];
 
   /**
    * @summary Adds a write. The value is validated at once.

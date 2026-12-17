@@ -60,17 +60,18 @@
  */
 
 import { buildCanonicalKey, buildModulePrefix, parseCanonicalKey } from '../../keys';
+import { TransactionSettledError } from '../../storage.error';
 import type {
-  CanonicalKey,
+  TTransactionStrength,
+  TCanonicalKey,
   ICanonicalKeySegments,
-  ITxOpPredicate,
-  TransactionStrength,
-} from '../../types';
+  TTxOpPredicate,
+} from '../../storage.types';
 
 import type {
   IWebStorageTransaction,
-  WebStorageBufferedOp,
-  WebStorageSnapshot,
+  TWebStorageBufferedOp,
+  TWebStorageSnapshot,
 } from './webstorage.types';
 
 /**
@@ -142,14 +143,14 @@ export class WebStorageTransaction implements IWebStorageTransaction {
    * @summary Fixed at `'compensating'` — snapshot + restore, no true ACID isolation.
    * @inheritDoc
    */
-  readonly strength: Extract<TransactionStrength, 'compensating'> = 'compensating';
+  readonly strength: Extract<TTransactionStrength, 'compensating'> = 'compensating';
 
   /**
    * Accumulated op buffer. Populated by the `buffer*` methods; read by
    * `_onCommit` at commit time. Cleared (`.length = 0`) on full rollback.
    * Exposed as a readonly view via `operations`.
    */
-  private readonly _ops: WebStorageBufferedOp[] = [];
+  private readonly _ops: TWebStorageBufferedOp[] = [];
 
   /**
    * Pre-transaction snapshot of every storage key touched by this transaction.
@@ -158,7 +159,7 @@ export class WebStorageTransaction implements IWebStorageTransaction {
    * transaction first wrote to each key (`null` = key did not exist).
    * Populated lazily by `snapshotKey()`.
    */
-  private readonly _snapshot: WebStorageSnapshot = new Map();
+  private readonly _snapshot: TWebStorageSnapshot = new Map();
 
   /** Whether this transaction has been committed or fully rolled back. */
   private _settled = false;
@@ -167,7 +168,7 @@ export class WebStorageTransaction implements IWebStorageTransaction {
    * @summary The buffered operations, oldest first.
    * @returns The buffered operations, oldest first.
    */
-  get operations(): ReadonlyArray<WebStorageBufferedOp> {
+  get operations(): ReadonlyArray<TWebStorageBufferedOp> {
     return this._ops;
   }
 
@@ -190,7 +191,7 @@ export class WebStorageTransaction implements IWebStorageTransaction {
    */
   constructor(
     private readonly _storage: Storage,
-    private readonly _onCommit: (txId: string, ops: WebStorageBufferedOp[]) => Promise<void>,
+    private readonly _onCommit: (txId: string, ops: TWebStorageBufferedOp[]) => Promise<void>,
     private readonly _onRollback: (txId: string) => void,
   ) {
     this.id = crypto.randomUUID();
@@ -225,7 +226,7 @@ export class WebStorageTransaction implements IWebStorageTransaction {
    *
    * @description
    * Appends a `write` op to the internal buffer. `json` is the pre-serialized
-   * `JSON.stringify(StorageEnvelope<string>)` produced by the backend — storing
+   * `JSON.stringify(IStorageEnvelope<string>)` produced by the backend — storing
    * it here avoids a redundant stringify at commit time.
    *
    * No `Storage` mutation occurs until `commit()`.
@@ -233,9 +234,9 @@ export class WebStorageTransaction implements IWebStorageTransaction {
    * @param key  - The canonical key being written.
    * @param json - Pre-serialized envelope JSON string.
    *
-   * @throws {Error} If the transaction has already been settled.
+   * @throws {TransactionSettledError} If the transaction has already been settled.
    */
-  bufferWrite(key: CanonicalKey, json: string): void {
+  bufferWrite(key: TCanonicalKey, json: string): void {
     this._assertOpen();
     this._ops.push({ kind: 'write', key, json });
   }
@@ -249,9 +250,9 @@ export class WebStorageTransaction implements IWebStorageTransaction {
    *
    * @param key - The canonical key to delete on commit.
    *
-   * @throws {Error} If the transaction has already been settled.
+   * @throws {TransactionSettledError} If the transaction has already been settled.
    */
-  bufferDelete(key: CanonicalKey): void {
+  bufferDelete(key: TCanonicalKey): void {
     this._assertOpen();
     this._ops.push({ kind: 'delete', key });
   }
@@ -267,7 +268,7 @@ export class WebStorageTransaction implements IWebStorageTransaction {
    *
    * @param prefix - Optional key prefix. Absent = clear all backend entries.
    *
-   * @throws {Error} If the transaction has already been settled.
+   * @throws {TransactionSettledError} If the transaction has already been settled.
    */
   bufferClear(prefix?: string): void {
     this._assertOpen();
@@ -297,7 +298,7 @@ export class WebStorageTransaction implements IWebStorageTransaction {
    *
    * After this resolves, the transaction cannot be reused.
    *
-   * @throws {Error} If the transaction has already been settled.
+   * @throws {TransactionSettledError} If the transaction has already been settled.
    * @throws {Error} Re-throws any error from `_onCommit`.
    */
   async commit(): Promise<void> {
@@ -327,7 +328,7 @@ export class WebStorageTransaction implements IWebStorageTransaction {
    * @param {number} index The position of the operation, from 0.
    * @returns The removed operation, or `undefined` for a position that does not exist.
    */
-  rollback(index: number): Promise<Readonly<[WebStorageBufferedOp | undefined]>>;
+  rollback(index: number): Promise<Readonly<[TWebStorageBufferedOp | undefined]>>;
   /**
    * @summary Removes the buffered operations on one key. The transaction stays open.
    * @example
@@ -335,10 +336,10 @@ export class WebStorageTransaction implements IWebStorageTransaction {
    * ```ts
    * await tx.rollback(key);
    * ```
-   * @param {CanonicalKey} canonicalKey The key.
+   * @param {TCanonicalKey} canonicalKey The key.
    * @returns The removed operations.
    */
-  rollback(canonicalKey: CanonicalKey): Promise<ReadonlyArray<WebStorageBufferedOp>>;
+  rollback(canonicalKey: TCanonicalKey): Promise<ReadonlyArray<TWebStorageBufferedOp>>;
   /**
    * @summary Removes the buffered operations under a key or a module prefix. The transaction stays open.
    * @example
@@ -349,7 +350,7 @@ export class WebStorageTransaction implements IWebStorageTransaction {
    * @param {ICanonicalKeySegments} segments The segments of the key or the prefix.
    * @returns The removed operations.
    */
-  rollback(segments: ICanonicalKeySegments): Promise<ReadonlyArray<WebStorageBufferedOp>>;
+  rollback(segments: ICanonicalKeySegments): Promise<ReadonlyArray<TWebStorageBufferedOp>>;
   /**
    * @summary Removes the buffered operations that match a predicate. The transaction stays open.
    * @example
@@ -357,10 +358,10 @@ export class WebStorageTransaction implements IWebStorageTransaction {
    * ```ts
    * await tx.rollback((op) => op.kind === 'delete');
    * ```
-   * @param {ITxOpPredicate} predicate Returns `true` for an operation to remove.
+   * @param {TTxOpPredicate} predicate Returns `true` for an operation to remove.
    * @returns The removed operations.
    */
-  rollback(predicate: ITxOpPredicate): Promise<ReadonlyArray<WebStorageBufferedOp>>;
+  rollback(predicate: TTxOpPredicate): Promise<ReadonlyArray<TWebStorageBufferedOp>>;
 
   /**
    * @summary Roll back all (or a specified subset of) buffered ops.
@@ -386,21 +387,21 @@ export class WebStorageTransaction implements IWebStorageTransaction {
    *
    * ### Token dispatch
    * - `number` — removes the op at that zero-based index; no-op if out of range.
-   * - `CanonicalKey` (string) — removes all ops whose `key` field equals the argument.
+   * - `TCanonicalKey` (string) — removes all ops whose `key` field equals the argument.
    * - `ICanonicalKeySegments` — if `actualKey` is present, delegates to the key
    *   overload; otherwise builds a module prefix and removes all ops whose key
    *   starts with that prefix.
-   * - `ITxOpPredicate` (function) — removes all ops for which the predicate returns truthy.
+   * - `TTxOpPredicate` (function) — removes all ops for which the predicate returns truthy.
    *
    * @param token - Optional token controlling which ops are removed.
    * @returns `void` on full rollback; frozen array of removed ops on partial rollback.
    *
-   * @throws {Error} If the transaction has already been settled.
+   * @throws {TransactionSettledError} If the transaction has already been settled.
    */
   async rollback(
-    token?: number | CanonicalKey | ICanonicalKeySegments | ITxOpPredicate,
+    token?: number | TCanonicalKey | ICanonicalKeySegments | TTxOpPredicate,
   ): Promise<
-    void | Readonly<[WebStorageBufferedOp | undefined]> | ReadonlyArray<WebStorageBufferedOp>
+    void | Readonly<[TWebStorageBufferedOp | undefined]> | ReadonlyArray<TWebStorageBufferedOp>
   > {
     this._assertOpen();
 
@@ -415,7 +416,7 @@ export class WebStorageTransaction implements IWebStorageTransaction {
 
     // ── Partial rollback: remove matching ops, keep transaction open ───────
     return new Promise<
-      Readonly<[WebStorageBufferedOp | undefined]> | ReadonlyArray<WebStorageBufferedOp>
+      Readonly<[TWebStorageBufferedOp | undefined]> | ReadonlyArray<TWebStorageBufferedOp>
     >((resolve) => {
       try {
         const indicesToRemove: number[] = [];
@@ -440,7 +441,7 @@ export class WebStorageTransaction implements IWebStorageTransaction {
                 platform: segments.platform,
                 platformVersion: segments.platformVersion,
               }),
-            ).then((r) => resolve(r as ReadonlyArray<WebStorageBufferedOp>));
+            ).then((r) => resolve(r as ReadonlyArray<TWebStorageBufferedOp>));
             return;
           }
           const prefix = buildModulePrefix(
@@ -471,7 +472,7 @@ export class WebStorageTransaction implements IWebStorageTransaction {
         }
 
         // Remove in reverse order to keep earlier indices valid during splice.
-        const removed: WebStorageBufferedOp[] = [];
+        const removed: TWebStorageBufferedOp[] = [];
         for (let i = indicesToRemove.length - 1; i >= 0; i--) {
           removed.unshift(Object.freeze(this._ops.splice(indicesToRemove[i], 1)[0]));
         }
@@ -557,11 +558,11 @@ export class WebStorageTransaction implements IWebStorageTransaction {
   /**
    * Guard: throw if this transaction has already been settled.
    *
-   * @throws {Error} With a descriptive message including the transaction ID.
+   * @throws {TransactionSettledError} With a descriptive message including the transaction ID.
    */
   private _assertOpen(): void {
     if (this._settled) {
-      throw new Error(
+      throw new TransactionSettledError(
         `[WebStorageTransaction:${this.id}] Transaction is already settled. ` +
           'Create a new transaction for further operations.',
       );

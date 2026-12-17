@@ -25,17 +25,17 @@
 import 'fake-indexeddb/auto';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { CanonicalKey, IDBTransaction, StorageEnvelope } from '../src';
+import type { TCanonicalKey, IDBTransaction, IStorageEnvelope } from '../src';
 import { IDBBackend } from '../src';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Test key fixtures
 // ─────────────────────────────────────────────────────────────────────────────
 
-const KEY_A = 'myapp:chrome:130:auth:session' as CanonicalKey;
-const KEY_B = 'myapp:chrome:130:auth:refresh' as CanonicalKey;
-const KEY_C = 'myapp:chrome:130:prefs:theme' as CanonicalKey;
-const KEY_D = 'otherapp:firefox:100:data:token' as CanonicalKey;
+const KEY_A = 'myapp:chrome:130:auth:session' as TCanonicalKey;
+const KEY_B = 'myapp:chrome:130:auth:refresh' as TCanonicalKey;
+const KEY_C = 'myapp:chrome:130:prefs:theme' as TCanonicalKey;
+const KEY_D = 'otherapp:firefox:100:data:token' as TCanonicalKey;
 
 const PREFIX_AUTH = 'myapp:chrome:130:auth:';
 const PREFIX_PREFS = 'myapp:chrome:130:prefs:';
@@ -51,7 +51,7 @@ function freshDbName(): string {
   return `test-idb-${++_dbSeq}`;
 }
 
-function env(overrides: Partial<StorageEnvelope<string>> = {}): StorageEnvelope<string> {
+function env(overrides: Partial<IStorageEnvelope<string>> = {}): IStorageEnvelope<string> {
   return {
     payload: 'ENCRYPTED-PAYLOAD',
     schema_version: 1,
@@ -63,7 +63,7 @@ function env(overrides: Partial<StorageEnvelope<string>> = {}): StorageEnvelope<
   };
 }
 
-function expiredEnv(overrides: Partial<StorageEnvelope<string>> = {}): StorageEnvelope<string> {
+function expiredEnv(overrides: Partial<IStorageEnvelope<string>> = {}): IStorageEnvelope<string> {
   return env({ expires_at: Date.now() - 1, ...overrides });
 }
 
@@ -333,13 +333,13 @@ describe('IDBBackend — query', () => {
   });
 
   it('excludes expired entries by default', async () => {
-    await backend.write('myapp:chrome:130:auth:expired' as CanonicalKey, expiredEnv());
+    await backend.write('myapp:chrome:130:auth:expired' as TCanonicalKey, expiredEnv());
     const results = await backend.query({});
     expect(results.map((r) => r.key)).not.toContain('myapp:chrome:130:auth:expired');
   });
 
   it('includes expired entries when excludeExpired is false', async () => {
-    const expiredKey = 'myapp:chrome:130:auth:old' as CanonicalKey;
+    const expiredKey = 'myapp:chrome:130:auth:old' as TCanonicalKey;
     await backend.write(expiredKey, expiredEnv());
     const results = await backend.query({ excludeExpired: false });
     expect(results.map((r) => r.key)).toContain(expiredKey);

@@ -14,7 +14,7 @@
  *   backend class (e.g., DevTools inspection utilities or cache-busting tools).
  *
  * ## What is intentionally NOT exported
- * - `CacheIndexEntry` (private to `cache.ts`; not part of the public contract)
+ * - `ICacheIndexEntry` (private to `cache.ts`; not part of the public contract)
  * - `canonicalKeyToURL` / `urlToCanonicalKey` (internal helpers; use
  *   `CacheBackend` methods instead)
  * - `_putEntry`, `_deleteEntry`, `_applyCommit` and other private methods
@@ -29,12 +29,12 @@
  * if (probe.available) await backend.initialize()
  *
  * // Types only - for type annotations in the pipeline layer
- * import type { CacheBackendConfig, ICacheTransaction } from './backends/cache'
+ * import type { ICacheBackendConfig, ICacheTransaction } from './backends/cache'
  * ```
  *
  * @author MathAid
  */
-export { CacheBackend } from './cache';
+
 export {
   CACHE_KEY_NAMESPACE,
   HDR_BACKEND,
@@ -44,11 +44,12 @@ export {
   HDR_WRITTEN_AT,
 } from './cache.const';
 export { CacheTransaction } from './cache.transaction';
+export { CacheBackend } from './cache';
 export type {
-  CacheBackendConfig,
-  CacheBufferedOp,
-  CacheIndexEntry,
-  CacheOpKind,
+  ICacheBackendConfig,
+  TCacheBufferedOp,
+  ICacheIndexEntry,
+  TCacheOpKind,
   ICacheTransaction,
 } from './cache.types';
 export {
@@ -58,4 +59,4 @@ export {
   getContentLength,
   getExpiresAtFromHeaders,
   urlToCanonicalKey,
-} from './cache.util';
+} from './cache.utils';

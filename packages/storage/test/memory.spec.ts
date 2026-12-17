@@ -6,7 +6,7 @@
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { CanonicalKey, MemoryTransaction, StorageEnvelope } from '../src';
+import type { TCanonicalKey, MemoryTransaction, IStorageEnvelope } from '../src';
 import { MemoryBackend } from '../src';
 
 // ───────────────────────────────────────────────────────────────────────────
@@ -18,10 +18,10 @@ function createMockStore() {
     kind: 'memory' as const,
     transactionStrength: 'best-effort' as const,
     priority: 3,
-    _store: new Map<CanonicalKey, StorageEnvelope<unknown>>(),
+    _store: new Map<TCanonicalKey, IStorageEnvelope<unknown>>(),
     _initialized: false,
     _transactions: new Map<string, any>(),
-    _readCount: new Map<CanonicalKey, number>(),
+    _readCount: new Map<TCanonicalKey, number>(),
   };
   return store;
 }
@@ -30,11 +30,11 @@ function createMockStore() {
 // Helpers
 // ───────────────────────────────────────────────────────────────────────────
 
-const KEY_A = 'myapp:chrome:130:auth:session' as CanonicalKey;
-const KEY_B = 'myapp:chrome:130:auth:refresh' as CanonicalKey;
-const KEY_C = 'myapp:chrome:130:prefs:theme' as CanonicalKey;
+const KEY_A = 'myapp:chrome:130:auth:session' as TCanonicalKey;
+const KEY_B = 'myapp:chrome:130:auth:refresh' as TCanonicalKey;
+const KEY_C = 'myapp:chrome:130:prefs:theme' as TCanonicalKey;
 
-function env(overrides: Partial<StorageEnvelope<string>> = {}): StorageEnvelope<string> {
+function env(overrides: Partial<IStorageEnvelope<string>> = {}): IStorageEnvelope<string> {
   return {
     payload: 'encrypted',
     schema_version: 1,
@@ -261,7 +261,7 @@ describe('MemoryBackend', () => {
     });
 
     it('excludes expired entries', async () => {
-      const expiredKey = 'myapp:chrome:130:auth:expired' as CanonicalKey;
+      const expiredKey = 'myapp:chrome:130:auth:expired' as TCanonicalKey;
       await backend.write(expiredKey, env({ expires_at: Date.now() - 1 }));
       const results = await backend.query({});
       expect(results).toHaveLength(3); // expired one was removed
@@ -374,7 +374,7 @@ describe('MemoryBackend', () => {
     });
 
     it('phase 1: evicts expired entries first', async () => {
-      const expiredKey = 'myapp:chrome:130:auth:old' as CanonicalKey;
+      const expiredKey = 'myapp:chrome:130:auth:old' as TCanonicalKey;
       await backend.write(expiredKey, env({ weight: 1, expires_at: Date.now() - 1 }));
       await backend.write(KEY_B, env({ weight: 1, expires_at: null }));
       const freed = await backend.evict(1, 'fifo');

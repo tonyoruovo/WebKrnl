@@ -1,43 +1,55 @@
-import type {
-  BackendKind,
-  CanonicalKey,
-  CapabilityResult,
-  EvictionPolicy,
-  IStorageBackend,
-  QuotaEstimate,
-  ReadOptions,
-  StorageEnvelope,
-  StorageQuery,
-  TransactionStrength,
-  WriteOptions,
-} from '../../types';
+/**
+ * @fileoverview
+ * @summary The undefined of `@webkrnl/backends` (opfs).
+ * @author MathAid
+ */
 
 import {
-  AsyncIOAdapterFactory,
+  BackendNotReadyError,
+  TransactionCommitError,
+  TransactionStrengthError,
+  UnknownTransactionError,
+} from '../../storage.error';
+import type {
+  IStorageBackend,
+  TBackendKind,
+  TTransactionStrength,
+  TCanonicalKey,
+  ICapabilityResult,
+  IStorageEnvelope,
+  IWriteOptions,
+  IReadOptions,
+  IStorageQuery,
+  IQuotaEstimate,
+  TEvictionPolicy,
+} from '../../storage.types';
+
+import {
   SyncIOAdapterFactory,
-  decodeBytes,
+  AsyncIOAdapterFactory,
   detectIOAdapterFactory,
   encodeString,
+  decodeBytes,
 } from './opfs.io';
 import { OPFSTransaction } from './opfs.transaction';
 import type {
+  TManifest,
   IIOAdapterFactory,
-  Manifest,
-  ManifestEntry,
-  OPFSBackendConfig,
-  WALOp,
+  IOPFSBackendConfig,
+  IManifestEntry,
+  TWALOp,
 } from './opfs.types';
 import {
-  base64ToBytes,
-  bytesToBase64,
-  clearWAL,
-  deleteDataFile,
-  keyToFilePath,
-  openDataFile,
   readManifest,
-  readWAL,
+  keyToFilePath,
+  bytesToBase64,
   writeManifest,
+  openDataFile,
+  base64ToBytes,
+  deleteDataFile,
   writeWAL,
+  clearWAL,
+  readWAL,
 } from './opfs.utils';
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -92,7 +104,7 @@ import {
  *   |   keyToFilePath(key) -> filePath                                 |
  *   |   encodeString(envelope.payload) -> Uint8Array                   |
  *   |   bytesToBase64(bytes) -> payloadB64   [for WAL safety]          |
- *   |   build ManifestEntry { filePath, byteLength, meta... }          |
+ *   |   build IManifestEntry { filePath, byteLength, meta... }          |
  *   |   _applyWrite(key, filePath, payloadB64, meta)                   |
  *   |     |                                                            |
  *   |     +-- openDataFile(root, filePath, create=true)                |
@@ -132,7 +144,7 @@ import {
  *   |
  *   +-- _readCount[key]++    <- LFU tracking
  *   |
- *   +-- return StorageEnvelope{ payload, ...meta }
+ *   +-- return IStorageEnvelope{ payload, ...meta }
  *         |
  *         ▼
  *       Pipeline (outside this class)
@@ -184,7 +196,7 @@ import {
  * pipeline's concern.
  *
  * ## _readCount and LFU eviction
- * An in-memory `Map<CanonicalKey, number>` tracks how many times each entry
+ * An in-memory `Map<TCanonicalKey, number>` tracks how many times each entry
  * has been successfully `read()` in the current session. This counter is used
  * exclusively by `evict()` when `policy === 'lfu'` to break ties between
  * entries of equal weight. It resets to zero on page reload (all sessions
@@ -212,7 +224,7 @@ import {
  * semantics.
  *
  * ### User eviction comparator receives stub envelopes
- * The user-supplied comparator in `evict()` receives `StorageEnvelope<string>`
+ * The user-supplied comparator in `evict()` receives `IStorageEnvelope<string>`
  * objects whose `payload` field is an empty string `''`. Reading all payloads
  * just to sort them for eviction would be prohibitively expensive. If your
  * comparator needs payload content, use a different policy or maintain
@@ -237,21 +249,21 @@ export class OPFSBackend implements IStorageBackend<string> {
   /**
    * @summary The kind of the backend.
    */
-  readonly kind: BackendKind = 'opfs';
+  readonly kind: TBackendKind = 'opfs';
   /**
    * @summary The strongest transaction that the backend can give.
    * @description
    * OPFS provides compensating-strength transactions via WAL.
    * Serializable transactions are not supported.
    */
-  readonly transactionStrength: TransactionStrength = 'compensating';
+  readonly transactionStrength: TTransactionStrength = 'compensating';
   /**
    * @summary Highest priority (0) in the backend fallback chain - preferred over LocalStorage, SessionStorage, and Memory when available.
    */
   readonly priority: number = 0;
 
   private _rootDir: FileSystemDirectoryHandle | null = null;
-  private _manifest: Manifest = new Map();
+  private _manifest: TManifest = new Map();
   private _factory: IIOAdapterFactory;
   private _initialized: boolean = false;
   private _transactions: Map<string, OPFSTransaction> = new Map();
@@ -269,14 +281,14 @@ export class OPFSBackend implements IStorageBackend<string> {
    * the same reason; Memory just happens to be the only backend where LFU is cheap and
    * reliable since all reads are guaranteed to go through the same process.
    */
-  private _readCount: Map<CanonicalKey, number> = new Map();
+  private _readCount: Map<TCanonicalKey, number> = new Map();
 
   private readonly _rootDirName: string;
 
   /**
    * @summary Makes a `OPFSBackend`.
    */
-  constructor(config: OPFSBackendConfig = {}) {
+  constructor(config: IOPFSBackendConfig = {}) {
     this._rootDirName = config.rootDirName ?? 'storage';
     const lockTimeoutMs = config.lockTimeoutMs ?? 5_000;
 
@@ -301,9 +313,9 @@ export class OPFSBackend implements IStorageBackend<string> {
    *
    * Called once by the strategy registry at boot time. Does not require
    * `initialize()` to have been called first.
-   * @returns {Promise<CapabilityResult>} Whether OPFS works here.
+   * @returns {Promise<ICapabilityResult>} Whether OPFS works here.
    */
-  async probe(): Promise<CapabilityResult> {
+  async probe(): Promise<ICapabilityResult> {
     const start = performance.now();
     try {
       if (typeof navigator === 'undefined' || !('storage' in navigator)) {
@@ -396,22 +408,22 @@ export class OPFSBackend implements IStorageBackend<string> {
    *
    * If `options.transactionId` is set, the op is buffered inside the named
    * transaction and no filesystem changes occur until `commit()`.
-   * @param {CanonicalKey} key The key.
-   * @param {StorageEnvelope<string>} envelope The envelope.
-   * @param {WriteOptions} [options] The transaction and the signal of the write.
+   * @param {TCanonicalKey} key The key.
+   * @param {IStorageEnvelope<string>} envelope The envelope.
+   * @param {IWriteOptions} [options] The transaction and the signal of the write.
    * @returns {Promise<void>} Resolves when the write is done or buffered.
    */
   async write(
-    key: CanonicalKey,
-    envelope: StorageEnvelope<string>,
-    options?: WriteOptions,
+    key: TCanonicalKey,
+    envelope: IStorageEnvelope<string>,
+    options?: IWriteOptions,
   ): Promise<void> {
     this._assertInitialized();
     options?.signal?.throwIfAborted();
 
     const filePath = keyToFilePath(key);
     const payloadBytes = encodeString(envelope.payload);
-    const meta: ManifestEntry = {
+    const meta: IManifestEntry = {
       schema_version: envelope.schema_version,
       written_at: envelope.written_at,
       expires_at: envelope.expires_at,
@@ -448,11 +460,11 @@ export class OPFSBackend implements IStorageBackend<string> {
    *
    * **Note:** `options.transactionId` is intentionally ignored. Reads always
    * reflect committed state. Read-your-own-writes is a pipeline concern.
-   * @param {CanonicalKey} key The key.
-   * @param {ReadOptions} [options] Expiry handling and the signal of the read.
-   * @returns {Promise<StorageEnvelope<string> | null>} The envelope, or `null` when it is missing or expired.
+   * @param {TCanonicalKey} key The key.
+   * @param {IReadOptions} [options] Expiry handling and the signal of the read.
+   * @returns {Promise<IStorageEnvelope<string> | null>} The envelope, or `null` when it is missing or expired.
    */
-  async read(key: CanonicalKey, options?: ReadOptions): Promise<StorageEnvelope<string> | null> {
+  async read(key: TCanonicalKey, options?: IReadOptions): Promise<IStorageEnvelope<string> | null> {
     this._assertInitialized();
 
     const meta = this._manifest.get(key);
@@ -496,12 +508,12 @@ export class OPFSBackend implements IStorageBackend<string> {
    * @remarks
    * Idempotent - resolves without error if the key is not in the manifest.
    * If `options.transactionId` is set, the op is buffered.
-   * @param {CanonicalKey} key The key.
+   * @param {TCanonicalKey} key The key.
    * @param {object} [options] The transaction and the signal of the delete.
    * @returns {Promise<void>} Resolves when the delete is done or buffered.
    */
   async delete(
-    key: CanonicalKey,
+    key: TCanonicalKey,
     options?: { transactionId?: string; signal?: AbortSignal },
   ): Promise<void> {
     this._assertInitialized();
@@ -541,7 +553,7 @@ export class OPFSBackend implements IStorageBackend<string> {
       return;
     }
 
-    const toDelete: Array<{ key: CanonicalKey; filePath: string }> = [];
+    const toDelete: Array<{ key: TCanonicalKey; filePath: string }> = [];
 
     for (const [key, meta] of this._manifest) {
       options?.signal?.throwIfAborted();
@@ -576,19 +588,19 @@ export class OPFSBackend implements IStorageBackend<string> {
    * Results are sliced by `q.offset` and `q.limit` after all matching
    * entries are collected. For large stores with many matches, prefer
    * paginated queries.
-   * @param {StorageQuery} q The criteria.
+   * @param {IStorageQuery} q The criteria.
    * @param {object} [options] The signal of the query.
    * @returns The matching entries.
    */
   async query(
-    q: StorageQuery,
+    q: IStorageQuery,
     options?: { signal?: AbortSignal },
-  ): Promise<Array<{ key: CanonicalKey; envelope: StorageEnvelope<string> }>> {
+  ): Promise<Array<{ key: TCanonicalKey; envelope: IStorageEnvelope<string> }>> {
     this._assertInitialized();
 
     const excludeExpired = q.excludeExpired ?? true;
-    const results: Array<{ key: CanonicalKey; envelope: StorageEnvelope<string> }> = [];
-    const toDelete: Array<{ key: CanonicalKey; filePath: string }> = [];
+    const results: Array<{ key: TCanonicalKey; envelope: IStorageEnvelope<string> }> = [];
+    const toDelete: Array<{ key: TCanonicalKey; filePath: string }> = [];
 
     for (const [key, meta] of this._manifest) {
       options?.signal?.throwIfAborted();
@@ -657,21 +669,21 @@ export class OPFSBackend implements IStorageBackend<string> {
    *
    * @param strength - Must be `'compensating'` or `'best-effort'` (or omitted).
    *   Passing `'serializable'` throws immediately.
-   * @throws {Error} If `strength === 'serializable'`.
+   * @throws {TransactionStrengthError} If `strength === 'serializable'`.
    * @returns {Promise<OPFSTransaction>} The transaction.
    */
-  async beginTransaction(strength?: TransactionStrength): Promise<OPFSTransaction> {
+  async beginTransaction(strength?: TTransactionStrength): Promise<OPFSTransaction> {
     this._assertInitialized();
 
     if (strength === 'serializable') {
-      throw new Error(
+      throw new TransactionStrengthError(
         '[OPFSBackend] "serializable" transactions are not supported. ' +
           'OPFS provides "compensating" strength. Use IndexedDB for serializable transactions.',
       );
     }
 
     const tx: OPFSTransaction = new OPFSTransaction(
-      (txId: string, ops: WALOp[]) => this._commitTransaction(txId, ops),
+      (txId: string, ops: TWALOp[]) => this._commitTransaction(txId, ops),
       (id: string) => this._transactions.delete(id),
     );
     this._transactions.set(tx.id, tx);
@@ -706,9 +718,9 @@ export class OPFSBackend implements IStorageBackend<string> {
    * usage for the entire origin (shared with IndexedDB and other OPFS stores).
    * Falls back to summing `byteLength` from the in-memory manifest if the
    * Quota API is unavailable, using a 500 MB soft cap.
-   * @returns {Promise<QuotaEstimate>} The estimate from `navigator.storage.estimate()`.
+   * @returns {Promise<IQuotaEstimate>} The estimate from `navigator.storage.estimate()`.
    */
-  async estimateQuota(): Promise<QuotaEstimate> {
+  async estimateQuota(): Promise<IQuotaEstimate> {
     this._assertInitialized();
     let manifestUsed = 0;
     for (const meta of this._manifest.values()) manifestUsed += meta.byteLength;
@@ -756,16 +768,16 @@ export class OPFSBackend implements IStorageBackend<string> {
    */
   async evict(
     targetBytes: number,
-    policy: EvictionPolicy,
+    policy: TEvictionPolicy,
     comparator?: (
-      a: { key: CanonicalKey; envelope: StorageEnvelope<string> },
-      b: { key: CanonicalKey; envelope: StorageEnvelope<string> },
+      a: { key: TCanonicalKey; envelope: IStorageEnvelope<string> },
+      b: { key: TCanonicalKey; envelope: IStorageEnvelope<string> },
     ) => number,
   ): Promise<number> {
     this._assertInitialized();
 
     let freed = 0;
-    const stale: Array<{ key: CanonicalKey; filePath: string; bytes: number }> = [];
+    const stale: Array<{ key: TCanonicalKey; filePath: string; bytes: number }> = [];
     for (const [key, meta] of this._manifest) {
       if (this._isExpired(meta))
         stale.push({ key, filePath: meta.filePath, bytes: meta.byteLength });
@@ -785,9 +797,9 @@ export class OPFSBackend implements IStorageBackend<string> {
       if (weightDiff !== 0) return weightDiff;
       if (policy === 'user' && comparator) {
         const stub = (
-          key: CanonicalKey,
-          meta: ManifestEntry,
-        ): { key: CanonicalKey; envelope: StorageEnvelope<string> } => ({
+          key: TCanonicalKey,
+          meta: IManifestEntry,
+        ): { key: TCanonicalKey; envelope: IStorageEnvelope<string> } => ({
           key,
           envelope: {
             payload: '',
@@ -819,19 +831,19 @@ export class OPFSBackend implements IStorageBackend<string> {
    * Does NOT flush the manifest to disk - caller is responsible.
    */
   private async _applyWrite(
-    key: CanonicalKey,
+    key: TCanonicalKey,
     filePath: string,
     payloadB64: string,
-    meta: ManifestEntry,
+    meta: IManifestEntry,
   ): Promise<void> {
     await this._applyWriteBytes(key, filePath, base64ToBytes(payloadB64), meta);
   }
 
   private async _applyWriteBytes(
-    key: CanonicalKey,
+    key: TCanonicalKey,
     filePath: string,
     payloadBytes: Uint8Array,
-    meta: ManifestEntry,
+    meta: IManifestEntry,
   ) {
     const fileHandle = await openDataFile(this._rootDir!, filePath, true);
     const adapter = await this._factory.open(fileHandle);
@@ -846,7 +858,7 @@ export class OPFSBackend implements IStorageBackend<string> {
    * Delete the data file and remove the key from the in-memory manifest.
    * Does NOT flush the manifest to disk - caller is responsible.
    */
-  private async _applyDelete(key: CanonicalKey, filePath: string): Promise<void> {
+  private async _applyDelete(key: TCanonicalKey, filePath: string): Promise<void> {
     await deleteDataFile(this._rootDir!, filePath);
     this._manifest.delete(key);
     this._readCount.delete(key);
@@ -857,7 +869,7 @@ export class OPFSBackend implements IStorageBackend<string> {
    * Does NOT flush the manifest to disk - caller is responsible.
    */
   private async _applyClear(prefix?: string): Promise<void> {
-    const toDelete: Array<{ key: CanonicalKey; filePath: string }> = [];
+    const toDelete: Array<{ key: TCanonicalKey; filePath: string }> = [];
     for (const [key, meta] of this._manifest) {
       if (!prefix || key.startsWith(prefix)) toDelete.push({ key, filePath: meta.filePath });
     }
@@ -879,7 +891,7 @@ export class OPFSBackend implements IStorageBackend<string> {
    * If any step throws, the WAL is preserved for recovery. The error is
    * re-thrown so the caller's `try/catch` can respond appropriately.
    */
-  private async _commitTransaction(txId: string, ops: WALOp[]): Promise<void> {
+  private async _commitTransaction(txId: string, ops: TWALOp[]): Promise<void> {
     if (ops.length === 0) {
       this._transactions.delete(txId);
       return;
@@ -892,7 +904,7 @@ export class OPFSBackend implements IStorageBackend<string> {
       await writeManifest(this._rootDir!, this._factory, this._manifest);
       await clearWAL(this._rootDir!, this._factory);
     } catch (err) {
-      throw new Error(
+      throw new TransactionCommitError(
         `[OPFSBackend] Transaction ${txId} failed mid-commit. ` +
           `WAL preserved for crash recovery. Cause: ${err instanceof Error ? err.message : String(err)}`,
         { cause: err },
@@ -907,7 +919,7 @@ export class OPFSBackend implements IStorageBackend<string> {
    * Used by both `_commitTransaction` (live) and `_replayWALIfPresent`
    * (crash recovery). All ops are idempotent.
    */
-  private async _applyWALOps(ops: WALOp[]): Promise<void> {
+  private async _applyWALOps(ops: TWALOp[]): Promise<void> {
     for (const op of ops) {
       switch (op.kind) {
         case 'write':
@@ -957,26 +969,29 @@ export class OPFSBackend implements IStorageBackend<string> {
 
   private _assertInitialized(): void {
     if (!this._initialized || !this._rootDir) {
-      throw new Error('[OPFSBackend] Backend not initialized. Call initialize() first.');
+      throw new BackendNotReadyError(
+        '[OPFSBackend] Backend not initialized. Call initialize() first.',
+      );
     }
   }
 
-  private _isExpired(meta: ManifestEntry): boolean {
+  private _isExpired(meta: IManifestEntry): boolean {
     return meta.expires_at !== null && meta.expires_at < Date.now();
   }
 
   private _getTransaction(id: string): OPFSTransaction {
     const tx = this._transactions.get(id);
-    if (!tx) throw new Error(`[OPFSBackend] No active transaction with id "${id}".`);
+    if (!tx)
+      throw new UnknownTransactionError(`[OPFSBackend] No active transaction with id "${id}".`);
     return tx;
   }
 
   private _defaultTieBreak(
-    aKey: CanonicalKey,
-    aMeta: ManifestEntry,
-    bKey: CanonicalKey,
-    bMeta: ManifestEntry,
-    policy: EvictionPolicy,
+    aKey: TCanonicalKey,
+    aMeta: IManifestEntry,
+    bKey: TCanonicalKey,
+    bMeta: IManifestEntry,
+    policy: TEvictionPolicy,
   ): number {
     switch (policy) {
       case 'lru':

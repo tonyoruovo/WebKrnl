@@ -44,6 +44,8 @@ Each package is split into role files, its types use the `I` and `T` prefixes, i
 
 - `@webkrnl/vue`: 2 types renamed (`IWebKrnlPluginOptions`, `ITranslationLike`); `WebKrnlNotInstalledError` replaces a bare `Error`; no I/O of its own.
 
+- `@webkrnl/storage`: 67 types renamed in the root and the five backends (`IStorageControl`, `ICollectionDefinition`, `TStorageRequest`, ...); ten typed errors replace about 45 bare `Error`s (`BackendNotReadyError`, `TransactionSettledError`, `CanonicalKeyError`, `StorageSetupError`, ...); `util.ts` is `storage.utils.ts` and `cache.util.ts` is `cache.utils.ts`. **Not done yet:** the I/O of the backends (`indexedDB`, `caches`, `localStorage`, OPFS) and of `storage.ts` and `persistence.ts` is still inside the backend and main files. Only OPFS has an `*.io.ts` file. Moving it is the last step of CC-21.
+
 ### `@webkrnl/analytics` follows the conventions (2026-12-17, CC-21)
 
 - **Breaking (types):** `AnalyticsControl`, `AnalyticsData`, `AnalyticsBatch`, `AnalyticsEvent`, `AnalyticsOptions` and `HistogramSummary` are now `IAnalyticsControl`, `IAnalyticsData`, `IAnalyticsBatch`, `IAnalyticsEvent`, `IAnalyticsOptions` and `IHistogramSummary`.

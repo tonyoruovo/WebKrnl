@@ -7,7 +7,7 @@ import type { IProcessorDef, ISubsystemDefinition } from '@webkrnl/core';
 import { createTestPlatform } from '@webkrnl/core/testing';
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { STORAGE_ID, createStorage, type StorageControl, type StorageOptions } from '../src';
+import { STORAGE_ID, createStorage, type IStorageControl, type IStorageOptions } from '../src';
 
 const platforms: ReturnType<typeof createTestPlatform>[] = [];
 afterEach(async () => {
@@ -18,11 +18,11 @@ async function start(definition: ISubsystemDefinition) {
   const platform = createTestPlatform([definition]);
   platforms.push(platform);
   await platform.start();
-  return platform.unit<StorageControl>(STORAGE_ID).control!;
+  return platform.unit<IStorageControl>(STORAGE_ID).control!;
 }
 
 const unique = () => `storage-test-${crypto.randomUUID()}`;
-const options = (database: string): StorageOptions => ({
+const options = (database: string): IStorageOptions => ({
   domain: 'shop',
   database,
   keys: { source: { kind: 'device' }, database: `${database}-keys` },

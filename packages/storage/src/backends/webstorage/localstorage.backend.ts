@@ -28,7 +28,7 @@
  */
 
 import { WebStorageBackend } from './webstorage.backend';
-import type { WebStorageConfig } from './webstorage.types';
+import type { IWebStorageConfig } from './webstorage.types';
 
 /**
  * @summary `localStorage`-backed implementation of `IStorageBackend<string>`.
@@ -79,13 +79,13 @@ export class LocalStorageBackend extends WebStorageBackend {
 
   /**
    * @summary Makes a `LocalStorageBackend`.
-   * @param config - Optional configuration. See {@link WebStorageConfig}.
+   * @param config - Optional configuration. See {@link IWebStorageConfig}.
    *
    * @throws {DOMException} `SecurityError` if `window.localStorage` is not
    *   accessible in the current execution environment (e.g., Firefox private
    *   mode, sandboxed iframe without `allow-same-origin`).
    */
-  constructor(config: WebStorageConfig = {}) {
+  constructor(config: IWebStorageConfig = {}) {
     super(window.localStorage, 'localstorage', config);
   }
 }

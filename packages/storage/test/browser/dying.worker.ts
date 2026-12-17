@@ -5,17 +5,18 @@
 import { fromPortable } from '@webkrnl/core';
 import { serveProcessor } from '@webkrnl/core/worker';
 
-import { createCoordinator, type StorageRequest } from '../../src/coordinator';
+import { createCoordinator } from '../../src/coordinator';
+import type { TStorageRequest } from '../../src/storage.types';
 
 const coordinator = createCoordinator();
 serveProcessor({
   ...coordinator,
   handle(message, scope) {
-    const request = fromPortable<StorageRequest>(message);
+    const request = fromPortable<TStorageRequest>(message);
     if (request.op === 'set' && request.key === 'die') {
       (self as unknown as { close(): void }).close();
       return new Promise<never>(() => {});
     }
-    return coordinator.handle(message as StorageRequest, scope);
+    return coordinator.handle(message as TStorageRequest, scope);
   },
 });

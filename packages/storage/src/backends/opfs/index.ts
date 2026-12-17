@@ -1,4 +1,4 @@
-export { OPFSBackend } from './opfs';
+export { MANIFEST_FILENAME, WAL_FILENAME } from './opfs.const';
 export {
   AsyncIOAdapterFactory,
   SyncIOAdapterFactory,
@@ -7,25 +7,24 @@ export {
   encodeString,
 } from './opfs.io';
 export { OPFSTransaction } from './opfs.transaction';
+export { OPFSBackend } from './opfs';
 export type {
   IFileIOAdapter,
   IIOAdapterFactory,
   IOPFSTransaction,
-  Manifest,
-  ManifestEntry,
-  ManifestWire,
-  OPFSBackendConfig,
-  OPFSExecutionContext,
-  WALClearOp,
-  WALDeleteOp,
-  WALFile,
-  WALOp,
-  WALOpKind,
-  WALWriteOp,
+  TManifest,
+  IManifestEntry,
+  TManifestWire,
+  IOPFSBackendConfig,
+  TOPFSExecutionContext,
+  IWALClearOp,
+  IWALDeleteOp,
+  IWALFile,
+  TWALOp,
+  TWALOpKind,
+  IWALWriteOp,
 } from './opfs.types';
 export {
-  MANIFEST_FILENAME,
-  WAL_FILENAME,
   base64ToBytes,
   bytesToBase64,
   clearWAL,

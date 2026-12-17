@@ -58,14 +58,15 @@
  */
 
 import { buildCanonicalKey, buildModulePrefix, parseCanonicalKey } from '../../keys';
+import { TransactionSettledError } from '../../storage.error';
 import type {
-  CanonicalKey,
+  TTransactionStrength,
+  TCanonicalKey,
   ICanonicalKeySegments,
-  ITxOpPredicate,
-  TransactionStrength,
-} from '../../types';
+  TTxOpPredicate,
+} from '../../storage.types';
 
-import type { CacheBufferedOp, ICacheTransaction } from './cache.types';
+import type { ICacheTransaction, TCacheBufferedOp } from './cache.types';
 
 /**
  * @summary WAL-less best-effort transaction for `CacheBackend`.
@@ -141,7 +142,7 @@ export class CacheTransaction implements ICacheTransaction {
    * @summary Fixed at `'best-effort'` — CacheStorage provides no native transaction primitive and this implementation performs no WAL or crash recovery.
    * @inheritDoc
    */
-  readonly strength: Extract<TransactionStrength, 'best-effort'> = 'best-effort';
+  readonly strength: Extract<TTransactionStrength, 'best-effort'> = 'best-effort';
 
   /**
    * Accumulated op buffer.
@@ -150,7 +151,7 @@ export class CacheTransaction implements ICacheTransaction {
    * mutations to the Cache API. Discarded (set to length 0) on full rollback.
    * Exposed as a readonly view via `operations`.
    */
-  private readonly _ops: CacheBufferedOp[] = [];
+  private readonly _ops: TCacheBufferedOp[] = [];
 
   /** Tracks whether this transaction has been committed or fully rolled back. */
   private _settled = false;
@@ -159,7 +160,7 @@ export class CacheTransaction implements ICacheTransaction {
    * @summary The buffered operations, oldest first.
    * @returns The buffered operations, oldest first.
    */
-  get operations(): ReadonlyArray<CacheBufferedOp> {
+  get operations(): ReadonlyArray<TCacheBufferedOp> {
     return this._ops;
   }
 
@@ -175,7 +176,7 @@ export class CacheTransaction implements ICacheTransaction {
    *   `_transactions` registry so it can be garbage-collected.
    */
   constructor(
-    private readonly _onCommit: (txId: string, ops: CacheBufferedOp[]) => Promise<void>,
+    private readonly _onCommit: (txId: string, ops: TCacheBufferedOp[]) => Promise<void>,
     private readonly _onRollback: (txId: string) => void,
   ) {
     this.id = crypto.randomUUID();
@@ -190,18 +191,18 @@ export class CacheTransaction implements ICacheTransaction {
    *
    * @description
    * Appends a `write` op to the internal buffer. The `envelopeJson` argument
-   * is the pre-serialized JSON string of the `StorageEnvelope<string>` that
+   * is the pre-serialized JSON string of the `IStorageEnvelope<string>` that
    * the pipeline has already produced. Storing the serialized form here avoids
    * a redundant `JSON.stringify` call at commit time.
    *
    * No Cache API interaction occurs until `commit()` is called.
    *
    * @param key          - The canonical storage key being written.
-   * @param envelopeJson - Pre-serialized `JSON.stringify(StorageEnvelope<string>)`.
+   * @param envelopeJson - Pre-serialized `JSON.stringify(IStorageEnvelope<string>)`.
    *
-   * @throws {Error} If the transaction has already been settled.
+   * @throws {TransactionSettledError} If the transaction has already been settled.
    */
-  bufferWrite(key: CanonicalKey, envelopeJson: string): void {
+  bufferWrite(key: TCanonicalKey, envelopeJson: string): void {
     this._assertOpen();
     this._ops.push({ kind: 'write', key, envelopeJson });
   }
@@ -215,9 +216,9 @@ export class CacheTransaction implements ICacheTransaction {
    *
    * @param key - The canonical storage key to delete on commit.
    *
-   * @throws {Error} If the transaction has already been settled.
+   * @throws {TransactionSettledError} If the transaction has already been settled.
    */
-  bufferDelete(key: CanonicalKey): void {
+  bufferDelete(key: TCanonicalKey): void {
     this._assertOpen();
     this._ops.push({ kind: 'delete', key });
   }
@@ -234,7 +235,7 @@ export class CacheTransaction implements ICacheTransaction {
    *
    * @param prefix - Optional key prefix. If absent, clears the entire bucket.
    *
-   * @throws {Error} If the transaction has already been settled.
+   * @throws {TransactionSettledError} If the transaction has already been settled.
    */
   bufferClear(prefix?: string): void {
     this._assertOpen();
@@ -259,7 +260,7 @@ export class CacheTransaction implements ICacheTransaction {
    * If `_onCommit` throws, the transaction is still settled — the caller must
    * open a new transaction to retry.
    *
-   * @throws {Error} If the transaction has already been settled.
+   * @throws {TransactionSettledError} If the transaction has already been settled.
    * @throws {Error} Re-throws any error from the Cache API during op application.
    */
   async commit(): Promise<void> {
@@ -289,7 +290,7 @@ export class CacheTransaction implements ICacheTransaction {
    * @param {number} index The position of the operation, from 0.
    * @returns The removed operation, or `undefined` for a position that does not exist.
    */
-  rollback(index: number): Promise<Readonly<[CacheBufferedOp | undefined]>>;
+  rollback(index: number): Promise<Readonly<[TCacheBufferedOp | undefined]>>;
   /**
    * @summary Removes the buffered operations on one key. The transaction stays open.
    * @example
@@ -297,10 +298,10 @@ export class CacheTransaction implements ICacheTransaction {
    * ```ts
    * await tx.rollback(key);
    * ```
-   * @param {CanonicalKey} canonicalKey The key.
+   * @param {TCanonicalKey} canonicalKey The key.
    * @returns The removed operations.
    */
-  rollback(canonicalKey: CanonicalKey): Promise<ReadonlyArray<CacheBufferedOp>>;
+  rollback(canonicalKey: TCanonicalKey): Promise<ReadonlyArray<TCacheBufferedOp>>;
   /**
    * @summary Removes the buffered operations under a key or a module prefix. The transaction stays open.
    * @example
@@ -311,7 +312,7 @@ export class CacheTransaction implements ICacheTransaction {
    * @param {ICanonicalKeySegments} segments The segments of the key or the prefix.
    * @returns The removed operations.
    */
-  rollback(segments: ICanonicalKeySegments): Promise<ReadonlyArray<CacheBufferedOp>>;
+  rollback(segments: ICanonicalKeySegments): Promise<ReadonlyArray<TCacheBufferedOp>>;
   /**
    * @summary Removes the buffered operations that match a predicate. The transaction stays open.
    * @example
@@ -319,10 +320,10 @@ export class CacheTransaction implements ICacheTransaction {
    * ```ts
    * await tx.rollback((op) => op.kind === 'delete');
    * ```
-   * @param {ITxOpPredicate} predicate Returns `true` for an operation to remove.
+   * @param {TTxOpPredicate} predicate Returns `true` for an operation to remove.
    * @returns The removed operations.
    */
-  rollback(predicate: ITxOpPredicate): Promise<ReadonlyArray<CacheBufferedOp>>;
+  rollback(predicate: TTxOpPredicate): Promise<ReadonlyArray<TCacheBufferedOp>>;
 
   /**
    * @summary Roll back all (or a specified subset of) buffered ops.
@@ -341,13 +342,13 @@ export class CacheTransaction implements ICacheTransaction {
    *
    * ### Token dispatch
    * - `number` — removes the op at that zero-based index; no-op if out of range.
-   * - `CanonicalKey` (string) — removes all ops whose `key` field equals the
+   * - `TCanonicalKey` (string) — removes all ops whose `key` field equals the
    *   argument.
    * - `ICanonicalKeySegments` (object with `domain` field) — if `actualKey` is
-   *   set, delegates to the `CanonicalKey` overload; otherwise builds a module
+   *   set, delegates to the `TCanonicalKey` overload; otherwise builds a module
    *   prefix via `buildModulePrefix` and removes all ops whose key starts with
    *   that prefix.
-   * - `ITxOpPredicate` (function) — removes all ops for which the predicate
+   * - `TTxOpPredicate` (function) — removes all ops for which the predicate
    *   returns truthy.
    *
    * Removed ops are returned in a frozen, readonly array. On any internal
@@ -356,11 +357,11 @@ export class CacheTransaction implements ICacheTransaction {
    * @param token - Optional token controlling which ops are removed.
    * @returns `void` on full rollback; frozen array of removed ops on partial rollback.
    *
-   * @throws {Error} If the transaction has already been settled.
+   * @throws {TransactionSettledError} If the transaction has already been settled.
    */
   async rollback(
-    token?: number | CanonicalKey | ICanonicalKeySegments | ITxOpPredicate,
-  ): Promise<void | Readonly<[CacheBufferedOp | undefined]> | ReadonlyArray<CacheBufferedOp>> {
+    token?: number | TCanonicalKey | ICanonicalKeySegments | TTxOpPredicate,
+  ): Promise<void | Readonly<[TCacheBufferedOp | undefined]> | ReadonlyArray<TCacheBufferedOp>> {
     this._assertOpen();
 
     if (token === undefined) {
@@ -370,7 +371,7 @@ export class CacheTransaction implements ICacheTransaction {
       return;
     }
 
-    return new Promise<Readonly<[CacheBufferedOp | undefined]> | ReadonlyArray<CacheBufferedOp>>(
+    return new Promise<Readonly<[TCacheBufferedOp | undefined]> | ReadonlyArray<TCacheBufferedOp>>(
       (resolve) => {
         try {
           const indicesToRemove: number[] = [];
@@ -380,7 +381,7 @@ export class CacheTransaction implements ICacheTransaction {
               indicesToRemove.push(token);
             }
           } else if (typeof token === 'string') {
-            // CanonicalKey — match by exact key
+            // TCanonicalKey — match by exact key
             for (let i = 0; i < this._ops.length; i++) {
               const op = this._ops[i];
               if ('key' in op && op.key === token) indicesToRemove.push(i);
@@ -397,7 +398,7 @@ export class CacheTransaction implements ICacheTransaction {
                   platform: segments.platform,
                   platformVersion: segments.platformVersion,
                 }),
-              ).then((result) => resolve(result as ReadonlyArray<CacheBufferedOp>));
+              ).then((result) => resolve(result as ReadonlyArray<TCacheBufferedOp>));
               return;
             }
             // Partial segments — build module prefix for bulk removal
@@ -430,7 +431,7 @@ export class CacheTransaction implements ICacheTransaction {
           }
 
           // Remove in reverse order so earlier indices stay valid
-          const removed: CacheBufferedOp[] = [];
+          const removed: TCacheBufferedOp[] = [];
           for (let i = indicesToRemove.length - 1; i >= 0; i--) {
             removed.unshift(Object.freeze(this._ops.splice(indicesToRemove[i], 1)[0]));
           }
@@ -454,12 +455,12 @@ export class CacheTransaction implements ICacheTransaction {
    * has been committed or fully rolled back. Called as the first statement
    * inside each mutating method.
    *
-   * @throws {Error} With a descriptive message containing the transaction ID
+   * @throws {TransactionSettledError} With a descriptive message containing the transaction ID
    *   if the transaction is already in the settled state.
    */
   private _assertOpen(): void {
     if (this._settled) {
-      throw new Error(
+      throw new TransactionSettledError(
         `[CacheTransaction:${this.id}] Transaction is already settled. ` +
           'Create a new transaction for further operations.',
       );

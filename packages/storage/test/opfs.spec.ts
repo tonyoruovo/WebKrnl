@@ -7,11 +7,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type {
-  CanonicalKey,
+  TCanonicalKey,
   IFileIOAdapter,
   IIOAdapterFactory,
-  ManifestEntry,
-  StorageEnvelope,
+  IManifestEntry,
+  IStorageEnvelope,
 } from '../src';
 import {
   OPFSBackend,
@@ -25,11 +25,11 @@ import {
 // Mock infrastructure
 // ───────────────────────────────────────────────────────────────────────────
 
-const KEY_A = 'myapp:chrome:130:auth:session' as CanonicalKey;
-const KEY_B = 'myapp:chrome:130:auth:refresh' as CanonicalKey;
-const KEY_C = 'myapp:chrome:130:prefs:theme' as CanonicalKey;
+const KEY_A = 'myapp:chrome:130:auth:session' as TCanonicalKey;
+const KEY_B = 'myapp:chrome:130:auth:refresh' as TCanonicalKey;
+const KEY_C = 'myapp:chrome:130:prefs:theme' as TCanonicalKey;
 
-function env(overrides: Partial<StorageEnvelope<string>> = {}): StorageEnvelope<string> {
+function env(overrides: Partial<IStorageEnvelope<string>> = {}): IStorageEnvelope<string> {
   return {
     payload: 'encrypted-payload',
     schema_version: 1,
@@ -45,7 +45,7 @@ function env(overrides: Partial<StorageEnvelope<string>> = {}): StorageEnvelope<
 let fs: Map<string, string>; // filePath → base64-encoded content
 
 /** In-memory manifest for direct inspection */
-let manifest: Map<CanonicalKey, ManifestEntry>;
+let manifest: Map<TCanonicalKey, IManifestEntry>;
 
 // let fileHandleMocks: Map<string, any> // filePath → { readAll, writeAll, truncate, close }
 
