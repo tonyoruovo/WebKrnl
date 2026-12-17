@@ -48,7 +48,7 @@ import {
   LocaleTagError,
   TranslationNotRunningError,
 } from './translation.error';
-import { browserLanguages, fetchJson, wait } from './translation.io';
+import { browserLanguages, fetchJson, wait, startCompileWorker } from './translation.io';
 import type {
   ITranslationOptions,
   ITranslationData,
@@ -122,8 +122,7 @@ export function createTranslation(
     job: 'scheduler',
     hosts: options.hosts ?? ['dedicated', 'virtual'],
     load: async () => createCompileProcessor(),
-    dedicated: () =>
-      new Worker(new URL('./compile.worker.ts', import.meta.url), { type: 'module' }),
+    dedicated: startCompileWorker,
   };
   const initialChain = resolveLocaleChain([], supported, defaultLocale);
 

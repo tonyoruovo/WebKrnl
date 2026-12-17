@@ -1,6 +1,6 @@
 /**
  * @fileoverview
- * @summary The I/O of `@webkrnl/translation`: the languages of the browser, `fetch` and a timer.
+ * @summary The I/O of `@webkrnl/translation`: the languages of the browser, `fetch`, a timer and the compile worker.
  * @description Every effect outside the process is in this file (conventions, C-09).
  * @author MathAid
  */
@@ -45,4 +45,13 @@ export function wait(ms: number): { done: Promise<void>; cancel: () => void } {
   let timer: ReturnType<typeof setTimeout> | undefined;
   const done = new Promise<void>((resolve) => (timer = setTimeout(resolve, ms)));
   return { done, cancel: () => clearTimeout(timer) };
+}
+
+/**
+ * @summary Starts the compile processor in a dedicated Worker.
+ * @returns {Worker} The worker.
+ * @internal
+ */
+export function startCompileWorker(): Worker {
+  return new Worker(new URL('./compile.worker.ts', import.meta.url), { type: 'module' });
 }
