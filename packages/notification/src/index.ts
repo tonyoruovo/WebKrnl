@@ -61,3 +61,4 @@ export type {
   INotificationOptions,
   ISubscriptionOptions,
 } from './notification.types';
+export { isCircuitStatus } from './notification.schema';

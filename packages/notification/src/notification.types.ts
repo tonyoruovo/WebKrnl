@@ -15,11 +15,13 @@ import type {
   IPacketEnvelope,
 } from '@webkrnl/core';
 
+import type { CIRCUIT_STATUSES } from './notification.const';
+
 /**
  * @summary A breaker's state.
  * @public
  */
-export type TCircuitStatus = 'CLOSED' | 'OPEN' | 'HALF_OPEN';
+export type TCircuitStatus = (typeof CIRCUIT_STATUSES)[number];
 
 /**
  * @summary One subscriber's breaker.
