@@ -61,3 +61,4 @@ export type {
   ISettledPacket,
   IStoredCollection,
 } from './queue.types';
+export { isRejectionReason } from './queue.schema';

@@ -17,6 +17,8 @@ import type {
   IControlInterface,
 } from '@webkrnl/core';
 
+import type { REJECTION_REASONS } from './queue.const';
+
 /**
  * @summary The Queue: its subsystem and the router to give the kernel.
  *
@@ -288,7 +290,7 @@ export interface IQueueOptions {
  *
  * @public
  */
-export type TRejectionReason = 'scope' | 'admission' | 'overflow' | 'stopped';
+export type TRejectionReason = (typeof REJECTION_REASONS)[number];
 
 /**
  * @summary A packet the Queue could not deliver.

@@ -29,3 +29,17 @@ export const QUEUE_ID = 'queue';
  * @public
  */
 export const DEAD_LETTER_COLLECTION = 'queue.dead-letters';
+
+/**
+ * @summary Every rejection reason.
+ * @description The values of {@linkcode TRejectionReason}, in a fixed order. The tuple is frozen.
+ * It is not exported from the package. Use {@linkcode isRejectionReason} to test a value.
+ * @constant
+ * @internal
+ */
+export const REJECTION_REASONS = Object.freeze([
+  'scope',
+  'admission',
+  'overflow',
+  'stopped',
+] as const);
