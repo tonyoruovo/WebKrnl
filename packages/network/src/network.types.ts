@@ -6,7 +6,12 @@
 
 import type { IControlInterface, TImportance, IView } from '@webkrnl/core';
 
-import type { HTTP_METHODS, CACHE_STRATEGIES, RESPONSE_TYPES } from './network.const';
+import type {
+  HTTP_METHODS,
+  CACHE_STRATEGIES,
+  RESPONSE_TYPES,
+  BREAKER_STATUSES,
+} from './network.const';
 
 /** @internal */
 export interface IEntry {
@@ -448,6 +453,12 @@ export interface IInterceptor {
 }
 
 /**
+ * @summary The state of a circuit breaker.
+ * @public
+ */
+export type TBreakerStatus = (typeof BREAKER_STATUSES)[number];
+
+/**
  * @summary The state of the circuit breaker of one origin.
  * @public
  */
@@ -455,7 +466,7 @@ export interface IBreakerState {
   /**
    * @summary `closed` lets requests through. `open` refuses them. `half-open` lets one trial request through.
    */
-  readonly state: 'closed' | 'open' | 'half-open';
+  readonly state: TBreakerStatus;
   /**
    * @summary The number of failures in a row.
    */

@@ -65,3 +65,12 @@ export const RESPONSE_TYPES = Object.freeze([
   'blob',
   'arrayBuffer',
 ] as const);
+
+/**
+ * @summary Every breaker status.
+ * @description The values of {@linkcode TBreakerStatus}, in a fixed order. The tuple is frozen.
+ * It is not exported from the package. Use {@linkcode isBreakerStatus} to test a value.
+ * @constant
+ * @internal
+ */
+export const BREAKER_STATUSES = Object.freeze(['closed', 'open', 'half-open'] as const);

@@ -61,5 +61,6 @@ export type {
   IPreparedRequest,
   IRequestConfig,
   TResponseType,
+  TBreakerStatus,
 } from './network.types';
-export { isHttpMethod, isCacheStrategy, isResponseType } from './network.schema';
+export { isHttpMethod, isCacheStrategy, isResponseType, isBreakerStatus } from './network.schema';

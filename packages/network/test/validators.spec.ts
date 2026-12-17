@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { isCacheStrategy, isHttpMethod, isResponseType } from '../src';
+import { isBreakerStatus, isCacheStrategy, isHttpMethod, isResponseType } from '../src';
 
 describe('the validators of the value lists', () => {
   const cases: [string, (value: unknown) => boolean, readonly string[], string][] = [
@@ -17,6 +17,7 @@ describe('the validators of the value lists', () => {
       'NETWORK-ONLY',
     ],
     ['isResponseType', isResponseType, ['auto', 'json', 'text', 'blob', 'arrayBuffer'], 'AUTO'],
+    ['isBreakerStatus', isBreakerStatus, ['closed', 'open', 'half-open'], 'CLOSED'],
   ];
 
   it.each(cases)('%s accepts every known value', (_name, validate, values) => {

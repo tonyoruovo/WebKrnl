@@ -5,8 +5,8 @@
  */
 import { isOneOf } from '@webkrnl/core';
 
-import { HTTP_METHODS, CACHE_STRATEGIES, RESPONSE_TYPES } from './network.const';
-import type { THttpMethod, TCacheStrategy, TResponseType } from './network.types';
+import { HTTP_METHODS, CACHE_STRATEGIES, RESPONSE_TYPES, BREAKER_STATUSES } from './network.const';
+import type { THttpMethod, TCacheStrategy, TResponseType, TBreakerStatus } from './network.types';
 
 /** @internal */
 export function isRawBody(body: unknown): body is BodyInit {
@@ -85,4 +85,26 @@ export function isCacheStrategy(value: unknown): value is TCacheStrategy {
  */
 export function isResponseType(value: unknown): value is TResponseType {
   return isOneOf(RESPONSE_TYPES, value);
+}
+
+/**
+ * @summary Tells whether a value is a breaker status ({@linkcode TBreakerStatus}).
+ * @description Use it to check a value that comes from outside the program,
+ * for example from a configuration file or a message.
+ * @example
+ * Example 1: A valid value
+ * ```ts
+ * isBreakerStatus('closed'); // true
+ * ```
+ * @example
+ * Example 2: An invalid value
+ * ```ts
+ * isBreakerStatus('CLOSED'); // false
+ * ```
+ * @param {unknown} value The value to test.
+ * @returns {boolean} `true` when `value` is a {@linkcode TBreakerStatus}.
+ * @public
+ */
+export function isBreakerStatus(value: unknown): value is TBreakerStatus {
+  return isOneOf(BREAKER_STATUSES, value);
 }
