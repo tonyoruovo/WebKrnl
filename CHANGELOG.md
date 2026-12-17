@@ -46,6 +46,10 @@ Each package is split into role files, its types use the `I` and `T` prefixes, i
 
 - `@webkrnl/storage`: 67 types renamed in the root and the five backends (`IStorageControl`, `ICollectionDefinition`, `TStorageRequest`, ...); ten typed errors replace about 45 bare `Error`s (`BackendNotReadyError`, `TransactionSettledError`, `CanonicalKeyError`, `StorageSetupError`, ...); `util.ts` is `storage.utils.ts` and `cache.util.ts` is `cache.utils.ts`. The I/O moved to `storage.io.ts` and to one `*.io.ts` file for each backend (`idb.utils.ts` is now `idb.io.ts`).
 
+- `@webkrnl/core`: the timers, microtasks, the history check and the core count moved to `shared/io.ts` and `processor/processor.io.ts`. No public name changed.
+- Ten packages moved their last I/O globals to their `*.io.ts` file (`analytics`, `auth`, `crypto`, `global-state`, `hub`, `network`, `platform`, `realtime`, `sync`, `translation`).
+- Lint: ESLint now rejects, in `packages/*/src`, an `enum`, a default export, `export let`, `export *` below the first folder level, and I/O globals, Node built-ins or JSON imports outside an I/O file.
+
 ### `@webkrnl/analytics` follows the conventions (2026-12-17, CC-21)
 
 - **Breaking (types):** `AnalyticsControl`, `AnalyticsData`, `AnalyticsBatch`, `AnalyticsEvent`, `AnalyticsOptions` and `HistogramSummary` are now `IAnalyticsControl`, `IAnalyticsData`, `IAnalyticsBatch`, `IAnalyticsEvent`, `IAnalyticsOptions` and `IHistogramSummary`.

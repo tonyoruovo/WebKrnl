@@ -279,8 +279,8 @@ Items: CC-21, CC-34, CC-08, CC-09. CC-12 is suspended.
 **Status (2026-12-17):**
 
 - Done: CC-34 (no empty files, an `EXAMPLES.md` in every folder, `pnpm check:structure`). CC-21 for every package: role files, `I` and `T` names, named exports, typed errors and `*.io.ts` files. CI run 50075189375 is green on every job.
-- Open in CC-21: a lint check (2026-12-17) still finds I/O globals (timers, `navigator`, `location`, `indexedDB`, workers) outside `*.io.ts` in `core` and in nine other packages. The `storage` I/O is done.
-- Open: CC-08 for the packages other than `core` (magic strings become constants), CC-09 (the audit report goes to the owner first), and the lint rules that C-02, C-03, C-09 and C-13 allow (see the skill, `references/lint.md`).
+- Done: the I/O of every package, `core` included, is in `*.io.ts` files (`shared/io.ts` in `core`). ESLint enforces C-02, C-03, C-09 and C-13 in `packages/*/src`.
+- Open: CC-08 for the packages other than `core` (magic strings become constants) and CC-09 (the audit report goes to the owner first).
 - Waiting for the owner: C-06 (literals) and C-14 (cycles).
 
 **Gate:** `pnpm check` passes in every package. The exported names change only as the conventions require (the `I` and `T` prefixes, typed errors). The changelog lists each change, and they ship as `1.0.0` (decision of the owner, 2026-12-17). No new package starts before this gate.

@@ -90,11 +90,19 @@ Rules:
 
 Sources: the imports in `packages/core/src/*/` and the file role table of `reinforced.md`. A cycle between `*.const.ts` and `*.utils.ts` exists in `packet/` today. Avoid it in new code.
 
-## I/O files (decided, not in the code yet)
+## I/O files (decided, enforced by lint)
 
 The owner decided on 2026-12-17 (conflicts.md, C-09): all I/O code lives in `<module>.io.ts`. Where it is possible, an I/O function returns a cleanup function (a `TDisposer`), so the caller can undo what it started. I/O means the network, the file system, storage, timers, workers, DOM or window events, and every other effect outside the process.
 
-The code of `core` does not have this split yet: `host.ts`, `worker.ts` and the transports do their own I/O. CC-21 moves them. Write a new module that does I/O with an `*.io.ts` file from the start. The style documents also ask that logic files receive their ports as parameters. The owner did not answer that point, so treat it as a recommendation.
+CC-21 moved the I/O of every package into I/O files (2026-12-17). ESLint now enforces the rule (lint.md):
+
+- A file outside an I/O file must not use an I/O global (timers, `queueMicrotask`, `fetch`, `navigator`, `indexedDB`, `caches`, Web Storage, workers, sockets, channels, `window`, `document`, `location`, `history`). It must not import a Node built-in other than `node:path` and `node:url`, a JSON file or a file in `resources/`.
+- `crypto` (random ids) and `performance` (clock reads) are allowed everywhere, because they cause no effect outside the process.
+- A logic file can call methods on a port that it receives or that an I/O function opened. For example, `IDBBackend` uses the `IDBDatabase` that `openDatabase` in `idb.io.ts` returns, and the RPC endpoint uses the `MessagePort` that its caller gives it.
+- The I/O file of a module is `<module>.io.ts`. In the `shared/` folder of `core`, where the files have bare names, it is `io.ts`.
+- Two files stay whole and are exempt: `hub/src/page.ts` (`renderHubPage` writes the source of `hubMain` into the hub page) and `realtime/src/conformance.ts` (a separate entry point for server teams).
+
+The style documents also ask that logic files receive their ports as parameters. The owner did not answer that point, so treat it as a recommendation.
 
 ## `shared` in core
 

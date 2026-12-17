@@ -2,7 +2,7 @@
 
 ## What runs today
 
-`pnpm check` runs, in order: `typecheck`, `lint`, `format:check`, `check:docs`, `check:examples`, `test`. CI runs only `typecheck`, `lint`, `format:check`, the Node tests and the browser tests, and only on pull requests (CC-03 and CC-13).
+`pnpm check` runs, in order: `typecheck`, `lint`, `format:check`, `check:docs`, `check:structure`, `check:examples`, `test`. CI runs on a push to `master`, on pull requests and on a manual start (`workflow_dispatch`). It runs the same checks, the Node and browser tests, the Deno smoke tests, the build and the release check (CC-03, CC-13).
 
 Rules that `eslint.config.js` enforces now:
 
@@ -10,6 +10,11 @@ Rules that `eslint.config.js` enforces now:
 - `@typescript-eslint/consistent-type-imports` with separate `import type` lines.
 - `import-x/order`: groups `builtin`, `external`, `internal`, `parent`, `sibling`, `index`, a blank line between groups, alphabetical inside a group.
 - `no-unused-vars` as a warning (an `_` prefix is exempt). `no-explicit-any` as a warning.
+- In `packages/*/src` (enabled on 2026-12-17, after CC-21):
+  - `no-restricted-syntax`: no `enum` (C-02), no default export, no `export let` (C-13), and no `export *` except in `src/index.ts` and `src/<folder>/index.ts` (C-03).
+  - `no-restricted-globals` and `no-restricted-properties`: no I/O global outside an I/O file (C-09). See layout.md, "I/O files".
+  - `no-restricted-imports`: no Node built-in except `node:path` and `node:url`, and no JSON or `resources/` file, outside an I/O file (C-09).
+  - The I/O rules exempt `hub/src/page.ts` and `realtime/src/conformance.ts`. The constants `IO_GLOBALS`, `IO_FILES` and `IO_EXCEPTIONS` at the top of `eslint.config.js` hold the lists.
 
 Prettier owns the layout: single quotes, trailing commas, print width 100, two spaces, LF. Prettier also formats Markdown.
 
@@ -23,14 +28,8 @@ The three style documents of the owner contain an ESLint and an oxlint configura
 | --------------------------------------------------------- | --------------------- |
 | Ban literals outside `*.const.ts`                         | C-06                  |
 | Ban `throw` in packages                                   | **Do not enable.** The owner decided that all code throws (C-01). |
-| Ban `enum` declarations (including `const enum`)          | C-02 is decided. Enable it after CC-08 removes the existing ones. |
-| Ban `export *` except in the package root barrel and one directory level below `src` | C-03 is decided. Write the rule with a `files` override. |
-| Ban default exports in packages                           | none (code agrees)    |
-| Ban `export let` (module-level `let` is allowed)          | C-13 is decided. |
 | Ban framework imports outside adapter packages            | none (code agrees)    |
-| Ban imports of `*.io.ts` from logic files                 | C-09 is decided. Enable it after CC-21 moves the I/O code. |
-| Ban Node built-ins outside `*.io.ts`                      | C-09 is decided. Enable it after CC-21. |
-| Ban imports of `**/resources/**` and `*.json` outside io  | C-09 is decided. Enable it after CC-21. |
+| Ban imports of `*.io.ts` from logic files                 | **Do not enable as written.** A main file must call its I/O functions. The rule makes sense only with ports passed as parameters, which the owner did not decide. |
 | `import-x/no-cycle`                                       | none (but `packet.const` and `packet.utils` form a cycle today) |
 | `jsdoc/require-*` rules (description, param, returns, example) | none. `check:docs` covers most of it. |
 | `typescript-eslint` `strictTypeChecked`                   | none, but large       |
