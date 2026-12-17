@@ -9,6 +9,7 @@ Rules that `eslint.config.js` enforces now:
 - Single quotes, semicolons, no trailing spaces, a final newline.
 - `@typescript-eslint/consistent-type-imports` with separate `import type` lines.
 - `import-x/order`: groups `builtin`, `external`, `internal`, `parent`, `sibling`, `index`, a blank line between groups, alphabetical inside a group.
+- `import-x/no-duplicates`: one import statement for each module.
 - `no-unused-vars` as a warning (an `_` prefix is exempt). `no-explicit-any` as a warning.
 - In `packages/*/src` (enabled on 2026-12-17, after CC-21):
   - `no-restricted-syntax`: no `enum` (C-02), no default export, no `export let` (C-13), and no `export *` except in `src/index.ts` and `src/<folder>/index.ts` (C-03).

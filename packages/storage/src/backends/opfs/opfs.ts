@@ -31,8 +31,6 @@ import {
   detectIOAdapterFactory,
   hasStorageManager,
   opfsRoot,
-} from './opfs.io';
-import {
   readManifest,
   writeManifest,
   openDataFile,
@@ -49,8 +47,13 @@ import type {
   IManifestEntry,
   TWALOp,
 } from './opfs.types';
-import { encodeString, decodeBytes } from './opfs.utils';
-import { keyToFilePath, bytesToBase64, base64ToBytes } from './opfs.utils';
+import {
+  encodeString,
+  decodeBytes,
+  keyToFilePath,
+  bytesToBase64,
+  base64ToBytes,
+} from './opfs.utils';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // OPFSBackend

@@ -100,6 +100,9 @@ export default tseslint.config(
         },
       ],
 
+      // One import statement for each module.
+      'import-x/no-duplicates': 'error',
+
       // Enforce strict import ordering
       'import-x/order': [
         'error',

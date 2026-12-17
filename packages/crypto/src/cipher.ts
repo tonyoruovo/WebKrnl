@@ -24,8 +24,7 @@
  * @author MathAid
  */
 
-import { CryptoFormatError } from './crypto.error';
-import { UnknownKeyError } from './crypto.error';
+import { CryptoFormatError, UnknownKeyError } from './crypto.error';
 import type { TKeyPurpose, IKeyRecord } from './crypto.types';
 import { utf8, toBase64Url, fromBase64Url, fromUtf8 } from './encoding';
 import type { KeyStore } from './keys';
