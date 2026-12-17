@@ -15,6 +15,7 @@ import {
   optimisticUpdate,
   type ISettingsControl,
   type ISettingsOptions,
+  SettingValueError,
 } from '../src';
 
 const scheduler: IScheduler = {
@@ -82,6 +83,7 @@ describe('values', () => {
   it('refuses unknown keys and values that fail the check, and changes nothing', async () => {
     const { settings } = await boot();
     expect(() => settings.commands.set('colour', 'red')).toThrow(RangeError);
+    expect(() => settings.commands.set('colour', 'red')).toThrow(SettingValueError);
     expect(() => settings.commands.update({ dataSaver: true, bandwidthMode: 'FAST' })).toThrow(
       RangeError,
     );
