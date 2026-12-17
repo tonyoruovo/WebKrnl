@@ -4,7 +4,7 @@
  * history.
  */
 import type { ISubsystemDefinition, IView } from '@webkrnl/core';
-import { createPlatform, type Platform } from '@webkrnl/platform';
+import { createPlatform, type IPlatform } from '@webkrnl/platform';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createApp, effectScope, nextTick } from 'vue';
 import { createMemoryHistory, createRouter } from 'vue-router';
@@ -18,7 +18,7 @@ import {
   useView,
 } from '../src';
 
-const platforms: Platform[] = [];
+const platforms: IPlatform[] = [];
 afterEach(async () => {
   for (const platform of platforms.splice(0)) await platform.stop();
 });

@@ -7,15 +7,15 @@ import 'fake-indexeddb/auto';
 import { NO_CONTROL, type ISubsystemDefinition } from '@webkrnl/core';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { createPlatform, type Platform, type PlatformOptions } from '../src';
+import { createPlatform, type IPlatform, type IPlatformOptions, PlatformUnitIdError } from '../src';
 
-const platforms: Platform[] = [];
+const platforms: IPlatform[] = [];
 afterEach(async () => {
   for (const platform of platforms.splice(0)) await platform.stop();
 });
 
 let n = 0;
-async function boot(options: PlatformOptions = {}) {
+async function boot(options: IPlatformOptions = {}) {
   const platform = createPlatform({
     appName: `test-${Date.now()}-${++n}`,
     routes: null,
@@ -94,7 +94,7 @@ describe('createPlatform', () => {
       createPlatform({
         units: [{ ...cart, id: 'settings', control: () => NO_CONTROL }],
       }),
-    ).toThrow(RangeError);
+    ).toThrow(PlatformUnitIdError);
   });
 
   it('keeps persisted state between two starts of the same app', async () => {

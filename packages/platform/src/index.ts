@@ -8,7 +8,7 @@
  * ```text
  *   @webkrnl/platform
  *   +-- createPlatform     a kernel with the chosen subsystems, wired together
- *   +-- types              Platform, PlatformOptions, PlatformControls
+ *   +-- types              IPlatform, IPlatformOptions, IPlatformControls
  *   ```
  *
  * @example
@@ -29,4 +29,6 @@
  * @author MathAid
  */
 
-export * from './platform';
+export { createPlatform } from './platform';
+export type { IPlatform, IPlatformControls, IPlatformOptions } from './platform.types';
+export { PlatformUnitIdError } from './platform.error';
