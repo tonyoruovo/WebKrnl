@@ -276,7 +276,14 @@ Items: CC-21, CC-34, CC-08, CC-09. CC-12 is suspended.
 - Update the READMEs, the TSDoc links and the `EXAMPLES.md` files. Update ARCHITECTURE §23.
 - A script or a lint rule checks the rules that a machine can check.
 
-**Gate:** `pnpm check` passes in every package. The public API of every package is compatible with `0.1.0-rc.2` (the exported names do not change). No new package starts before this gate.
+**Status (2026-12-17):**
+
+- Done: CC-34 (no empty files, an `EXAMPLES.md` in every folder, `pnpm check:structure`). CC-21 for every package: role files, `I` and `T` names, named exports, typed errors and `*.io.ts` files. CI run 50075189375 is green on every job.
+- Open in CC-21: the I/O of the five `storage` backends and of `storage.ts` and `persistence.ts` is still in their main files.
+- Open: CC-08 for the packages other than `core` (magic strings become constants), CC-09 (the audit report goes to the owner first), and the lint rules that C-02, C-03, C-09 and C-13 allow (see the skill, `references/lint.md`).
+- Waiting for the owner: C-06 (literals) and C-14 (cycles).
+
+**Gate:** `pnpm check` passes in every package. The exported names change only as the conventions require (the `I` and `T` prefixes, typed errors). The changelog lists each change, and they ship as `1.0.0` (decision of the owner, 2026-12-17). No new package starts before this gate.
 
 ### M16 — Kernel capabilities
 
