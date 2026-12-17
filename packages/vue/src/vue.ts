@@ -27,19 +27,22 @@
  * @author MathAid
  */
 
-import type { IRouteSource, IView } from '@webkrnl/core';
+import type { IView, IRouteSource } from '@webkrnl/core';
 import type { IPlatform, IPlatformControls } from '@webkrnl/platform';
 import {
-  getCurrentScope,
-  inject,
-  onScopeDispose,
   shallowRef,
-  type App,
+  getCurrentScope,
+  onScopeDispose,
+  inject,
   type InjectionKey,
-  type Plugin,
   type ShallowRef,
+  type Plugin,
+  type App,
 } from 'vue';
 import type { Router } from 'vue-router';
+
+import { WebKrnlNotInstalledError } from './vue.error';
+import type { ITranslationLike, IWebKrnlPluginOptions } from './vue.types';
 
 /**
  * @summary The injection key of the platform.
@@ -97,13 +100,13 @@ export function useView<T>(view: IView<T>): Readonly<ShallowRef<T>> {
  * ```
  *
  * @returns {IPlatform} The platform.
- * @throws {Error} Outside a component of an app that uses `createWebKrnl`.
+ * @throws {WebKrnlNotInstalledError} Outside a component of an app that uses `createWebKrnl`.
  *
  * @public
  */
 export function usePlatform(): IPlatform {
   const platform = inject(WEBKRNL_KEY, null);
-  if (!platform) throw new Error('No WebKrnl platform: call app.use(createWebKrnl(platform)).');
+  if (!platform) throw new WebKrnlNotInstalledError();
   return platform;
 }
 
@@ -134,6 +137,7 @@ export function useUnit<K extends keyof IPlatformControls>(
   id: K,
   platform?: IPlatform,
 ): Readonly<ShallowRef<IPlatformControls[K] | undefined>>;
+
 /**
  * @summary Follows the control interface of a unit of the app: `undefined` while it does not run.
  * @template C The control interface.
@@ -143,26 +147,13 @@ export function useUnit<K extends keyof IPlatformControls>(
  * @public
  */
 export function useUnit<C>(id: string, platform?: IPlatform): Readonly<ShallowRef<C | undefined>>;
+
 export function useUnit(id: string, platform: IPlatform = usePlatform()) {
   const statuses = platform.kernel.statuses;
   return useView({
     getSnapshot: () => platform.unit<unknown>(id),
     subscribe: (listener: () => void) => statuses.subscribe(listener),
   } as IView<unknown>);
-}
-
-/** The part of Translation that `useT` reads. */
-interface TranslationLike {
-  readonly commands: {
-    t(
-      key: string,
-      params?: Readonly<Record<string, unknown>>,
-      options?: { namespace?: string },
-    ): string;
-  };
-  readonly views: {
-    readonly state: IView<{ readonly revision?: number; readonly locale?: string }>;
-  };
 }
 
 /**
@@ -194,9 +185,9 @@ export function useT(
   options: { namespace?: string; platform?: IPlatform } = {},
 ): (key: string, params?: Readonly<Record<string, unknown>>) => string {
   const platform = options.platform ?? usePlatform();
-  const unit = useUnit<TranslationLike>('translation', platform);
+  const unit = useUnit<ITranslationLike>('translation', platform);
   const version = shallowRef(0);
-  let followed: TranslationLike | undefined;
+  let followed: ITranslationLike | undefined;
   let stop: (() => void) | undefined;
   // Follow the state of the running Translation; a restart gives a new control.
   const follow = () => {
@@ -255,21 +246,6 @@ export function createVueRouterRouteSource(router: Router): IRouteSource {
 }
 
 /**
- * @summary Options of {@linkcode createWebKrnl}.
- * @public
- */
-export interface WebKrnlPluginOptions {
-  /**
-   * @summary The router. Page scope then follows its navigations.
-   */
-  readonly router?: Router;
-  /**
-   * @summary Starts the platform when the app uses the plugin. The default is `true`.
-   */
-  readonly start?: boolean;
-}
-
-/**
  * @summary The Vue plugin: provides the platform, starts it, and connects vue-router to Page scope.
  *
  * @example
@@ -287,12 +263,12 @@ export interface WebKrnlPluginOptions {
  * ```
  *
  * @param {IPlatform} platform The platform (`createPlatform`).
- * @param {WebKrnlPluginOptions} [options] The router, and whether to start.
+ * @param {IWebKrnlPluginOptions} [options] The router, and whether to start.
  * @returns {Plugin} The plugin.
  *
  * @public
  */
-export function createWebKrnl(platform: IPlatform, options: WebKrnlPluginOptions = {}): Plugin {
+export function createWebKrnl(platform: IPlatform, options: IWebKrnlPluginOptions = {}): Plugin {
   return {
     install(app: App) {
       app.provide(WEBKRNL_KEY, platform);

@@ -34,4 +34,14 @@
  * @author MathAid
  */
 
-export * from './vue';
+export {
+  WEBKRNL_KEY,
+  createVueRouterRouteSource,
+  createWebKrnl,
+  usePlatform,
+  useT,
+  useUnit,
+  useView,
+} from './vue';
+export type { IWebKrnlPluginOptions } from './vue.types';
+export { WebKrnlNotInstalledError } from './vue.error';

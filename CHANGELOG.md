@@ -42,6 +42,8 @@ Each package is split into role files, its types use the `I` and `T` prefixes, i
 
 - `@webkrnl/translation`: 24 types renamed (`ITranslationControl`, `IMessageCatalog`, `TMessageNode`, ...); `CatalogFetchError`, `LocaleTagError` (a `RangeError`) and `TranslationNotRunningError` replace bare errors; the browser languages, `fetch` and the start timer in `translation.io.ts`.
 
+- `@webkrnl/vue`: 2 types renamed (`IWebKrnlPluginOptions`, `ITranslationLike`); `WebKrnlNotInstalledError` replaces a bare `Error`; no I/O of its own.
+
 ### `@webkrnl/analytics` follows the conventions (2026-12-17, CC-21)
 
 - **Breaking (types):** `AnalyticsControl`, `AnalyticsData`, `AnalyticsBatch`, `AnalyticsEvent`, `AnalyticsOptions` and `HistogramSummary` are now `IAnalyticsControl`, `IAnalyticsData`, `IAnalyticsBatch`, `IAnalyticsEvent`, `IAnalyticsOptions` and `IHistogramSummary`.
