@@ -1,6 +1,6 @@
 /**
  * @fileoverview
- * @summary The I/O of `@webkrnl/auth`: timers, the Web Lock of the refresh, and the default `fetch`.
+ * @summary The I/O of `@webkrnl/auth`: timers, the Web Lock of the refresh, the default `fetch` and the origin of the page.
  * @description
  * Every effect outside the process is in this file (conventions, C-09). A
  * function that starts something returns the function that stops it.
@@ -67,4 +67,15 @@ export function withLock<T>(name: string, work: () => Promise<T>): Promise<T> {
  */
 export function defaultFetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
   return globalThis.fetch(input, init);
+}
+
+/**
+ * @summary The origin of the page, or `null` outside a page or for an opaque origin.
+ * @returns {string | null} `location.origin`, if it is not empty and not `'null'`.
+ * @internal
+ */
+export function pageOrigin(): string | null {
+  return typeof location !== 'undefined' && location.origin && location.origin !== 'null'
+    ? location.origin
+    : null;
 }

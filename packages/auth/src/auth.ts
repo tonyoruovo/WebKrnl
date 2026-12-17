@@ -36,7 +36,7 @@ import {
 
 import { SKIP, AUTH_CHANGED, AUTH_ID, SESSION_COLLECTION } from './auth.const';
 import { AuthElevationUnavailableError, AuthLockedError, AuthNotSignedInError } from './auth.error';
-import { after, defaultFetch, sleep, withLock } from './auth.io';
+import { after, defaultFetch, sleep, withLock, pageOrigin } from './auth.io';
 import type {
   IAuthOptions,
   IAuthData,
@@ -94,9 +94,7 @@ export function createAuth<C = unknown>(
   const restoreOnStart = options.restoreOnStart ?? true;
   const origins = new Set(
     options.protectedOrigins ??
-      (typeof location !== 'undefined' && location.origin && location.origin !== 'null'
-        ? [location.origin]
-        : []),
+      [pageOrigin()].filter((origin): origin is string => origin !== null),
   );
 
   let session: IAuthSession | null = null;
