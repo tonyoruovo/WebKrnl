@@ -41,9 +41,7 @@ Inside this monorepo, depend on the workspace package:
 }
 ```
 
-| Peer dependency | Why                                 |
-| --------------- | ----------------------------------- |
-| `zod` `^4`      | Validates the Global wire protocol. |
+The package has no runtime dependency and no peer dependency except the workspace packages. It validates the Global wire protocol with hand-written checks, so a server team can use any validation library it wants (see [WIRE-PROTOCOL](../../docs/WIRE-PROTOCOL.md)).
 
 Runs in the supported browsers (see the [root README](../../README.md#supported-platforms)) and in Node 24 for tests. Worker hosts need a bundler that understands `new Worker(new URL(..., import.meta.url))`, such as Vite, webpack 5 or Rollup.
 

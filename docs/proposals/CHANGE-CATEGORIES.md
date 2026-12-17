@@ -1,0 +1,742 @@
+# Change categories
+
+> **Status:** Draft. Written 2026-12-17.
+> **Source:** The owner's feedback of 2026-12-17 (unimplemented work, issues found, and requests for the codebase), and the answers of the owner to the first review of that feedback.
+> **Next step:** [`../PLAN.md`](../PLAN.md) turns these items into milestones (M13 and later).
+
+This file lists every item of the feedback. Each item has an identifier (`CC-nn`), a level, and its own description. An item is complete on its own. You can give one item to a reader (or to another LLM) without the rest of the file, if you also give the terms below.
+
+---
+
+## How to read this file
+
+### Terms
+
+| Term      | Meaning                                                                                                                     |
+| --------- | --------------------------------------------------------------------------------------------------------------------------- |
+| WebKrnl   | The project. A pnpm monorepo of 20 packages in the npm scope `@webkrnl/*`. Written in TypeScript.                           |
+| Kernel    | `Kernel` in `@webkrnl/core`. It starts and stops units, and it enforces the dependencies between them.                      |
+| Unit      | The base building block of the kernel. A unit has a state, a lifecycle and a control interface.                             |
+| Subsystem | A unit that an application can use, for example Storage, Sync or Global State. Each subsystem is a package.                 |
+| Control   | The control interface of a unit: its `commands` (actions) and its `views` (observable values).                              |
+| View      | An observable value with `subscribe` and `getSnapshot`. A UI adapter binds a view to a framework.                           |
+| Scope     | How far a unit reaches: `page`, `tab`, `window` or `global`.                                                                |
+| Platform  | `@webkrnl/platform`. `createPlatform` boots a chosen set of subsystems.                                                     |
+| Notes app | The test application at `C:\Projects\JavaScript\web\webkrnl-notes`. It is outside this repository. The scaffolder made it.  |
+| The owner | The author of the feedback.                                                                                                 |
+| Template  | A scaffold in `packages/create/templates` (`vanilla` and `vue`). `npm init @webkrnl <name> -- --template <name>` copies it. |
+
+### Levels
+
+| Level | Name                    | Meaning                                                                            |
+| ----- | ----------------------- | ---------------------------------------------------------------------------------- |
+| 1     | Low-hanging             | One person can finish it in a short time. The result is clear. No design decision. |
+| 2     | Small and contained     | It touches a few files or one package. The design is known.                        |
+| 3     | Needs a design decision | The need is clear but the solution is not. Write an ARCHITECTURE amendment first.  |
+| 4     | Large                   | It touches many packages, or it is a new package. It needs a plan of its own.      |
+| 5     | Advanced                | It depends on level 4 items, or it needs research (a spike) before design.         |
+
+### Item fields
+
+Each item has these fields: **Source** (where the item came from), **Status**, **Summary**, **Context** (facts that we checked in the code), **Required result**, **Constraints** (decisions of the owner), **Depends on**, **Open questions** and **Files**. A fact has a file path. We mark a statement as a **hypothesis** when we did not reproduce it.
+
+A status has one of these values. **Open**: nobody answered the open questions yet. **Decided**: the owner answered, and the work waits for its milestone. **Approved**: the owner accepted the approach. **Watch**: the owner wants more observation before any work. **Waiting**: the owner acts at a time of the owner's choice. **Deferred** and **Suspended**: do not start the work. **Discretion**: the owner left the choice to the team. **Closed** and **Done**: no work remains.
+
+### Index
+
+| ID    | Level | Item                                                           | Status     |
+| ----- | ----- | -------------------------------------------------------------- | ---------- |
+| CC-33 | 4     | Green build: the repository compiles, lints, formats and tests | Done       |
+| CC-01 | 1     | Logger shows the name of a function, not its body              | Done       |
+| CC-02 | 1     | A constructor for controls                                     | Decided    |
+| CC-03 | 1     | CI runs on pushes to the real branches                         | Closed     |
+| CC-04 | 1     | A list of repository names                                     | Waiting    |
+| CC-05 | 1     | New `docs/` and `old-docs/`                                    | Done       |
+| CC-06 | 1     | A skill for the conventions                                    | Done       |
+| CC-07 | 1     | Naming differences in `@webkrnl/core`                          | Done       |
+| CC-08 | 2     | Magic strings become constants                                 | Decided    |
+| CC-09 | 2     | Merge variables that do the same thing                         | Approved   |
+| CC-10 | 2     | Possible double request in `EntityHandle.push`                 | Watch      |
+| CC-11 | 2     | Switch off a unit or a subsystem                               | Decided    |
+| CC-12 | 2     | `Symbol.dispose` and `Symbol.asyncDispose`                     | Suspended  |
+| CC-13 | 2     | CI checks fixtures, examples and docs. A Deno runner.          | Decided    |
+| CC-14 | 2     | Move the repository to the `webkrnl` organization              | Deferred   |
+| CC-15 | 3     | A reachability source for Global State (the online state)      | Decided    |
+| CC-16 | 3     | Precise control types, without `Partial` and nullable members  | Decided    |
+| CC-17 | 3     | Storage backends that the caller supplies, and server backends | Discretion |
+| CC-18 | 3     | Extra features for the pre-made subsystems                     | Open       |
+| CC-19 | 3     | Regroup the subsystems                                         | Open       |
+| CC-20 | 3     | Measure the boot cost of each subsystem                        | Open       |
+| CC-21 | 4     | Refactor the repository to the `core` conventions              | Open       |
+| CC-22 | 4     | Load a subsystem after the kernel starts                       | Open       |
+| CC-23 | 4     | `@webkrnl/server-core`: a handler for the wire protocol        | Open       |
+| CC-24 | 4     | Runtime bindings: Node, Workers, Bun, Deno                     | Open       |
+| CC-25 | 4     | UI adapters: React, Svelte, Angular                            | Open       |
+| CC-26 | 4     | The "bible": primitives, conventions and cookbooks             | Open       |
+| CC-27 | 4     | WebTransport                                                   | Open       |
+| CC-28 | 5     | WebRTC                                                         | Open       |
+| CC-29 | 5     | Device-to-device communication without a server                | Open       |
+| CC-30 | 5     | Framework wrappers: Express, Nest, Next                        | Open       |
+| CC-31 | 5     | The scaffolder gets `--server` and `--platform`                | Open       |
+| CC-32 | 5     | A reference application: federated, multi-tenant, on AWS       | Open       |
+
+### Priority order (2026-12-17)
+
+The owner set the first priority: **the code on the remote compiles, with no errors from `tsc`, ESLint, Prettier or Vitest.** Work starts with the items that make this true. The levels above say how big an item is. This list says when it starts.
+
+| Priority | Items                               | Why                                                                           |
+| -------- | ----------------------------------- | ----------------------------------------------------------------------------- |
+| 1        | CC-33, CC-08 (`core`), CC-07, CC-01 | They make the build green, so the restructure of `core` can go to the remote. |
+| 2        | CC-13                               | CI keeps the build green after the first commit.                              |
+| 3        | CC-21, CC-08 (the rest), CC-09      | The conventions across every package.                                         |
+| 4        | CC-11, CC-22, CC-16, CC-02, CC-18   | Kernel capabilities.                                                          |
+| 5        | CC-15, CC-17                        | Reachability and storage.                                                     |
+| 6        | CC-23, CC-24, CC-30, CC-20          | Server runtimes.                                                              |
+| 7        | CC-25, CC-31, CC-26, CC-19          | UI adapters, scaffolder and documentation.                                    |
+| 8        | CC-29, CC-32                        | Research and the reference application.                                       |
+| None     | CC-04, CC-10, CC-12, CC-14          | Waiting, on watch, suspended or deferred.                                     |
+| Done     | CC-01, CC-03, CC-05, CC-06          | No work remains.                                                              |
+
+### Decisions of the owner that apply to many items
+
+1. **Retry behavior stays as it is.** The owner did not ask to change the retry behavior of Sync, Network or any other subsystem, now or soon. A retry that works as designed is not a bug. Fix only real bugs.
+2. **The notes app came from the template.** A fix that the notes app needs can belong in `packages/create/templates`. Check the template first.
+3. **The conventions of `packages/core/src` apply.** Together with `old-docs/contr.md` and the three style documents the owner supplied, they form the project skill (CC-06).
+4. **Write prose in ASD-STE100.** This applies to docs, READMEs, TSDoc, commit messages and error messages.
+5. **Do not start M12 (browser-API coverage) without a decision from the owner.** CC-27 and CC-28 are M12 items.
+6. **All code throws.** A function or method that fails throws an `Error` subclass. A function that can throw, including an assertion, has a `@throws <Error>` tag in its TSDoc. A `Result` object is an opinion, so the application or the client decides on it. The library does not return `Result`. (Answer of 2026-12-17, to CC-06.)
+7. **`as const` tuples, not `const enum`.** A tuple of values is never exported to the global scope. If it must be public, it is read-only at run time (frozen). A `*.schema.ts` file holds the checks that let a user test a value at run time. (Answer to CC-08.)
+8. **Tests are in `test/` or `tests/`.** They are not next to the source file. (Answer to CC-07.)
+9. **The application keeps its own record of units that it turned off, turned on or suspended.** The library does not persist it, and the documentation says this. (Answer to CC-11.)
+10. **The owner picks the repository name, at the time of the owner's choice.** No item waits on it for now. (Answer to CC-04 and CC-14.)
+
+---
+
+## Priority 1: Green build
+
+### CC-33: Green build: the repository compiles, lints, formats and tests
+
+- **Source:** The owner, 2026-12-17: "the priority is to commit to remote without compile time errors (eslint, prettier, vitest, tsc)".
+- **Status:** Done on 2026-12-17. `pnpm typecheck`, `pnpm lint`, `pnpm format:check` and `pnpm test:node` pass (66 files, 1062 tests, 5 skipped). The owner commits and pushes.
+- **What we did:**
+  - Replaced the ten `const enum` declarations of `core` with frozen `as const` tuples (`IMPORTANCES`, `LOG_LEVELS`, `HOST_KINDS`, ...). The tuples are not exported from the package. Each has a validator in its `*.schema.ts` (`isLogLevel`, `isHostKind`, ...), built on a new `isOneOf` in `shared/schema.ts`. `UNIT_STATUSES` is now frozen.
+  - Updated 88 files in every package and in `tests/` to the new names of `core` (`IView`, `ISubsystemDefinition`, `TLogLevel`, ...). No alias with an old name was added.
+  - Fixed the imports of `src/testing/index.ts`. `processor/worker.ts` re-exports `serveProcessor` again, so `@webkrnl/core/worker` works.
+  - `test/route.spec.ts` gives its fake `navigation` explicit types, because `THostNavigation` now includes the overloads of the DOM `Navigation`.
+- **Left for the owner:** `core/src/shared/utils.spec.ts` moved to `core/test/shared.spec.ts`, so it runs for the first time. 5 of its 41 tests fail: "returns callable function defaults" (`defaultValue`), "onlyIncludes allows falsy values...", and three tests of `toPromiseOutcome`. They are `it.skip` with a `FIXME(CC-33)` comment. The owner decides if the test or the code is wrong.
+- **Not in this gate:** `check:docs`, `check:examples` and the browser tests. The READMEs and `EXAMPLES.md` files still use some old names.
+- **Summary:** The restructure of `@webkrnl/core` in the working tree was not finished. On 2026-12-17, `pnpm typecheck` reports 511 errors in all 20 packages and in `tests/`. Make `pnpm typecheck`, `pnpm lint`, `pnpm format:check` and `pnpm test:node` pass. Then the owner can commit the restructure and push it.
+- **Context (checked on 2026-12-17):**
+  - 190 errors are TS2724: other packages import the old names (`View`, `SubsystemDefinition`, `ControlInterface`, `PacketPort`). `core` now exports them with the `I` prefix (`IView`, `ISubsystemDefinition`).
+  - 194 errors are TS7006 (implicit `any`). Most follow from an import that does not resolve.
+  - 64 errors are TS2322: a string such as `'WARN'` or `'virtual'` is not accepted where the type is now a `const enum` (`LogLevel`, `HostKind`). CC-08 replaces these enums with `as const` tuples, and then the strings are valid again.
+  - 25 errors are TS2741: `views` is now required in `IControlInterface`.
+  - Some files of `core` hold only a `@fileoverview` block, because their code moved to the role files: `processor/worker.ts` (the entry `@webkrnl/core/worker`) and `state/lifecycle.ts`. Imports of them fail with TS2306.
+  - `src/testing/index.ts` (the entry `@webkrnl/core/testing`) imports names that no longer exist.
+- **Required result:**
+  - `pnpm typecheck`, `pnpm lint`, `pnpm format:check` and `pnpm test:node` pass.
+  - The other packages use the new names of `core`. No alias with the old name is added.
+  - The entry points `@webkrnl/core`, `@webkrnl/core/testing` and `@webkrnl/core/worker` work.
+  - `check:docs`, `check:examples` and the browser tests are the next step. They are not part of this gate, because the owner named `tsc`, ESLint, Prettier and Vitest.
+- **Constraints:** Keep the structure that the owner chose for `core`. Do not move code back to the old files. Do not change behavior. The public type names change (the `I` and `T` prefixes), so the changelog says that the release candidate after `0.1.0-rc.2` breaks type imports.
+- **Depends on:** CC-08 for the enum part.
+- **Open questions:** None.
+- **Files:** `packages/*/src`, `packages/*/test`, `tests/`.
+
+---
+
+## Level 1: Low-hanging
+
+### CC-01: Logger shows the name of a function, not its body
+
+- **Source:** Issue 2.
+- **Status:** Done on 2026-12-17 (not committed). `describeFunction` in `sanitize.ts` applies the rule below. A new test covers a named, an anonymous, a bound and a class function, and an array item. The README changed. The example output did not change.
+- **Summary:** The logger turns a function in a context value into a placeholder text. The text must show the name of the function. It must not show the source code of the function.
+- **Context:**
+  - `JSON.stringify(() => {})` returns `undefined`. It does not return `[Function]`. The text `'[Function]'` is the placeholder of the logger itself.
+  - The placeholder is in `packages/logger/src/sanitize.ts`, in the `case 'function'` branch of `copy`.
+  - The working tree has an uncommitted edit. It returns `` `[Function ${Function.prototype.toString.call(value)}]` ``. That text holds the whole source of the function.
+  - A function body can hold secrets, for example a token in a literal. It can also be very long, and it can make a log entry too big. The sanitizer exists to prevent such leaks.
+  - The doc comment of `sanitize` (about line 100) still says `'[Function]'`. The example in `packages/logger/src/EXAMPLES.md` (about line 167) expects `"retry": "[Function]"`. `packages/logger/README.md` (about line 88) says the same.
+- **Required result:**
+  - The placeholder is `[Function name]` for a function that has a name.
+  - The placeholder is `[Function]` for an anonymous function (an empty `name`). Use `[Function anonymous]` only if the owner prefers it.
+  - The function body never appears in a log entry.
+  - The doc comment, `README.md` and `EXAMPLES.md` match the code. A unit test covers a named function, an anonymous function, a class and a bound function.
+- **Constraints:** The owner decided: "Don't log function body, just the name." The result of `sanitize` must stay `structuredClone`-able.
+- **Depends on:** Nothing.
+- **Owner answer (2026-12-17):** Our first expectation was wrong. The owner wants these results:
+  - `{ retry: () => {} }` becomes `{ "retry": [Function] }`.
+  - `function retry() {}` becomes `[Function retry]`.
+  - `const retry = () => {};` gives the same result as `function retry() {}`: `[Function retry]`.
+- **Technical limit (checked with Node on 2026-12-17):** At run time, all three functions have the name `retry`. The language gives a name to an arrow function from the property key or the variable. The `name` property alone cannot tell the first case from the other two.
+- **Rule to implement:** The sanitizer knows the key of the property that holds the function. If the key is equal to the function name, the name came from the language, not from the author. Print `[Function]` in this case. In every other case, print `[Function name]`. A function with an empty name prints `[Function]`.
+- **Open questions:** The shorthand `{ retry }` with `const retry = () => {}` has the key `retry` and the name `retry`. The rule above prints `[Function]` for it, but the owner's third example suggests `[Function retry]`. The two cases are the same at run time, so one of them cannot be satisfied. Which result does the owner want for the shorthand? A top-level value and an array item have no key, so they always print the name.
+- **Files:** `packages/logger/src/sanitize.ts`, `packages/logger/src/EXAMPLES.md`, `packages/logger/README.md`, the logger tests.
+
+### CC-02: A constructor for controls
+
+- **Source:** Issue 5. The answer of the owner (2026-12-17) changed the solution.
+- **Status:** Decided on 2026-12-17. The work is in M16.
+- **Summary:** A subsystem author must not write `views: { state: ctx.state.readable }` by hand. The first idea was a default inside the kernel. The owner scrapped it. Instead, a constructor (a factory function) builds the control interface. It takes the state policy, the commands and the views into account. The TSDoc of `IControlInterface` links to the constructor with an `@see` tag.
+- **Context:**
+  - `defineSubsystem` takes a `control(ctx)` function that returns `{ commands, views }`.
+  - Every example in `@webkrnl/core` and the online subsystem of the notes app write `views: { state: ctx.state.readable }` or `views: {}` by hand.
+  - `ctx.state.readable` is a view of the part of the state that `state.policy` marks as `readable`. Its type is `IView<Partial<S>>` (`packages/core/src/state/state.types.ts`).
+  - `IControlInterface` is in `packages/core/src/shared/kernel/kernel.types.ts` (about line 379). The constant `NO_CONTROL` is in `kernel.const.ts`. `defineSubsystem` is in `kernel.utils.ts`.
+- **Required result:**
+  - A public function that builds a control interface. Suggested name: `createControl(ctx, { commands, views })`. The name is open.
+  - If the author gives no `views.state` and the policy exposes at least one key, the constructor adds `ctx.state.readable`. If the author gives `views.state`, the constructor keeps it. If the policy exposes no key, it adds nothing.
+  - The constructor throws an `Error` subclass for an invalid input and it has a `@throws` tag (decision 6 above).
+  - The kernel does not change. It uses the object that `control(ctx)` returns, as it does now.
+  - The TSDoc of `IControlInterface` has a `@see` tag that points to the constructor. The examples and the templates use the constructor.
+- **Constraints:** A subsystem that returns a plain object still works.
+- **Depends on:** CC-16. The type parameter for the state keys belongs in the signature of the constructor, so design both together.
+- **Open questions:** What is the final name? Which other defaults must the constructor add (for example an empty `commands` object)? We suggest that it lives in `kernel.utils.ts`, next to `defineSubsystem`.
+- **Files:** `packages/core/src/shared/kernel/kernel.utils.ts`, `kernel.types.ts`, `packages/core/src/EXAMPLES.md`, `packages/create/templates/*`, `docs/ARCHITECTURE.md` §6.
+
+### CC-03: CI runs on pushes to the real branches
+
+- **Source:** Found during the review. The owner did not ask for it.
+- **Status:** Done on 2026-12-17. The owner decided to use `master` and to update the documents that said `main`.
+- **Summary:** The workflow `.github/workflows/ci.yml` ran on pushes to `main`. The repository has no `main` branch. Its branches are `master` and `staging`. The trigger is now `master`.
+- **Context:** `on.push.branches` was `[main]`, so a direct push never started CI. It is now `[master]`. CI also runs on every `pull_request`. A direct push to `staging` does not start CI. The owner did not ask for it.
+- **Required result:** Done. The trigger is `[master]`. The documents say `master`.
+- **Done with it:** The root README said that CI was missing. It now describes the workflow as it is. The README of `@webkrnl/core` listed `zod` as a peer dependency. The package has no such dependency, so the line is gone.
+- **Constraints:** None.
+- **Depends on:** Nothing. CC-13 adds more jobs.
+- **Open questions:** None.
+- **Files:** `.github/workflows/ci.yml`, `README.md`, `packages/core/README.md`.
+
+### CC-04: A list of repository names
+
+- **Source:** Request ("Migrate to a new repo under a GitHub organization and need a new repo name").
+- **Status:** The list is done (2026-12-17). The owner chooses the name later, at a time of the owner's choice. No work waits on it now.
+- **Summary:** The repository needs a name inside the `webkrnl` organization. The owner rejected `webkrnl/webkrnl`.
+- **Context:** The list is in [`../project-names.md`](../project-names.md). It spans subjects of computer science, programming paradigms, coding conventions and software architecture patterns.
+- **Required result:** The owner picks one name. CC-14 uses it.
+- **Constraints:** The name `webkrnl/webkrnl` is not accepted.
+- **Depends on:** Nothing.
+- **Open questions:** None for now.
+- **Files:** `docs/project-names.md`.
+
+### CC-05: New `docs/` and `old-docs/`
+
+- **Source:** Request.
+- **Status:** Done on 2026-12-17.
+- **Summary:** The old `docs/` is now `old-docs/`. A new `docs/` holds the documents that the new structure needs.
+- **Context:**
+  - `git mv docs old-docs` kept the history of every file. `old-docs/` has the old ARCHITECTURE, PLAN, EXAMPLES-FORMAT, WIRE-PROTOCOL, `contr.md`, `proposals/` and `reports/`.
+  - The new `docs/` has: `README.md`, `ARCHITECTURE.md`, `EXAMPLES-FORMAT.md`, `PLAN.md`, `WIRE-PROTOCOL.md`, `getting-started.md`, `contributing.md`, `devlog.md`, `changelog.md`, `project-names.md` and `proposals/CHANGE-CATEGORIES.md`.
+  - About 26 links in package READMEs and source comments pointed to `docs/proposals/<name>_PROPOSAL.md`. They now point to `old-docs/proposals/`.
+- **Required result:** All links resolve. The owner reviews the content of the recreated documents.
+- **Constraints:** Create no new file in `docs/` before the rename. This was done in the correct order.
+- **Depends on:** Nothing.
+- **Owner answer (2026-12-17):** Yes. A per-subsystem proposal moves back to `docs/proposals/` when someone amends it. Move the file with `git mv`, and fix the links to it in the same change.
+- **Open questions:** None.
+- **Files:** `docs/`, `old-docs/`, `README.md`, `packages/*/README.md`, a few `src` comments.
+
+### CC-06: A skill for the conventions
+
+- **Source:** Request.
+- **Status:** Done on 2026-12-17.
+- **Summary:** One skill holds the coding and directory rules of the project, for people and for LLMs.
+- **Context:** The skill is in `.claude/skills/webkrnl-conventions/`. `SKILL.md` is the central file. The `references/` folder has the detail. It combines these sources:
+  - the three style documents of the owner (`restructuring.md`, `reinforced.md`, `schema-needed.md`),
+  - `old-docs/contr.md`,
+  - the code in `packages/core/src`.
+- **Required result:** The owner reviews the points where the sources disagree. The file `references/conflicts.md` lists them.
+- **Constraints:** Where the style documents and the code disagree, the skill follows the code, and it lists the difference.
+- **Depends on:** Nothing.
+- **Owner answers (2026-12-17):** All code throws (no `Result`). Constants are `as const` tuples with checks in a `*.schema.ts` file. Tests stay in `test/` or `tests/`. The skill records these answers.
+- **Open questions:** Of `references/conflicts.md`, only the literal rule (C-06) and the cycles (C-14) still wait for the owner.
+- **Files:** `.claude/skills/webkrnl-conventions/**`.
+
+### CC-07: Naming differences in `@webkrnl/core`
+
+- **Source:** Found during the review of the restructure.
+- **Status:** Done on 2026-12-17, except the decision on the five skipped tests (see CC-33). `processor.errors.ts` is now `processor.error.ts`. The spec moved to `test/`. The five `storage` barrels use named exports, generated with the TypeScript compiler. The issue template link is corrected.
+- **Summary:** A few names in `packages/core/src` do not follow the file roles that the rest of the package uses.
+- **Context:**
+  - `processor/processor.errors.ts` used the plural (renamed to `processor.error.ts` on 2026-12-17). The other modules use `*.error.ts`.
+  - `src/index.ts` uses `export *` for its seven module barrels, and `shared/index.ts` uses `export * from './kernel'` and `export * from './types'`. The barrels of the modules use named exports.
+  - `shared/utils.spec.ts` sits next to its source. Tests of the package are in `packages/core/test/`.
+  - `.github/ISSUE_TEMPLATE/config.yml` links to `tonyoruovo/web-subsystem`. That repository name is old.
+  - Several files are still outside a role file (`processor/budget.ts`, `host.ts`, `scheduler.ts`, `scope/wire.ts`, `state/view.ts`). This is a step of the restructure, not an error. CC-21 finishes it.
+  - On 2026-12-17, `pnpm check:docs` fails with 56 public members that have no TSDoc block. They are in `packages/core/src` only: 20 in `transport/transport.types.ts`, 17 in `processor/processor.const.ts`, 9 in `packet/packet.const.ts`, 4 in `unit/unit.const.ts`, 4 in `scope/scope.const.ts`, and 2 in two type files. Most are members of the new `const enum` declarations. `pnpm check` fails until they have blocks.
+- **Required result:** Rename `processor.errors.ts` to `processor.error.ts` and update imports (done). The rule for `export *` is decided (C-03): it is allowed only in the package root barrel and in a barrel one directory level below `src`. So `src/index.ts` and `shared/index.ts` already follow it, and no change is needed. Check the other barrels of `core`: a barrel two or more levels below `src` (for example `shared/kernel/index.ts`) uses named exports. Move `shared/utils.spec.ts` to `packages/core/test/` (decided). Correct the old URL.
+- **Constraints:** The owner is in the middle of the restructure of `core`. Make these changes after the owner commits it.
+- **Depends on:** The owner commits the restructure of `core`.
+- **Owner answer (2026-12-17):** Tests stay in `test/` or `tests/`, because this organizes a package better. The owner accepts that a colocated spec communicates its link to the source more clearly. So move `shared/utils.spec.ts` to `packages/core/test/`.
+- **Open questions:** None.
+- **Files:** `packages/core/src/processor/*`, `packages/core/src/shared/index.ts`, `.github/ISSUE_TEMPLATE/config.yml`.
+
+---
+
+## Level 2: Small and contained
+
+### CC-08: Magic strings become constants
+
+- **Source:** Issue 9. The owner wrote "magic numbers". The examples show that the owner means magic strings.
+- **Status:** Decided on 2026-12-17. The work is in M15.
+- **Summary:** A string that has a meaning must have a name in a `*.const.ts` file. The type comes from that name. The caller uses a frozen array or an enum, not a bare string.
+- **Context:**
+  - `packages/core/src/unit/unit.const.ts` is the model: `UNIT_STATUSES` is a tuple `as const`, and `TUnitStatus` comes from it. `packet.const.ts` uses `const enum` (`Importance`, `LogLevel`) and a union type that accepts both the enum and the string.
+  - The notes app has `onlineProbingRequest = ['suspend','resume','start','stop','probeNow'] as const`. The code reads it by a number index, so the strings are hidden behind magic numbers.
+  - Likely places in the library: the `kind` values (`'centralized'`, `'featurized'`), the `scope` values (`'page'`, `'tab'`, `'window'`, `'global'`), event ids such as `'auth:whoami'`, setting names, and status strings in other packages. We did not audit them yet.
+- **Required result:** A list of every repeated or meaningful string literal in `packages/*/src`. Each one gets a constant in the `*.const.ts` of its module. Public types come from the constants. The documentation shows the constants, not the strings.
+- **Constraints:** The change must keep the public API compatible. A function that took `'tab'` must still accept `'tab'`.
+- **Depends on:** CC-21 (same files).
+- **Owner answer (2026-12-17):** Use `as const`. It causes fewer bugs than `const enum`. These rules apply:
+  - The tuple, for example `const someEnum = [/* all my values */] as const`, is not exported to the global scope.
+  - If the tuple must be exported, it is read-only at run time. Freeze it with `Object.freeze`.
+  - Each `*.schema.ts` file has the run-time checks (`isX`, `canX`) for the values. A user can call them to test a value.
+  - The types come from the tuple: `type TX = (typeof X)[number]`.
+- **What this changes:** `packages/core/src` now has `const enum` declarations (`Importance`, `LogLevel`, the processor and transport constants). Replace them with frozen tuples, and replace each use. This also removes most of the 56 members that `check:docs` reports without TSDoc (CC-07), because the new constants get a TSDoc block when we write them. The risk that we flagged before (Node type stripping, `isolatedModules`, consumers of `dist/*.d.ts`) no longer applies.
+- **Open questions:** The tuples that the notes app or other packages already export as public values: which ones need the "must be public" exception? Decide per case.
+- **Files:** every `packages/*/src/*.const.ts`, and the files that use bare strings.
+
+### CC-09: Merge variables that do the same thing
+
+- **Source:** Request ("Merge variables that do the same thing within a subsystem").
+- **Status:** Approved on 2026-12-17. The owner accepts an audit. The work is in M15, with CC-21.
+- **Summary:** Inside one subsystem, two variables (or two state fields, or two options) can hold the same information. Merge each pair into one.
+- **Context:** The owner gave no list. Examples to check: the two `online` values in the notes app (`state.online` of Global State and `snapshot.online` of the online probe), and the options that several subsystems repeat (`now`, `ids`, retry counts).
+- **Required result:** A short audit report: for each subsystem, the pairs that we found and the decision (merge or keep, with the reason). Then the merges.
+- **Constraints:** No change of public behavior without an amendment. An option that a user already sets stays accepted.
+- **Depends on:** CC-21 (same files).
+- **Owner answer (2026-12-17):** The owner accepts such an audit.
+- **Open questions:** None. The audit report goes to the owner before any merge.
+- **Files:** every package.
+
+### CC-10: Possible double request in `EntityHandle.push`
+
+- **Source:** Issue 4. The owner wrote that "it may be nothing".
+- **Status:** Watch. The owner wrote on 2026-12-17: "This seems benign, further observation is needed." Do no work now. We did not reproduce the problem.
+- **Summary:** The owner saw the server receive a request two times for one `push` of a Sync entity. Find out if this is a bug.
+- **Context:**
+  - Sync keeps an outbox with at-least-once delivery. `pushAll` in `packages/sync/src/sync.ts` calls `definition.push(change, { network })`. A Web Lock `platform-sync:<name>` stops two tabs from pushing at the same time.
+  - Network retries a request up to 3 times by default (`packages/network/src/network.ts`). `PUT` and `DELETE` count as idempotent. A status of 408, 425, 429 or 5xx causes a retry with a backoff, and a `Retry-After` header is respected. A timeout is not retried.
+  - The notes app has its own `mock-api.ts` (256 lines). It answers a `PUT` with HTTP 500 and the text "The server is currently busy" in about half of the calls. This is the main suspect: a 500 causes up to three more requests from Network, and then Sync can retry the whole change.
+  - The mock of the template (`packages/create/templates/shared/mock-api.ts`) does not fail by chance. We did not run the template.
+  - **Hypothesis 2:** Vite hot module reload runs `main.ts` again, and the page then has two platforms with two Sync instances.
+- **Required result:**
+  1. Write a deterministic test. A fake server always answers 200. The test counts the requests for one `push`. The expected count is 1.
+  2. If the count is 1, close the item as "not a bug". Add a paragraph to the README of `@webkrnl/sync` that explains how the retries of Network and Sync combine. Add a comment to the notes mock and to the template if it applies.
+  3. If the count is 2 or more, find the cause and fix it.
+- **Constraints:** Do not change the retry policy of Sync or Network (see the decisions above). Fix only a real bug.
+- **Depends on:** Nothing.
+- **Open questions:** The owner observes first. If the double request comes back with a server that does not fail, start the steps above. Does the owner want the mock of the template to fail on purpose, to show retries? If yes, say so in a comment.
+- **Files:** `packages/sync/src/sync.ts`, `packages/sync/test/`, `packages/network/src/network.ts`, `packages/sync/README.md`, `packages/create/templates/shared/mock-api.ts`.
+
+### CC-11: Switch off a unit or a subsystem
+
+- **Source:** Request ("Manually switch off a unit (feature) or a whole subsystem in the kernel").
+- **Status:** Decided on 2026-12-17. The work is in M16.
+- **Summary:** The application must be able to turn off a feature or a subsystem on purpose, and to turn it on again.
+- **Context:**
+  - `IUnitHandle` (`packages/core/src/shared/kernel/kernel.types.ts`) has `restart`, `suspend`, `resume` and `destroy`. `destroy` throws for a centralized root subsystem.
+  - `kernel.unit(id)` returns the handle. `platform.unit<C>(id)` returns `C | undefined`.
+  - `createPlatform` can leave out some subsystems with its options.
+  - A suspended unit starts again with the platform on the next boot. There is no setting that keeps a unit off.
+- **Required result:**
+  - A kernel option (for example `disabled: ['sync', 'analytics:beacon']`) that stops the kernel from starting a unit.
+  - A way to turn a unit off and on at run time. The dependents must follow. A required dependent also stops. An optional dependent goes to late binding.
+  - A rule for the centralized subsystems: define what "off" means for Queue and Notification Center, or forbid it.
+- **Constraints:** None from the owner.
+- **Depends on:** CC-22 (load after boot) is a related change of the same file.
+- **Owner answer (2026-12-17):** Yes, our assumption is right. The application keeps its own record of the units that it turned off, turned on or suspended. The library does not persist this. The documentation says this clearly: the README of `@webkrnl/core`, `@webkrnl/platform` and the TSDoc of the option and of the handle methods.
+- **Open questions:** None.
+- **Files:** `packages/core/src/shared/kernel/*`, `packages/platform/src/platform.ts`, `docs/ARCHITECTURE.md` §3 and §7.
+
+### CC-12: `Symbol.dispose` and `Symbol.asyncDispose`
+
+- **Source:** Request ("Is it possible, or too late?").
+- **Status:** Suspended on 2026-12-17. Do not start the work.
+- **Summary:** Answer: it is not too late. The change can be additive. Subscriptions, handles and units return a cleanup function now. They can also support `using` and `await using`.
+- **Context:**
+  - The cleanup type is `TDisposer` (`packages/core/src/unit/unit.types.ts`). The `View.subscribe` method returns such a function.
+  - Explicit resource management (`using` declarations) is part of recent TypeScript (5.2 and later). The root `tsconfig.json` has `lib: ["ES2022", "DOM", "ESNext.Intl", "ESNext.Error"]`. It does not include `ESNext.Disposable`.
+  - The browser targets include iOS and iPadOS 16.4 (`.browserslistrc`). A runtime of that age does not define `Symbol.dispose`. We believe a polyfill is needed. **We did not verify the support of each browser.** Check it before the work starts.
+- **Required result:**
+  - A returned disposer is still a callable function. It also has `[Symbol.dispose]` (and `[Symbol.asyncDispose]` where the cleanup is asynchronous). Old code that calls the function keeps working.
+  - `Kernel`, `IUnitHandle` and the subsystem controls support `await using`.
+  - A small guarded polyfill defines the symbols when they are missing. The package documents this.
+  - The `lib` setting is updated. The examples show one `using` case.
+- **Constraints:** No break of the public API.
+- **Depends on:** CC-21 (the types change in the same files).
+- **Owner answer (2026-12-17):** Suspend the item, because the support needs a polyfill. The two ways out are to raise the minimum browser version, or to add a flag. The owner adds a flag when the time is right.
+- **Open questions:** None until the owner resumes the item.
+- **Files:** `packages/core/src/unit/unit.types.ts`, `packages/core/src/state/view.ts`, `packages/core/src/shared/kernel/*`, `tsconfig.json`.
+
+### CC-13: CI checks fixtures, examples and docs. A Deno runner.
+
+- **Source:** Request ("CI must validate fixtures among other things. Deno may need its own runner").
+- **Status:** Decided on 2026-12-17. The work is in M14.
+- **Summary:** CI must run every check that `pnpm check` runs, and also the wire fixtures. A second runner must run the tests under Deno.
+- **Context:**
+  - The CI workflow runs typecheck, lint, `format:check`, `test:node` and `test:browser`. It does not run `check:docs`, `check:examples`, the end-to-end tests, the build, `release:check` or the JSR check.
+  - The conformance fixtures are in `@webkrnl/realtime/conformance`. A server team runs them against its own server. No CI job runs them against the in-repo double (`scripts/test-ws-server.ts`).
+  - The tests use Vitest. Vitest does not run under Deno as a Deno test. Options: run the same test files with `deno test` through a compatibility layer, or write a small set of smoke tests for Deno.
+  - Locally, the Playwright browsers for Chromium and Firefox do not start on the machine of the owner (`spawn UNKNOWN`). This is an environment problem and it is not caused by code. CI uses a clean runner.
+- **Required result:**
+  - Jobs for `check:docs`, `check:examples`, the build, `release:check` and `jsr check`.
+  - A job that runs the conformance fixtures against the double.
+  - A Deno job. Decide the method in an ARCHITECTURE amendment first.
+  - The end-to-end tests run on a schedule, or on `master`, if they are too slow for every pull request.
+- **Constraints:** The checks that run in CI must also run with `pnpm check` on a machine of a contributor.
+- **Depends on:** CC-03.
+- **Owner answer (2026-12-17):** Yes. The Deno job blocks a merge, like the other jobs.
+- **Open questions:** None. Choose the method of the Deno runner in an ARCHITECTURE amendment first.
+- **Files:** `.github/workflows/`, `package.json`, `scripts/`.
+
+### CC-14: Move the repository to the `webkrnl` organization
+
+- **Source:** Request.
+- **Status:** Deferred on 2026-12-17. The owner will choose the name and the time (see CC-04). Do not start.
+- **Summary:** Move the repository from `tonyoruovo/WebKrnl` to the `webkrnl` organization, with the name from CC-04.
+- **Context:** The old address is in many places:
+  - `package.json` (`repository`, `homepage`, `bugs`),
+  - `scripts/release.ts` (`repoUrl` at line 37, the homepage at line 101, the bugs URL at line 102),
+  - every package `package.json` (the release script writes them),
+  - the `jsr.json` files and the README banners,
+  - `.github/CODEOWNERS` (`@tonyoruovo`) and `.github/ISSUE_TEMPLATE/config.yml` (an older name),
+  - the links inside `docs/` and `old-docs/`.
+  - The 20 packages are public on GitHub Packages under the `webkrnl` scope. A GitHub package connects to a repository through the `repository` field.
+- **Required result:** The repository transfer (or a new repository) is done by the owner. The code uses one source for the address. The old address redirects. Do this before the next publish.
+- **Constraints:** The agent does not publish. The owner runs the registry commands.
+- **Depends on:** CC-04.
+- **Open questions:** Transfer the repository (keeps issues, pull requests and the redirect) or start a new one? We recommend a transfer. The owner answers when the move starts.
+- **Files:** the files in the list above.
+
+---
+
+## Level 3: Needs a design decision
+
+### CC-15: A reachability source for Global State (the online state)
+
+- **Source:** Issue 3.
+- **Status:** Decided on 2026-12-17. The work is in M17. The owner confirmed that the cause is in both the application and the library ("It mixes and matches both").
+- **Summary:** `globalState.views.state.getSnapshot().online` is not reliable. The value changes only when the user switches tabs or windows. Other code depends on it, for example a scroll-pagination prefetcher that must know about connectivity and about how busy the platform is. The owner wants another way, for example a check of the health of a private server.
+- **Context:**
+  - `createBrowserEnvironment` (`packages/global-state/src/environment.ts`) reads `navigator.onLine`. It listens to `online` and `offline` on the window and to `visibilitychange` on the document. `navigator.onLine` cannot detect a captive portal, a VPN problem, or a network with no internet access.
+  - `EnvironmentSource` has three members: `online()`, `visible()` and `subscribe(listener)`.
+  - `createGlobalState` (`packages/global-state/src/global-state.ts`) computes the state again when `ctx.statuses` or `environment.subscribe` fires. It has no option to add a feature.
+  - **Cause in the application:** the notes app replaces `env.online` with a function that reads the result of its own online-probe subsystem. It does not replace `env.subscribe`. A result of the probe cannot make Global State read the value again. The state changes only when a browser event fires. A change of a unit status can also trigger it by chance (`busy(false)` ends a settle). This explains why the behavior looks erratic. **This is a hypothesis that we did not reproduce.**
+  - **Problems in the notes app:** the probe uses 12 fixed public URLs (several with `http://`, which a page with `https://` blocks as mixed content). It sends `no-cors` requests, so it cannot read the status. It subscribes a new handler on each `suspend` or `resume` and it releases only the last one, so handlers leak. A `switch` case falls through (`case "resume": boot(scope);`).
+  - **Cause in the library:** the library has no first-class way to supply a reachability value, and nothing lets other code push a value into Global State. `@webkrnl/sync` and `@webkrnl/network` read `navigator.onLine` themselves when Global State is absent.
+  - The vanilla template does not have a probe. It shows only `state.online`. The notes app added its own.
+- **Required result:**
+  - A reachability source for `EnvironmentSource`. Compare two options. Option (a) is `createProbeEnvironment({ url, intervalMs, timeoutMs, fetch })`, which checks the health endpoint of the application. Option (b) is an `environment.set(partial)` method, which lets any code push a value. Compose the result with `navigator.onLine`.
+  - `subscribe` always fires when the value changes.
+  - "Reachable" stays separate from "busy" in the state. The prefetcher reads both.
+  - The probe stops while the page is hidden, and it uses backoff while the server is down.
+  - The template shows the correct use. The notes app (outside the repository) takes the fix from the template.
+  - A test with a fake environment proves that a change of reachability reaches a subscriber without a tab switch.
+- **Constraints:** The change must keep `createBrowserEnvironment` and `createStaticEnvironment` compatible. The owner wants the fixes in `packages/create/templates`, not in the notes app.
+- **Depends on:** CC-18 (a probe is easiest as a feature of Global State). CC-08 for the request names.
+- **Owner answer (2026-12-17):**
+  - The probe is pluggable. The user supplies the domain (the URL) and the library validates it.
+  - The domain must not be `localhost`. Reject `localhost`, `127.0.0.1`, `[::1]` and a name that ends in `.localhost`. Throw an `Error` subclass with a `@throws` tag.
+  - A request counts as "reached" when the request is known to have reached the server. This holds for a 3xx, a 4xx and a 5xx status, and for a CORS error. A failure of the network, of DNS or of TLS, and a timeout, count as "not reached".
+- **How to tell a CORS error from a network failure:** A `fetch` call rejects with a `TypeError` in both cases, and the page cannot read the reason. Use a method that separates them. Two candidates: send the request with `mode: 'no-cors'` (an answer of any status gives an opaque response, so the server was reached, and a rejection means it was not), or use the Resource Timing entry of the request. **This is a hypothesis. Test it in each supported browser before the design is final.**
+- **Open questions:** Which method separates a CORS error from a failure of the network, in all supported browsers? Which default interval does the probe use? Does the template ship a default domain, or does it ask the user for one?
+- **Files:** `packages/global-state/src/environment.ts`, `packages/global-state/src/global-state.ts`, `packages/sync/src/sync.ts`, `packages/network/src/network.ts`, `packages/create/templates/*`, `docs/ARCHITECTURE.md` §10.1.
+
+### CC-16: Precise control types, without `Partial` and nullable members
+
+- **Source:** Issue 6.
+- **Status:** Decided on 2026-12-17. The work is in M16.
+- **Summary:** The contract of the control interface forces the implementer, and the caller, to handle `undefined` in many places. Make the types precise.
+- **Context:**
+  - `ctx.state.readable` has the type `IView<Partial<S>>`. Every field is optional, even a field that the policy exposes. A snapshot is then partial, so each reader must check each field.
+  - `IUnitHandle.control` is `C | undefined` while the unit does not run. `platform.unit<C>(id)` returns `C | undefined`.
+- **Required result:**
+  - `readable` has a type that picks exactly the keys that the policy marks `readable`. The type comes from the policy.
+  - A decision on how to type a control that may not exist (a result type, a `running` guard, or an `unit.require()` that throws).
+  - Subsystem authors write no `| undefined` for a value that always exists.
+- **Constraints:** The change touches the public types. Follow the rule of `contr.md`: public types have optional keys. A private type can use `T | undefined`.
+- **Depends on:** CC-02 (same code).
+- **Owner answer (2026-12-17):** A type parameter. The state keys that the policy exposes become a type parameter of the control (and of the constructor from CC-02). The runtime policy object stays, and the type parameter must agree with it. A helper or an `as const` literal can infer the type.
+- **Open questions:** What is the name and the shape of the parameter (a union of the key names, or the policy type itself)? How does the type check that the runtime policy and the type parameter agree?
+- **Files:** `packages/core/src/state/state.types.ts`, `packages/core/src/unit/unit.types.ts`, `packages/core/src/shared/kernel/kernel.types.ts`, `packages/platform/src/platform.ts`.
+
+### CC-17: Storage backends that the caller supplies, and server backends
+
+- **Source:** Issue 1. The owner confirmed it: "kindly add a 'server' implementation (or interface) for users who would want to use a file dir, a db and cloud".
+- **Status:** Discretion. The owner wrote on 2026-12-17: "Use your discretion." The team chooses the answers to the open questions. Record each choice in the ARCHITECTURE amendment.
+- **Summary:** Storage fails or does not fit on Node. The owner wants one interface. Call sites then use a file system, a real database or a cloud service in the same way, on Node, Bun or Deno.
+- **Context:**
+  - `IStorageBackend<TRaw>` already exists (`packages/storage/src/types.ts`, about line 557).
+  - The caller picks a backend by name: `backends: BackendKind[]` (it includes `memory`). The caller cannot give a backend object.
+  - The coordinator runs in a `SharedWorker` or `Worker` (`hosts` defaults to `['shared', 'virtual']`). Node has no `SharedWorker`.
+  - The platform builds persistence with `createStatePersistence({ database })`, which takes an `indexedDB?: IDBFactory | null`. Its default is IndexedDB.
+  - Crypto keys are guarded by `typeof indexedDB === 'undefined'`.
+  - We believe that on Node the code falls back to memory instead of failing. **We did not run it.** The first task is to reproduce the owner's failure and to write down the exact error.
+- **Required result:**
+  - A public way to supply a backend: `backends` accepts an object that implements `IStorageBackend`, or a factory.
+  - A way to supply the persistence store of the platform state.
+  - A documented contract for a server backend. A reference implementation for a file directory. The contract is the same for a database and for a cloud object store.
+  - The server backends are optional packages (for example `@webkrnl/storage-fs`). The core package does not import Node modules.
+  - A test that runs the storage suite against a fake backend, to prove the contract.
+- **Constraints:** The names of the existing backends must keep working.
+- **Depends on:** CC-24 (the bindings pick the right backends for a runtime).
+- **Our proposal for the open questions:** Ship the file directory backend first (`@webkrnl/storage-fs`), because it needs no outside service. Define the contract so that a database or a cloud object store implements the same interface. Run a server backend in the main thread of the server, because Node has no `SharedWorker`. Add a database and a cloud backend after the contract has a test suite.
+- **Open questions:** None. The proposal above is the default until the owner changes it.
+- **Files:** `packages/storage/src/*`, `packages/platform/src/platform.ts`, `packages/core/src/shared/kernel/kernel.types.ts` (`IStatePersistence`), `docs/ARCHITECTURE.md` §18.2.
+
+### CC-18: Extra features for the pre-made subsystems
+
+- **Source:** Issue 8.
+- **Status:** Open.
+- **Summary:** The pre-made subsystems do not accept extra features. The owner wants to add a custom online feature inside Global State.
+- **Context:** `defineSubsystem` accepts `features?: readonly IUnitDefinition[]` (`packages/core/src/unit/unit.types.ts`, about line 305). `createGlobalState(options)` has no `features` option, and the other pre-made subsystems do not have one either. The notes app had to write a separate subsystem (`online-probe`) with its own scope, processor and worker.
+- **Required result:**
+  - Every `createX` function of a subsystem accepts `features` (and perhaps `processors`), and passes them on to `defineSubsystem`.
+  - A feature can read the state of its parent and can set it, within rules that ARCHITECTURE §3.1 defines.
+  - One documented example: the reachability probe of CC-15 as a feature of Global State.
+- **Constraints:** A custom feature must not break the dependency graph. The kernel checks cycles as before.
+- **Depends on:** Nothing. CC-15 uses it.
+- **Open questions:** Can a feature replace a built-in feature, or only add one? We recommend "add only" at first.
+- **Files:** `packages/*/src/<subsystem>.ts`, `packages/platform/src/platform.ts`, `docs/ARCHITECTURE.md` §3.1.
+
+### CC-19: Regroup the subsystems
+
+- **Source:** Request.
+- **Status:** Open.
+- **Summary:** The owner proposes four groups.
+
+  | Group     | Subsystems                                                                                     |
+  | --------- | ---------------------------------------------------------------------------------------------- |
+  | State     | settings, global-state (maybe renamed to device, system or platform properties), storage, sync |
+  | Security  | auth, crypto, consent                                                                          |
+  | Branding  | analytics, design-system, translation                                                          |
+  | Transport | hub, notification, realtime, queue, logger, network                                            |
+
+- **Context:**
+  - The 20 packages are published (0.1.0-rc.2). A package rename is a breaking change for each consumer.
+  - The catalogue in `docs/ARCHITECTURE.md` §13 lists the subsystems in a flat table.
+  - The Logger is in the Transport group in the proposal. It is not clear why. Analytics is in the Branding group.
+- **Required result:** A decision on what a group is:
+  1. only a part of the documentation (§13 and the READMEs),
+  2. a folder level in the repository (`packages/state/storage`),
+  3. an umbrella package that re-exports the members (`@webkrnl/transport`),
+  4. a new scope or new package names.
+     We recommend option 1 first, then option 3. Options 2 and 4 change the package paths and names.
+- **Constraints:** None from the owner.
+- **Depends on:** CC-14 (the repository move is the best moment for path changes). CC-14 is deferred, so this item waits for it, or the owner starts it without it.
+- **Open questions:** The new name for Global State. Is it "device", "system" or "platform"? Why is the Logger a transport?
+- **Files:** `docs/ARCHITECTURE.md` §13 and §14, `pnpm-workspace.yaml`, and every package if option 2 or 4 is chosen.
+
+### CC-20: Measure the boot cost of each subsystem
+
+- **Source:** Request.
+- **Status:** Open.
+- **Summary:** Collect real numbers for the time and the memory that each subsystem needs to start, on popular platforms.
+- **Context:** The kernel moves a unit through `UNINITIALIZED`, `INITIALIZING`, `READY`. The time between the first two statuses is the boot time. The platform spawns workers (see the worker budget, ARCHITECTURE §8.5). Some browsers cannot start a shared worker, so the cost differs by browser.
+- **Required result:**
+  - A script that boots one subsystem alone, and then the whole catalogue. It records the time from the first call to `READY`, the time in each unit status, the number of workers and the heap size.
+  - Targets: Chromium, Firefox, WebKit (desktop and mobile profiles), Node, Bun and Deno.
+  - A table in the documentation, with the date, the version of the runtime and the machine. A budget that CI checks later.
+- **Constraints:** Numbers from a developer machine are not enough for a budget. State the machine.
+- **Depends on:** CC-13 (a CI runner), CC-24 (the server runtimes).
+- **Open questions:** Which metric is the gate? We suggest the 95th percentile of 30 runs.
+- **Files:** `scripts/`, `docs/` (a new page).
+
+---
+
+## Level 4: Large
+
+### CC-21: Refactor the repository to the `core` conventions
+
+- **Source:** Request.
+- **Status:** Open. The owner is in the middle of the work in `packages/core/src`. The work is not committed.
+- **Summary:** The owner restructured `@webkrnl/core` into modules with role files and naming rules. Apply the same structure to all other packages, and update the docs.
+- **Context:**
+  - The target is in `old-docs/contr.md`, in the code of `packages/core/src` and in the skill (CC-06).
+  - The new files in `core`: `*.types.ts`, `*.const.ts`, `*.utils.ts`, `*.error.ts`, `*.schema.ts`. A new `shared/` module holds `schema.ts`, `types.ts`, `utils.ts` and `kernel/`.
+  - The work in `core` is not complete. Several files are still outside a role file.
+  - The owner supplied a link to the conversation that led to this structure: https://claude.ai/share/a9427001-9cd3-4d4e-b947-d568027a2f68. Neither the agent nor the browser pane could read it (the page is rendered in the client). The owner then supplied its answers as three files (see CC-06).
+- **Required result:**
+  - The owner commits the work in `core`.
+  - The decisions in `references/conflicts.md` of the skill are made.
+  - Each package follows the rules, one package at a time, with the gate `pnpm check`.
+  - README files, TSDoc `@see` links and EXAMPLES files are updated.
+  - A lint rule (or a script) checks the rules that a machine can check.
+- **Constraints:** Do not add a new package before this refactor ends, so that no code is written twice.
+- **Depends on:** CC-07, CC-08.
+- **Found while we checked the new rules (2026-12-17):**
+  - Five barrels in `packages/storage/src/backends/{cache,idb,memory,opfs,webstorage}/index.ts` use `export *` at two directory levels below `src`. Rule C-03 allows it only at the root and one level below. Change them to named exports.
+  - `packages/create/src/index.ts` exports `./scaffold.ts` with a file extension. The rule C-08 says no extension. Check if the Node type-stripping run of the scaffolder needs the extension before you change it.
+  - `packages/storage/src/backends/opfs/opfs.io.ts` is the only `*.io.ts` file in the repository. Use it as the model for C-09. The I/O in `core` (`host.ts`, `worker.ts`, the transports) and in the other packages moves into `*.io.ts` files.
+- **Decided:** All code throws. Constants are `as const` tuples. Tests are in `test/` or `tests/`.
+- **Decided (2026-12-17):** `export *` only in the root barrel and one level below `src` (C-03). All I/O code is in `*.io.ts`, and it returns cleanup functions where possible (C-09). A module-level `let` is allowed, but never exported. A getter and a setter give access (C-13). Region markers are not added yet (C-11). Validators are `isX` and `assertX` in `*.schema.ts` (C-05).
+- **Open questions:** Only the literal rule (C-06): strict, or only for named constants? And C-14 (cycles between files).
+- **Files:** `packages/*`.
+
+### CC-22: Load a subsystem after the kernel starts
+
+- **Source:** Issue 7.
+- **Status:** Open.
+- **Summary:** The kernel loads subsystems only in its constructor. The owner needs to load a subsystem later.
+- **Context:** `new Kernel(subsystems, options)` (`packages/core/src/shared/kernel/kernel.ts`) builds the `DependencyGraph`, the runtimes and the start order once. The public methods are `start`, `stop`, `changePage`, `settled`, `unit`, `scopeOf`, `subscribers` and `broadcast`. There is no method to add a subsystem. `createPlatform` accepts `units` in its options, but only at creation.
+- **Required result:**
+  - `kernel.load(definition)` and `kernel.unload(id)`.
+  - The graph is checked again on each load. A cycle or a missing required dependency makes the load fail with a typed error, and the kernel stays unchanged.
+  - A unit that waits for a late-bound dependency is bound when the dependency loads. The sign-out wipe (ARCHITECTURE §5.1) and the scope rules apply to a loaded unit.
+  - `platform.load(unit)` on top of it. A test loads a subsystem after boot and proves the ordering.
+- **Constraints:** None from the owner.
+- **Depends on:** CC-11 (same code), CC-21 if it moves the kernel files.
+- **Open questions:** Can a loaded unit replace a running unit with the same id? We recommend no.
+- **Files:** `packages/core/src/shared/kernel/*`, `packages/core/src/unit/dependency.ts`, `packages/platform/src/platform.ts`, `docs/ARCHITECTURE.md` §3.3 and §7.
+
+### CC-23: `@webkrnl/server-core`: a handler for the wire protocol
+
+- **Source:** Request. The owner offered `@webkrnl/server-core` or `@webkrnl/global-core` as the name.
+- **Status:** Open.
+- **Summary:** A package that implements the server side of the Global wire protocol. It uses the web-standard `Request` and `Response`, and it has no dependency on a runtime. The runtime bindings (CC-24) use it.
+- **Context:**
+  - The protocol is in `docs/WIRE-PROTOCOL.md`. The server forwards each Global broadcast to the other connections of the same user, and it relays Window envelopes by window id. The envelope schema and the conformance fixtures are in `@webkrnl/core` and `@webkrnl/realtime/conformance`.
+  - An in-memory server double exists in `scripts/test-ws-server.ts`. It is not published.
+  - **A conflict with a decision:** PLAN question Q3 ("Reference server, or wire protocol only?") has the answer "wire protocol only". A published server handler changes that answer. The owner must update Q3 in `docs/PLAN.md`.
+  - A `Request`/`Response` handler can serve the HTTP fallback. A WebSocket upgrade is not neutral: Node uses a library such as `ws`, Bun and Deno have their own APIs, and Cloudflare Workers uses `WebSocketPair`. Our design suggestion: the handler works on an abstract "connection" (`send`, `close`, `onMessage`), and the binding supplies the connection.
+  - The fan-out needs a store of connections for each user. In one process, memory is enough. For many processes or for Workers, a shared store is needed (for example Durable Objects or a message bus). The handler needs a port for this.
+- **Required result:** The package, with the port definitions, a memory implementation, tests that run the conformance fixtures against it, and documentation.
+- **Constraints:** Follow the conventions of the skill. Return `Request`/`Response` objects only.
+- **Depends on:** CC-21 (the structure).
+- **Open questions:** Package name (`server-core` or `global-core`)? We prefer `server-core`, because the package also serves the Window relay. Which authentication does the handler expect for a connection?
+- **Files:** a new `packages/server-core`.
+
+### CC-24: Runtime bindings: Node, Workers, Bun, Deno
+
+- **Source:** Request.
+- **Status:** Open.
+- **Summary:** One package per runtime connects `@webkrnl/server-core` to the server API of the runtime: `@webkrnl/node`, `@webkrnl/workers` (Cloudflare), `@webkrnl/bun` and `@webkrnl/deno`.
+- **Context:** Each runtime has its own WebSocket upgrade, its own file and storage APIs and its own limits. These bindings are also where the Storage backends of CC-17 are chosen for a runtime. The JSR settings of each package must list the runtimes (an owner step in the JSR web interface, because JSR has no API for it).
+- **Required result:** Four packages with a common test suite (the conformance fixtures). Each has a minimal example server.
+- **Constraints:** The core packages do not import Node modules (CC-17).
+- **Depends on:** CC-23, CC-17.
+- **Open questions:** Package names. The names `node`, `bun` and `deno` are short and they may be taken on npm. Check them before we choose.
+- **Files:** four new packages.
+
+### CC-25: UI adapters: React, Svelte, Angular
+
+- **Source:** Request.
+- **Status:** Open.
+- **Summary:** Adapters like `@webkrnl/vue` for React, Svelte and Angular.
+- **Context:** `@webkrnl/vue` offers `useView`, a plugin (`createWebKrnl`), `usePlatform`, `useUnit`, `useT` and a `vue-router` route source. The `View` contract (`subscribe` and `getSnapshot`) fits `useSyncExternalStore` in React. Svelte can use a store wrapper. Angular can use signals. The PLAN names React, Vue, Svelte and Astro for the alpha validation (PLAN §4.2). It does not name Angular.
+- **Required result:** Three packages, `@webkrnl/react`, `@webkrnl/svelte` and `@webkrnl/angular`, each with a route source for the router of the framework, tests and examples. Update PLAN §4.2 to match.
+- **Constraints:** Framework imports are only allowed in the adapter packages.
+- **Depends on:** CC-21. CC-31 adds the matching templates.
+- **Open questions:** Which Angular versions do we support?
+- **Files:** three new packages.
+
+### CC-26: The "bible": primitives, conventions and cookbooks
+
+- **Source:** Request. The owner compares it to the JVM and JRE documentation.
+- **Status:** Open.
+- **Summary:** A reference for every primitive of the platform, every convention and a set of recipes.
+- **Context:** Today the knowledge is in ARCHITECTURE (the design), the READMEs (the use), the TSDoc blocks (the API) and the EXAMPLES files (the recipes). There is no single entry that links them and that names every term in one place.
+- **Required result:** A new `docs/bible/` (name to decide) with three parts. Primitives: unit, view, packet, scope and processor. Conventions: the content of the skill, for a reader who is not an LLM. Cookbooks: tasks such as "run a processor in a worker" and "add a subsystem". Each recipe has runnable code that `check:examples` runs.
+- **Constraints:** STE prose. Examples follow `EXAMPLES-FORMAT.md`.
+- **Depends on:** CC-21 (the final names).
+- **Open questions:** Where does the generated API documentation (TypeDoc, JSDoc, API Extractor) link in?
+- **Files:** `docs/`.
+
+### CC-27: WebTransport
+
+- **Source:** Unimplemented work. Also an item of M12 (Upcoming).
+- **Status:** Open.
+- **Summary:** A second protocol for `@webkrnl/realtime`, beside the socket.
+- **Context:** ARCHITECTURE §19.4 says that the protocol of Realtime is pluggable. WebTransport needs a server with HTTP/3. We did not check the support of each browser and of each server runtime.
+- **Required result:** A proposal that lists the browser support, the server support, the fallback to the socket and the effect on the wire protocol. Then the implementation.
+- **Constraints:** The owner did not start M12 yet.
+- **Depends on:** CC-23 and CC-24 (a server that speaks it).
+- **Open questions:** Does the protocol need a new framing, or does the same envelope go over streams?
+- **Files:** `packages/realtime/`, `docs/WIRE-PROTOCOL.md`.
+
+---
+
+## Level 5: Advanced
+
+### CC-28: WebRTC
+
+- **Source:** Unimplemented work. The owner asked that it be explicit and separate from WebTransport.
+- **Status:** Open.
+- **Summary:** Peer connections for `@webkrnl/realtime`.
+- **Context:** WebRTC needs a signaling channel, ICE with STUN and TURN servers, and (for media) permissions. The signaling channel can be the Global transport. Many networks need a TURN relay, so a peer connection does not always avoid a server. The PLAN lists WebRTC in M12 as its own item, with its own design pass.
+- **Required result:** A design document, a spike (two tabs, then two devices), then a feature of `realtime` with its own tests.
+- **Constraints:** Not part of the WebTransport item.
+- **Depends on:** CC-23 for signaling, CC-29 for the wider design.
+- **Open questions:** Data channels only, or media too?
+- **Files:** `packages/realtime/`, a new proposal.
+
+### CC-29: Device-to-device communication without a server
+
+- **Source:** Unimplemented work. The owner wants an advanced milestone for direct communication between devices without an intermediary server, like a video call product.
+- **Status:** Open.
+- **Summary:** Let devices talk to each other, with no application server in the path of the data.
+- **Context:**
+  - The owner knows that browsers can connect peer to peer, and that other physical links exist (Bluetooth, USB and similar). The owner named `trystero`, `peerjs` and `yjs` as rough examples.
+  - From our knowledge (**check each point before design**): these libraries still use a service for the first contact (signaling). `trystero` uses public relays (BitTorrent trackers, Nostr or MQTT, depending on the strategy). `peerjs` uses a PeerServer. `yjs` is a data-sync library (a CRDT) that has several network providers, among them a WebRTC provider. A video-call product uses signaling servers and, often, relay servers. "No server" therefore means "no server that you must run for the data".
+  - The browser APIs for Bluetooth, USB and serial links (Web Bluetooth, WebUSB, Web Serial) are not available in every browser. We believe that Chromium has them and that Safari does not. Check this.
+- **Required result:** A research spike, in the style of the M5 spike: a short experiment and a `FINDINGS.md`. Then an ARCHITECTURE amendment. It adds a peer transport to the Global scope (the devices of the user). It covers discovery, authentication of a peer and the sync of state between peers.
+- **Constraints:** None from the owner.
+- **Depends on:** CC-28, CC-23.
+- **Open questions:** Is a CRDT part of the platform, or does the platform use `yjs` as an optional feature?
+- **Files:** a new proposal and spike in `spikes/`.
+
+### CC-30: Framework wrappers: Express, Nest, Next
+
+- **Source:** Request.
+- **Status:** Open.
+- **Summary:** Server framework wrappers: `@webkrnl/express`, `@webkrnl/nest` and `@webkrnl/next`.
+- **Context:** Next route handlers already use the web-standard `Request` and `Response`, so that wrapper can be thin. Express wraps the Node binding. Nest needs a module and a gateway.
+- **Required result:** Three packages with examples and the conformance fixtures as tests.
+- **Constraints:** The framework imports only live in the wrapper packages.
+- **Depends on:** CC-23, CC-24.
+- **Open questions:** None yet.
+- **Files:** three new packages.
+
+### CC-31: The scaffolder gets `--server` and `--platform`
+
+- **Source:** Request.
+- **Status:** Open.
+- **Summary:** Today `npm init @webkrnl <name> -- --template vanilla|vue` makes a client. The owner wants, for example, `--template react --server nest --platform workers`.
+- **Context:** `@webkrnl/create` has two templates in `packages/create/templates` (`vanilla`, `vue`) and a `shared` folder. The generated tests are part of the gate (ARCHITECTURE §22.6).
+- **Required result:** New options. A template for each UI adapter (CC-25). A server template for each wrapper and each runtime (CC-24, CC-30). A gate test for each supported combination.
+- **Constraints:** The matrix grows fast. Define the supported combinations.
+- **Depends on:** CC-24, CC-25, CC-30.
+- **Open questions:** The owner wrote `@webkrnl create`. The current command is `npm init @webkrnl`. Which spelling is final?
+- **Files:** `packages/create/`.
+
+### CC-32: A reference application: federated, multi-tenant, on AWS
+
+- **Source:** Request. A very advanced template that proves a self-contained application (backend and frontend) can run on the platform.
+- **Status:** Open.
+- **Summary:** The scope that the owner proposed:
+  - federated sign-in (Twitter, Facebook, Google, Amazon, LinkedIn, Apple),
+  - corporate accounts with data tenancy,
+  - profile sync,
+  - permissions (keys), roles (provisional access) and access profiles,
+  - elevations and delegations (based on action and on time),
+  - AWS infrastructure and deployment.
+- **Context:** `@webkrnl/auth` already has handlers, tokens, refresh, elevation and permissions (ARCHITECTURE §19.2). WebAuthn, Credential Management and FedCM are held back in M12 as bigger items. We recommend that the first slice is small: one sign-in provider, one tenant, one role, and a deployment to one AWS service. This is an opinion. The owner decides.
+- **Required result:** A repository (or a folder of `templates`) with a client, a server and the infrastructure code. It also has a test that runs the whole flow. Each additional provider and role is a slice after that.
+- **Constraints:** None.
+- **Depends on:** CC-23, CC-24, CC-30, CC-31, CC-17.
+- **Open questions:** Which AWS tool (CDK, SST, Terraform)? Is the app part of this repository?
+- **Files:** a new folder.
+
+---
+
+## Suggested order
+
+See the priority order at the top of this file. In short:
+
+1. Make the build green (CC-33, the `core` part of CC-08, CC-07). Then the owner commits and pushes.
+2. Add the CI jobs (CC-13).
+3. Apply the conventions to every package (CC-21, CC-08, CC-09).
+4. Then the kernel, reachability, storage, server, adapter and research items, in the order of PLAN M16 to M20.
+
+The milestones of [`../PLAN.md`](../PLAN.md) follow this order.

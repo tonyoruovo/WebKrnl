@@ -1,10 +1,58 @@
 # Changelog
 
-All `@webkrnl/*` packages share one version (fixed versioning). Each release has one section. The version stays `0.0.2` until every milestone is done and the alpha tests pass in real React, Vue, Svelte and Astro projects (docs/PLAN.md §4.1).
+All `@webkrnl/*` packages share one version (fixed versioning). Each release has one section. Since 2026-10-10 the packages are release candidates (`0.1.0-rc.N`). The private root package stays at `0.0.2` (docs/PLAN.md §4.1).
 
-## Unreleased (0.0.2, pre-alpha)
+The same history, with the reasons for each change, is in [`docs/devlog.md`](docs/devlog.md).
 
-Nothing is published yet. This section lists what the milestones built.
+## Unreleased (after 0.1.0-rc.2)
+
+### Green build of the `core` restructure (2026-12-17)
+
+- **Breaking (types):** `@webkrnl/core` renamed its public types with the `I` and `T` prefixes: `View` is now `IView`, `SubsystemDefinition` is `ISubsystemDefinition`, `LogLevel` is `TLogLevel`, `HostKind` is `THostKind`, and so on. Every package uses the new names. No alias keeps the old names.
+- **Breaking:** the `const enum` values `Importance`, `LogLevel`, `FailoverTrigger`, `ProcessorJob`, `HostKind`, `TaskPriority`, `SchedulerKind`, `Relation`, `DependencyKind` and `SignOutReason` are gone. Use the plain strings (the `T` types accept them) and the new validators (`isLogLevel`, `isHostKind`, ...).
+- Added: `isOneOf` and one validator for each former enum.
+- Fixed: `@webkrnl/core/worker` exports `serveProcessor` again. `@webkrnl/core/testing` compiles again.
+- Changed: `processor.errors.ts` is `processor.error.ts`. The five `storage` backend barrels use named exports.
+- `pnpm typecheck`, `pnpm lint`, `pnpm format:check` and `pnpm test:node` pass. Five tests of `core/test/shared.spec.ts` are skipped and wait for the owner.
+
+### Documentation and conventions (2026-12-17)
+
+- The old `docs/` is now `old-docs/`. A new `docs/` has the recreated ARCHITECTURE, PLAN, EXAMPLES-FORMAT and WIRE-PROTOCOL, and new files: `README.md`, `getting-started.md`, `contributing.md`, `devlog.md`, `changelog.md` and `project-names.md`.
+- `docs/proposals/CHANGE-CATEGORIES.md` lists 32 change items in five levels. `docs/PLAN.md` turns them into milestones M13 to M20.
+- ARCHITECTURE §23 records the source conventions. The project skill `.claude/skills/webkrnl-conventions/` holds the full rules.
+- Links from package READMEs and source comments now point to `old-docs/proposals/`.
+- The owner answered the first review (2026-12-17): all code throws (`@throws`), constants are `as const` tuples (no `const enum`), tests stay in `test/`. CC-02 is now a constructor for controls. CC-12 is suspended and CC-14 is deferred. The change list, the plan and the skill record this.
+- Changed: the CI workflow now runs on pushes to `master` (it listed `main`, which does not exist).
+- Recorded the decisions on `export *`, validators (`isX` and `assertX`), `*.io.ts`, region markers and module-level `let` in the skill and in the change list.
+- Fixed: the root README said that CI was missing. It now describes the workflow.
+- Fixed: the README of `@webkrnl/core` listed `zod` as a peer dependency. The package has none.
+- Fixed (`@webkrnl/logger`, CC-01): `sanitize` describes a function as `[Function name]` and never writes its source. A name that the language took from the property key gives `[Function]`.
+- Fixed: the issue template linked to the old repository `web-subsystem`.
+
+## 0.1.0-rc.2 (2026-10-10)
+
+- Fixed: the `test.api` deprecation of Vitest 5.
+- Fixed: `@webkrnl/vue` declares the supported range of `vue-router` as a peer dependency, including version 5.
+- Merged the dependency updates (test tooling, TypeScript tooling, Vue, `actions/checkout`, `actions/setup-node`).
+- `node scripts/release.ts sync --registry npm` writes the metadata for the npm registry. `node scripts/release.ts sync` writes it back for GitHub Packages.
+
+## 0.1.0-rc.1 (2026-10-10)
+
+- The first release candidate. Every package is at `0.1.0-rc.1`.
+- Every package has repository, author and license metadata, and a `publishConfig` for GitHub Packages (scope `@webkrnl`, organization `webkrnl`).
+- Every package has a `jsr.json`. `node scripts/jsr.ts` publishes to JSR. The workspace root is private.
+- Added just before this release (2026-10-08): the documentation site has three tools, TypeDoc, JSDoc, and API Extractor with API Documenter (`pnpm docs:site`).
+
+## M11: core reorganization and cleanup (2026-10-08)
+
+- `src/` and the dependencies `@js-temporal/polyfill`, `lodash` and `uuid` are gone. `wire.ts` validates without `zod`.
+- `docs/WIRE-PROTOCOL.md` shows the schema in Zod, Yup, `@arrirpc/schema` and Joi.
+- `@webkrnl/core` has six module folders. `@webkrnl/realtime` has a `socket/` module.
+- GitHub issue templates, `CODEOWNERS` and `dependabot.yml` are in `.github/`.
+
+## Milestones M1 to M10 (0.0.2, pre-alpha)
+
+This section lists what the milestones M1 to M10 built.
 
 ### M10: platform, adapter, scaffolder, release
 

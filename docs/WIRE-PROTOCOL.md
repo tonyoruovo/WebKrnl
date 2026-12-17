@@ -1,5 +1,7 @@
 # The Global wire protocol (version 1)
 
+> **Recreated:** 2026-12-17. The protocol did not change. The first copy is in [`old-docs/WIRE-PROTOCOL.md`](../old-docs/WIRE-PROTOCOL.md). A runtime-neutral server handler for this protocol is planned (CC-23 in [`proposals/CHANGE-CATEGORIES.md`](proposals/CHANGE-CATEGORIES.md)).
+
 This document is the contract between the platform and **your server**. The platform ships the protocol only: the envelope schema (`@webkrnl/core`), the fixtures, and a conformance runner (`@webkrnl/realtime/conformance`). Your backend team builds the server. The design is in [ARCHITECTURE §11.4 and §20](ARCHITECTURE.md#20-global-scope-m8).
 
 The server has two jobs:

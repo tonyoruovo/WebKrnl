@@ -1,7 +1,8 @@
 # Plan and Milestones
 
-> **Status:** Agreed — 2026-10-01
+> **Status:** Agreed — 2026-10-01. Recreated 2026-12-17 with milestones M13 to M20.
 > **Depends on:** [`ARCHITECTURE.md`](ARCHITECTURE.md). The section numbers below (§) refer to it.
+> **Source of M13 to M20:** [`proposals/CHANGE-CATEGORIES.md`](proposals/CHANGE-CATEGORIES.md). Each item there has an identifier (`CC-nn`). The documents of the first release line are in [`../old-docs/`](../old-docs).
 
 ---
 
@@ -229,6 +230,119 @@ Candidates for wrapping more non-UI browser APIs behind a subsystem's control in
 
 **Gate:** each Critical and Upcoming item has an agreed ARCHITECTURE amendment before any code. Nice-to-have items may be picked up opportunistically without blocking the milestone. Held-back items stay open questions (§6) until decided.
 
+**Status (2026-12-17):** M12 did not start. The owner decided that WebRTC is an explicit item and not a nice-to-have. The items WebTransport (CC-27) and WebRTC (CC-28) of `CHANGE-CATEGORIES.md` belong to M12. They wait for the owner to start M12 and for M18 (they need a server).
+
+### M13 — Green build and the first commit of the restructure
+
+_Goal: the code on the remote compiles, lints, formats and passes its Node tests. This is the first priority of the owner (2026-12-17)._
+
+Items: CC-33, CC-08 (the `const enum` declarations of `core`), CC-07, CC-01 (done). CC-03 is done (the CI trigger is `master`). CC-04 waits for the owner. CC-10 is on watch.
+
+- CC-33: finish the restructure of `@webkrnl/core`, and move every package and `tests/` to the new names of `core`.
+- CC-08 (part): replace the `const enum` declarations of `core` with `as const` tuples. The string values become valid types again.
+- CC-07: rename `processor.errors.ts` to `processor.error.ts` (done), move `shared/utils.spec.ts` to `packages/core/test/`, change the five `storage` barrels to named exports. The issue template link is corrected.
+- The owner commits the result and pushes it.
+
+**Gate:** `pnpm typecheck`, `pnpm lint`, `pnpm format:check` and `pnpm test:node` pass. The commit is on the remote.
+
+### M14 — CI
+
+_Goal: CI checks everything that `pnpm check` checks._
+
+Items: CC-13. The move of the repository (CC-14) is deferred. The owner chooses the name and the time (CC-04).
+
+- Add CI jobs for `check:docs`, `check:examples`, the build, `release:check`, `jsr check` and the conformance fixtures.
+- Decide the Deno method in an ARCHITECTURE amendment. Then add the Deno job. The Deno job blocks a merge.
+
+**Gate:** CI is green on a pull request, with every job. When the owner starts CC-14, keep one source for the address in the code, and publish the next release candidate from the new repository. (The agent prepares the commands. The owner publishes.)
+
+### M15 — Conventions across the repository
+
+_Goal: every package follows the same structure and naming._
+
+Items: CC-21, CC-08, CC-09. CC-12 is suspended.
+
+- Make `check:docs`, `check:examples` and the browser tests pass again, if M13 left them red.
+- The owner decides the open points of `conflicts.md`: the literal rule (C-06) and the cycles between files (C-14).
+
+- Apply the skill to one package at a time, `core` first. For each package: the module folders, the role files, the `I` and `T` prefixes, a constructor and a validator for each type that is not only cosmetic.
+- Replace the magic strings with constants (CC-08). Use `as const` tuples that are not exported to the global scope. A public tuple is frozen. The run-time checks go in `*.schema.ts`. Replace every `const enum`.
+- Merge the variables that do the same thing (CC-09). The owner reads the audit report first.
+- All code throws, and each function that can throw (assertions included) has a `@throws` tag.
+- Update the READMEs, the TSDoc links and the `EXAMPLES.md` files. Update ARCHITECTURE §23.
+- A script or a lint rule checks the rules that a machine can check.
+
+**Gate:** `pnpm check` passes in every package. The public API of every package is compatible with `0.1.0-rc.2` (the exported names do not change). No new package starts before this gate.
+
+### M16 — Kernel capabilities
+
+_Goal: the kernel can do what the owner needs at run time._
+
+Items: CC-11, CC-22, CC-16, CC-02, CC-18.
+
+- Switch a unit or a subsystem off, by option and at run time (CC-11). The application keeps its own record of what it turned off, and the documentation says so.
+- Load and unload a subsystem after the start (CC-22), with the graph checked again.
+- Precise control types, with a type parameter for the exposed state keys (CC-16).
+- A constructor for controls that adds `views.state` and takes the state policy into account (CC-02). The TSDoc of `IControlInterface` links to it with `@see`. Write the ARCHITECTURE amendment first, together with CC-16.
+- Extra features for the pre-made subsystems (CC-18).
+
+**Gate:** A Node test boots the kernel, loads a subsystem, switches a unit off and on, and unloads it, with the order of the dependents correct each time. A type test shows that a readable view has no optional field for an exposed key.
+
+### M17 — Reachability and storage
+
+_Goal: a reliable online state, and storage that runs on a server._
+
+Items: CC-15, CC-17.
+
+- A reachability source for Global State, as a feature (CC-15). The user supplies the domain, and it must not be `localhost`. A request that reached the server counts, even with a 3xx, 4xx or 5xx status, or a CORS error. The templates show the use.
+- Storage backends that the caller supplies, and a contract for server backends, with a file directory as the reference (CC-17).
+
+**Gate:** In a browser test, the online state changes when a health endpoint stops, with no tab switch. The storage test suite passes with a fake backend and with the file backend on Node.
+
+### M18 — Server runtimes and wrappers
+
+_Goal: a server team can run the wire protocol on its own runtime and framework._
+
+Items: CC-23, CC-24, CC-30, CC-20.
+
+- Update question Q3 (see §6) before code. The decision "wire protocol only" changes.
+- `@webkrnl/server-core`, then the bindings for Node, Workers, Bun and Deno, then the wrappers for Express, Nest and Next.
+- The measurement of the boot cost on each runtime (CC-20).
+
+**Gate:** The conformance fixtures pass against each binding. A broadcast reaches the other connections of the same user on each runtime.
+
+### M19 — UI adapters, scaffolder and documentation
+
+_Goal: the project reaches more frameworks, and a new reader finds everything._
+
+Items: CC-25, CC-31, CC-26, CC-19.
+
+- `@webkrnl/react`, `@webkrnl/svelte`, `@webkrnl/angular`.
+- The scaffolder gets `--server` and `--platform`.
+- The "bible" (CC-26) and the regrouping of the subsystems in the catalogue (CC-19).
+
+**Gate:** Each supported combination of the scaffolder builds, boots and passes its generated tests.
+
+### M20 — Research and reference application
+
+_Goal: prove that the platform runs a real application, and study communication without a server._
+
+Items: CC-29, CC-32.
+
+- A spike on device-to-device communication, with `FINDINGS.md` (CC-29). The result decides if a peer transport enters the architecture.
+- The reference application (CC-32), in slices: one provider, one tenant, one role, then more.
+
+**Gate:** The spike has a written result. The first slice of the reference application signs in, keeps a tenant boundary and deploys.
+
+### Not scheduled
+
+| Item  | State     | Why                                                                              |
+| ----- | --------- | -------------------------------------------------------------------------------- |
+| CC-04 | Waiting   | The owner chooses the repository name at a time of the owner's choice.           |
+| CC-10 | Watch     | The double request looks harmless. The owner observes it before any work.        |
+| CC-12 | Suspended | `Symbol.dispose` needs a polyfill. The owner adds a flag when the time is right. |
+| CC-14 | Deferred  | The move to the `webkrnl` organization waits for the name (CC-04).               |
+
 ---
 
 ## 4. Order of work
@@ -236,14 +350,21 @@ Candidates for wrapping more non-UI browser APIs behind a subsystem's control in
 ```text
 Intent ─► M0 ─► M1 ─► M2 ─► M3 ─► M4 ─┬─► M5 ───────────────┐
                                       └─► M6 ─► M7 ─► M8 ─┐   │
-                                                          ├───┴─► M9 ─► M10 ─► M11 ─► M12
+                                                          ├───┴─► M9 ─► M10 ─► M11 ─► M12 (not started)
+
+M11 ─► M13 ─► M14 ─► M15 ─┬─► M16 ─► M17 ─┐
+                          └───────────────┴─► M18 ─► M19 ─► M20
 ```
+
+M13 to M20 follow the order of the dependencies in `proposals/CHANGE-CATEGORIES.md`. M12 stays open until the owner starts it.
 
 M5 (hub) and M6/M7 can run in parallel after the pilot. M8 needs Realtime (M7) and Storage (M6).
 
 ### 4.1 Versioning
 
 All packages share one version. **Milestone gates do not change the version** (decided 2026-10-01): it stays `0.0.2` until every milestone is complete **and** the alpha validation (§4.2) has passed. The next version is decided then.
+
+**Update (October 2026):** the owner chose to publish release candidates before the alpha validation. The packages are at `0.1.0-rc.2`, and the `0.0.2` rule above applies to the private root package only. The packages target GitHub Packages, JSR and npm.
 
 The monorepo is named **WebKrnl**, and every package is in the npm scope `@webkrnl` (decided 2026-10-06; the placeholder until then was `@platform`).
 
@@ -268,12 +389,17 @@ After M12, the packages are installed into real applications built with **React,
 
 ## 6. Open questions
 
-| #   | Question                                    | Needed by | Answer                                                                                                              |
-| --- | ------------------------------------------- | --------- | ------------------------------------------------------------------------------------------------------------------- |
-| Q1  | Platforms in scope                          | M0        | Desktop and mobile (Android, iOS) browsers. In-app WebViews are out.                                                |
-| Q2  | The npm scope name                          | M0        | Decided 2026-10-06: **WebKrnl**, scope `@webkrnl`.                                                                  |
-| Q3  | Reference server, or wire protocol only?    | M1        | Wire protocol only.                                                                                                 |
-| Q4  | The hub origin                              | M5        | The apex domain.                                                                                                    |
-| Q5  | Framework support                           | M10       | Framework-agnostic core. A Vue adapter first; React to be considered later.                                         |
-| Q6  | Minimum browser versions                    | M0        | Desktop browsers and Chrome for Android: the last two major versions. iOS and iPadOS (all browsers): 16.4 or later. |
-| Q7  | Is the versioning scheme (§4.1) acceptable? | M0        | Revised: no bumps at milestone gates; release after all milestones and alpha validation (§4.2).                     |
+| #   | Question                                                                                                    | Needed by | Answer                                                                                                                                                       |
+| --- | ----------------------------------------------------------------------------------------------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Q1  | Platforms in scope                                                                                          | M0        | Desktop and mobile (Android, iOS) browsers. In-app WebViews are out.                                                                                         |
+| Q2  | The npm scope name                                                                                          | M0        | Decided 2026-10-06: **WebKrnl**, scope `@webkrnl`.                                                                                                           |
+| Q3  | Reference server, or wire protocol only?                                                                    | M1        | Wire protocol only. **Under review (2026-12-17):** CC-23 adds a server handler package, so the owner must confirm or change this answer before M18.          |
+| Q4  | The hub origin                                                                                              | M5        | The apex domain.                                                                                                                                             |
+| Q5  | Framework support                                                                                           | M10       | Framework-agnostic core. A Vue adapter first; React to be considered later.                                                                                  |
+| Q6  | Minimum browser versions                                                                                    | M0        | Desktop browsers and Chrome for Android: the last two major versions. iOS and iPadOS (all browsers): 16.4 or later.                                          |
+| Q7  | Is the versioning scheme (§4.1) acceptable?                                                                 | M0        | Revised: no bumps at milestone gates; release after all milestones and alpha validation (§4.2).                                                              |
+| Q8  | The name of the repository in the `webkrnl` organization                                                    | M14       | Open. The owner chooses later. See `project-names.md`.                                                                                                       |
+| Q9  | The error style of packages: thrown error classes (the code today) or `Result` values (the style documents) | M13       | **Answered (2026-12-17):** thrown error classes. All code throws, and a function that can throw has `@throws`. `Result` is a choice of the application.      |
+| Q10 | `const enum` or `as const` objects for named constants                                                      | M13       | **Answered (2026-12-17):** `as const` tuples, not `const enum`. A tuple is not exported globally. A public tuple is frozen. The checks are in `*.schema.ts`. |
+| Q11 | Where the tests live: `test/` of each package or colocated `*.spec.ts`                                      | M13       | **Answered (2026-12-17):** the tests are in `test/` or `tests/` of each package.                                                                             |
+| Q12 | The name of the server package: `server-core` or `global-core`                                              | M18       | Open. We prefer `server-core`.                                                                                                                               |

@@ -1,7 +1,8 @@
 # Architecture
 
 > **Status:** Agreed — 2026-10-01
-> **Precedence:** [`proposals/README.md`](proposals/README.md) > this document > the per-subsystem proposals in [`proposals/`](proposals).
+> **Precedence:** [`old-docs/proposals/README.md`](../old-docs/proposals/README.md) > this document > the per-subsystem proposals in [`old-docs/proposals/`](../old-docs/proposals).
+> **Recreated:** 2026-12-17. The documents of the first release line are in [`old-docs/`](../old-docs). This file keeps their section numbers, so every link of the form `ARCHITECTURE §n` in the code stays valid. The conventions for source files are in [§23](#23-source-conventions).
 > Where this document changes `proposals/README.md`, the change is listed in [§15 Amendments](#15-amendments-to-proposalsreadmemd). Amendments A1–A10 were merged into the README on 2026-10-01.
 
 ---
@@ -1086,3 +1087,39 @@ This section is the design of milestone M10. The monorepo is named **WebKrnl**, 
 1. `create` scaffolds the **vue** app and the **vanilla** app into temporary folders with `--local`, and installs them.
 2. Each app's generated tests pass.
 3. Each app is built with Vite and opened in real browsers (Playwright). The page reaches `IDLE`; the test sets the context offline, makes a change that waits in the Sync outbox, sets it online again, and the page shows that nothing waits.
+
+---
+
+## 23. Source conventions
+
+This section records how the source of a package is organized. It follows the code in `packages/core/src` and the rules in [`old-docs/contr.md`](../old-docs/contr.md). The full rules, with the points where the code and the rules disagree, are in the project skill `.claude/skills/webkrnl-conventions/`.
+
+### 23.1 Modules
+
+A **module** is a folder in `src/` with its own `index.ts`. A package gets modules when it documents more than one numbered section of this document (decided in M11). The `index.ts` of a module re-exports its public surface with named exports. It starts with a `@fileoverview` block.
+
+A module can have these files. Create a file only when the module needs it. Do not create empty files.
+
+| File                 | Holds                                                                                      |
+| -------------------- | ------------------------------------------------------------------------------------------ |
+| `<module>.types.ts`  | Interfaces (`I` prefix) and type aliases (`T` prefix). No runtime code.                    |
+| `<module>.const.ts`  | Constants: `as const` tuples and frozen tables. Every named literal is here.               |
+| `<module>.utils.ts`  | Constructors (`createX`, `makeX`) and helper functions.                                    |
+| `<module>.schema.ts` | Validators: the functions that work like `instanceof` for a type (`isX`, `canX`, schemas). |
+| `<module>.error.ts`  | Error classes. Each class sets a readonly `name`.                                          |
+| `<module>.ts`        | The main class or function of the module.                                                  |
+| `EXAMPLES.md`        | Runnable examples (see [`EXAMPLES-FORMAT.md`](EXAMPLES-FORMAT.md)).                        |
+| `FIXES.md`           | Open fixes. Delete it when the fixes merge.                                                |
+
+### 23.2 Names and types
+
+- An interface starts with `I` (`IUnitHandle`). A type alias or a generic parameter starts with `T` (`TGender`, `TBreathes`).
+- A public type has optional keys (`fn(optional?: string)`). A private type can have optional values (`string | undefined`).
+- Each type that is not only cosmetic has a constructor and a validator.
+- A string that has a meaning gets a name in `*.const.ts`. Use an `as const` tuple, and derive the type from it. Do not use `enum` or `const enum`. Do not export the tuple to the global scope. If it must be public, freeze it. The run-time checks (`isX`, `canX`) are in `*.schema.ts`.
+- All code throws. An error is a class in `*.error.ts`. A function or method that can throw, including an assertion, has a `@throws <Error>` tag. The library does not return `Result` objects. The application or the client can choose that style.
+- Tests are in `test/` or `tests/` of the package, not next to the source file.
+
+### 23.3 Open points
+
+The code does not follow every rule yet. For example, `packages/core/src` still has `const enum` declarations, and CC-08 replaces them. The list of the differences, and the plan to close them, is in [`proposals/CHANGE-CATEGORIES.md`](proposals/CHANGE-CATEGORIES.md) (items CC-07, CC-08 and CC-21).

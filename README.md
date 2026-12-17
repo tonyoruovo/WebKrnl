@@ -1,6 +1,6 @@
 # WebKrnl
 
-> **Status: pre-alpha (`0.0.2`).** The architecture is agreed. The kernel and its worker runtime (`@webkrnl/core`, M1 and M2), the three centralized subsystems (`@webkrnl/global-state`, `@webkrnl/queue`, `@webkrnl/notification`, M3), the pilot subsystems (`@webkrnl/logger`, `@webkrnl/consent`, M4), Window scope across subdomains (`@webkrnl/hub`, M5), the data foundation (`@webkrnl/crypto`, `@webkrnl/storage`, M6), and connectivity (`@webkrnl/network`, `@webkrnl/auth`, `@webkrnl/sync`, `@webkrnl/realtime`, M7), Global scope (the Global transport of `@webkrnl/realtime` and the [wire protocol](docs/WIRE-PROTOCOL.md), M8), and the product subsystems (`@webkrnl/settings`, `@webkrnl/translation`, `@webkrnl/analytics`, `@webkrnl/design-system`, M9) are built. M10 added the orchestrator (`@webkrnl/platform`), the Vue adapter (`@webkrnl/vue`) and the scaffolder (`npm init @webkrnl`, `@webkrnl/create`). Every milestone is built; the alpha tests in real React, Vue, Svelte and Astro projects come next. Nothing here is ready for production use, and every API shown below may change.
+> **Status: release candidate (`0.1.0-rc.2`).** The architecture is agreed. The kernel and its worker runtime (`@webkrnl/core`, M1 and M2), the three centralized subsystems (`@webkrnl/global-state`, `@webkrnl/queue`, `@webkrnl/notification`, M3), the pilot subsystems (`@webkrnl/logger`, `@webkrnl/consent`, M4), Window scope across subdomains (`@webkrnl/hub`, M5), the data foundation (`@webkrnl/crypto`, `@webkrnl/storage`, M6), and connectivity (`@webkrnl/network`, `@webkrnl/auth`, `@webkrnl/sync`, `@webkrnl/realtime`, M7), Global scope (the Global transport of `@webkrnl/realtime` and the [wire protocol](docs/WIRE-PROTOCOL.md), M8), and the product subsystems (`@webkrnl/settings`, `@webkrnl/translation`, `@webkrnl/analytics`, `@webkrnl/design-system`, M9) are built. M10 added the orchestrator (`@webkrnl/platform`), the Vue adapter (`@webkrnl/vue`) and the scaffolder (`npm init @webkrnl`, `@webkrnl/create`). Every milestone is built; the alpha tests in real React, Vue, Svelte and Astro projects come next. Nothing here is ready for production use, and every API shown below may change.
 >
 > **WebKrnl** is the name of the monorepo. Every package is in the npm scope `@webkrnl` (chosen on 2026-10-06; until then the placeholder was `@platform`).
 
@@ -27,7 +27,7 @@ Web apps lose their connection, run out of storage, and hit unexpected errors. T
 
 The full design is in [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
-## Packages (planned)
+## Packages
 
 Each subsystem is its own package. Packages depend on each other through peer dependencies, and optional dependencies turn individual features on or off.
 
@@ -108,13 +108,18 @@ In-app WebViews are not supported. Packages can be imported in server-side rende
 ## Repository layout
 
 ```text
-docs/            architecture, plan and reports (start here)
-docs/proposals/  the original design proposals; docs/proposals/README.md is the authoritative model
+docs/            the current documents: architecture, plan, wire protocol, getting started, contributing, devlog, changelog
+docs/proposals/  the change categories (CHANGE-CATEGORIES.md) that feed the plan
+old-docs/        the documents of the first release line, kept for reference
+old-docs/proposals/  the original design proposals; old-docs/proposals/README.md is the authoritative model
 tests/           tests that span more than one package (the M9/M10 gates)
 packages/        one folder per package
+.claude/skills/  the project skill: coding and directory conventions
 ```
 
-Precedence when documents disagree: [`docs/proposals/README.md`](docs/proposals/README.md) > [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) > the per-subsystem proposals.
+Precedence when documents disagree: [`old-docs/proposals/README.md`](old-docs/proposals/README.md) > [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) > the per-subsystem proposals in `old-docs/proposals/`.
+
+New here? Start with [`docs/getting-started.md`](docs/getting-started.md). To change the code, read [`docs/contributing.md`](docs/contributing.md).
 
 ## Development
 
@@ -154,13 +159,13 @@ node packages/create/src/cli.ts ../try-webkrnl --template vue --local .
 
 Changes are in [`CHANGELOG.md`](CHANGELOG.md).
 
-> **CI is deferred.** A GitHub Actions workflow exists in `.github/workflows/ci.yml` but is not enabled yet. Until then, run `pnpm check` locally.
+> **CI.** The workflow `.github/workflows/ci.yml` runs on pushes to `master` and on every pull request. It runs the type-check, lint, format check, and the Node and browser tests. It does not run `check:docs`, `check:examples` or the build yet (CC-13 in [`docs/proposals/CHANGE-CATEGORIES.md`](docs/proposals/CHANGE-CATEGORIES.md)). Run `pnpm check` locally before you push.
 
 ## Roadmap
 
 | Milestone | Delivers                                                 |
 | --------- | -------------------------------------------------------- |
-| M0        | Tooling, monorepo, browser test matrix (CI deferred)     |
+| M0        | Tooling, monorepo, browser test matrix, CI               |
 | M1        | Kernel (`core`)                                          |
 | M2        | Worker hosts and transports                              |
 | M3        | Global State, Queue, Notification Center                 |
@@ -171,9 +176,19 @@ Changes are in [`CHANGELOG.md`](CHANGELOG.md).
 | M8        | Global scope                                             |
 | M9        | Translation, Settings, Analytics, Design System          |
 | M10       | Orchestrator, Vue adapter, scaffolder; final name chosen |
+| M11       | Core reorganization and cleanup                          |
+| M12       | Browser-API coverage (not started)                       |
+| M13       | Green build, first commit of the core restructure        |
+| M14       | CI                                                       |
+| M15       | Conventions across the repository                        |
+| M16       | Kernel capabilities                                      |
+| M17       | Reachability and storage                                 |
+| M18       | Server runtimes and wrappers                             |
+| M19       | UI adapters, scaffolder and documentation                |
+| M20       | Research and reference application                       |
 | Alpha     | Validation in real React, Vue, Svelte and Astro apps     |
 
-Milestones do not change the version: it stays `0.0.2` until every milestone is complete and alpha tests pass in real React, Vue, Svelte and Astro projects. Details and exit criteria are in [`docs/PLAN.md`](docs/PLAN.md).
+All packages share one version. The owner chose release candidates (`0.1.0-rc.N`) in October 2026, so that apps can install the packages before every milestone ends. Milestones do not change the version. The alpha tests in real React, Vue, Svelte and Astro projects are still to do. Details and exit criteria are in [`docs/PLAN.md`](docs/PLAN.md).
 
 ## License
 

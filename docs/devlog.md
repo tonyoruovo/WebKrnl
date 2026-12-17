@@ -1,0 +1,97 @@
+# Development log
+
+This log tells why the project changed. The list of what changed is in [`../CHANGELOG.md`](../CHANGELOG.md). The newest entry is at the top.
+
+An entry has a date, a title, and short paragraphs. State facts that you checked. Mark a guess as a guess. The first weekly report is in [`../old-docs/reports/2026/week-40.REPORT.md`](../old-docs/reports/2026/week-40.REPORT.md).
+
+---
+
+## 2026-12-17: the build is green again
+
+**What happened.** The owner made a green build the first priority, so the restructure of `core` can go to the remote. The plan and the change list were reordered: M13 is now "Green build and the first commit" (CC-33).
+
+**Findings.** `pnpm typecheck` reported 511 errors. The restructure renamed the public types of `core` with `I` and `T` prefixes, and moved code out of some files, for example `processor/worker.ts`. The other packages still used the old names. The `const enum` types also refused plain strings such as `'WARN'`.
+
+**What we did.** We replaced the enums with frozen tuples and validators (CC-08 for `core`), renamed the imports in 88 files, and repaired the `testing` and `worker` entry points. The rename script touched only names imported from `core`. We checked that it changed no string. In comments it changed one prose word, which we restored. The diagrams now show the new type names. We also finished CC-07.
+
+**Open.** A spec that never ran before (`shared.spec.ts`) has five failing tests. We skipped them and marked them. `check:docs` and `check:examples` are not green yet.
+
+---
+
+## 2026-12-17: answers of the owner to the first review
+
+**What happened.** The owner answered the open questions of the change list. The answers change four items and settle three questions of the plan.
+
+**Decisions.**
+
+- **All code throws.** A function that can throw, including an assertion, has a `@throws <Error>` tag. A `Result` object is an opinion, so the application or the client chooses it. (PLAN Q9, CC-06)
+- **`as const` tuples, not `const enum`.** A tuple is not exported to the global scope. If it must be public, it is frozen. The run-time checks are in `*.schema.ts`. (PLAN Q10, CC-08)
+- **Tests stay in `test/` or `tests/`.** (PLAN Q11, CC-07)
+- **CC-02 changed.** The kernel does not add `views.state`. A constructor for controls does it, and the TSDoc of `IControlInterface` links to it.
+- **CC-01 changed.** `{ retry: () => {} }` prints `[Function]`. A named function prints `[Function retry]`. We checked with Node that the three forms have the same `name` at run time. So the sanitizer compares the name with the key of the property. One case stays open: the shorthand `{ retry }`.
+- **CC-15 got a rule.** The user supplies the domain of the probe. It must not be `localhost`. Any request that reached the server counts, even with a 3xx, 4xx or 5xx status, or a CORS error.
+- **CC-12 is suspended** (it needs a polyfill). **CC-14 is deferred** and CC-04 waits for the owner. **CC-10 is on watch.**
+- **CC-03 is done.** The CI trigger was `main`, but the repository has `master` and `staging` only. The owner chose `master`. The workflow and the documents now say `master`.
+
+**Second round of answers (same day).**
+
+- `export * from` is allowed only in the package root barrel and in a barrel one directory level below `src`. We found five `storage` barrels two levels deep that break the rule. (C-03)
+- Validators are `isX` and `assertX` in `*.schema.ts`. We advise `function` declarations, because TypeScript refuses an assertion signature on an untyped `const` arrow function (TS2775). (C-05)
+- All I/O code goes in `*.io.ts`, and it returns cleanup functions where possible. Only `storage` has such a file today. (C-09)
+- Region markers are not added yet. (C-11)
+- A module-level `let` is allowed, but it is never exported. A getter and a setter give access. The existing `let` declarations in `core` follow this. (C-13)
+- The CI trigger is now `master`. (CC-03)
+- The answer that the owner labeled C-06 was about validators, which is C-05 in the conflict list. The literal rule (C-06) still has no answer.
+
+**Corrections to our documents.** The root README said that CI was missing. It is not. The README of `@webkrnl/core` listed `zod` as a peer dependency. The package has no such dependency (checked in `package.json` and in the sources).
+
+**What we did not do.** We changed no package code. The milestones M13 to M16 now follow the answers. The owner still has to answer C-03, C-06, C-09, C-11 and C-13 of the conflict list.
+
+---
+
+## 2026-12-17: feedback review and a new documentation structure
+
+**What happened.** The owner reviewed the state of the project and sent a long list: three missing features, nine issues and many requests for the codebase. We sorted every item into five levels, from low-hanging to advanced. The result is [`proposals/CHANGE-CATEGORIES.md`](proposals/CHANGE-CATEGORIES.md), with 32 items.
+
+**Findings that changed the plan.**
+
+- The "online state changes only on a tab switch" problem has two causes. The notes app replaced `env.online()` but not `env.subscribe()`, so a probe result cannot cause a new read. The library also has no first-class reachability source. (CC-15. We did not reproduce the first cause.)
+- The "double request" may not be a bug. The mock server of the notes app answers about half of the `PUT` calls with HTTP 500, and Network retries idempotent requests. The owner asked us not to change the retry behavior. (CC-10)
+- The logger edit in the working tree writes the whole source of a function into a log entry. The owner agreed to show only the name. (CC-01)
+- The question about `Symbol.dispose` has a good answer: it is not too late, because the change is additive. (CC-12)
+- A server handler for the wire protocol (CC-23) conflicts with the earlier decision "wire protocol only" (PLAN Q3). The owner must decide.
+- `pnpm check:docs` fails on the restructure of `core` that is not committed: 56 public members, mostly `const enum` members, have no TSDoc block. (CC-07)
+- The CI workflow runs on pushes to `main`, but the repository has no `main` branch. (CC-03)
+
+**What we did.**
+
+- `docs/` is now `old-docs/`. A new `docs/` holds the recreated ARCHITECTURE, PLAN, EXAMPLES-FORMAT and WIRE-PROTOCOL, and new pages.
+- We wrote the project skill `.claude/skills/webkrnl-conventions/`. It joins three style documents of the owner, `contr.md` and the code of `packages/core/src`. Where they disagree, the code wins, and `references/conflicts.md` lists each difference.
+- PLAN has milestones M13 to M20. M12 did not start.
+- We changed no package code.
+
+**What we could not do.** The shared conversation that the owner linked is a client-rendered page. Neither the agent nor the browser pane could read it. The owner supplied its answers as three files, and we used those.
+
+**Open.** The owner must choose the repository name, and answer PLAN Q8 to Q12.
+
+---
+
+## 2026-10-10: release candidates
+
+**What happened.** The packages got publish metadata and became release candidates: `0.1.0-rc.1`, then `0.1.0-rc.2`.
+
+**Notes.**
+
+- JSR needs a `jsr.json` in each package and a version for each `workspace:*` dependency. `scripts/jsr.ts` handles both. It calls the downloaded Deno program directly, because the npm wrapper of JSR fails on a path with spaces on Windows.
+- The GitHub Packages scope must match the owner of the packages. We made the `webkrnl` organization for this. The `publishConfig.registry` field of a package wins over the `--registry` flag.
+- JSR has no API for the runtime-compatibility settings of a package. The owner sets them in the web interface.
+- Vitest 5 and `vue-router` 5 arrived with the dependency updates. They needed one fix (`test.api`) and a wider peer range.
+- The owner runs every publish. The agent prepares the commands only.
+
+---
+
+## 2026-10-08: M11, the core reorganization
+
+**What happened.** The dead `src/` folder, three unused dependencies and `zod` in `wire.ts` were removed. `@webkrnl/core` got six module folders. Proposals moved to `docs/proposals/` (they are now in `old-docs/proposals/`).
+
+**Note.** The module convention started here: a package splits into modules only when it documents more than one numbered ARCHITECTURE section. The restructure of December 2026 goes further, with role files in each module (`*.types.ts`, `*.const.ts` and so on). See ARCHITECTURE §23.
