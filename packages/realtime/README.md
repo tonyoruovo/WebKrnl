@@ -40,7 +40,7 @@ The package starts its worker with `new Worker(new URL('./socket.worker.ts', imp
 ## Usage
 
 ```ts
-import { createRealtime, type RealtimeControl } from '@webkrnl/realtime';
+import { createRealtime, type IRealtimeControl } from '@webkrnl/realtime';
 
 const kernel = new Kernel(
   [
@@ -54,7 +54,7 @@ const kernel = new Kernel(
 );
 await kernel.start();
 
-const { commands, views } = kernel.unit<RealtimeControl>('realtime').control!;
+const { commands, views } = kernel.unit<IRealtimeControl>('realtime').control!;
 const stop = commands.subscribe('orders:u1', (data) => refreshOrders(data));
 await commands.publish('chat:42', { text: 'hi' });
 commands.presence('u2')?.status; // 'online'

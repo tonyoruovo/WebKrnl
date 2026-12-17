@@ -5,24 +5,24 @@ import { describe, expect, it } from 'vitest';
 import {
   REALTIME_ID,
   createRealtime,
-  type Frame,
-  type RealtimeControl,
-  type SocketLike,
+  type IFrame,
+  type IRealtimeControl,
+  type ISocketLike,
 } from '../src';
 
 describe('Realtime sign-out (ARCHITECTURE §5.1)', () => {
   it('drops the buffered publishes and the presence of the user, and keeps the listeners', async () => {
-    const sent: Frame[] = [];
+    const sent: IFrame[] = [];
     let accept = false;
-    const sockets: SocketLike[] = [];
-    const factory = (): SocketLike => {
-      const socket: SocketLike = {
+    const sockets: ISocketLike[] = [];
+    const factory = (): ISocketLike => {
+      const socket: ISocketLike = {
         readyState: 0,
         onopen: null,
         onmessage: null,
         onclose: null,
         onerror: null,
-        send: (data) => void sent.push(JSON.parse(String(data)) as Frame),
+        send: (data) => void sent.push(JSON.parse(String(data)) as IFrame),
         close() {
           (socket as { readyState: number }).readyState = 3;
         },
@@ -49,7 +49,7 @@ describe('Realtime sign-out (ARCHITECTURE §5.1)', () => {
       }) as ISubsystemDefinition,
     ]);
     await platform.start();
-    const realtime = platform.unit<RealtimeControl>(REALTIME_ID).control!;
+    const realtime = platform.unit<IRealtimeControl>(REALTIME_ID).control!;
     auth.signIn('u1');
     await platform.settle();
     realtime.commands.subscribe('chat', () => {});

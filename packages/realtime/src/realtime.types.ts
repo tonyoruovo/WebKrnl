@@ -1,40 +1,287 @@
 /**
  * @fileoverview
- * @summary The types of the Realtime subsystem: frames, protocol, sockets, state, options and the control interface.
- * @description
- * The processor `socket` owns the `WebSocket` and speaks a protocol of
- * {@linkcode Frame} objects. The unit on the main thread keeps the topics,
- * the listeners and the presence map (docs/ARCHITECTURE.md §19.4).
- *
- * @example
- * The default JSON frames
- * ```ts
- * // client --> server  {"type":"subscribe","topic":"chat"}
- * // server --> client  {"type":"message","topic":"chat","data":{"text":"hi"}}
- * ```
- *
+ * @summary The types of `@webkrnl/realtime`.
  * @author MathAid
  */
 
-import type { THostKind, IView } from '@webkrnl/core';
+import type {
+  IView,
+  IPacketEnvelope,
+  IControlInterface,
+  IScopeRelay,
+  THostKind,
+} from '@webkrnl/core';
 
-import type { GlobalOptions, GlobalWindowRelay } from './global';
+/**
+ * @summary What the feature needs from the Realtime socket. Realtime gives it.
+ * @public
+ */
+export interface ISocketBridge {
+  /**
+   * @summary The status of the socket.
+   */
+  readonly status: IView<TRealtimeStatus>;
+  /**
+   * @summary Sends a frame on a topic, without the publish buffer.
+   * @example
+   * Sending
+   * ```ts
+   * const sent = await bridge.send('platform:global', envelope);
+   * ```
+   * @param {string} topic The topic.
+   * @param {unknown} data The data.
+   * @returns {Promise<boolean>} `true` when the frame went out.
+   */
+  send(topic: string, data: unknown): Promise<boolean>;
+  /**
+   * @summary Listens to a topic. Realtime subscribes on the server, also after each reconnect.
+   * @example
+   * Listening
+   * ```ts
+   * const stop = bridge.subscribe('platform:global', (data) => receive(data));
+   * ```
+   * @param {string} topic The topic.
+   * @param {Function} listener Gets the data of each message.
+   * @returns {() => void} Stops listening.
+   */
+  subscribe(topic: string, listener: (data: unknown) => void): () => void;
+  /**
+   * @summary Listens to the acknowledgements of the server.
+   * @example
+   * Listening
+   * ```ts
+   * bridge.onAck((messageId) => outbox.delete(messageId));
+   * ```
+   * @param {Function} listener Gets the `messageId` of each acknowledged envelope.
+   * @returns {() => void} Stops listening.
+   */
+  onAck(listener: (messageId: string) => void): () => void;
+}
+
+/**
+ * @summary The Window relay that the feature gives to the hub (docs/ARCHITECTURE.md §20.2).
+ * @description It has the shape of `WindowRelay` of `@webkrnl/hub`.
+ * @public
+ */
+export interface IGlobalWindowRelay {
+  /**
+   * @summary Sends a Window envelope to the other connections of the same window id.
+   * @example
+   * Sending
+   * ```ts
+   * relay.publish(windowId, envelope);
+   * ```
+   * @param {string} windowId The window id.
+   * @param {IPacketEnvelope} envelope The envelope.
+   * @returns {void}
+   */
+  publish(windowId: string, envelope: IPacketEnvelope): void;
+  /**
+   * @summary Receives the Window envelopes of a window id.
+   * @example
+   * Receiving
+   * ```ts
+   * const stop = relay.subscribe(windowId, (envelope) => deliver(envelope));
+   * ```
+   * @param {string} windowId The window id.
+   * @param {Function} listener Gets each envelope.
+   * @returns {() => void} Stops receiving.
+   */
+  subscribe(windowId: string, listener: (envelope: IPacketEnvelope) => void): () => void;
+  /**
+   * @summary `true` while the socket is open or HTTP polling runs.
+   */
+  readonly connected: IView<boolean>;
+}
+
+/**
+ * @summary Options of the Global transport (`createRealtime({ global })`).
+ * @example
+ * Example 1: The socket only
+ * ```ts
+ * const global: IGlobalOptions = {};
+ * ```
+ * @example
+ * Example 2: With the HTTP fallback
+ * ```ts
+ * const global: IGlobalOptions = { http: 'https://rt.shop.example/global', ackTimeoutMs: 5000 };
+ * ```
+ * @public
+ */
+export interface IGlobalOptions {
+  /**
+   * @summary The base URL of the HTTP fallback (`<http>/publish`, `<http>/poll`). Without it, there is no fallback.
+   */
+  readonly http?: string;
+  /**
+   * @summary How long to wait for an acknowledgement before sending again, in milliseconds. The default is 10 000.
+   */
+  readonly ackTimeoutMs?: number;
+  /**
+   * @summary The largest number of envelopes in the outbox. The default is 500.
+   */
+  readonly maxOutbox?: number;
+  /**
+   * @summary How long the server may hold a poll, in milliseconds. The default is 25 000.
+   */
+  readonly pollTimeoutMs?: number;
+}
+
+/**
+ * @summary The state of the Global transport.
+ * @example
+ * Example 1: Online
+ * ```ts
+ * // { transport: 'socket', outbox: 0, sent: 12, received: 30, dropped: 0 }
+ * ```
+ * @example
+ * Example 2: Offline with work
+ * ```ts
+ * // { transport: 'none', outbox: 3, ... }
+ * ```
+ * @public
+ */
+export interface IGlobalData {
+  /**
+   * @summary How envelopes travel now.
+   */
+  transport: 'socket' | 'http' | 'none';
+  /**
+   * @summary The envelopes that wait for an acknowledgement.
+   */
+  outbox: number;
+  /**
+   * @summary The envelopes sent, repeats included.
+   */
+  sent: number;
+  /**
+   * @summary The envelopes received and given to the Queue.
+   */
+  received: number;
+  /**
+   * @summary The envelopes dropped: invalid, expired, or out of a full outbox.
+   */
+  dropped: number;
+}
+
+/**
+ * @summary The control interface of the Global transport.
+ * @public
+ */
+export interface IGlobalControl {
+  /**
+   * @summary The commands.
+   */
+  readonly commands: {
+    /**
+     * @summary Sends the outbox now, if a transport is available.
+     * @example
+     * After a long pause
+     * ```ts
+     * await commands.flush();
+     * ```
+     * @returns {Promise<void>} Resolves when the run ends.
+     */
+    flush(): Promise<void>;
+  };
+  /**
+   * @summary The views.
+   */
+  readonly views: {
+    /**
+     * @summary The state of the transport.
+     */
+    readonly state: IView<Partial<IGlobalData>>;
+  };
+}
+
+/**
+ * @summary One envelope in the outbox.
+ * @internal
+ */
+export interface IOutboxEntry {
+  readonly id: string;
+  readonly channel: string;
+  readonly wire: string;
+  readonly queuedAt: number;
+}
+
+/** @internal */
+export interface INotificationLike extends IControlInterface {
+  readonly commands: { attachRelay(relay: IScopeRelay): () => void };
+}
+
+/** @internal */
+export interface IQueueLike extends IControlInterface {
+  readonly commands: { ingest(envelope: IPacketEnvelope): Promise<boolean> };
+}
+
+/** @internal */
+export interface IStoredOutbox {
+  set(key: string, value: Omit<IOutboxEntry, 'id'>): Promise<void>;
+  delete(key: string): Promise<void>;
+  entries(): Promise<Array<{ key: string; value: Omit<IOutboxEntry, 'id'> }>>;
+  clear(): Promise<void>;
+}
+
+/** @internal */
+export interface IStorageLike extends IControlInterface {
+  readonly commands: {
+    collection(definition: { name: string; maxEntries?: number }): IStoredOutbox;
+  };
+}
+
+/** @internal */
+export interface INetworkLike extends IControlInterface {
+  readonly commands: {
+    request<T = unknown>(config: {
+      url: string;
+      method?: 'GET' | 'POST';
+      body?: unknown;
+      query?: Record<string, string>;
+      timeoutMs?: number;
+      background?: boolean;
+      retries?: number;
+      signal?: AbortSignal;
+    }): Promise<{ readonly data: T }>;
+  };
+  readonly views: { readonly state: IView<{ readonly online?: boolean }> };
+}
+
+/**
+ * @summary The part of Global State that Realtime uses.
+ * @internal
+ */
+export interface IGlobalStateLike extends IControlInterface {
+  readonly views: { readonly state: IView<{ readonly online?: boolean }> };
+}
+
+/**
+ * @summary The part of Auth that Realtime uses.
+ * @internal
+ */
+export interface IAuthLike extends IControlInterface {
+  readonly commands: { accessToken(): string | null };
+  readonly views: {
+    readonly state: IView<{ readonly status?: string; readonly expiresAt?: number | null }>;
+  };
+}
 
 /**
  * @summary One message of the Realtime protocol.
  * @example
  * Example 1: A subscription
  * ```ts
- * const frame: Frame = { type: 'subscribe', topic: 'chat' };
+ * const frame: IFrame = { type: 'subscribe', topic: 'chat' };
  * ```
  * @example
  * Example 2: Presence
  * ```ts
- * const frame: Frame = { type: 'presence', data: { peer: 'u2', status: 'away' } };
+ * const frame: IFrame = { type: 'presence', data: { peer: 'u2', status: 'away' } };
  * ```
  * @public
  */
-export interface Frame {
+export interface IFrame {
   /**
    * @summary The kind of frame.
    */
@@ -63,19 +310,19 @@ export interface Frame {
  * @example
  * Example 1: The default
  * ```ts
- * const protocol: RealtimeProtocol = { encode: (frame) => JSON.stringify(frame), decode: (raw) => JSON.parse(String(raw)) };
+ * const protocol: IRealtimeProtocol = { encode: (frame) => JSON.stringify(frame), decode: (raw) => JSON.parse(String(raw)) };
  * ```
  * @example
  * Example 2: A server with another shape
  * ```ts
- * const protocol: RealtimeProtocol = {
+ * const protocol: IRealtimeProtocol = {
  *   encode: (f) => JSON.stringify({ op: f.type, ch: f.topic, d: f.data }),
  *   decode: (raw) => { const m = JSON.parse(String(raw)); return { type: m.op, topic: m.ch, data: m.d }; },
  * };
  * ```
  * @public
  */
-export interface RealtimeProtocol {
+export interface IRealtimeProtocol {
   /**
    * @summary Turns a frame into socket data.
    * @example
@@ -83,10 +330,10 @@ export interface RealtimeProtocol {
    * ```ts
    * encode: (frame) => JSON.stringify(frame)
    * ```
-   * @param {Frame} frame The frame.
+   * @param {IFrame} frame The frame.
    * @returns {string | ArrayBuffer} The data to send.
    */
-  encode(frame: Frame): string | ArrayBuffer;
+  encode(frame: IFrame): string | ArrayBuffer;
   /**
    * @summary Turns socket data into a frame, or `null` to ignore it.
    * @example
@@ -95,16 +342,16 @@ export interface RealtimeProtocol {
    * decode: (raw) => JSON.parse(String(raw))
    * ```
    * @param {string | ArrayBuffer} raw The data that arrived.
-   * @returns {Frame | null} The frame.
+   * @returns {IFrame | null} The frame.
    */
-  decode(raw: string | ArrayBuffer): Frame | null;
+  decode(raw: string | ArrayBuffer): IFrame | null;
 }
 
 /**
  * @summary The part of a `WebSocket` that the processor uses. Tests give a fake.
  * @public
  */
-export interface SocketLike {
+export interface ISocketLike {
   /**
    * @summary The state: 0 connecting, 1 open, 2 closing, 3 closed.
    */
@@ -154,19 +401,19 @@ export interface SocketLike {
  * @summary Makes a socket. The default is `new WebSocket(url, protocols)`.
  * @public
  */
-export type SocketFactory = (url: string, protocols?: string | string[]) => SocketLike;
+export type TSocketFactory = (url: string, protocols?: string | string[]) => ISocketLike;
 
 /**
  * @summary The status of the socket.
  * @public
  */
-export type RealtimeStatus = 'connecting' | 'open' | 'closing' | 'closed' | 'reconnecting';
+export type TRealtimeStatus = 'connecting' | 'open' | 'closing' | 'closed' | 'reconnecting';
 
 /**
  * @summary The presence of one peer.
  * @public
  */
-export interface Presence {
+export interface IPresence {
   /**
    * @summary `online`, `away` or `offline`.
    */
@@ -191,7 +438,7 @@ export interface Presence {
  * ```
  * @public
  */
-export interface RealtimeData {
+export interface IRealtimeData {
   /**
    * @summary The host of the socket processor, or `null` before it starts.
    */
@@ -199,7 +446,7 @@ export interface RealtimeData {
   /**
    * @summary The status of the socket.
    */
-  status: RealtimeStatus;
+  status: TRealtimeStatus;
   /**
    * @summary The reconnect attempts since the last open.
    */
@@ -215,7 +462,7 @@ export interface RealtimeData {
   /**
    * @summary The peers, by id.
    */
-  presence: Record<string, Presence>;
+  presence: Record<string, IPresence>;
   /**
    * @summary The published messages that the full buffer dropped.
    */
@@ -226,15 +473,15 @@ export interface RealtimeData {
  * @summary The payload of `realtime:connection-changed`.
  * @public
  */
-export interface ConnectionChanged {
+export interface IConnectionChanged {
   /**
    * @summary The status before.
    */
-  readonly from: RealtimeStatus;
+  readonly from: TRealtimeStatus;
   /**
    * @summary The status now.
    */
-  readonly to: RealtimeStatus;
+  readonly to: TRealtimeStatus;
   /**
    * @summary The reconnect attempts.
    */
@@ -245,7 +492,7 @@ export interface ConnectionChanged {
  * @summary The payload of `realtime:message`, for topics subscribed with `broadcast: true`.
  * @public
  */
-export interface RealtimeMessage {
+export interface IRealtimeMessage {
   /**
    * @summary The topic.
    */
@@ -274,7 +521,7 @@ export interface RealtimeMessage {
  * ```
  * @public
  */
-export interface RealtimeOptions {
+export interface IRealtimeOptions {
   /**
    * @summary The URL of the socket server.
    */
@@ -290,11 +537,11 @@ export interface RealtimeOptions {
   /**
    * @summary Makes the socket on the main thread. A worker always uses `WebSocket`.
    */
-  readonly socket?: SocketFactory;
+  readonly socket?: TSocketFactory;
   /**
    * @summary The protocol. The default is JSON frames.
    */
-  readonly protocol?: RealtimeProtocol;
+  readonly protocol?: IRealtimeProtocol;
   /**
    * @summary How the access token of Auth reaches the server: in the first frame, in the URL, or not at all (the default).
    * @description Prefer `message`: a URL can end up in the logs of servers and proxies, and a frame does not.
@@ -331,14 +578,14 @@ export interface RealtimeOptions {
   /**
    * @summary Turns on the Global transport: Global broadcasts and the Window relay through the server (docs/ARCHITECTURE.md §20).
    */
-  readonly global?: GlobalOptions;
+  readonly global?: IGlobalOptions;
 }
 
 /**
  * @summary The control interface of Realtime.
  * @public
  */
-export interface RealtimeControl {
+export interface IRealtimeControl {
   /**
    * @summary The commands.
    */
@@ -400,9 +647,9 @@ export interface RealtimeControl {
      * commands.presence('u2')?.status; // 'online'
      * ```
      * @param {string} peer The id of the peer.
-     * @returns {Presence | undefined} The presence.
+     * @returns {IPresence | undefined} The presence.
      */
-    presence(peer: string): Presence | undefined;
+    presence(peer: string): IPresence | undefined;
     /**
      * @summary Returns the Window relay of the Global transport, or `null` without the option `global`.
      * @description The window transport of `@webkrnl/hub` uses it (docs/ARCHITECTURE.md §20.2).
@@ -411,9 +658,9 @@ export interface RealtimeControl {
      * ```ts
      * client.setRelay(realtime.commands.windowRelay());
      * ```
-     * @returns {GlobalWindowRelay | null} The relay.
+     * @returns {IGlobalWindowRelay | null} The relay.
      */
-    windowRelay(): GlobalWindowRelay | null;
+    windowRelay(): IGlobalWindowRelay | null;
   };
   /**
    * @summary The views.
@@ -422,6 +669,6 @@ export interface RealtimeControl {
     /**
      * @summary The state of Realtime.
      */
-    readonly state: IView<Partial<RealtimeData>>;
+    readonly state: IView<Partial<IRealtimeData>>;
   };
 }

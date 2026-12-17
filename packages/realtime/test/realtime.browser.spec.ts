@@ -6,7 +6,7 @@ import type { ISubsystemDefinition } from '@webkrnl/core';
 import { createTestPlatform } from '@webkrnl/core/testing';
 import { afterEach, describe, expect, inject, it } from 'vitest';
 
-import { REALTIME_ID, createRealtime, type RealtimeControl } from '../src';
+import { REALTIME_ID, createRealtime, type IRealtimeControl } from '../src';
 
 declare module 'vitest' {
   export interface ProvidedContext {
@@ -29,7 +29,7 @@ async function start() {
   ]);
   platforms.push(platform);
   await platform.start();
-  return platform.unit<RealtimeControl>(REALTIME_ID).control!;
+  return platform.unit<IRealtimeControl>(REALTIME_ID).control!;
 }
 
 describe('Realtime in the browser', () => {

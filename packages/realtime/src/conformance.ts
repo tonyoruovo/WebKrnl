@@ -32,13 +32,13 @@
 
 import { WIRE_PROTOCOL_VERSION } from '@webkrnl/core';
 
-import type { Frame, SocketLike } from './types';
+import type { IFrame, ISocketLike } from './realtime.types';
 
 /**
  * @summary Options of {@linkcode runConformance}.
  * @public
  */
-export interface ConformanceOptions {
+export interface IConformanceOptions {
   /**
    * @summary The socket URL of the server.
    */
@@ -54,7 +54,7 @@ export interface ConformanceOptions {
   /**
    * @summary Makes a socket. The default is \`new WebSocket(url)\`.
    */
-  readonly socket?: (url: string) => SocketLike;
+  readonly socket?: (url: string) => ISocketLike;
   /**
    * @summary The \`fetch\` function for the HTTP rules. The default is the global \`fetch\`.
    */
@@ -79,7 +79,7 @@ export interface ConformanceOptions {
  * ```
  * @public
  */
-export interface ConformanceResult {
+export interface IConformanceResult {
   /**
    * @summary The rule: \`ping\`, \`ack\`, \`forward\`, \`window\`, \`refuse\`, \`http-publish\` or \`http-poll\`.
    */
@@ -129,12 +129,12 @@ export function testEnvelope(scope: 'global' | 'window', eventId: string): Recor
 
 /** A test client: one socket with a log of frames. */
 class Client {
-  readonly frames: Frame[] = [];
+  readonly frames: IFrame[] = [];
   private readonly waiters = new Set<() => void>();
-  private constructor(private readonly socket: SocketLike) {
+  private constructor(private readonly socket: ISocketLike) {
     socket.onmessage = (event) => {
       try {
-        this.frames.push(JSON.parse(String(event.data)) as Frame);
+        this.frames.push(JSON.parse(String(event.data)) as IFrame);
       } catch {
         return;
       }
@@ -142,8 +142,8 @@ class Client {
     };
   }
 
-  static open(options: ConformanceOptions): Promise<Client> {
-    const make = options.socket ?? ((url: string) => new WebSocket(url) as unknown as SocketLike);
+  static open(options: IConformanceOptions): Promise<Client> {
+    const make = options.socket ?? ((url: string) => new WebSocket(url) as unknown as ISocketLike);
     const socket = make(options.url);
     const client = new Client(socket);
     return new Promise((resolve, reject) => {
@@ -163,12 +163,12 @@ class Client {
     });
   }
 
-  send(frame: Frame): void {
+  send(frame: IFrame): void {
     this.socket.send(JSON.stringify(frame));
   }
 
   /** Waits for a frame that matches, or returns null after the timeout. */
-  wait(match: (frame: Frame) => boolean, timeoutMs: number): Promise<Frame | null> {
+  wait(match: (frame: IFrame) => boolean, timeoutMs: number): Promise<IFrame | null> {
     const found = this.frames.find(match);
     if (found) return Promise.resolve(found);
     return new Promise((resolve) => {
@@ -208,14 +208,14 @@ const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
  * const failed = (await runConformance({ url })).filter((r) => !r.passed);
  * if (failed.length > 0) throw new Error(failed.map((r) => \`\${r.rule}: \${r.detail}\`).join('\\n'));
  * ```
- * @param {ConformanceOptions} options The server, the token, and the timeouts.
- * @returns {Promise<ConformanceResult[]>} The results.
+ * @param {IConformanceOptions} options The server, the token, and the timeouts.
+ * @returns {Promise<IConformanceResult[]>} The results.
  * @public
  */
-export async function runConformance(options: ConformanceOptions): Promise<ConformanceResult[]> {
+export async function runConformance(options: IConformanceOptions): Promise<IConformanceResult[]> {
   const wait = options.timeoutMs ?? 2_000;
   const quiet = Math.min(500, wait); // how long "nothing arrives" is checked
-  const results: ConformanceResult[] = [];
+  const results: IConformanceResult[] = [];
   const record = (rule: string, passed: boolean, detail: string) =>
     results.push({ rule, passed, detail });
   let clients: Client[];

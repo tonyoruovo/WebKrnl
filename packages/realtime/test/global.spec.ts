@@ -23,9 +23,9 @@ import { afterEach, describe, expect, it } from 'vitest';
 import {
   REALTIME_ID,
   createRealtime,
-  type GlobalControl,
-  type GlobalOptions,
-  type RealtimeControl,
+  type IGlobalControl,
+  type IGlobalOptions,
+  type IRealtimeControl,
 } from '../src';
 
 import { GlobalServer } from './global-server';
@@ -37,7 +37,7 @@ afterEach(async () => {
 
 interface DeviceOptions {
   readonly environment?: IStaticEnvironment;
-  readonly global?: GlobalOptions;
+  readonly global?: IGlobalOptions;
   readonly network?: boolean;
   readonly extra?: ISubsystemDefinition[];
   readonly socket?: (url: string) => ReturnType<GlobalServer['connect']>;
@@ -102,8 +102,8 @@ async function device(server: GlobalServer, options: DeviceOptions = {}) {
     port: () => port!,
     received,
     errors,
-    global: kernel.unit<GlobalControl>(`${REALTIME_ID}/global`).control!,
-    realtime: kernel.unit<RealtimeControl>(REALTIME_ID).control!,
+    global: kernel.unit<IGlobalControl>(`${REALTIME_ID}/global`).control!,
+    realtime: kernel.unit<IRealtimeControl>(REALTIME_ID).control!,
   };
 }
 

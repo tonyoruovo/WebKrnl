@@ -33,7 +33,7 @@ import { createLogger } from '@webkrnl/logger';
 import { createNetwork } from '@webkrnl/network';
 import { createNotificationCenter } from '@webkrnl/notification';
 import { createQueue } from '@webkrnl/queue';
-import { createRealtime, type SocketLike } from '@webkrnl/realtime';
+import { createRealtime, type ISocketLike } from '@webkrnl/realtime';
 import {
   SETTINGS_ID,
   createSettings,
@@ -51,8 +51,8 @@ afterEach(async () => {
 });
 
 /** A socket server that accepts and answers pings. */
-function socket(): SocketLike {
-  const s: SocketLike = {
+function socket(): ISocketLike {
+  const s: ISocketLike = {
     readyState: 0,
     onopen: null,
     onmessage: null,

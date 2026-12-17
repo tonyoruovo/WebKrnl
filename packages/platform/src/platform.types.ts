@@ -22,7 +22,7 @@ import type { ILoggerControl, ILoggerOptions } from '@webkrnl/logger';
 import type { INetworkControl, INetworkOptions } from '@webkrnl/network';
 import type { INotificationControl, INotificationOptions } from '@webkrnl/notification';
 import type { IQueueControl, IQueueOptions } from '@webkrnl/queue';
-import type { RealtimeControl, RealtimeOptions } from '@webkrnl/realtime';
+import type { IRealtimeControl, IRealtimeOptions } from '@webkrnl/realtime';
 import type { SettingsControl, SettingsOptions } from '@webkrnl/settings';
 import type { StorageControl, StorageOptions } from '@webkrnl/storage';
 import type { SyncControl, SyncOptions } from '@webkrnl/sync';
@@ -91,7 +91,7 @@ export interface IPlatformControls {
   /**
    * @summary Realtime.
    */
-  readonly realtime: RealtimeControl;
+  readonly realtime: IRealtimeControl;
   /**
    * @summary Translation.
    */
@@ -186,7 +186,7 @@ export interface IPlatformOptions {
   /**
    * @summary Realtime. Off unless its options (with the URL) are given.
    */
-  readonly realtime?: false | RealtimeOptions;
+  readonly realtime?: false | IRealtimeOptions;
   /**
    * @summary Translation.
    */

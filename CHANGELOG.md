@@ -34,6 +34,8 @@ Each package is split into role files, its types use the `I` and `T` prefixes, i
 
 - `@webkrnl/queue`: 13 types renamed (`IQueueControl`, `IDeadLetter`, `TRejectionReason`, ...); the typed errors already existed; the retry timer in `queue.io.ts`.
 
+- `@webkrnl/realtime`: 30 types renamed (`IRealtimeControl`, `TSocketFactory`, `IConformanceOptions`, ...); the root and `socket/` have their own role files; `SocketOperationError` replaces a bare `Error`; timers in `realtime.io.ts`, the WebSocket and the heartbeat timers in `socket/socket.io.ts`. Exception to C-09: `conformance.ts` (the entry `@webkrnl/realtime/conformance`, a tool for server teams) stays whole.
+
 ### `@webkrnl/analytics` follows the conventions (2026-12-17, CC-21)
 
 - **Breaking (types):** `AnalyticsControl`, `AnalyticsData`, `AnalyticsBatch`, `AnalyticsEvent`, `AnalyticsOptions` and `HistogramSummary` are now `IAnalyticsControl`, `IAnalyticsData`, `IAnalyticsBatch`, `IAnalyticsEvent`, `IAnalyticsOptions` and `IHistogramSummary`.

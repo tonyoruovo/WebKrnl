@@ -25,15 +25,39 @@
  * @example
  * Using it from another subsystem
  * ```ts
- * import type { RealtimeControl } from '@webkrnl/realtime';
+ * import type { IRealtimeControl } from '@webkrnl/realtime';
  *
- * ctx.dependency<RealtimeControl>('realtime')?.commands.subscribe('orders', (data) => refresh(data));
+ * ctx.dependency<IRealtimeControl>('realtime')?.commands.subscribe('orders', (data) => refresh(data));
  * ```
  *
  * @author MathAid
  */
 
-export * from './global';
 export * from './socket';
-export * from './realtime';
-export * from './types';
+export { createGlobalFeature, windowTopic } from './global';
+export {
+  GLOBAL_OUTBOX,
+  GLOBAL_TOPIC,
+  REALTIME_CONNECTION_CHANGED,
+  REALTIME_ID,
+  REALTIME_MESSAGE,
+} from './realtime.const';
+export { createRealtime } from './realtime';
+export type {
+  IConnectionChanged,
+  IFrame,
+  IGlobalControl,
+  IGlobalData,
+  IGlobalOptions,
+  IGlobalWindowRelay,
+  IPresence,
+  IRealtimeControl,
+  IRealtimeData,
+  IRealtimeMessage,
+  IRealtimeOptions,
+  IRealtimeProtocol,
+  TRealtimeStatus,
+  ISocketBridge,
+  TSocketFactory,
+  ISocketLike,
+} from './realtime.types';

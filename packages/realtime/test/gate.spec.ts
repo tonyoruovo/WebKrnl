@@ -16,7 +16,7 @@ import { createQueue } from '@webkrnl/queue';
 import { createStorage } from '@webkrnl/storage';
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { REALTIME_ID, createRealtime, type GlobalControl } from '../src';
+import { REALTIME_ID, createRealtime, type IGlobalControl } from '../src';
 
 import { GlobalServer } from './global-server';
 
@@ -68,7 +68,7 @@ async function device(server: GlobalServer, database: string, environment: IStat
   );
   kernels.push(kernel);
   await kernel.start();
-  const global = kernel.unit<GlobalControl>(`${REALTIME_ID}/global`).control!;
+  const global = kernel.unit<IGlobalControl>(`${REALTIME_ID}/global`).control!;
   return { kernel, port: () => port!, received, global };
 }
 

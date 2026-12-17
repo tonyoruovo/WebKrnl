@@ -32,226 +32,40 @@ import {
   type IProcessorScope,
 } from '@webkrnl/core';
 
-import type { Frame, RealtimeProtocol, RealtimeStatus, SocketFactory, SocketLike } from '../types';
+import type {
+  IRealtimeProtocol,
+  IFrame,
+  TSocketFactory,
+  ISocketLike,
+  TRealtimeStatus,
+} from '../realtime.types';
 
-/**
- * @summary The configuration of the socket processor. The unit gives it to `setup`.
- * @public
- */
-export interface SocketConfig {
-  /**
-   * @summary The URL of the server.
-   */
-  readonly url: string;
-  /**
-   * @summary The WebSocket subprotocols.
-   */
-  readonly protocols?: string | string[];
-  /**
-   * @summary The protocol, as portable functions. The default is JSON frames.
-   */
-  readonly protocol?: unknown;
-  /**
-   * @summary How the token reaches the server.
-   */
-  readonly auth: 'query' | 'message' | false;
-  /**
-   * @summary The time between pings, in milliseconds.
-   */
-  readonly heartbeatMs: number;
-  /**
-   * @summary How long to wait for a pong, in milliseconds.
-   */
-  readonly heartbeatTimeoutMs: number;
-  /**
-   * @summary The reconnect attempts before giving up, or `null` for no limit.
-   */
-  readonly maxAttempts: number | null;
-  /**
-   * @summary The base wait of the reconnect backoff, in milliseconds.
-   */
-  readonly retryBaseMs: number;
-  /**
-   * @summary The published messages kept while disconnected.
-   */
-  readonly publishBuffer: number;
-}
-
-/**
- * @summary The requests that the socket processor handles.
- * @public
- */
-export type SocketRequest =
-  | {
-      /**
-       * @summary Opens the socket, or opens it again with a new token.
-       */
-      readonly op: 'connect';
-      /**
-       * @summary The access token, or `null`.
-       */
-      readonly token: string | null;
-    }
-  | {
-      /**
-       * @summary Closes the socket and stops reconnecting.
-       */
-      readonly op: 'disconnect';
-    }
-  | {
-      /**
-       * @summary Subscribes to a topic, now and after each reconnect.
-       */
-      readonly op: 'subscribe';
-      /**
-       * @summary The topic.
-       */
-      readonly topic: string;
-    }
-  | {
-      /**
-       * @summary Unsubscribes from a topic.
-       */
-      readonly op: 'unsubscribe';
-      /**
-       * @summary The topic.
-       */
-      readonly topic: string;
-    }
-  | {
-      /**
-       * @summary Sends data to a topic, or buffers it.
-       */
-      readonly op: 'publish';
-      /**
-       * @summary The topic.
-       */
-      readonly topic: string;
-      /**
-       * @summary The data.
-       */
-      readonly data: unknown;
-      /**
-       * @summary Buffers the frame while disconnected. The default is `true`.
-       * @description With `false`, the request returns `true` when the frame went out and
-       * `false` when the socket is not open. The Global outbox uses it, so it alone decides
-       * when to send again (docs/ARCHITECTURE.md §20.1).
-       */
-      readonly buffer?: boolean;
-    }
-  | {
-      /**
-       * @summary Tells the processor if the platform is online.
-       */
-      readonly op: 'online';
-      /**
-       * @summary `true` when online.
-       */
-      readonly online: boolean;
-    }
-  | {
-      /**
-       * @summary Returns the status.
-       */
-      readonly op: 'status';
-    }
-  | {
-      /**
-       * @summary Drops the publish buffer. The unit calls it on sign-out (ARCHITECTURE §5.1).
-       */
-      readonly op: 'reset';
-    };
-
-/**
- * @summary A note that the processor posts to the unit.
- * @public
- */
-export type SocketNote =
-  | {
-      /**
-       * @summary A change of the status.
-       */
-      readonly note: 'status';
-      /**
-       * @summary The status.
-       */
-      readonly status: RealtimeStatus;
-      /**
-       * @summary The reconnect attempts.
-       */
-      readonly attempts: number;
-      /**
-       * @summary The last error, or `null`.
-       */
-      readonly lastError: string | null;
-      /**
-       * @summary The messages that the full buffer dropped.
-       */
-      readonly dropped: number;
-    }
-  | {
-      /**
-       * @summary A message to a topic.
-       */
-      readonly note: 'message';
-      /**
-       * @summary The topic.
-       */
-      readonly topic: string;
-      /**
-       * @summary The data.
-       */
-      readonly data: unknown;
-    }
-  | {
-      /**
-       * @summary A presence frame.
-       */
-      readonly note: 'presence';
-      /**
-       * @summary The data of the frame.
-       */
-      readonly data: unknown;
-    }
-  | {
-      /**
-       * @summary The server accepted a publish on a reserved topic (docs/ARCHITECTURE.md §20.1).
-       */
-      readonly note: 'ack';
-      /**
-       * @summary The data of the frame: the `messageId` of the envelope.
-       */
-      readonly data: unknown;
-    };
+import { SocketOperationError } from './socket.error';
+import { after, every, openWebSocket } from './socket.io';
+import type {
+  ISocketProcessorOptions,
+  TSocketRequest,
+  ISocketConfig,
+  TSocketNote,
+} from './socket.types';
 
 /**
  * @summary The default protocol: one JSON object for each frame.
  * @public
  */
-export const JSON_PROTOCOL: RealtimeProtocol = {
+export const JSON_PROTOCOL: IRealtimeProtocol = {
   encode: (frame) => JSON.stringify(frame),
   decode: (raw) => {
     try {
       const value = JSON.parse(
         typeof raw === 'string' ? raw : new TextDecoder().decode(raw),
-      ) as Frame;
+      ) as IFrame;
       return value && typeof value.type === 'string' ? value : null;
     } catch {
       return null;
     }
   },
 };
-
-/**
- * @summary Options of {@linkcode createSocketProcessor}.
- * @public
- */
-export interface SocketProcessorOptions {
-  /**
-   * @summary Makes the socket. The default is `new WebSocket(url, protocols)`.
-   */
-  readonly socket?: SocketFactory;
-}
 
 /**
  * @summary Makes the socket processor of Realtime.
@@ -261,57 +75,56 @@ export interface SocketProcessorOptions {
  * ```ts
  * createSocketProcessor({ socket: (url) => new FakeSocket(url) });
  * ```
- * @param {SocketProcessorOptions} [options] The socket factory.
- * @returns {IProcessorModule<SocketRequest, unknown>} The processor.
+ * @param {ISocketProcessorOptions} [options] The socket factory.
+ * @returns {IProcessorModule<TSocketRequest, unknown>} The processor.
  * @public
  */
 export function createSocketProcessor(
-  options: SocketProcessorOptions = {},
-): IProcessorModule<SocketRequest, unknown> {
-  const make: SocketFactory =
-    options.socket ?? ((url, protocols) => new WebSocket(url, protocols) as unknown as SocketLike);
-  let config: SocketConfig | null = null;
-  let protocol: RealtimeProtocol = JSON_PROTOCOL;
+  options: ISocketProcessorOptions = {},
+): IProcessorModule<TSocketRequest, unknown> {
+  const make: TSocketFactory = options.socket ?? openWebSocket;
+  let config: ISocketConfig | null = null;
+  let protocol: IRealtimeProtocol = JSON_PROTOCOL;
   let scope: IProcessorScope | null = null;
-  let socket: SocketLike | null = null;
+  let socket: ISocketLike | null = null;
   let token: string | null = null;
   let online = true;
   let wanted = false;
   let attempts = 0;
   let lastError: string | null = null;
   let dropped = 0;
-  let status: RealtimeStatus = 'closed';
+  let status: TRealtimeStatus = 'closed';
   const topics = new Set<string>();
-  const buffer: Frame[] = [];
-  let reconnectTimer: ReturnType<typeof setTimeout> | undefined;
-  let pingTimer: ReturnType<typeof setInterval> | undefined;
-  let pongTimer: ReturnType<typeof setTimeout> | undefined;
+  const buffer: IFrame[] = [];
+  let cancelReconnect: (() => void) | undefined;
+  let stopPing: (() => void) | undefined;
+  let cancelPong: (() => void) | undefined;
 
-  const setStatus = (next: RealtimeStatus) => {
+  const setStatus = (next: TRealtimeStatus) => {
     status = next;
-    scope?.post({ note: 'status', status, attempts, lastError, dropped } satisfies SocketNote);
+    scope?.post({ note: 'status', status, attempts, lastError, dropped } satisfies TSocketNote);
   };
-  const send = (frame: Frame) => {
+  const send = (frame: IFrame) => {
     if (socket?.readyState !== 1) return false;
     socket.send(protocol.encode(frame));
     return true;
   };
   const stopHeartbeat = () => {
-    clearInterval(pingTimer);
-    clearTimeout(pongTimer);
-    pingTimer = undefined;
-    pongTimer = undefined;
+    stopPing?.();
+    cancelPong?.();
+    stopPing = undefined;
+    cancelPong = undefined;
   };
   const startHeartbeat = () => {
     stopHeartbeat();
     const c = config!;
-    pingTimer = setInterval(() => {
-      if (!send({ type: 'ping' }) || pongTimer) return;
-      pongTimer = setTimeout(() => {
+    stopPing = every(c.heartbeatMs, () => {
+      if (!send({ type: 'ping' }) || cancelPong) return;
+      cancelPong = after(c.heartbeatTimeoutMs, () => {
         lastError = `No pong within ${c.heartbeatTimeoutMs} ms.`;
         socket?.close(4000, 'heartbeat timeout');
-      }, c.heartbeatTimeoutMs);
-    }, c.heartbeatMs);
+      });
+    });
   };
 
   function open() {
@@ -321,7 +134,7 @@ export function createSocketProcessor(
     let url = c.url;
     if (c.auth === 'query' && token)
       url += `${url.includes('?') ? '&' : '?'}access_token=${encodeURIComponent(token)}`;
-    let current: SocketLike;
+    let current: ISocketLike;
     try {
       current = make(url, c.protocols);
     } catch (error) {
@@ -343,15 +156,19 @@ export function createSocketProcessor(
       if (socket !== current) return;
       const frame = protocol.decode(event.data as string | ArrayBuffer);
       if (!frame) return;
-      clearTimeout(pongTimer);
-      pongTimer = undefined;
+      cancelPong?.();
+      cancelPong = undefined;
       if (frame.type === 'ping') send({ type: 'pong' });
       else if (frame.type === 'message' && frame.topic !== undefined) {
-        scope?.post({ note: 'message', topic: frame.topic, data: frame.data } satisfies SocketNote);
+        scope?.post({
+          note: 'message',
+          topic: frame.topic,
+          data: frame.data,
+        } satisfies TSocketNote);
       } else if (frame.type === 'presence') {
-        scope?.post({ note: 'presence', data: frame.data } satisfies SocketNote);
+        scope?.post({ note: 'presence', data: frame.data } satisfies TSocketNote);
       } else if (frame.type === 'ack') {
-        scope?.post({ note: 'ack', data: frame.data } satisfies SocketNote);
+        scope?.post({ note: 'ack', data: frame.data } satisfies TSocketNote);
       }
     };
     current.onerror = () => {
@@ -369,7 +186,7 @@ export function createSocketProcessor(
 
   function retry() {
     const c = config!;
-    clearTimeout(reconnectTimer);
+    cancelReconnect?.();
     if (!wanted || !online) return setStatus('closed');
     if (c.maxAttempts !== null && attempts >= c.maxAttempts) {
       lastError = `Gave up after ${attempts} attempts.`;
@@ -378,18 +195,18 @@ export function createSocketProcessor(
     }
     attempts++;
     setStatus('reconnecting');
-    reconnectTimer = setTimeout(
-      open,
+    cancelReconnect = after(
       computeBackoff({
         base: c.retryBaseMs,
         attempts: attempts - 1,
         strategy: 'exponential-jitter',
       }),
+      open,
     );
   }
 
   function close(code: number, reason: string) {
-    clearTimeout(reconnectTimer);
+    cancelReconnect?.();
     stopHeartbeat();
     const current = socket;
     socket = null;
@@ -399,11 +216,11 @@ export function createSocketProcessor(
     }
   }
 
-  return defineProcessor<SocketRequest, unknown>({
+  return defineProcessor<TSocketRequest, unknown>({
     setup(processorScope, value) {
       scope = processorScope;
-      config = value as SocketConfig;
-      protocol = config.protocol ? fromPortable<RealtimeProtocol>(config.protocol) : JSON_PROTOCOL;
+      config = value as ISocketConfig;
+      protocol = config.protocol ? fromPortable<IRealtimeProtocol>(config.protocol) : JSON_PROTOCOL;
     },
 
     handle(request) {
@@ -432,7 +249,7 @@ export function createSocketProcessor(
           if (topics.delete(request.topic)) send({ type: 'unsubscribe', topic: request.topic });
           return status;
         case 'publish': {
-          const frame: Frame = { type: 'publish', topic: request.topic, data: request.data };
+          const frame: IFrame = { type: 'publish', topic: request.topic, data: request.data };
           if (request.buffer === false) return send(frame);
           if (!send(frame)) {
             buffer.push(frame);
@@ -447,7 +264,7 @@ export function createSocketProcessor(
           online = request.online;
           if (online) {
             attempts = 0;
-            clearTimeout(reconnectTimer);
+            cancelReconnect?.();
             open();
           } else {
             close(1001, 'offline');
@@ -461,7 +278,7 @@ export function createSocketProcessor(
         case 'status':
           return { status, attempts, lastError, dropped };
         default:
-          throw new Error(`Unknown Realtime operation "${(request as { op: string }).op}".`);
+          throw new SocketOperationError((request as { op: string }).op);
       }
     },
 

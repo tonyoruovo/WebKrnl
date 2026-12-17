@@ -20,7 +20,7 @@
  * ```ts
  * const kernel = new Kernel([createRealtime({ url: 'wss://rt.shop.example' })]);
  * await kernel.start();
- * const realtime = kernel.unit<RealtimeControl>(REALTIME_ID).control!;
+ * const realtime = kernel.unit<IRealtimeControl>(REALTIME_ID).control!;
  * realtime.commands.subscribe('chat:42', (data) => render(data));
  * ```
  *
@@ -28,63 +28,35 @@
  */
 
 import {
+  toPortable,
   createStore,
   defineSubsystem,
-  toPortable,
-  type IControlInterface,
-  type IProcessorDef,
-  type ISubsystemDefinition,
-  type IUnitContext,
-  type IView,
   watchSignOut,
+  type ISubsystemDefinition,
+  type IProcessorDef,
+  type IUnitContext,
 } from '@webkrnl/core';
 
-import { createGlobalFeature, type SocketBridge } from './global';
+import { createGlobalFeature } from './global';
+import { REALTIME_ID, REALTIME_CONNECTION_CHANGED, REALTIME_MESSAGE } from './realtime.const';
+import { every } from './realtime.io';
+import type {
+  IRealtimeOptions,
+  IRealtimeData,
+  IRealtimeControl,
+  ISocketBridge,
+  IAuthLike,
+  IConnectionChanged,
+  IRealtimeMessage,
+  IGlobalStateLike,
+  IPresence,
+} from './realtime.types';
 import {
   createSocketProcessor,
-  type SocketConfig,
-  type SocketNote,
-  type SocketRequest,
+  type ISocketConfig,
+  type TSocketRequest,
+  type TSocketNote,
 } from './socket';
-import type {
-  ConnectionChanged,
-  Presence,
-  RealtimeControl,
-  RealtimeData,
-  RealtimeMessage,
-  RealtimeOptions,
-} from './types';
-
-/**
- * @summary The id of the Realtime subsystem.
- * @public
- */
-export const REALTIME_ID = 'realtime';
-
-/**
- * @summary The Tab broadcast after each change of the socket status. The payload is a {@linkcode ConnectionChanged}.
- * @public
- */
-export const REALTIME_CONNECTION_CHANGED = 'realtime:connection-changed';
-
-/**
- * @summary The Tab broadcast for each message to a topic subscribed with `broadcast: true`. The payload is a {@linkcode RealtimeMessage}.
- * @public
- */
-export const REALTIME_MESSAGE = 'realtime:message';
-
-/** The part of Global State that Realtime uses. */
-interface GlobalStateLike extends IControlInterface {
-  readonly views: { readonly state: IView<{ readonly online?: boolean }> };
-}
-
-/** The part of Auth that Realtime uses. */
-interface AuthLike extends IControlInterface {
-  readonly commands: { accessToken(): string | null };
-  readonly views: {
-    readonly state: IView<{ readonly status?: string; readonly expiresAt?: number | null }>;
-  };
-}
 
 /**
  * @summary Makes the Realtime subsystem.
@@ -101,14 +73,14 @@ interface AuthLike extends IControlInterface {
  * createRealtime({ url: 'ws://test', hosts: ['virtual'], socket: (url) => server.connect(url) });
  * ```
  *
- * @param {RealtimeOptions} options The URL, hosts, socket factory, protocol, auth and timings.
- * @returns {ISubsystemDefinition<RealtimeData, RealtimeControl>} The definition, for the kernel.
+ * @param {IRealtimeOptions} options The URL, hosts, socket factory, protocol, auth and timings.
+ * @returns {ISubsystemDefinition<IRealtimeData, IRealtimeControl>} The definition, for the kernel.
  * @public
  */
 export function createRealtime(
-  options: RealtimeOptions,
-): ISubsystemDefinition<RealtimeData, RealtimeControl> {
-  const config: SocketConfig = {
+  options: IRealtimeOptions,
+): ISubsystemDefinition<IRealtimeData, IRealtimeControl> {
+  const config: ISocketConfig = {
     url: options.url,
     ...(options.protocols ? { protocols: options.protocols } : {}),
     ...(options.protocol ? { protocol: toPortable(options.protocol) } : {}),
@@ -119,7 +91,7 @@ export function createRealtime(
     retryBaseMs: options.retryBaseMs ?? 500,
     publishBuffer: options.publishBuffer ?? 100,
   };
-  const processor: IProcessorDef<SocketRequest, unknown> = {
+  const processor: IProcessorDef<TSocketRequest, unknown> = {
     id: 'socket',
     job: 'notifier',
     hosts: options.hosts ?? ['dedicated', 'virtual'],
@@ -133,9 +105,9 @@ export function createRealtime(
   const presenceTimeoutMs = options.presenceTimeoutMs ?? 60_000;
 
   // What the unit and its feature 'global' share: the socket, topics and acks.
-  let unitCtx: IUnitContext<RealtimeData> | null = null;
-  let callSocket: ((request: SocketRequest) => Promise<unknown>) | null = null;
-  const socketStatus = createStore<RealtimeData['status']>('closed');
+  let unitCtx: IUnitContext<IRealtimeData> | null = null;
+  let callSocket: ((request: TSocketRequest) => Promise<unknown>) | null = null;
+  const socketStatus = createStore<IRealtimeData['status']>('closed');
   const acks = new Set<(messageId: string) => void>();
   const reportError = (error: unknown) => unitCtx?.report(error);
   const showTopics = () => unitCtx?.state.update((s) => void (s.topics = [...listeners.keys()]));
@@ -163,7 +135,7 @@ export function createRealtime(
     };
   }
 
-  const bridge: SocketBridge = {
+  const bridge: ISocketBridge = {
     status: socketStatus.view,
     send: async (topic, data) =>
       callSocket
@@ -197,7 +169,7 @@ export function createRealtime(
         topics: [],
         presence: {},
         dropped: 0,
-      } as RealtimeData,
+      } as IRealtimeData,
       policy: {
         host: readable,
         status: readable,
@@ -210,15 +182,15 @@ export function createRealtime(
     },
 
     init(ctx) {
-      const handle = ctx.processor<SocketRequest, unknown>('socket');
+      const handle = ctx.processor<TSocketRequest, unknown>('socket');
       unitCtx = ctx;
       callSocket = (request) => handle.call(request);
-      const call = (request: SocketRequest) =>
+      const call = (request: TSocketRequest) =>
         handle.call(request).catch((error: unknown) => ctx.report(error));
       const token = () =>
         config.auth === false
           ? null
-          : (ctx.dependency<AuthLike>('auth')?.commands.accessToken() ?? null);
+          : (ctx.dependency<IAuthLike>('auth')?.commands.accessToken() ?? null);
 
       const stopHost = handle.status.subscribe(() => {
         const host = handle.status.getSnapshot().host;
@@ -234,7 +206,7 @@ export function createRealtime(
       ctx.state.update((s) => void (s.host = handle.status.getSnapshot().host));
 
       const stopPosts = handle.onPost((message) => {
-        const note = message as SocketNote;
+        const note = message as TSocketNote;
         if (note.note === 'ack') {
           for (const listener of [...acks]) listener(String(note.data));
         } else if (note.note === 'status') {
@@ -247,7 +219,7 @@ export function createRealtime(
             s.dropped = note.dropped;
           });
           if (from !== note.status) {
-            const payload: ConnectionChanged = { from, to: note.status, attempts: note.attempts };
+            const payload: IConnectionChanged = { from, to: note.status, attempts: note.attempts };
             ctx.port
               .send({ eventId: REALTIME_CONNECTION_CHANGED, payload, importance: 'HIGH' })
               .catch((error: unknown) => ctx.report(error));
@@ -261,7 +233,7 @@ export function createRealtime(
             }
           }
           if ((broadcastTopics.get(note.topic) ?? 0) > 0) {
-            const payload: RealtimeMessage = {
+            const payload: IRealtimeMessage = {
               topic: note.topic,
               data: note.data,
               receivedAt: Date.now(),
@@ -282,23 +254,19 @@ export function createRealtime(
       });
 
       // Peers without news become offline.
-      const sweep = setInterval(
-        () => {
-          const limit = Date.now() - presenceTimeoutMs;
-          const stale = Object.entries(ctx.state.get().presence).filter(
-            ([, p]) => p.status !== 'offline' && p.lastSeen < limit,
-          );
-          if (stale.length === 0) return;
-          ctx.state.update((s) => {
-            for (const [peer, p] of stale) s.presence[peer] = { ...p, status: 'offline' };
-          });
-        },
-        Math.min(presenceTimeoutMs, 10_000),
-      );
-      (sweep as { unref?: () => void }).unref?.();
+      const stopSweep = every(Math.min(presenceTimeoutMs, 10_000), () => {
+        const limit = Date.now() - presenceTimeoutMs;
+        const stale = Object.entries(ctx.state.get().presence).filter(
+          ([, p]) => p.status !== 'offline' && p.lastSeen < limit,
+        );
+        if (stale.length === 0) return;
+        ctx.state.update((s) => {
+          for (const [peer, p] of stale) s.presence[peer] = { ...p, status: 'offline' };
+        });
+      });
 
       let stopOnline: (() => void) | undefined;
-      const stopGlobal = ctx.watch<GlobalStateLike>('global-state', (globalState) => {
+      const stopGlobal = ctx.watch<IGlobalStateLike>('global-state', (globalState) => {
         stopOnline?.();
         stopOnline = undefined;
         if (!globalState) return;
@@ -318,7 +286,7 @@ export function createRealtime(
       const stopAuth =
         config.auth === false
           ? () => {}
-          : ctx.watch<AuthLike>('auth', (auth) => {
+          : ctx.watch<IAuthLike>('auth', (auth) => {
               stopToken?.();
               stopToken = undefined;
               if (!auth) return;
@@ -352,7 +320,7 @@ export function createRealtime(
         stopSignOut();
         stopHost();
         stopPosts();
-        clearInterval(sweep);
+        stopSweep();
         stopGlobal();
         stopOnline?.();
         stopAuth();
@@ -361,11 +329,11 @@ export function createRealtime(
     },
 
     control: (ctx) => {
-      const handle = () => ctx.processor<SocketRequest, unknown>('socket');
+      const handle = () => ctx.processor<TSocketRequest, unknown>('socket');
       const token = () =>
         config.auth === false
           ? null
-          : (ctx.dependency<AuthLike>('auth')?.commands.accessToken() ?? null);
+          : (ctx.dependency<IAuthLike>('auth')?.commands.accessToken() ?? null);
       return {
         commands: {
           connect: async () => void (await handle().call({ op: 'connect', token: token() })),
@@ -377,7 +345,7 @@ export function createRealtime(
           ) => addListener(topic, listener, subscribeOptions.broadcast === true),
           publish: async (topic: string, data: unknown) =>
             void (await handle().call({ op: 'publish', topic, data })),
-          presence: (peer: string): Presence | undefined => ctx.state.get().presence[peer],
+          presence: (peer: string): IPresence | undefined => ctx.state.get().presence[peer],
           windowRelay: () => global?.relay ?? null,
         },
         views: { state: ctx.state.readable },

@@ -27,33 +27,32 @@
  */
 
 import {
-  createDeduplicator,
   createStore,
+  createDeduplicator,
   decodeWire,
-  defineUnit,
   encodeWire,
+  defineUnit,
   watchSignOut,
-  type IControlInterface,
-  type IPacketEnvelope,
-  type IScopeRelay,
-  type IUnitContext,
   type IUnitDefinition,
-  type IView,
+  type IPacketEnvelope,
+  type IUnitContext,
 } from '@webkrnl/core';
 
-import type { RealtimeStatus } from './types';
-
-/**
- * @summary The reserved topic of Global envelopes.
- * @public
- */
-export const GLOBAL_TOPIC = 'platform:global';
-
-/**
- * @summary The Storage collection of the outbox.
- * @public
- */
-export const GLOBAL_OUTBOX = 'realtime.global-outbox';
+import { GLOBAL_TOPIC, GLOBAL_OUTBOX } from './realtime.const';
+import { every, sleep } from './realtime.io';
+import type {
+  ISocketBridge,
+  IGlobalOptions,
+  IGlobalData,
+  IGlobalControl,
+  IGlobalWindowRelay,
+  IOutboxEntry,
+  IStoredOutbox,
+  INetworkLike,
+  IQueueLike,
+  INotificationLike,
+  IStorageLike,
+} from './realtime.types';
 
 /**
  * @summary Returns the reserved topic of the Window relay for one window id.
@@ -71,230 +70,6 @@ export function windowTopic(windowId: string): string {
 }
 
 /**
- * @summary What the feature needs from the Realtime socket. Realtime gives it.
- * @public
- */
-export interface SocketBridge {
-  /**
-   * @summary The status of the socket.
-   */
-  readonly status: IView<RealtimeStatus>;
-  /**
-   * @summary Sends a frame on a topic, without the publish buffer.
-   * @example
-   * Sending
-   * ```ts
-   * const sent = await bridge.send('platform:global', envelope);
-   * ```
-   * @param {string} topic The topic.
-   * @param {unknown} data The data.
-   * @returns {Promise<boolean>} `true` when the frame went out.
-   */
-  send(topic: string, data: unknown): Promise<boolean>;
-  /**
-   * @summary Listens to a topic. Realtime subscribes on the server, also after each reconnect.
-   * @example
-   * Listening
-   * ```ts
-   * const stop = bridge.subscribe('platform:global', (data) => receive(data));
-   * ```
-   * @param {string} topic The topic.
-   * @param {Function} listener Gets the data of each message.
-   * @returns {() => void} Stops listening.
-   */
-  subscribe(topic: string, listener: (data: unknown) => void): () => void;
-  /**
-   * @summary Listens to the acknowledgements of the server.
-   * @example
-   * Listening
-   * ```ts
-   * bridge.onAck((messageId) => outbox.delete(messageId));
-   * ```
-   * @param {Function} listener Gets the `messageId` of each acknowledged envelope.
-   * @returns {() => void} Stops listening.
-   */
-  onAck(listener: (messageId: string) => void): () => void;
-}
-
-/**
- * @summary The Window relay that the feature gives to the hub (docs/ARCHITECTURE.md §20.2).
- * @description It has the shape of `WindowRelay` of `@webkrnl/hub`.
- * @public
- */
-export interface GlobalWindowRelay {
-  /**
-   * @summary Sends a Window envelope to the other connections of the same window id.
-   * @example
-   * Sending
-   * ```ts
-   * relay.publish(windowId, envelope);
-   * ```
-   * @param {string} windowId The window id.
-   * @param {IPacketEnvelope} envelope The envelope.
-   * @returns {void}
-   */
-  publish(windowId: string, envelope: IPacketEnvelope): void;
-  /**
-   * @summary Receives the Window envelopes of a window id.
-   * @example
-   * Receiving
-   * ```ts
-   * const stop = relay.subscribe(windowId, (envelope) => deliver(envelope));
-   * ```
-   * @param {string} windowId The window id.
-   * @param {Function} listener Gets each envelope.
-   * @returns {() => void} Stops receiving.
-   */
-  subscribe(windowId: string, listener: (envelope: IPacketEnvelope) => void): () => void;
-  /**
-   * @summary `true` while the socket is open or HTTP polling runs.
-   */
-  readonly connected: IView<boolean>;
-}
-
-/**
- * @summary Options of the Global transport (`createRealtime({ global })`).
- * @example
- * Example 1: The socket only
- * ```ts
- * const global: GlobalOptions = {};
- * ```
- * @example
- * Example 2: With the HTTP fallback
- * ```ts
- * const global: GlobalOptions = { http: 'https://rt.shop.example/global', ackTimeoutMs: 5000 };
- * ```
- * @public
- */
-export interface GlobalOptions {
-  /**
-   * @summary The base URL of the HTTP fallback (`<http>/publish`, `<http>/poll`). Without it, there is no fallback.
-   */
-  readonly http?: string;
-  /**
-   * @summary How long to wait for an acknowledgement before sending again, in milliseconds. The default is 10 000.
-   */
-  readonly ackTimeoutMs?: number;
-  /**
-   * @summary The largest number of envelopes in the outbox. The default is 500.
-   */
-  readonly maxOutbox?: number;
-  /**
-   * @summary How long the server may hold a poll, in milliseconds. The default is 25 000.
-   */
-  readonly pollTimeoutMs?: number;
-}
-
-/**
- * @summary The state of the Global transport.
- * @example
- * Example 1: Online
- * ```ts
- * // { transport: 'socket', outbox: 0, sent: 12, received: 30, dropped: 0 }
- * ```
- * @example
- * Example 2: Offline with work
- * ```ts
- * // { transport: 'none', outbox: 3, ... }
- * ```
- * @public
- */
-export interface GlobalData {
-  /**
-   * @summary How envelopes travel now.
-   */
-  transport: 'socket' | 'http' | 'none';
-  /**
-   * @summary The envelopes that wait for an acknowledgement.
-   */
-  outbox: number;
-  /**
-   * @summary The envelopes sent, repeats included.
-   */
-  sent: number;
-  /**
-   * @summary The envelopes received and given to the Queue.
-   */
-  received: number;
-  /**
-   * @summary The envelopes dropped: invalid, expired, or out of a full outbox.
-   */
-  dropped: number;
-}
-
-/**
- * @summary The control interface of the Global transport.
- * @public
- */
-export interface GlobalControl {
-  /**
-   * @summary The commands.
-   */
-  readonly commands: {
-    /**
-     * @summary Sends the outbox now, if a transport is available.
-     * @example
-     * After a long pause
-     * ```ts
-     * await commands.flush();
-     * ```
-     * @returns {Promise<void>} Resolves when the run ends.
-     */
-    flush(): Promise<void>;
-  };
-  /**
-   * @summary The views.
-   */
-  readonly views: {
-    /**
-     * @summary The state of the transport.
-     */
-    readonly state: IView<Partial<GlobalData>>;
-  };
-}
-
-/** One envelope in the outbox. */
-interface OutboxEntry {
-  readonly id: string;
-  readonly channel: string;
-  readonly wire: string;
-  readonly queuedAt: number;
-}
-
-interface NotificationLike extends IControlInterface {
-  readonly commands: { attachRelay(relay: IScopeRelay): () => void };
-}
-interface QueueLike extends IControlInterface {
-  readonly commands: { ingest(envelope: IPacketEnvelope): Promise<boolean> };
-}
-interface StoredOutbox {
-  set(key: string, value: Omit<OutboxEntry, 'id'>): Promise<void>;
-  delete(key: string): Promise<void>;
-  entries(): Promise<Array<{ key: string; value: Omit<OutboxEntry, 'id'> }>>;
-  clear(): Promise<void>;
-}
-interface StorageLike extends IControlInterface {
-  readonly commands: {
-    collection(definition: { name: string; maxEntries?: number }): StoredOutbox;
-  };
-}
-interface NetworkLike extends IControlInterface {
-  readonly commands: {
-    request<T = unknown>(config: {
-      url: string;
-      method?: 'GET' | 'POST';
-      body?: unknown;
-      query?: Record<string, string>;
-      timeoutMs?: number;
-      background?: boolean;
-      retries?: number;
-      signal?: AbortSignal;
-    }): Promise<{ readonly data: T }>;
-  };
-  readonly views: { readonly state: IView<{ readonly online?: boolean }> };
-}
-
-/**
  * @summary Makes the Global transport: the feature unit and its Window relay.
  * @description Realtime calls it when `createRealtime` gets the option `global`.
  * @example
@@ -303,18 +78,18 @@ interface NetworkLike extends IControlInterface {
  * const global = createGlobalFeature(bridge, options.global);
  * defineSubsystem({ ..., features: [global.unit] });
  * ```
- * @param {SocketBridge} bridge The socket of Realtime.
- * @param {GlobalOptions} [options] The fallback, the timeouts and the outbox size.
+ * @param {ISocketBridge} bridge The socket of Realtime.
+ * @param {IGlobalOptions} [options] The fallback, the timeouts and the outbox size.
  * @returns The feature unit, and the Window relay for the hub.
  * @public
  */
 export function createGlobalFeature(
-  bridge: SocketBridge,
-  options: GlobalOptions = {},
-): { unit: IUnitDefinition<GlobalData, GlobalControl>; relay: GlobalWindowRelay } {
+  bridge: ISocketBridge,
+  options: IGlobalOptions = {},
+): { unit: IUnitDefinition<IGlobalData, IGlobalControl>; relay: IGlobalWindowRelay } {
   const ackTimeoutMs = options.ackTimeoutMs ?? 10_000;
   const maxOutbox = options.maxOutbox ?? 500;
-  const outbox = new Map<string, OutboxEntry>();
+  const outbox = new Map<string, IOutboxEntry>();
   const sentAt = new Map<string, number>();
   const connected = createStore(false);
   const windowListeners = new Map<string, Set<(envelope: IPacketEnvelope) => void>>();
@@ -322,10 +97,10 @@ export function createGlobalFeature(
   // The envelopes that this tab sent. A poll, or a server, can send them back: they are dropped.
   const own = createDeduplicator(1000);
   const isOwn = (envelope: IPacketEnvelope) => own.seen(envelope.metadata.messageId);
-  let context: IUnitContext<GlobalData> | null = null;
+  let context: IUnitContext<IGlobalData> | null = null;
   let flush: () => Promise<void> = async () => {};
 
-  const relay: GlobalWindowRelay = {
+  const relay: IGlobalWindowRelay = {
     publish: (windowId, envelope) => enqueue(windowTopic(windowId), envelope),
     subscribe(windowId, listener) {
       let set = windowListeners.get(windowId);
@@ -373,7 +148,7 @@ export function createGlobalFeature(
       return;
     }
     own.seen(envelope.metadata.messageId);
-    const entry: OutboxEntry = {
+    const entry: IOutboxEntry = {
       id: envelope.metadata.messageId,
       channel,
       wire,
@@ -392,7 +167,7 @@ export function createGlobalFeature(
     void flush();
   }
 
-  let store: StoredOutbox | null = null;
+  let store: IStoredOutbox | null = null;
   const count = () => context?.state.update((s) => void (s.outbox = outbox.size));
   function remove(id: string) {
     if (!outbox.delete(id)) return;
@@ -402,7 +177,7 @@ export function createGlobalFeature(
   }
 
   const readable = { readable: true } as const;
-  const unit = defineUnit<GlobalData, GlobalControl>({
+  const unit = defineUnit<IGlobalData, IGlobalControl>({
     id: 'global',
     requires: [
       { target: 'notification', kind: 'optional' },
@@ -412,7 +187,7 @@ export function createGlobalFeature(
       { target: 'auth', kind: 'optional' },
     ],
     state: {
-      initial: { transport: 'none', outbox: 0, sent: 0, received: 0, dropped: 0 } as GlobalData,
+      initial: { transport: 'none', outbox: 0, sent: 0, received: 0, dropped: 0 } as IGlobalData,
       policy: {
         transport: readable,
         outbox: readable,
@@ -429,16 +204,16 @@ export function createGlobalFeature(
       let again = false;
       let poller: AbortController | null = null;
 
-      const network = () => ctx.dependency<NetworkLike>('network');
+      const network = () => ctx.dependency<INetworkLike>('network');
       const online = () => network()?.views.state.getSnapshot().online ?? true;
-      const transport = (): GlobalData['transport'] => {
+      const transport = (): IGlobalData['transport'] => {
         if (bridge.status.getSnapshot() === 'open') return 'socket';
         if (options.http && network() && online()) return 'http';
         return 'none';
       };
       const ingest = (envelope: IPacketEnvelope) => {
         ctx.state.update((s) => void s.received++);
-        const queue = ctx.dependency<QueueLike>('queue');
+        const queue = ctx.dependency<IQueueLike>('queue');
         if (!queue) return;
         // The Queue drops repeats by messageId, our own envelope included.
         queue.commands.ingest(envelope).catch((error: unknown) => ctx.report(error));
@@ -451,7 +226,7 @@ export function createGlobalFeature(
         for (const listener of [...(windowListeners.get(windowId) ?? [])]) listener(envelope);
       };
 
-      async function sendOne(entry: OutboxEntry, via: GlobalData['transport']): Promise<boolean> {
+      async function sendOne(entry: IOutboxEntry, via: IGlobalData['transport']): Promise<boolean> {
         const envelope = JSON.parse(entry.wire) as unknown;
         if (via === 'socket') {
           const sent = await bridge.send(entry.channel, envelope);
@@ -526,7 +301,7 @@ export function createGlobalFeature(
             for (const item of response.data?.envelopes ?? []) deliver(item.channel, item.envelope);
           } catch {
             if (signal.aborted) return;
-            await new Promise((resolve) => setTimeout(resolve, 1_000));
+            await sleep(1_000);
           }
         }
       }
@@ -554,20 +329,20 @@ export function createGlobalFeature(
       const stopAcks = bridge.onAck((id) => remove(id));
       const stopGlobal = bridge.subscribe(GLOBAL_TOPIC, (data) => deliver(GLOBAL_TOPIC, data));
       let stopNetworkView: (() => void) | undefined;
-      const stopNetwork = ctx.watch<NetworkLike>('network', (control) => {
+      const stopNetwork = ctx.watch<INetworkLike>('network', (control) => {
         stopNetworkView?.();
         stopNetworkView = control?.views.state.subscribe(sync);
         sync();
       });
       let detach: (() => void) | undefined;
-      const stopNotification = ctx.watch<NotificationLike>('notification', (notification) => {
+      const stopNotification = ctx.watch<INotificationLike>('notification', (notification) => {
         detach?.();
         detach = notification?.commands.attachRelay({
           scope: 'global',
           publish: (envelope) => enqueue(GLOBAL_TOPIC, envelope),
         });
       });
-      const stopStorage = ctx.watch<StorageLike>('storage', (storage) => {
+      const stopStorage = ctx.watch<IStorageLike>('storage', (storage) => {
         store = storage
           ? storage.commands.collection({ name: GLOBAL_OUTBOX, maxEntries: maxOutbox })
           : null;
@@ -576,13 +351,13 @@ export function createGlobalFeature(
         // Envelopes of a session before a reload come back, and the ones of this session are stored.
         // Storage can answer before its coordinator is ready: try again a few times.
         const load = async (attempt: number): Promise<void> => {
-          let rows: Array<{ key: string; value: Omit<OutboxEntry, 'id'> }>;
+          let rows: Array<{ key: string; value: Omit<IOutboxEntry, 'id'> }>;
           try {
             rows = await bound.entries();
           } catch (error) {
             if (store !== bound) return;
             if (attempt >= 20) return ctx.report(error);
-            await new Promise((resolve) => setTimeout(resolve, 50 * (attempt + 1)));
+            await sleep(50 * (attempt + 1));
             return load(attempt + 1);
           }
           if (store !== bound) return;
@@ -605,8 +380,7 @@ export function createGlobalFeature(
         void load(0).catch((error: unknown) => ctx.report(error));
       });
       // Resend what waits too long for an acknowledgement.
-      const timer = setInterval(() => void flush(), Math.max(50, ackTimeoutMs / 2));
-      (timer as { unref?: () => void }).unref?.();
+      const stopResend = every(Math.max(50, ackTimeoutMs / 2), () => void flush());
       // Sign-out (ARCHITECTURE §5.1): the outbox holds the envelopes of the user.
       const stopSignOut = watchSignOut(ctx, async () => {
         outbox.clear();
@@ -619,7 +393,7 @@ export function createGlobalFeature(
       return () => {
         running = false;
         stopSignOut();
-        clearInterval(timer);
+        stopResend();
         poller?.abort();
         poller = null;
         detach?.();

@@ -13,13 +13,13 @@ import { Kernel } from '@webkrnl/core';
 import {
   REALTIME_ID,
   createRealtime,
-  type RealtimeControl,
-  type SocketLike,
+  type IRealtimeControl,
+  type ISocketLike,
 } from '@webkrnl/realtime';
 
 // A fake echo server: each publish comes back as a message to its topic.
-function echoSocket(): SocketLike {
-  const socket: SocketLike = {
+function echoSocket(): ISocketLike {
+  const socket: ISocketLike = {
     readyState: 0,
     onopen: null,
     onmessage: null,
@@ -52,7 +52,7 @@ const kernel = new Kernel([
   createRealtime({ url: 'wss://chat.example/socket', hosts: ['virtual'], socket: echoSocket }),
 ]);
 await kernel.start();
-const realtime = kernel.unit<RealtimeControl>(REALTIME_ID).control!;
+const realtime = kernel.unit<IRealtimeControl>(REALTIME_ID).control!;
 
 const room = new Promise<unknown>((resolve) => realtime.commands.subscribe('room:42', resolve));
 await realtime.commands.publish('room:42', { from: 'Ada', text: 'Hello!' });
@@ -79,14 +79,14 @@ import { Kernel } from '@webkrnl/core';
 import {
   REALTIME_ID,
   createRealtime,
-  type RealtimeControl,
-  type SocketLike,
+  type IRealtimeControl,
+  type ISocketLike,
 } from '@webkrnl/realtime';
 
-const sockets: SocketLike[] = [];
+const sockets: ISocketLike[] = [];
 const subscribes: string[] = [];
-function fakeSocket(): SocketLike {
-  const socket: SocketLike = {
+function fakeSocket(): ISocketLike {
+  const socket: ISocketLike = {
     readyState: 0,
     onopen: null,
     onmessage: null,
@@ -117,7 +117,7 @@ const kernel = new Kernel([
   }),
 ]);
 await kernel.start();
-const realtime = kernel.unit<RealtimeControl>(REALTIME_ID).control!;
+const realtime = kernel.unit<IRealtimeControl>(REALTIME_ID).control!;
 realtime.commands.subscribe('prices', () => {});
 realtime.commands.subscribe('orders', () => {});
 while (subscribes.length < 2) await wait(5);
@@ -155,16 +155,16 @@ import { createQueue } from '@webkrnl/queue';
 import {
   REALTIME_ID,
   createRealtime,
-  type GlobalControl,
-  type SocketLike,
+  type IGlobalControl,
+  type ISocketLike,
 } from '@webkrnl/realtime';
 
 // A fake server: it forwards a reserved topic to the other subscribers, then sends an ack.
-const subscribers = new Map<SocketLike, Set<string>>();
-function connect(): SocketLike {
-  const deliver = (to: SocketLike, frame: unknown) =>
+const subscribers = new Map<ISocketLike, Set<string>>();
+function connect(): ISocketLike {
+  const deliver = (to: ISocketLike, frame: unknown) =>
     setTimeout(() => to.onmessage?.({ data: JSON.stringify(frame) }), 1);
-  const socket: SocketLike = {
+  const socket: ISocketLike = {
     readyState: 0,
     onopen: null,
     onmessage: null,
@@ -223,7 +223,7 @@ async function device(name: string) {
     { router: queue.router },
   );
   await kernel.start();
-  const global = kernel.unit<GlobalControl>(`${REALTIME_ID}/global`).control!;
+  const global = kernel.unit<IGlobalControl>(`${REALTIME_ID}/global`).control!;
   return { kernel, port: () => port!, global };
 }
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));

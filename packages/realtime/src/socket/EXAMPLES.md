@@ -10,14 +10,14 @@
 
 ```ts file=main.ts
 import type { IProcessorScope } from '@webkrnl/core';
-import { createSocketProcessor, type SocketFactory, type SocketLike } from '@webkrnl/realtime';
+import { createSocketProcessor, type TSocketFactory, type ISocketLike } from '@webkrnl/realtime';
 
-class FakeSocket implements SocketLike {
+class FakeSocket implements ISocketLike {
   readyState = 0;
-  onopen: SocketLike['onopen'] = null;
-  onmessage: SocketLike['onmessage'] = null;
-  onclose: SocketLike['onclose'] = null;
-  onerror: SocketLike['onerror'] = null;
+  onopen: ISocketLike['onopen'] = null;
+  onmessage: ISocketLike['onmessage'] = null;
+  onclose: ISocketLike['onclose'] = null;
+  onerror: ISocketLike['onerror'] = null;
   constructor(readonly url: string) {
     setTimeout(() => {
       this.readyState = 1;
@@ -40,7 +40,7 @@ class FakeSocket implements SocketLike {
     this.readyState = 3;
   }
 }
-const socket: SocketFactory = (url) => new FakeSocket(url);
+const socket: TSocketFactory = (url) => new FakeSocket(url);
 
 const processor = createSocketProcessor({ socket });
 const posts: unknown[] = [];
@@ -85,19 +85,19 @@ The Global transport's own outbox (ARCHITECTURE §20.1) keeps every envelope unt
 
 ```ts file=main.ts
 import type { IProcessorScope } from '@webkrnl/core';
-import { createSocketProcessor, type SocketLike } from '@webkrnl/realtime';
+import { createSocketProcessor, type ISocketLike } from '@webkrnl/realtime';
 
-class SlowSocket implements SocketLike {
+class SlowSocket implements ISocketLike {
   readyState = 0; // connecting, and never gets further in this example
-  onopen: SocketLike['onopen'] = null;
-  onmessage: SocketLike['onmessage'] = null;
-  onclose: SocketLike['onclose'] = null;
-  onerror: SocketLike['onerror'] = null;
+  onopen: ISocketLike['onopen'] = null;
+  onmessage: ISocketLike['onmessage'] = null;
+  onclose: ISocketLike['onclose'] = null;
+  onerror: ISocketLike['onerror'] = null;
   constructor(readonly url: string) {}
   send() {}
   close() {}
 }
-const processor = createSocketProcessor({ socket: (url): SocketLike => new SlowSocket(url) });
+const processor = createSocketProcessor({ socket: (url): ISocketLike => new SlowSocket(url) });
 const scope: IProcessorScope = {
   host: 'virtual',
   shouldYield: () => false,

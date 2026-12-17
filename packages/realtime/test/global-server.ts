@@ -9,7 +9,7 @@
  */
 import { decodeWire } from '@webkrnl/core';
 
-import type { Frame, SocketLike } from '../src';
+import type { IFrame, ISocketLike } from '../src';
 
 interface Connection {
   readonly socket: FakeSocket;
@@ -19,7 +19,7 @@ interface Connection {
 export class GlobalServer {
   readonly connections: Connection[] = [];
   /** Every frame that a client sent. */
-  readonly received: Frame[] = [];
+  readonly received: IFrame[] = [];
   /** Envelopes for HTTP polls, with their position. */
   readonly log: Array<{ channel: string; envelope: unknown }> = [];
   /** Acks to drop before the next ones go out. */
@@ -30,7 +30,7 @@ export class GlobalServer {
   accept = true;
   private readonly polls = new Set<() => void>();
 
-  readonly connect = (url: string): SocketLike => {
+  readonly connect = (url: string): ISocketLike => {
     const socket = new FakeSocket(this, url);
     const connection = { socket, topics: new Set<string>() };
     this.connections.push(connection);
@@ -47,7 +47,7 @@ export class GlobalServer {
     for (const c of this.open) c.socket.serverClose(1006);
   }
 
-  handle(from: FakeSocket, frame: Frame): void {
+  handle(from: FakeSocket, frame: IFrame): void {
     this.received.push(frame);
     const connection = this.connections.find((c) => c.socket === from)!;
     if (frame.type === 'ping') return from.deliver({ type: 'pong' });
@@ -126,21 +126,21 @@ export class GlobalServer {
   }) as typeof globalThis.fetch;
 }
 
-export class FakeSocket implements SocketLike {
+export class FakeSocket implements ISocketLike {
   readyState = 0;
-  onopen: SocketLike['onopen'] = null;
-  onmessage: SocketLike['onmessage'] = null;
-  onclose: SocketLike['onclose'] = null;
-  onerror: SocketLike['onerror'] = null;
+  onopen: ISocketLike['onopen'] = null;
+  onmessage: ISocketLike['onmessage'] = null;
+  onclose: ISocketLike['onclose'] = null;
+  onerror: ISocketLike['onerror'] = null;
   constructor(
     private readonly server: GlobalServer,
     readonly url: string,
   ) {}
   send(data: string | ArrayBuffer): void {
-    const frame = JSON.parse(String(data)) as Frame;
+    const frame = JSON.parse(String(data)) as IFrame;
     setTimeout(() => this.readyState === 1 && this.server.handle(this, frame), 1);
   }
-  deliver(frame: Frame): void {
+  deliver(frame: IFrame): void {
     setTimeout(() => this.readyState === 1 && this.onmessage?.({ data: JSON.stringify(frame) }), 1);
   }
   close(code = 1000): void {
