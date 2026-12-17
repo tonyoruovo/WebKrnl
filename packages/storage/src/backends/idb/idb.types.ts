@@ -44,6 +44,7 @@ import type {
   ITransactionOp,
   ITransaction,
   TTransactionStrength,
+  TTransactionOpKind,
 } from '../../storage.types';
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -207,7 +208,7 @@ export interface IDBBackendConfig {
  *
  * @see {@link TIDBBufferedOp} for the full per-op shape.
  */
-export type TIDBOpKind = 'write' | 'delete' | 'clear';
+export type TIDBOpKind = TTransactionOpKind;
 
 /**
  * @summary A single buffered operation held inside an `IDBTransaction`.

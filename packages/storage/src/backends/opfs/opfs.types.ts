@@ -25,7 +25,10 @@ import type {
   ITransactionOp,
   ITransaction,
   TTransactionStrength,
+  TTransactionOpKind,
 } from '../../storage.types';
+
+import type { OPFS_EXECUTION_CONTEXTS } from './opfs.const';
 
 /**
  * @summary A `FileSystemSyncAccessHandle` (WebWorker-lib only), narrowed to the members this file calls.
@@ -76,7 +79,7 @@ export interface IOPFSFileHandleWithSync extends FileSystemFileHandle {
  * @see {@link IIOAdapterFactory}
  * @see {@link https://developer.mozilla.org/en-US/docs/Web/API/FileSystemSyncAccessHandle | MDN: FileSystemSyncAccessHandle}
  */
-export type TOPFSExecutionContext = 'worker' | 'main-thread';
+export type TOPFSExecutionContext = (typeof OPFS_EXECUTION_CONTEXTS)[number];
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Manifest
@@ -190,7 +193,7 @@ export type TManifestWire = Array<[TCanonicalKey, IManifestEntry]>;
  * Read-your-own-writes semantics (reading an uncommitted write within the
  * same transaction) is a pipeline-layer concern, not a WAL concern.
  */
-export type TWALOpKind = 'write' | 'delete' | 'clear';
+export type TWALOpKind = TTransactionOpKind;
 
 /**
  * A WAL op that records the intent to write a new entry (or overwrite an

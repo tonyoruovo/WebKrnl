@@ -61,3 +61,81 @@ export const STORAGE_QUOTA = 'storage:quota';
  * @public
  */
 export const STORAGE_CORRUPT = 'storage:corrupt';
+
+/**
+ * @summary Every key check.
+ * @description The values of {@linkcode TKeyCheck}, in a fixed order. The tuple is frozen.
+ * It is not exported from the package. Use {@linkcode isKeyCheck} to test a value.
+ * @constant
+ * @internal
+ */
+export const KEY_CHECKS = Object.freeze(['match', 'mismatch', 'unchecked'] as const);
+
+/**
+ * @summary Every underlying platform.
+ * @description The values of {@linkcode TUnderlyingPlatform}, in a fixed order. The tuple is frozen.
+ * It is not exported from the package. Use {@linkcode isUnderlyingPlatform} to test a value.
+ * @constant
+ * @internal
+ */
+export const UNDERLYING_PLATFORMS = Object.freeze([
+  'android',
+  'ios',
+  'win',
+  'unix',
+  'mac',
+  'safari',
+  'chrome',
+  'edge',
+  'firefox',
+  'opera',
+  'browser',
+  'iot',
+] as const);
+
+/**
+ * @summary Every backend kind.
+ * @description The values of {@linkcode TBackendKind}, in a fixed order. The tuple is frozen.
+ * It is not exported from the package. Use {@linkcode isBackendKind} to test a value.
+ * @constant
+ * @internal
+ */
+export const BACKEND_KINDS = Object.freeze([
+  'indexeddb',
+  'localstorage',
+  'sessionstorage',
+  'memory',
+  'opfs',
+  'cache',
+] as const);
+
+/**
+ * @summary Every transaction strength.
+ * @description The values of {@linkcode TTransactionStrength}, in a fixed order. The tuple is frozen.
+ * It is not exported from the package. Use {@linkcode isTransactionStrength} to test a value.
+ * @constant
+ * @internal
+ */
+export const TRANSACTION_STRENGTHS = Object.freeze([
+  'serializable',
+  'compensating',
+  'best-effort',
+] as const);
+
+/**
+ * @summary Every eviction policy.
+ * @description The values of {@linkcode TEvictionPolicy}, in a fixed order. The tuple is frozen.
+ * It is not exported from the package. Use {@linkcode isEvictionPolicy} to test a value.
+ * @constant
+ * @internal
+ */
+export const EVICTION_POLICIES = Object.freeze(['lru', 'lfu', 'fifo', 'user'] as const);
+
+/**
+ * @summary Every transaction op kind.
+ * @description The values of {@linkcode TTransactionOpKind}, in a fixed order. The tuple is frozen.
+ * It is not exported from the package. Use {@linkcode isTransactionOpKind} to test a value.
+ * @constant
+ * @internal
+ */
+export const TRANSACTION_OP_KINDS = Object.freeze(['write', 'delete', 'clear'] as const);

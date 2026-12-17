@@ -10,3 +10,4 @@ export type {
   TWebStorageOpKind,
   TWebStorageSnapshot,
 } from './webstorage.types';
+export { isWebStorageKind } from './webstorage.schema';

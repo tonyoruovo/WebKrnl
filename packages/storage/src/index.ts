@@ -73,7 +73,15 @@ export {
   TransactionStrengthError,
   UnknownTransactionError,
 } from './storage.error';
-export { isNil } from './storage.schema';
+export {
+  isNil,
+  isKeyCheck,
+  isUnderlyingPlatform,
+  isBackendKind,
+  isTransactionStrength,
+  isEvictionPolicy,
+  isTransactionOpKind,
+} from './storage.schema';
 export { createStorage } from './storage';
 export type {
   TBackendKind,

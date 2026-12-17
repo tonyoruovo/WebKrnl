@@ -8,6 +8,14 @@ import type { IStatePersistence, IPersistedState, THostKind, IView } from '@webk
 import type { ICryptoConfig } from '@webkrnl/crypto';
 
 import type { Collection, Batch } from './collection';
+import type {
+  KEY_CHECKS,
+  UNDERLYING_PLATFORMS,
+  BACKEND_KINDS,
+  TRANSACTION_STRENGTHS,
+  EVICTION_POLICIES,
+  TRANSACTION_OP_KINDS,
+} from './storage.const';
 
 /**
  * @summary A schema that can validate a value: a zod schema, or anything with the same `safeParse`.
@@ -893,7 +901,7 @@ export interface IDecoded {
  * Storage has no encryption.
  * @public
  */
-export type TKeyCheck = 'match' | 'mismatch' | 'unchecked';
+export type TKeyCheck = (typeof KEY_CHECKS)[number];
 
 /**
  * @summary The payload of `storage:quota`.
@@ -1144,19 +1152,7 @@ export interface IStorageControl {
  * separate data for native shells or browsers.
  * @public
  */
-export type TUnderlyingPlatform =
-  | 'android'
-  | 'ios'
-  | 'win'
-  | 'unix'
-  | 'mac'
-  | 'safari'
-  | 'chrome'
-  | 'edge'
-  | 'firefox'
-  | 'opera'
-  | 'browser'
-  | 'iot';
+export type TUnderlyingPlatform = (typeof UNDERLYING_PLATFORMS)[number];
 
 /**
  * @summary The parts of a canonical key, before {@linkcode buildCanonicalKey} joins them.
@@ -1214,8 +1210,7 @@ export type TCanonicalKey = `${string}:${TUnderlyingPlatform}:${number}:${string
  * @summary The kinds of backend.
  * @public
  */
-export type TBackendKind =
-  'indexeddb' | 'localstorage' | 'sessionstorage' | 'memory' | 'opfs' | 'cache';
+export type TBackendKind = (typeof BACKEND_KINDS)[number];
 
 /**
  * @summary The atomicity that a backend can give to a transaction.
@@ -1225,7 +1220,7 @@ export type TBackendKind =
  * - `best-effort`: in-process only, with no durability (memory).
  * @public
  */
-export type TTransactionStrength = 'serializable' | 'compensating' | 'best-effort';
+export type TTransactionStrength = (typeof TRANSACTION_STRENGTHS)[number];
 
 /**
  * @summary The wrapper of every stored value.
@@ -1324,7 +1319,7 @@ export interface IQuotaEstimate {
  * - `user`: the comparator that the caller gives.
  * @public
  */
-export type TEvictionPolicy = 'lru' | 'lfu' | 'fifo' | 'user';
+export type TEvictionPolicy = (typeof EVICTION_POLICIES)[number];
 
 /**
  * @summary The result of the probe of a backend.
@@ -1469,7 +1464,7 @@ export interface IReadOptions {
  * @summary The kinds of operation in a transaction.
  * @public
  */
-export type TTransactionOpKind = 'write' | 'delete' | 'clear';
+export type TTransactionOpKind = (typeof TRANSACTION_OP_KINDS)[number];
 
 /**
  * @summary A transaction of a backend: buffered operations that commit together.

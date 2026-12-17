@@ -40,6 +40,7 @@ import type {
   ITransactionOp,
   ITransaction,
   TTransactionStrength,
+  TTransactionOpKind,
 } from '../../storage.types';
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -161,7 +162,7 @@ export interface ICacheBackendConfig {
  *
  * @see {@link TCacheBufferedOp} for the full per-op shape.
  */
-export type TCacheOpKind = 'write' | 'delete' | 'clear';
+export type TCacheOpKind = TTransactionOpKind;
 
 /**
  * @summary A single buffered operation inside a `CacheTransaction`.

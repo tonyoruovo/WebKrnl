@@ -21,3 +21,12 @@ export const DEFAULT_PREFIX = '__storage__';
  * @internal
  */
 export const ENTRY_OVERHEAD_BYTES = 256;
+
+/**
+ * @summary Every web storage kind.
+ * @description The values of {@linkcode TWebStorageKind}, in a fixed order. The tuple is frozen.
+ * It is not exported from the package. Use {@linkcode isWebStorageKind} to test a value.
+ * @constant
+ * @internal
+ */
+export const WEB_STORAGE_KINDS = Object.freeze(['localstorage', 'sessionstorage'] as const);

@@ -29,3 +29,4 @@ export {
   writeManifest,
   writeWAL,
 } from './opfs.io';
+export { isOPFSExecutionContext } from './opfs.schema';

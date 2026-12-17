@@ -29,7 +29,10 @@ import type {
   ITransactionOp,
   ITransaction,
   TTransactionStrength,
+  TTransactionOpKind,
 } from '../../storage.types';
+
+import type { WEB_STORAGE_KINDS } from './webstorage.const';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Storage handle discriminator
@@ -59,7 +62,7 @@ import type {
  * super(window.sessionStorage, 'sessionstorage', config)
  * ```
  */
-export type TWebStorageKind = 'localstorage' | 'sessionstorage';
+export type TWebStorageKind = (typeof WEB_STORAGE_KINDS)[number];
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Backend configuration
@@ -145,7 +148,7 @@ export interface IWebStorageConfig {
  *
  * @see {@link TWebStorageBufferedOp} for the full per-op shape.
  */
-export type TWebStorageOpKind = 'write' | 'delete' | 'clear';
+export type TWebStorageOpKind = TTransactionOpKind;
 
 /**
  * @summary A single buffered operation held inside a `WebStorageTransaction`.
