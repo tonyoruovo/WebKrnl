@@ -6,6 +6,12 @@ The same history, with the reasons for each change, is in [`docs/devlog.md`](doc
 
 ## Unreleased (after 0.1.0-rc.2)
 
+### Structure of `core` (2026-12-17, CC-34)
+
+- Removed 19 files of `core` that had only comments. Every folder under a `src` has an `EXAMPLES.md`, and the examples sit next to the code they show. New examples for the validators, `toPromiseOutcome`, `deepFreeze`, `watchSignOut`, `DependencyGraph` and `canTransition`.
+- New check: `pnpm check:structure` (in `pnpm check`, `pnpm verify` and CI).
+- The coverage threshold applies to `unit/unit.ts`. The coverage no longer parses Markdown files.
+
 ### CI (2026-12-17)
 
 - CI runs `check:docs` and `check:examples`, and a new job builds every package and runs `release:check` and the JSR dry run.

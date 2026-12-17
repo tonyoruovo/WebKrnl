@@ -117,6 +117,7 @@ const copy = new Map(values); // the user duplicates the tab
 const duplicate = await resolveTabIdentity({
   storage: { getItem: (k) => copy.get(k) ?? null, setItem: (k, v) => void copy.set(k, v) },
   ids,
+  probeTimeoutMs: 1_000, // wait up to 1 s for an open tab to say that the id is taken
 });
 console.log('duplicated tab:', duplicate.id);
 

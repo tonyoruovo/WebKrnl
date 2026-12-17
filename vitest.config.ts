@@ -29,10 +29,11 @@ export default defineConfig({
   test: {
     coverage: {
       provider: 'v8',
-      include: ['packages/*/src/**'],
+      include: ['packages/*/src/**/*.ts'],
       // M1 gate (docs/PLAN.md): every lifecycle transition and resolver case is covered.
+      // Lifecycle and DependencyGraph live in unit/unit.ts since the restructure.
       thresholds: {
-        'packages/core/src/{lifecycle,dependency}.ts': {
+        'packages/core/src/unit/unit.ts': {
           statements: 100,
           branches: 100,
           functions: 100,

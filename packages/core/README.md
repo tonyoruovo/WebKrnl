@@ -16,20 +16,20 @@ The kernel of the platform. Every other `@webkrnl/*` package is built on it.
 
 ## What is in the package
 
-| Area                   | Exports                                                                                 | Design reference                                                                                              |
-| ---------------------- | --------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| Units and the kernel   | `defineSubsystem`, `defineUnit`, `Kernel`, `UnitHandle`, `UnitContext`                  | [ARCHITECTURE §3](../../docs/ARCHITECTURE.md#3-the-unit-model)                                                |
-| Lifecycle              | `Lifecycle`, `UnitStatus`, `TRANSITIONS`, `canTransition`                               | [§4](../../docs/ARCHITECTURE.md#4-lifecycle)                                                                  |
-| State                  | `createStateCell`, `StateCell`, `StateDefinition`                                       | [§5](../../docs/ARCHITECTURE.md#5-state)                                                                      |
-| Views                  | `View`, `createStore`, `deriveView`, `createRingBuffer`                                 | [§6.1](../../docs/ARCHITECTURE.md#61-observable-views)                                                        |
-| Dependencies           | `DependencyGraph`, `LateBinding`, `Dependency`                                          | [§7](../../docs/ARCHITECTURE.md#7-dependencies)                                                               |
-| Processors and workers | `ProcessorDef`, `defineProcessor`, `ProcessorRunner`, `WorkerBudget`, `createScheduler` | [§8](../../docs/ARCHITECTURE.md#8-processors-and-workers)                                                     |
-| Packets                | `Packet`, `PacketEnvelope`, `createEnvelope`, `CorrelationRegistry`                     | [§9](../../docs/ARCHITECTURE.md#9-packets)                                                                    |
-| Routing and retries    | `PacketRouter`, `directRouter`, `computeBackoff`, `BackoffStrategy`                     | [§10.1](../../docs/ARCHITECTURE.md#101-how-the-three-centralized-subsystems-fit-together-m3)                  |
-| Transports             | `Transport`, `createChannelTransportPair`, `createInRealmTransportPair`, `RpcEndpoint`  | [§10](../../docs/ARCHITECTURE.md#10-messaging-topology)                                                       |
-| Scopes and routes      | `Scope`, `reaches`, `assertSendAllowed`, `RouteSource`                                  | [§11](../../docs/ARCHITECTURE.md#11-scopes)                                                                   |
-| Global wire protocol   | `encodeWire`, `decodeWire`, `WireEnvelopeSchema`, the fixtures                          | [§11.4](../../docs/ARCHITECTURE.md#114-global-scope-the-server), [WIRE-PROTOCOL](../../docs/WIRE-PROTOCOL.md) |
-| Sign-out               | `watchSignOut`                                                                          | [§5.1](../../docs/ARCHITECTURE.md#51-data-of-the-signed-in-user-each-subsystem-wipes-its-own)                 |
+| Area                   | Exports                                                                                  | Design reference                                                                                              |
+| ---------------------- | ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| Units and the kernel   | `defineSubsystem`, `defineUnit`, `Kernel`, `IUnitHandle`, `IUnitContext`                 | [ARCHITECTURE §3](../../docs/ARCHITECTURE.md#3-the-unit-model)                                                |
+| Lifecycle              | `Lifecycle`, `TUnitStatus`, `TRANSITIONS`, `canTransition`                               | [§4](../../docs/ARCHITECTURE.md#4-lifecycle)                                                                  |
+| State                  | `createStateCell`, `IStateCell`, `IStateDefinition`                                      | [§5](../../docs/ARCHITECTURE.md#5-state)                                                                      |
+| Views                  | `IView`, `createStore`, `deriveView`, `createRingBuffer`                                 | [§6.1](../../docs/ARCHITECTURE.md#61-observable-views)                                                        |
+| Dependencies           | `DependencyGraph`, `LateBinding`, `IDependency`                                          | [§7](../../docs/ARCHITECTURE.md#7-dependencies)                                                               |
+| Processors and workers | `IProcessorDef`, `defineProcessor`, `ProcessorRunner`, `WorkerBudget`, `createScheduler` | [§8](../../docs/ARCHITECTURE.md#8-processors-and-workers)                                                     |
+| Packets                | `Packet`, `IPacketEnvelope`, `createEnvelope`, `CorrelationRegistry`                     | [§9](../../docs/ARCHITECTURE.md#9-packets)                                                                    |
+| Routing and retries    | `IPacketRouter`, `directRouter`, `computeBackoff`, `TBackoffStrategy`                    | [§10.1](../../docs/ARCHITECTURE.md#101-how-the-three-centralized-subsystems-fit-together-m3)                  |
+| Transports             | `ITransport`, `createChannelTransportPair`, `createInRealmTransportPair`, `RpcEndpoint`  | [§10](../../docs/ARCHITECTURE.md#10-messaging-topology)                                                       |
+| Scopes and routes      | `TScope`, `reaches`, `assertSendAllowed`, `IRouteSource`                                 | [§11](../../docs/ARCHITECTURE.md#11-scopes)                                                                   |
+| Global wire protocol   | `encodeWire`, `decodeWire`, `WireEnvelopeSchema`, the fixtures                           | [§11.4](../../docs/ARCHITECTURE.md#114-global-scope-the-server), [WIRE-PROTOCOL](../../docs/WIRE-PROTOCOL.md) |
+| Sign-out               | `watchSignOut`                                                                           | [§5.1](../../docs/ARCHITECTURE.md#51-data-of-the-signed-in-user-each-subsystem-wipes-its-own)                 |
 
 ## Installation
 
@@ -241,7 +241,7 @@ The kernel fills in ids, source, scope, timestamps and trace ids, and stamps `se
 
 ### Routers
 
-Every packet a port produces goes through the kernel's **router**, a `PacketRouter` with one method, `route(envelope, expectReply)`. The default, `directRouter`, hands requests to `kernel.deliver` and broadcasts to `kernel.broadcast`, in the same realm, at once. In an application the Queue (`@webkrnl/queue`) replaces it, adding admission, priorities, ordering, retries and dead letters:
+Every packet a port produces goes through the kernel's **router**, a `IPacketRouter` with one method, `route(envelope, expectReply)`. The default, `directRouter`, hands requests to `kernel.deliver` and broadcasts to `kernel.broadcast`, in the same realm, at once. In an application the Queue (`@webkrnl/queue`) replaces it, adding admission, priorities, ordering, retries and dead letters:
 
 ```ts
 const queue = createQueue({ fanOut: notification.fanOut });
@@ -334,7 +334,7 @@ await main.request(envelope); // { ok: true, from: 'ui' }
 
 ### Routes (Page scope)
 
-Page scope ends when the path changes. `createBrowserRouteSource()` reports path changes through the Navigation API, or the History API as a fallback. A router adapter can supply its own `RouteSource`.
+Page scope ends when the path changes. `createBrowserRouteSource()` reports path changes through the Navigation API, or the History API as a fallback. A router adapter can supply its own `IRouteSource`.
 
 ### Testing
 
@@ -389,4 +389,4 @@ pnpm test:coverage
 BROWSERS=chrome,edge,webkit pnpm test:browser
 ```
 
-The coverage run enforces 100% on `lifecycle.ts` and `dependency.ts`. Browser tests in `test/*.browser.spec.ts` run real workers on every browser installation listed in the root `playwright.config.ts`.
+The coverage run enforces 100% on `unit/unit.ts`, which holds `Lifecycle` and `DependencyGraph`. Browser tests in `test/*.browser.spec.ts` run real workers on every browser installation listed in the root `playwright.config.ts`.

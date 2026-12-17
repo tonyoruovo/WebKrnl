@@ -8,19 +8,20 @@
  * dependencies between subsystems, moves packets between them, and runs their
  * processors on the main thread or in workers. It ships no subsystem itself.
  *
- * `src/` is organized into one folder per ARCHITECTURE section that needs
- * more than one file, plus the files with no section of their own at root
- * (ARCHITECTURE §22.1 of docs/PLAN.md, M11):
+ * `src/` has one module folder for each ARCHITECTURE section. Each module
+ * splits its code into role files (`*.types.ts`, `*.const.ts`, `*.utils.ts`,
+ * `*.schema.ts`, `*.error.ts` and the main file):
  *
  * ```text
- *   unit/        §3   Kernel, UnitRuntime, Unit, Lifecycle              (lifecycle.ts stays at root, §4)
- *   state/       §5   StateCell, the sign-out wipe (§5.1)               view.ts stays at root, §6.1 (the most-imported file)
- *   processor/   §8   ProcessorRunner, hosts, failover, scheduler,      dependency.ts stays at root, §7
- *                      the worker budget, portable functions
- *   packet/      §9   The envelope, fingerprints, traces, correlation
- *   transport/   §10  In-realm/MessageChannel transports, RPC, relays
- *   scope/       §11  Scope boundaries, the route source (§11.2.1),     backoff.ts and ring.ts stay at root (shared
- *                      the Global wire protocol (§11.4)                  utilities, no section of their own)
+ *   shared/kernel/  §3, §7  Kernel, defineSubsystem, the router, watchSignOut
+ *   shared/         -       Generic types, validators, backoff, freezing, outcomes
+ *   unit/           §3, §4  Units, Lifecycle, DependencyGraph, LateBinding
+ *   state/          §5, §6  StateCell, stores and views, the ring buffer, persistence
+ *   processor/      §8      ProcessorRunner, hosts, failover, scheduler, budget, portable functions
+ *   packet/         §9      The envelope, fingerprints, traces, correlation
+ *   transport/      §10     In-realm and MessageChannel transports, RPC, relays, dedupe
+ *   scope/          §11     Scope boundaries, the route source, the Global wire protocol
+ *   testing/        -       The entry point `@webkrnl/core/testing`
  *   ```
  *
  * Two more entry points exist: `@webkrnl/core/testing` (an in-memory test

@@ -1,120 +1,6 @@
-# Examples: `@webkrnl/core` — the unit module
+# Examples: `@webkrnl/core`, the unit module
 
-Defining subsystems and features, starting a kernel, dependencies between units, and binding to one that starts later.
-
-## Boot two subsystems that depend on each other
-
-<!-- example id="core/boot-with-a-dependency" runtime="any" -->
-
-A settings subsystem needs storage before it can load the saved theme. The kernel starts `storage` first, then `settings`, and the application changes the theme through a command.
-
-```ts file=main.ts
-import { Kernel, defineSubsystem } from '@webkrnl/core';
-
-const storage = defineSubsystem({
-  id: 'storage',
-  scope: 'tab',
-  kind: 'featurized',
-  state: { initial: { items: { theme: 'dark' } as Record<string, string> } },
-  control: (ctx) => ({
-    commands: {
-      get: (key: string) => ctx.state.get().items[key],
-      put: (key: string, value: string) => ctx.state.update((s) => void (s.items[key] = value)),
-    },
-    views: {},
-  }),
-});
-type StorageControl = ReturnType<typeof storage.control>;
-
-const settings = defineSubsystem({
-  id: 'settings',
-  scope: 'tab',
-  kind: 'featurized',
-  requires: [{ target: 'storage' }],
-  state: { initial: { theme: 'light' }, policy: { theme: { readable: true } } },
-  init: (ctx) => {
-    const saved = ctx.dependency<StorageControl>('storage')?.commands.get('theme');
-    if (saved) ctx.state.update((s) => void (s.theme = saved));
-  },
-  control: (ctx) => ({
-    commands: {
-      setTheme(theme: string) {
-        ctx.state.update((s) => void (s.theme = theme));
-        ctx.dependency<StorageControl>('storage')?.commands.put('theme', theme);
-      },
-    },
-    views: { state: ctx.state.readable },
-  }),
-});
-
-const kernel = new Kernel([settings, storage]); // the order does not matter
-await kernel.start();
-
-const control = kernel.unit<ReturnType<typeof settings.control>>('settings').control!;
-console.log('loaded theme:', control.views.state.getSnapshot().theme);
-control.commands.setTheme('light');
-console.log('new theme:', control.views.state.getSnapshot().theme);
-console.log('storage status:', kernel.unit('storage').lifecycle.getSnapshot().status);
-await kernel.stop();
-```
-
-```text output
-loaded theme: dark
-new theme: light
-storage status: READY
-```
-
-## Keep a subsystem running when one feature fails
-
-<!-- example id="core/degraded-feature" runtime="any" -->
-
-Storage has two backends as features. When IndexedDB is blocked, only that feature fails: the subsystem is `DEGRADED` and still works. A restart brings the feature back.
-
-```ts file=main.ts
-import { Kernel, NO_CONTROL, defineSubsystem, defineUnit } from '@webkrnl/core';
-
-let indexedDbBlocked = true;
-
-const memory = defineUnit({ id: 'memory', state: { initial: {} }, control: () => NO_CONTROL });
-const idb = defineUnit({
-  id: 'idb',
-  state: { initial: {} },
-  init: () => {
-    if (indexedDbBlocked) throw new Error('IndexedDB is blocked in private mode.');
-  },
-  control: () => NO_CONTROL,
-});
-
-const storage = defineSubsystem({
-  id: 'storage',
-  scope: 'tab',
-  kind: 'featurized',
-  state: { initial: {} },
-  features: [memory, idb],
-  control: () => NO_CONTROL,
-});
-
-const kernel = new Kernel([storage], { onError: () => {} });
-await kernel.start();
-
-const show = () => {
-  const { status, offFeatures } = kernel.unit('storage').lifecycle.getSnapshot();
-  console.log(`storage: ${status}, off: [${offFeatures.join(', ')}]`);
-};
-show();
-console.log('idb reason:', kernel.unit('storage/idb').lifecycle.getSnapshot().reason);
-
-indexedDbBlocked = false;
-await kernel.unit('storage/idb').restart();
-show();
-await kernel.stop();
-```
-
-```text output
-storage: DEGRADED, off: [idb]
-idb reason: IndexedDB is blocked in private mode.
-storage: READY, off: []
-```
+The building blocks of the kernel: the lifecycle of a unit, the dependency graph, and the binding to a unit that starts later. The kernel itself is in [`shared/kernel/`](../shared/kernel/EXAMPLES.md).
 
 ## Bind to a subsystem that starts later
 
@@ -170,4 +56,60 @@ await kernel.stop();
 ```text output
 written while storage is suspended: 0
 written after it resumed: ["user signed in"]
+```
+
+## Check a configuration before it boots
+
+<!-- example id="core/dependency-graph" runtime="any" -->
+
+A build script checks the list of subsystems of an app. It prints the boot order, finds a dependency that is not installed, and finds a cycle, without starting a kernel.
+
+```ts file=main.ts
+import { DependencyGraph } from '@webkrnl/core';
+
+const graph = new DependencyGraph([
+  { id: 'storage', requires: [] },
+  { id: 'auth', requires: [{ target: 'storage' }] },
+  { id: 'analytics', requires: [{ target: 'consent' }] },
+]);
+console.log('boot order:', graph.order().join(' -> '));
+console.log('analytics misses:', graph.missing('analytics').join(', '));
+
+const cyclic = new DependencyGraph([
+  { id: 'a', requires: [{ target: 'b' }] },
+  { id: 'b', requires: [{ target: 'a' }] },
+]);
+try {
+  cyclic.validate();
+} catch (error) {
+  console.log((error as Error).name);
+}
+```
+
+```text output
+boot order: storage -> auth -> analytics
+analytics misses: consent
+DependencyCycleError
+```
+
+## Know which status changes are allowed
+
+<!-- example id="core/transitions" runtime="any" -->
+
+A debug panel shows a unit's status. `canTransition` tells which next status is possible, with the same table that the kernel uses.
+
+```ts file=main.ts
+import { canTransition, isDependencyKind, TRANSITIONS } from '@webkrnl/core';
+
+console.log('READY -> BUSY:', canTransition('READY', 'BUSY'));
+console.log('DESTROYED -> READY:', canTransition('DESTROYED', 'READY'));
+console.log('from FAILED:', TRANSITIONS.FAILED.join(', '));
+console.log('"optional" is a dependency kind:', isDependencyKind('optional'));
+```
+
+```text output
+READY -> BUSY: true
+DESTROYED -> READY: false
+from FAILED: INITIALIZING, DESTROYING
+"optional" is a dependency kind: true
 ```

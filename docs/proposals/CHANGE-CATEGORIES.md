@@ -68,7 +68,7 @@ A status has one of these values. **Open**: nobody answered the open questions y
 | CC-19 | 3     | Regroup the subsystems                                         | Open       |
 | CC-20 | 3     | Measure the boot cost of each subsystem                        | Open       |
 | CC-21 | 4     | Refactor the repository to the `core` conventions              | Open       |
-| CC-34 | 3     | No empty files, and an `EXAMPLES.md` in every source directory | Open       |
+| CC-34 | 3     | No empty files, and an `EXAMPLES.md` in every source directory | Done       |
 | CC-22 | 4     | Load a subsystem after the kernel starts                       | Open       |
 | CC-23 | 4     | `@webkrnl/server-core`: a handler for the wire protocol        | Open       |
 | CC-24 | 4     | Runtime bindings: Node, Workers, Bun, Deno                     | Open       |
@@ -579,7 +579,14 @@ The owner set the first priority: **the code on the remote compiles, with no err
 ### CC-34: No empty files, and an `EXAMPLES.md` in every source directory
 
 - **Source:** The owner, 2026-12-17: "remove all empty directories/files i.e files with no non-comment code and ensure examples are using the correct names and are in each directory within every `src` dir".
-- **Status:** Open. The work is in M15, one package at a time, with CC-21.
+- **Status:** Done for the whole repository on 2026-12-17. Only `core` had problems. `pnpm check:structure` (`scripts/check-structure.ts`) now enforces the rule in `pnpm check`, `pnpm verify` and CI. Each package that CC-21 restructures must keep it green.
+- **What we did in `core`:**
+  - Deleted 19 files that had only a `@fileoverview` block (for example `state/lifecycle.ts`, `state/view.ts`, `scope/wire.ts`, `unit/dependency.ts`, the root `backoff.ts`).
+  - Moved the examples to the folders that now hold the code: views and the ring buffer to `state/`, backoff to `shared/`, the kernel boot and the failing feature to `shared/kernel/`.
+  - Added `shared/EXAMPLES.md` (validators, `toPromiseOutcome`, `deepFreeze`), `shared/kernel/EXAMPLES.md` (`watchSignOut`), and to `unit/` the dependency graph and the transition table. The root `EXAMPLES.md` is now an index of the folders.
+  - Corrected the old names in the README of `core` and the layout diagram in `src/index.ts`.
+  - The coverage threshold of 100% now applies to `unit/unit.ts` (it pointed at deleted files). The coverage `include` now lists only `.ts` files, so `EXAMPLES.md` no longer causes parse errors. A new test covers the ten validators and `isOneOf`.
+  - The example `global-state/tab-identity` failed when the machine was busy. It now waits up to 1 s for the reply of an open tab.
 - **Summary:** A file that has only comments, and a directory that has no file, must go. Every directory under a `src` folder has an `EXAMPLES.md`. Its examples use the current names, and they cover the types, classes and functions that the restructure moved into that directory.
 - **Context:** The restructure of `core` left files that hold only a `@fileoverview` block, for example `state/lifecycle.ts` and `processor/worker.ts` (now one re-export). `core/src/shared/kernel/` has no `EXAMPLES.md`, although the kernel moved there.
 - **Required result:**
