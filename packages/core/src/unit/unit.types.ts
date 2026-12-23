@@ -2,7 +2,12 @@ import type { IProcessorDef } from '../processor/processor.types';
 import type { IControlInterface, IUnitContext } from '../shared/kernel/kernel.types';
 import type { IStateDefinition } from '../state/state.types';
 
-import type { DEPENDENCY_KINDS, SIGN_OUT_REASONS, UNIT_STATUSES } from './unit.const';
+import type {
+  DEPENDENCY_KINDS,
+  RUNNING_STATUSES,
+  SIGN_OUT_REASONS,
+  UNIT_STATUSES,
+} from './unit.const';
 
 /**
  * @summary Why a unit must wipe the data of the user.
@@ -320,3 +325,14 @@ export interface IUnitDefinition<
    */
   control(ctx: IUnitContext<S>): C;
 }
+
+/**
+ * @summary A status in which a unit runs: `READY`, `BUSY` or `DEGRADED`.
+ * @example
+ * Narrowing a status
+ * ```ts
+ * if (isRunningStatus(status)) useUnit(status); // status: TRunningStatus
+ * ```
+ * @public
+ */
+export type TRunningStatus = (typeof RUNNING_STATUSES)[number];

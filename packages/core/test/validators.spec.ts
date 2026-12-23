@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  RUNNING_STATUSES,
+  TRANSITIONS,
   isCircuitStatus,
   isDependencyKind,
   isFailoverTrigger,
@@ -10,6 +12,7 @@ import {
   isOneOf,
   isProcessorJob,
   isRelation,
+  isRunningStatus,
   isSchedulerKind,
   isSignOutReason,
   isTaskPriority,
@@ -69,5 +72,19 @@ describe('isCircuitStatus (CC-09 item 1.3)', () => {
       expect(isCircuitStatus(status)).toBe(true);
     for (const status of ['CLOSED', 'OPEN', 'HALF_OPEN', 'not-a-value'])
       expect(isCircuitStatus(status)).toBe(false);
+  });
+});
+
+describe('RUNNING_STATUSES, TRANSITIONS and isRunningStatus (C-06)', () => {
+  it('freezes the public tuples and tables, at every level', () => {
+    expect(Object.isFrozen(RUNNING_STATUSES)).toBe(true);
+    expect(Object.isFrozen(TRANSITIONS)).toBe(true);
+    for (const next of Object.values(TRANSITIONS)) expect(Object.isFrozen(next)).toBe(true);
+  });
+
+  it('accepts only the statuses in which a unit runs', () => {
+    for (const status of ['READY', 'BUSY', 'DEGRADED']) expect(isRunningStatus(status)).toBe(true);
+    for (const status of ['SUSPENDED', 'FAILED', 'ready'])
+      expect(isRunningStatus(status)).toBe(false);
   });
 });

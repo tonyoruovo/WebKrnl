@@ -54,33 +54,48 @@ export const UNIT_STATUSES = Object.freeze([
  * @public
  */
 export const TRANSITIONS: Readonly<Record<TUnitStatus, readonly TUnitStatus[]>> = Object.freeze({
-  UNINITIALIZED: ['INITIALIZING', 'DESTROYING'],
-  INITIALIZING: ['READY', 'DEGRADED', 'FAILED', 'DESTROYING'],
-  READY: ['BUSY', 'DEGRADED', 'SUSPENDED', 'FAILED', 'INITIALIZING', 'DESTROYING'],
-  BUSY: ['READY', 'DEGRADED', 'SUSPENDED', 'FAILED', 'INITIALIZING', 'DESTROYING'],
-  DEGRADED: ['READY', 'SUSPENDED', 'FAILED', 'INITIALIZING', 'DESTROYING'],
-  SUSPENDED: ['READY', 'DEGRADED', 'FAILED', 'INITIALIZING', 'DESTROYING'],
-  FAILED: ['INITIALIZING', 'DESTROYING'],
-  DESTROYING: ['DESTROYED'],
-  DESTROYED: [],
+  UNINITIALIZED: Object.freeze(['INITIALIZING', 'DESTROYING'] as const),
+  INITIALIZING: Object.freeze(['READY', 'DEGRADED', 'FAILED', 'DESTROYING'] as const),
+  READY: Object.freeze([
+    'BUSY',
+    'DEGRADED',
+    'SUSPENDED',
+    'FAILED',
+    'INITIALIZING',
+    'DESTROYING',
+  ] as const),
+  BUSY: Object.freeze([
+    'READY',
+    'DEGRADED',
+    'SUSPENDED',
+    'FAILED',
+    'INITIALIZING',
+    'DESTROYING',
+  ] as const),
+  DEGRADED: Object.freeze(['READY', 'SUSPENDED', 'FAILED', 'INITIALIZING', 'DESTROYING'] as const),
+  SUSPENDED: Object.freeze(['READY', 'DEGRADED', 'FAILED', 'INITIALIZING', 'DESTROYING'] as const),
+  FAILED: Object.freeze(['INITIALIZING', 'DESTROYING'] as const),
+  DESTROYING: Object.freeze(['DESTROYED'] as const),
+  DESTROYED: Object.freeze([] as const),
 });
 
 /**
  * @summary The statuses in which a unit serves requests: `READY`, `BUSY` and `DEGRADED`.
  * @description
  * A dependency is met, a control interface is available, and packets are
- * delivered only while the unit's status is in this set.
+ * delivered only while the unit's status is in this frozen tuple. Use
+ * {@linkcode isRunningStatus} to test a status.
  *
  * @example
  * Checking whether a unit can be used
  * ```ts
- * if (RUNNING_STATUSES.has(kernel.unit('auth').lifecycle.getSnapshot().status)) login();
+ * if (isRunningStatus(kernel.unit('auth').lifecycle.getSnapshot().status)) login();
  * ```
  *
  * @constant
  * @public
  */
-export const RUNNING_STATUSES: ReadonlySet<TUnitStatus> = new Set(['READY', 'BUSY', 'DEGRADED']);
+export const RUNNING_STATUSES = Object.freeze(['READY', 'BUSY', 'DEGRADED'] as const);
 
 /**
  * @summary Every reason a unit wipes the data of the user.

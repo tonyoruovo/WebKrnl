@@ -68,7 +68,7 @@ import {
   DependencyGraph,
   isRequired,
   Lifecycle,
-  RUNNING_STATUSES,
+  isRunningStatus,
   UnitUnavailableError,
 } from '../../unit';
 import type {
@@ -717,7 +717,7 @@ export class UnitRuntime {
    * @returns {boolean} `true` while running.
    */
   get running(): boolean {
-    return RUNNING_STATUSES.has(this.status);
+    return isRunningStatus(this.status);
   }
 
   /**

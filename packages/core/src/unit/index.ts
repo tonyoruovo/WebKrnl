@@ -10,7 +10,13 @@
 export { defineUnit, DependencyGraph, LateBinding, Lifecycle } from './unit';
 export { RUNNING_STATUSES, TRANSITIONS, UNIT_STATUSES } from './unit.const';
 export { DependencyCycleError, IllegalTransitionError, UnitUnavailableError } from './unit.error';
-export { canTransition, isRequired, isDependencyKind, isSignOutReason } from './unit.schema';
+export {
+  canTransition,
+  isRequired,
+  isDependencyKind,
+  isRunningStatus,
+  isSignOutReason,
+} from './unit.schema';
 export type {
   IDependency,
   IDependencyNode,
@@ -18,6 +24,7 @@ export type {
   IUnitDefinition,
   TDependencyKind,
   TDisposer,
+  TRunningStatus,
   TSignOutReason,
   TUnitStatus,
 } from './unit.types';

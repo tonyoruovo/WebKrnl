@@ -1,7 +1,13 @@
 import { isOneOf } from '../shared/schema';
 
-import { DEPENDENCY_KINDS, SIGN_OUT_REASONS, TRANSITIONS } from './unit.const';
-import type { IDependency, TDependencyKind, TSignOutReason, TUnitStatus } from './unit.types';
+import { DEPENDENCY_KINDS, RUNNING_STATUSES, SIGN_OUT_REASONS, TRANSITIONS } from './unit.const';
+import type {
+  IDependency,
+  TDependencyKind,
+  TRunningStatus,
+  TSignOutReason,
+  TUnitStatus,
+} from './unit.types';
 
 /**
  * @summary Tells whether a dependency is required.
@@ -98,4 +104,27 @@ export function isDependencyKind(value: unknown): value is TDependencyKind {
  */
 export function isSignOutReason(value: unknown): value is TSignOutReason {
   return isOneOf(SIGN_OUT_REASONS, value);
+}
+
+/**
+ * @summary Tells whether a unit with this status runs ({@linkcode TRunningStatus}).
+ * @description A dependency is met, a control interface is available, and
+ * packets are delivered only while the status of the unit is `READY`, `BUSY`
+ * or `DEGRADED`.
+ * @example
+ * Example 1: A running unit
+ * ```ts
+ * isRunningStatus('DEGRADED'); // true
+ * ```
+ * @example
+ * Example 2: A unit that does not run
+ * ```ts
+ * isRunningStatus('SUSPENDED'); // false
+ * ```
+ * @param {unknown} value The value to test.
+ * @returns {boolean} `true` when `value` is a {@linkcode TRunningStatus}.
+ * @public
+ */
+export function isRunningStatus(value: unknown): value is TRunningStatus {
+  return isOneOf(RUNNING_STATUSES, value);
 }

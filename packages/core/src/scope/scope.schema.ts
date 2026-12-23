@@ -162,7 +162,7 @@ const envelopeCheck = object({
  *
  * @public
  */
-export const WireEnvelopeSchema: IWireParser = {
+export const WireEnvelopeSchema: IWireParser = Object.freeze<IWireParser>({
   safeParse(value) {
     const issues = envelopeCheck(value, []);
     if (
@@ -180,7 +180,7 @@ export const WireEnvelopeSchema: IWireParser = {
       ? { success: true, data: value as TWireEnvelope }
       : { success: false, error: { issues } };
   },
-};
+});
 
 /**
  * @summary Tells whether a broadcast in `scope` reaches a receiver at `relation`.
