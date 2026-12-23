@@ -40,7 +40,7 @@
  */
 
 import { defineSubsystem, type ISubsystemDefinition, type TImportance } from '@webkrnl/core';
-import { SCOPE, SUBSYSTEM_KIND } from '@webkrnl/core';
+import { SCOPE, SUBSYSTEM_KIND, withFeatures } from '@webkrnl/core';
 
 import { GLOBAL_STATE_ID } from './global-state.const';
 import { createBrowserEnvironment } from './global-state.io';
@@ -85,99 +85,107 @@ import { resolveTabIdentity } from './tab-identity/tab-identity';
  */
 export function createGlobalState(
   options: IGlobalStateOptions = {},
-): ISubsystemDefinition<IGlobalStateData, IGlobalStateControl> {
+): ISubsystemDefinition<
+  IGlobalStateData,
+  IGlobalStateControl,
+  keyof IGlobalStateData,
+  typeof GLOBAL_STATE_ID
+> {
   const busyThreshold = options.busyThreshold ?? 50;
   // The `now` option wins. Otherwise `init` binds the clock of the kernel (CC-09).
   let now: () => number = options.now ?? Date.now;
   const environment = options.environment ?? createBrowserEnvironment();
   const readable = { readable: true } as const;
 
-  return defineSubsystem({
-    id: GLOBAL_STATE_ID,
-    scope: SCOPE.TAB,
-    kind: SUBSYSTEM_KIND.CENTRALIZED,
-    state: {
-      initial: {
-        status: 'INITIALIZING',
-        tabId: '',
-        online: environment.online(),
-        visible: environment.visible(),
-        pending: [],
-        units: summarizeUnits({}),
-        tabs: 1,
-      } as IGlobalStateData,
-      policy: {
-        status: readable,
-        tabId: readable,
-        online: readable,
-        visible: readable,
-        pending: readable,
-        units: readable,
-        tabs: readable,
-      },
-    },
-    async init(ctx) {
-      now = options.now ?? (() => ctx.now());
-      const identity =
-        options.tabIdentity === false
-          ? { id: 'tab', close: () => {} }
-          : await resolveTabIdentity(options.tabIdentity);
-
-      const recompute = () =>
-        ctx.state.update((s) => {
-          s.tabId = identity.id;
-          s.online = environment.online();
-          s.visible = environment.visible();
-          s.units = summarizeUnits(ctx.statuses.getSnapshot(), ctx.id);
-          s.status = derivePlatformStatus(s.units, s.pending.length, busyThreshold);
-        });
-
-      recompute();
-      const stopStatuses = ctx.statuses.subscribe(recompute);
-      const stopEnvironment = environment.subscribe(recompute);
-      const counter =
-        options.tabCount === false ? null : createTabCounter(identity.id, options.tabCount);
-      const showTabs = () => {
-        const tabs = counter?.count.getSnapshot() ?? 1;
-        if (ctx.state.get().tabs !== tabs) ctx.state.update((s) => void (s.tabs = tabs));
-      };
-      const stopTabs = counter?.count.subscribe(showTabs);
-      showTabs();
-      return () => {
-        stopTabs?.();
-        counter?.close();
-        stopStatuses();
-        stopEnvironment();
-        identity.close();
-        ctx.state.update((s) => void (s.status = 'STOPPED'));
-      };
-    },
-    control: (ctx) => {
-      const recomputeStatus = (s: IGlobalStateData) => {
-        s.status = derivePlatformStatus(s.units, s.pending.length, busyThreshold);
-      };
-      return {
-        commands: {
-          canAccept: (importance: TImportance) => canAccept(ctx.state.get().status, importance),
-          beginWork(work) {
-            if (!canAccept(ctx.state.get().status, work.importance)) return false;
-            ctx.state.update((s) => {
-              s.pending = s.pending.filter((p) => p.id !== work.id);
-              s.pending.push({ ...work, label: work.label ?? null, startedAt: now() });
-              recomputeStatus(s);
-            });
-            return true;
-          },
-          endWork(id: string) {
-            if (!ctx.state.get().pending.some((p) => p.id === id)) return;
-            ctx.state.update((s) => {
-              s.pending = s.pending.filter((p) => p.id !== id);
-              recomputeStatus(s);
-            });
-          },
+  return withFeatures(
+    defineSubsystem({
+      id: GLOBAL_STATE_ID,
+      scope: SCOPE.TAB,
+      kind: SUBSYSTEM_KIND.CENTRALIZED,
+      state: {
+        initial: {
+          status: 'INITIALIZING',
+          tabId: '',
+          online: environment.online(),
+          visible: environment.visible(),
+          pending: [],
+          units: summarizeUnits({}),
+          tabs: 1,
+        } as IGlobalStateData,
+        policy: {
+          status: readable,
+          tabId: readable,
+          online: readable,
+          visible: readable,
+          pending: readable,
+          units: readable,
+          tabs: readable,
         },
-        views: { state: ctx.state.readable },
-      };
-    },
-  });
+      },
+      async init(ctx) {
+        now = options.now ?? (() => ctx.now());
+        const identity =
+          options.tabIdentity === false
+            ? { id: 'tab', close: () => {} }
+            : await resolveTabIdentity(options.tabIdentity);
+
+        const recompute = () =>
+          ctx.state.update((s) => {
+            s.tabId = identity.id;
+            s.online = environment.online();
+            s.visible = environment.visible();
+            s.units = summarizeUnits(ctx.statuses.getSnapshot(), ctx.id);
+            s.status = derivePlatformStatus(s.units, s.pending.length, busyThreshold);
+          });
+
+        recompute();
+        const stopStatuses = ctx.statuses.subscribe(recompute);
+        const stopEnvironment = environment.subscribe(recompute);
+        const counter =
+          options.tabCount === false ? null : createTabCounter(identity.id, options.tabCount);
+        const showTabs = () => {
+          const tabs = counter?.count.getSnapshot() ?? 1;
+          if (ctx.state.get().tabs !== tabs) ctx.state.update((s) => void (s.tabs = tabs));
+        };
+        const stopTabs = counter?.count.subscribe(showTabs);
+        showTabs();
+        return () => {
+          stopTabs?.();
+          counter?.close();
+          stopStatuses();
+          stopEnvironment();
+          identity.close();
+          ctx.state.update((s) => void (s.status = 'STOPPED'));
+        };
+      },
+      control: (ctx) => {
+        const recomputeStatus = (s: IGlobalStateData) => {
+          s.status = derivePlatformStatus(s.units, s.pending.length, busyThreshold);
+        };
+        return {
+          commands: {
+            canAccept: (importance: TImportance) => canAccept(ctx.state.get().status, importance),
+            beginWork(work) {
+              if (!canAccept(ctx.state.get().status, work.importance)) return false;
+              ctx.state.update((s) => {
+                s.pending = s.pending.filter((p) => p.id !== work.id);
+                s.pending.push({ ...work, label: work.label ?? null, startedAt: now() });
+                recomputeStatus(s);
+              });
+              return true;
+            },
+            endWork(id: string) {
+              if (!ctx.state.get().pending.some((p) => p.id === id)) return;
+              ctx.state.update((s) => {
+                s.pending = s.pending.filter((p) => p.id !== id);
+                recomputeStatus(s);
+              });
+            },
+          },
+          views: { state: ctx.state.readable },
+        };
+      },
+    }),
+    options.features,
+  );
 }

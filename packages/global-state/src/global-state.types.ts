@@ -4,7 +4,7 @@
  * @author MathAid
  */
 
-import type { TImportance, IView } from '@webkrnl/core';
+import type { IUnitDefinition, IView, TImportance } from '@webkrnl/core';
 
 import type { PLATFORM_STATUSES } from './global-state.const';
 
@@ -286,7 +286,7 @@ export interface IGlobalStateControl {
     /**
      * @summary The state of Global State: status, tab id, environment, pending work and units.
      */
-    readonly state: IView<Partial<IGlobalStateData>>;
+    readonly state: IView<IGlobalStateData>;
   };
 }
 
@@ -340,6 +340,13 @@ export interface IGlobalStateOptions {
    * @deprecated Give `now` to the kernel (`IKernelOptions.now`). The unit reads it with `ctx.now()`. This option still wins when it is set. A later release removes it (CC-09).
    */
   readonly now?: () => number;
+  /**
+   * @summary Extra features of the subsystem (ARCHITECTURE §24.5).
+   * @description A feature brings its own state, processors and features. It
+   * cannot replace a built-in feature (`FeatureConflictError`). To switch a
+   * built-in feature off, use the kernel option `disabled`.
+   */
+  readonly features?: readonly IUnitDefinition[];
 }
 
 /**

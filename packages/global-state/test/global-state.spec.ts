@@ -46,7 +46,7 @@ describe('derivePlatformStatus', () => {
     expect(derivePlatformStatus(healthy, 10, 10)).toBe('IDLE');
   });
 
-  it('summarizes lifecycles, leaving out one unit and destroyed ones', () => {
+  it('summarizes lifecycles, leaving out one unit, destroyed ones and disabled ones', () => {
     const snapshot = (status: string, waitingFor: string[] = []) =>
       ({ status, reason: null, waitingFor, offFeatures: [] }) as never;
     expect(
@@ -59,6 +59,7 @@ describe('derivePlatformStatus', () => {
           d: snapshot('UNINITIALIZED'),
           e: snapshot('DESTROYED'),
           f: snapshot('SUSPENDED'),
+          g: snapshot('DISABLED'),
         },
         'self',
       ),

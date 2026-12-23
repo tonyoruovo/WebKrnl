@@ -82,7 +82,13 @@ export function summarizeUnits(
     initializing: 0,
   };
   for (const [id, { status, waitingFor }] of Object.entries(statuses)) {
-    if (id === excludeId || status === UNIT_STATUS.DESTROYING || status === UNIT_STATUS.DESTROYED)
+    // A unit that is switched off on purpose (ARCHITECTURE §24.1) does not count.
+    if (
+      id === excludeId ||
+      status === UNIT_STATUS.DISABLED ||
+      status === UNIT_STATUS.DESTROYING ||
+      status === UNIT_STATUS.DESTROYED
+    )
       continue;
     summary.total += 1;
     if (

@@ -55,7 +55,7 @@ state.subscribe(() => {
 Ask for admission, or track work the Queue does not see:
 
 ```ts
-const { commands } = kernel.unit<GlobalStateControl>('global-state').control!;
+const { commands } = kernel.unit<IGlobalStateControl>('global-state').control!;
 
 if (
   commands.beginWork({ id: 'import', subsystemId: 'sync', importance: 'MEDIUM', label: 'Import' })
