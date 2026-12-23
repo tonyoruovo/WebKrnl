@@ -14,11 +14,11 @@ import type { THubPartition } from './hub.types';
 export const WINDOW_COOKIE = '__platform_window';
 
 /** @internal */
-export const HUB_CODES: Readonly<Record<THubPartition, string>> = {
+export const HUB_CODES: Readonly<Record<THubPartition, string>> = Object.freeze({
   unknown: 'u',
   shared: 's',
   partitioned: 'p',
-};
+});
 
 /**
  * @summary The tag every hub message carries, so other `postMessage` traffic is ignored.
