@@ -244,6 +244,9 @@ export function createQueue(options: IQueueOptions = {}): IQueue {
 
   const admission = () => context?.dependency<IAdmissionControl>(GLOBAL_STATE_ID);
 
+  /**
+   * @throws {QueueRejectedError} When the Queue refuses a packet.
+   */
   function refuse(envelope: IPacketEnvelope, reason: TRejectionReason, detail?: string): never {
     const message = detail ?? reason;
     const trail = appendFingerprint(
@@ -346,6 +349,9 @@ export function createQueue(options: IQueueOptions = {}): IQueue {
     checkIdle();
   }
 
+  /**
+   * @throws {PacketExpiredError} When a packet's time to live has passed before delivery.
+   */
   async function dispatch(item: IItem): Promise<void> {
     const { metadata } = item.envelope;
     item.attempts += 1;
