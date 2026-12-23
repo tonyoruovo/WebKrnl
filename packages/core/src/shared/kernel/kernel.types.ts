@@ -63,9 +63,16 @@ export interface IKernelOptions {
   readonly ids?: TIdFactory;
   /**
    * @summary The clock, in Unix milliseconds.
-   * @description The default is `Date.now`.
+   * @description The default is `Date.now`. Every unit reads it with
+   * `ctx.now()`, so one fake clock in a test reaches every subsystem.
    */
   readonly now?: () => number;
+  /**
+   * @summary The source of random numbers in `[0, 1)`, for sampling and for the jitter of retries.
+   * @description The default reads `crypto.getRandomValues`. Every unit reads
+   * it with `ctx.random()`. Tests give a fixed value to get stable results.
+   */
+  readonly random?: () => number;
   /**
    * @summary Schedules the notifications of views.
    * @description The default is `queueMicrotask`, so a view notifies one time for each task.
@@ -331,6 +338,12 @@ export interface IRuntimeHost {
   changed(runtime: UnitRuntime, reconcile: boolean): void;
   /** Reports an error that has no caller to throw to. */
   reportError(error: unknown, unitId: string): void;
+  /** The clock of the kernel, in Unix milliseconds. */
+  readonly now: () => number;
+  /** The id source of the kernel. */
+  readonly ids: TIdFactory;
+  /** The source of random numbers of the kernel, in `[0, 1)`. */
+  readonly random: () => number;
   /** The packet port for this runtime. */
   port(runtime: UnitRuntime): IPacketPort;
   /** Loads and saves persisted state. */
@@ -507,6 +520,43 @@ export interface IUnitContext<S> {
    * @param {unknown} error What went wrong.
    */
   report(error: unknown): void;
+  /**
+   * @summary Reads the clock of the kernel, in Unix milliseconds.
+   * @description The kernel option `now` sets the clock. The default is
+   * `Date.now`. Use it for timestamps and time-outs, so that a test can give
+   * one fake clock to the kernel and reach every unit.
+   * @example
+   * Stamping a record
+   * ```ts
+   * ctx.state.update((s) => ({ ...s, savedAt: ctx.now() }));
+   * ```
+   * @returns {number} The current time, in Unix milliseconds.
+   */
+  now(): number;
+  /**
+   * @summary Makes a new id with the id source of the kernel.
+   * @description The kernel option `ids` sets the source. The default is
+   * `crypto.randomUUID`.
+   * @example
+   * Naming a queued item
+   * ```ts
+   * const item = { id: ctx.ids(), payload };
+   * ```
+   * @returns {string} A new id.
+   */
+  ids(): string;
+  /**
+   * @summary Reads a random number in `[0, 1)` from the kernel.
+   * @description The kernel option `random` sets the source. The default
+   * reads `crypto.getRandomValues`. Use it for sampling and for the jitter of retries.
+   * @example
+   * Sampling one session in ten
+   * ```ts
+   * const sampled = ctx.random() < 0.1;
+   * ```
+   * @returns {number} A number from 0 (included) to 1 (not included).
+   */
+  random(): number;
   /**
    * @summary Returns the control interface of a sibling feature (ARCHITECTURE §3.1).
    * @description Only a feature has siblings: the other features of its parent.

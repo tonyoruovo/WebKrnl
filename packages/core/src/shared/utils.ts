@@ -768,7 +768,7 @@ export function deepFreeze<T>(value: T): Readonly<T> {
  * @returns {number} The number.
  * @internal
  */
-function secureRandom(): number {
+export function secureRandom(): number {
   const value = new Uint32Array(1);
   crypto.getRandomValues(value);
   // Dividing by 2^32 keeps the result strictly below 1.

@@ -182,6 +182,8 @@ Window and Global broadcasts also leave the tab through a `ScopeRelay` (`{ scope
 
 `ctx.report(error)` sends an error the unit recovered from (a failed write, a refused broadcast) to the kernel's `onError`, without changing its lifecycle.
 
+`ctx.now()`, `ctx.ids()` and `ctx.random()` read the clock, the id source and the random source of the kernel (the kernel options `now`, `ids` and `random`). A test gives one fake clock to the kernel, and every unit reads it. The `now`, `ids` and `random` options of the subsystems are deprecated (CC-09).
+
 ### State and views
 
 `ctx.state` is the unit's own state. Only the unit can update it, through a draft. Every update is checked with `structuredClone`, so functions and symbols are rejected.

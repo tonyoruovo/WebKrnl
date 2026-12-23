@@ -221,6 +221,46 @@ describe('Kernel — dependencies', () => {
   });
 });
 
+describe('Kernel — clock, ids and random source (CC-09)', () => {
+  it('gives every unit the clock, the ids and the random source of the kernel', async () => {
+    let next = 0;
+    const seen: Array<[number, string, number]> = [];
+    const kernel = new Kernel(
+      [
+        subsystem('a', { init: (ctx) => void seen.push([ctx.now(), ctx.ids(), ctx.random()]) }),
+        subsystem('b', {
+          kind: 'featurized',
+          features: [
+            feature('f', { init: (ctx) => void seen.push([ctx.now(), ctx.ids(), ctx.random()]) }),
+          ],
+        }),
+      ],
+      { now: () => 42, ids: () => `id-${++next}`, random: () => 0.25 },
+    );
+    await kernel.start();
+    expect(seen).toHaveLength(2);
+    expect(seen.map(([now, , random]) => [now, random])).toEqual([
+      [42, 0.25],
+      [42, 0.25],
+    ]);
+    expect(seen.every(([, id]) => id.startsWith('id-'))).toBe(true);
+    await kernel.stop();
+  });
+
+  it('uses Date.now and a random source in [0, 1) by default', async () => {
+    let read: [number, number] = [0, -1];
+    const kernel = new Kernel([
+      subsystem('a', { init: (ctx) => void (read = [ctx.now(), ctx.random()]) }),
+    ]);
+    const before = Date.now();
+    await kernel.start();
+    expect(read[0]).toBeGreaterThanOrEqual(before);
+    expect(read[1]).toBeGreaterThanOrEqual(0);
+    expect(read[1]).toBeLessThan(1);
+    await kernel.stop();
+  });
+});
+
 describe('Kernel — features', () => {
   it('leaves the parent DEGRADED when a feature fails, and READY once it recovers', async () => {
     let broken = true;

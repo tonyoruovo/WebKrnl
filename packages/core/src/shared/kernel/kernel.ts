@@ -80,6 +80,7 @@ import type {
 } from '../../unit/unit.types';
 import { after, hasBrowserHistory } from '../io';
 import type { TIdFactory } from '../types';
+import { secureRandom } from '../utils';
 
 import type {
   IControlInterface,
@@ -161,6 +162,7 @@ export class Kernel {
     this.#ids = options.ids ?? (() => crypto.randomUUID());
     this.#routes = options.routes;
     this.#now = options.now ?? Date.now;
+    const random = options.random ?? secureRandom;
     this.#onError =
       options.onError ?? ((error, unitId) => console.error(`[kernel] ${unitId}:`, error));
 
@@ -169,6 +171,9 @@ export class Kernel {
       runtime: (id) => this.#runtimes.get(id),
       changed: (runtime, reconcile) => this.#changed(runtime, reconcile),
       reportError: (error, unitId) => this.#onError(error, unitId),
+      now: () => this.#now(),
+      ids: () => this.#ids(),
+      random: () => random(),
       port: (runtime) => this.#port(runtime),
       persistence: options.persistence,
       schedule: options.schedule,
@@ -1108,6 +1113,9 @@ export class UnitRuntime {
         return stop;
       },
       report: (error) => this.host.reportError(error, this.id),
+      now: () => this.host.now(),
+      ids: () => this.host.ids(),
+      random: () => this.host.random(),
       sibling: <C extends IControlInterface>(featureId: string) => {
         if (!this.parent) throw new Error(`[${this.id}] Only features have siblings.`);
         const sibling = this.parent.features.find((f) => f.definition.id === featureId);
