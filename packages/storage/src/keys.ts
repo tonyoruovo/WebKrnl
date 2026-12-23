@@ -6,24 +6,9 @@
 
 import { SEP } from './storage.const';
 import { CanonicalKeyError } from './storage.error';
-import { isNil } from './storage.schema';
+import { isNil, isUnderlyingPlatform } from './storage.schema';
 import type { TUnderlyingPlatform, ICanonicalKeySegments, TCanonicalKey } from './storage.types';
 import { anyNil } from './storage.utils';
-
-const PLATFORMS = new Set<TUnderlyingPlatform>([
-  'android',
-  'ios',
-  'win',
-  'unix',
-  'mac',
-  'safari',
-  'chrome',
-  'edge',
-  'firefox',
-  'opera',
-  'browser',
-  'iot',
-]);
 
 /**
  * Build a canonical key string from its constituent segments.
@@ -45,7 +30,7 @@ export function buildCanonicalKey(segments: ICanonicalKeySegments): TCanonicalKe
     throw new CanonicalKeyError('[CanonicalKey] "callingModule" must not be empty.');
   if (!actualKey) throw new CanonicalKeyError('[CanonicalKey] "actualKey" must not be empty.');
 
-  if (!PLATFORMS.has(platform)) {
+  if (!isUnderlyingPlatform(platform)) {
     throw new CanonicalKeyError(`[CanonicalKey] Unknown platform "${platform}".`);
   }
   if (!Number.isInteger(platformVersion) || platformVersion < 0) {
@@ -82,7 +67,7 @@ export function parseCanonicalKey(key: string): ICanonicalKeySegments | null {
   const actualKey = rest.join(SEP); // rejoin in case actualKey contained ':'
 
   if (!domain || !platform || !platformVersionStr || !callingModule || !actualKey) return null;
-  if (!PLATFORMS.has(platform as TUnderlyingPlatform)) return null;
+  if (!isUnderlyingPlatform(platform)) return null;
 
   const platformVersion = Number(platformVersionStr);
   if (!Number.isInteger(platformVersion) || platformVersion < 0) return null;

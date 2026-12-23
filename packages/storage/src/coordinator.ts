@@ -67,21 +67,24 @@ import type {
  * @summary The backend chain on the main thread.
  * @public
  */
-export const MAIN_CHAIN: readonly TBackendKind[] = [
+export const MAIN_CHAIN: readonly TBackendKind[] = Object.freeze([
   ...WORKER_CHAIN,
   'localstorage',
   'sessionstorage',
   'memory',
-];
+]);
 
 /** The requests that do not change data. They take the Web Lock in `shared` mode. */
-const READ_ONLY: ReadonlySet<TStorageRequest['op']> = new Set([
-  'status',
-  'list',
-  'lookup',
-  'count',
-  'estimate',
-]);
+let readOnlyOps: ReadonlySet<TStorageRequest['op']> | undefined;
+
+/**
+ * @summary Returns the requests that do not change data. They take the Web Lock in `shared` mode.
+ * @description Created on first use, then kept (C-06).
+ * @returns {ReadonlySet<TStorageRequest['op']>} The value.
+ */
+function readOnly(): ReadonlySet<TStorageRequest['op']> {
+  return (readOnlyOps ??= new Set(['status', 'list', 'lookup', 'count', 'estimate']));
+}
 
 function makeBackend(kind: TBackendKind, database: string): IStorageBackend<unknown> {
   switch (kind) {
@@ -525,7 +528,7 @@ export function createCoordinator(
         locks
           ? locks.request(
               `platform-storage:${active().config.database}`,
-              { mode: READ_ONLY.has(request.op) ? 'shared' : 'exclusive' },
+              { mode: readOnly().has(request.op) ? 'shared' : 'exclusive' },
               () => run(request),
             )
           : run(request);

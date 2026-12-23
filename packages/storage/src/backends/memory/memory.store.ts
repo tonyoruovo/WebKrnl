@@ -6,15 +6,8 @@
 
 import type { IMemoryStore } from './memory.types';
 
-const store: IMemoryStore = {
-  kind: 'memory',
-  transactionStrength: 'best-effort',
-  priority: 3,
-  _store: new Map(),
-  _initialized: false,
-  _transactions: new Map(),
-  _readCount: new Map(),
-};
+/** @summary The one store of the module, created on first use (C-06). */
+let store: IMemoryStore | undefined;
 
 /**
  * @summary Returns the store of the memory backend.
@@ -23,9 +16,18 @@ const store: IMemoryStore = {
  * ```ts
  * const store = useMemoryStore();
  * ```
+ * @description The store is created on the first call, then the same store is returned.
  * @returns {IMemoryStore} The one store of the module.
  * @public
  */
 export function useMemoryStore(): IMemoryStore {
-  return store;
+  return (store ??= {
+    kind: 'memory',
+    transactionStrength: 'best-effort',
+    priority: 3,
+    _store: new Map(),
+    _initialized: false,
+    _transactions: new Map(),
+    _readCount: new Map(),
+  });
 }

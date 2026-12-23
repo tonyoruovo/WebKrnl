@@ -10,18 +10,18 @@ import type { TBackendKind } from './storage.types';
  * @summary The backends that keep data after a reload.
  * @public
  */
-export const PERSISTENT_BACKENDS: readonly TBackendKind[] = [
+export const PERSISTENT_BACKENDS: readonly TBackendKind[] = Object.freeze([
   'indexeddb',
   'opfs',
   'cache',
   'localstorage',
-];
+]);
 
 /**
  * @summary The backend chain in a worker.
  * @public
  */
-export const WORKER_CHAIN: readonly TBackendKind[] = ['indexeddb', 'opfs', 'cache'];
+export const WORKER_CHAIN: readonly TBackendKind[] = Object.freeze(['indexeddb', 'opfs', 'cache']);
 
 /**
  * @summary The suffix of the reserved module that keeps the index entries of a collection.
