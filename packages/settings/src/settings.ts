@@ -37,6 +37,7 @@ import {
   type ISubsystemDefinition,
   deepFreeze,
 } from '@webkrnl/core';
+import { DEPENDENCY_KIND, IMPORTANCE, SCOPE, SUBSYSTEM_KIND } from '@webkrnl/core';
 
 import { optimisticUpdate } from './optimistic';
 import {
@@ -237,12 +238,12 @@ export function createSettings(
 
   return defineSubsystem({
     id: SETTINGS_ID,
-    scope: 'window',
-    kind: 'featurized',
+    scope: SCOPE.WINDOW,
+    kind: SUBSYSTEM_KIND.FEATURIZED,
     requires: [
       { target: CONSENT_ID },
-      { target: WINDOW_TRANSPORT_ID, kind: 'optional' },
-      { target: AUTH_ID, kind: 'optional' },
+      { target: WINDOW_TRANSPORT_ID, kind: DEPENDENCY_KIND.OPTIONAL },
+      { target: AUTH_ID, kind: DEPENDENCY_KIND.OPTIONAL },
     ],
     subscribes: [SETTINGS_CHANGED, SETTINGS_SYNC, SETTINGS_STATE],
     state: {
@@ -257,7 +258,7 @@ export function createSettings(
     init(ctx) {
       now = options.now ?? (() => ctx.now());
       ctx.port
-        .send({ eventId: SETTINGS_SYNC, payload: null, importance: 'MEDIUM' })
+        .send({ eventId: SETTINGS_SYNC, payload: null, importance: IMPORTANCE.MEDIUM })
         .catch((error: unknown) => ctx.report(error));
 
       // A sign-out raises the generation, so a load that it overtook is dropped.
@@ -295,7 +296,7 @@ export function createSettings(
           s.lastError = null;
         });
         ctx.port
-          .send({ eventId: SETTINGS_CHANGED, payload: loaded, importance: 'MEDIUM' })
+          .send({ eventId: SETTINGS_CHANGED, payload: loaded, importance: IMPORTANCE.MEDIUM })
           .catch((error: unknown) => ctx.report(error));
       };
 
@@ -342,7 +343,7 @@ export function createSettings(
         const mine = Object.values(ctx.state.get().records);
         if (mine.length === 0) return;
         ctx.port
-          .send({ eventId: SETTINGS_STATE, payload: mine, importance: 'MEDIUM' })
+          .send({ eventId: SETTINGS_STATE, payload: mine, importance: IMPORTANCE.MEDIUM })
           .catch((error: unknown) => ctx.report(error));
         return;
       }
@@ -367,7 +368,7 @@ export function createSettings(
           for (const record of records) s.records[record.key] = record;
         });
         ctx.port
-          .send({ eventId: SETTINGS_CHANGED, payload: records, importance: 'MEDIUM' })
+          .send({ eventId: SETTINGS_CHANGED, payload: records, importance: IMPORTANCE.MEDIUM })
           .catch((error: unknown) => ctx.report(error));
       };
 
