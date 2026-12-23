@@ -36,6 +36,7 @@ import {
   deriveView,
   type ISubsystemDefinition,
   deepFreeze,
+  withFeatures,
 } from '@webkrnl/core';
 import { DEPENDENCY_KIND, IMPORTANCE, SCOPE, SUBSYSTEM_KIND } from '@webkrnl/core';
 
@@ -212,7 +213,7 @@ export function mergeSettingRecords(
  */
 export function createSettings(
   options: ISettingsOptions = {},
-): ISubsystemDefinition<ISettingsData, ISettingsControl> {
+): ISubsystemDefinition<ISettingsData, ISettingsControl, keyof ISettingsData, typeof SETTINGS_ID> {
   // The `now` option wins. Otherwise `init` binds the clock of the kernel (CC-09).
   let now: () => number = options.now ?? Date.now;
   const definitions: Readonly<Record<string, ISettingDefinition>> = {
@@ -239,226 +240,234 @@ export function createSettings(
   let load: () => Promise<void> = async () => {};
   let signedIn: () => boolean = () => true;
 
-  return defineSubsystem({
-    id: SETTINGS_ID,
-    scope: SCOPE.WINDOW,
-    kind: SUBSYSTEM_KIND.FEATURIZED,
-    requires: [
-      { target: CONSENT_ID },
-      { target: WINDOW_TRANSPORT_ID, kind: DEPENDENCY_KIND.OPTIONAL },
-      { target: AUTH_ID, kind: DEPENDENCY_KIND.OPTIONAL },
-    ],
-    subscribes: [SETTINGS_CHANGED, SETTINGS_SYNC, SETTINGS_STATE],
-    state: {
-      initial: { records: {}, saving: 0, lastError: null } as ISettingsData,
-      policy: {
-        records: { readable: true, persisted: true },
-        saving: { readable: true },
-        lastError: { readable: true },
+  return withFeatures(
+    defineSubsystem({
+      id: SETTINGS_ID,
+      scope: SCOPE.WINDOW,
+      kind: SUBSYSTEM_KIND.FEATURIZED,
+      requires: [
+        { target: CONSENT_ID },
+        { target: WINDOW_TRANSPORT_ID, kind: DEPENDENCY_KIND.OPTIONAL },
+        { target: AUTH_ID, kind: DEPENDENCY_KIND.OPTIONAL },
+      ],
+      subscribes: [SETTINGS_CHANGED, SETTINGS_SYNC, SETTINGS_STATE],
+      state: {
+        initial: { records: {}, saving: 0, lastError: null } as ISettingsData,
+        policy: {
+          records: { readable: true, persisted: true },
+          saving: { readable: true },
+          lastError: { readable: true },
+        },
+        version: 1,
       },
-      version: 1,
-    },
-    init(ctx) {
-      now = options.now ?? (() => ctx.now());
-      ctx.port
-        .send({ eventId: SETTINGS_SYNC, payload: null, importance: IMPORTANCE.MEDIUM })
-        .catch((error: unknown) => ctx.report(error));
+      init(ctx) {
+        now = options.now ?? (() => ctx.now());
+        ctx.port
+          .send({ eventId: SETTINGS_SYNC, payload: null, importance: IMPORTANCE.MEDIUM })
+          .catch((error: unknown) => ctx.report(error));
 
-      // A sign-out raises the generation, so a load that it overtook is dropped.
-      let generation = 0;
-      let authRunning = false;
-      let userId: string | null = null;
+        // A sign-out raises the generation, so a load that it overtook is dropped.
+        let generation = 0;
+        let authRunning = false;
+        let userId: string | null = null;
 
-      load = async () => {
-        const handler = options.handlers?.load;
-        if (!handler) return;
-        const started = generation;
-        let values: Readonly<Record<string, TSettingValue>>;
-        try {
-          values = await handler();
-        } catch (error) {
-          ctx.state.update((s) => void (s.lastError = (error as Error)?.message ?? String(error)));
-          ctx.report(error);
+        load = async () => {
+          const handler = options.handlers?.load;
+          if (!handler) return;
+          const started = generation;
+          let values: Readonly<Record<string, TSettingValue>>;
+          try {
+            values = await handler();
+          } catch (error) {
+            ctx.state.update(
+              (s) => void (s.lastError = (error as Error)?.message ?? String(error)),
+            );
+            ctx.report(error);
+            return;
+          }
+          if (started !== generation) return;
+          const timestamp = now();
+          const loaded: ISettingRecord[] = [];
+          for (const [key, value] of Object.entries(values ?? {})) {
+            const definition = definitions[key];
+            if (!definition || definition.kind !== 'user') continue;
+            if (!allowed(definition, value)) {
+              ctx.report(
+                new RangeError(`The server sent a value that fails the check of "${key}".`),
+              );
+              continue;
+            }
+            loaded.push({ key, value, timestamp });
+          }
+          if (loaded.length === 0) return;
+          ctx.state.update((s) => {
+            for (const record of loaded) s.records[record.key] = record;
+            s.lastError = null;
+          });
+          ctx.port
+            .send({ eventId: SETTINGS_CHANGED, payload: loaded, importance: IMPORTANCE.MEDIUM })
+            .catch((error: unknown) => ctx.report(error));
+        };
+
+        let stopView: (() => void) | undefined;
+        const stopAuth = ctx.watch<IAuthLike>(AUTH_ID, (auth) => {
+          stopView?.();
+          stopView = undefined;
+          authRunning = typeof auth?.views?.state?.subscribe === 'function';
+          if (!authRunning) return;
+          const read = () => {
+            const { status, user } = auth!.views.state.getSnapshot();
+            const id =
+              status === 'AUTHENTICATED' || status === 'EXPIRED' ? (user?.id ?? null) : null;
+            if (id !== null && id !== userId) {
+              userId = id;
+              void load();
+            } else if (id === null) {
+              userId = null;
+            }
+          };
+          stopView = auth!.views.state.subscribe(read);
+          read();
+        });
+        signedIn = () => !authRunning || userId !== null;
+
+        const stopSignOut = watchSignOut(ctx, () => {
+          generation++;
+          // The user settings return to their defaults; the device settings stay (§5.1).
+          ctx.state.update((s) => {
+            for (const key of Object.keys(s.records)) if (isUser(key)) delete s.records[key];
+          });
+        });
+
+        return () => {
+          stopSignOut();
+          stopAuth();
+          stopView?.();
+          load = async () => {};
+          signedIn = () => true;
+        };
+      },
+      receive(packet, ctx) {
+        const { eventId } = packet.header;
+        if (eventId === SETTINGS_SYNC) {
+          const mine = Object.values(ctx.state.get().records);
+          if (mine.length === 0) return;
+          ctx.port
+            .send({ eventId: SETTINGS_STATE, payload: mine, importance: IMPORTANCE.MEDIUM })
+            .catch((error: unknown) => ctx.report(error));
           return;
         }
-        if (started !== generation) return;
-        const timestamp = now();
-        const loaded: ISettingRecord[] = [];
-        for (const [key, value] of Object.entries(values ?? {})) {
-          const definition = definitions[key];
-          if (!definition || definition.kind !== 'user') continue;
-          if (!allowed(definition, value)) {
-            ctx.report(new RangeError(`The server sent a value that fails the check of "${key}".`));
-            continue;
-          }
-          loaded.push({ key, value, timestamp });
-        }
-        if (loaded.length === 0) return;
-        ctx.state.update((s) => {
-          for (const record of loaded) s.records[record.key] = record;
-          s.lastError = null;
-        });
-        ctx.port
-          .send({ eventId: SETTINGS_CHANGED, payload: loaded, importance: IMPORTANCE.MEDIUM })
-          .catch((error: unknown) => ctx.report(error));
-      };
-
-      let stopView: (() => void) | undefined;
-      const stopAuth = ctx.watch<IAuthLike>(AUTH_ID, (auth) => {
-        stopView?.();
-        stopView = undefined;
-        authRunning = typeof auth?.views?.state?.subscribe === 'function';
-        if (!authRunning) return;
-        const read = () => {
-          const { status, user } = auth!.views.state.getSnapshot();
-          const id = status === 'AUTHENTICATED' || status === 'EXPIRED' ? (user?.id ?? null) : null;
-          if (id !== null && id !== userId) {
-            userId = id;
-            void load();
-          } else if (id === null) {
-            userId = null;
-          }
-        };
-        stopView = auth!.views.state.subscribe(read);
-        read();
-      });
-      signedIn = () => !authRunning || userId !== null;
-
-      const stopSignOut = watchSignOut(ctx, () => {
-        generation++;
-        // The user settings return to their defaults; the device settings stay (§5.1).
-        ctx.state.update((s) => {
-          for (const key of Object.keys(s.records)) if (isUser(key)) delete s.records[key];
-        });
-      });
-
-      return () => {
-        stopSignOut();
-        stopAuth();
-        stopView?.();
-        load = async () => {};
-        signedIn = () => true;
-      };
-    },
-    receive(packet, ctx) {
-      const { eventId } = packet.header;
-      if (eventId === SETTINGS_SYNC) {
-        const mine = Object.values(ctx.state.get().records);
-        if (mine.length === 0) return;
-        ctx.port
-          .send({ eventId: SETTINGS_STATE, payload: mine, importance: IMPORTANCE.MEDIUM })
-          .catch((error: unknown) => ctx.report(error));
-        return;
-      }
-      // settings:changed or settings:state from another tab (a tab never hears its own).
-      const incoming = packet.take();
-      if (!Array.isArray(incoming)) return;
-      const { records, applied } = mergeSettingRecords(
-        ctx.state.get().records,
-        incoming as ISettingRecord[],
-        definitions,
-      );
-      if (applied.length > 0) ctx.state.update((s) => void (s.records = records));
-    },
-    control: (ctx) => {
-      const consent = () => ctx.dependency<IConsentLike>(CONSENT_ID);
-      const valueOf = (records: Readonly<Record<string, ISettingRecord>>, key: string) =>
-        records[key] ? records[key].value : definitions[key]!.default;
-
-      /** Writes records in this tab and sends them to the other tabs. */
-      const write = (records: readonly ISettingRecord[]) => {
-        ctx.state.update((s) => {
-          for (const record of records) s.records[record.key] = record;
-        });
-        ctx.port
-          .send({ eventId: SETTINGS_CHANGED, payload: records, importance: IMPORTANCE.MEDIUM })
-          .catch((error: unknown) => ctx.report(error));
-      };
-
-      /**
-       * @throws {SettingValueError} For a setting that does not exist, or a value or default that fails the check of its setting.
-       */
-      const update = (changes: Readonly<Record<string, TSettingValue>>): Promise<boolean> => {
-        for (const [key, value] of Object.entries(changes)) {
-          if (!allowed(definitionOf(key), value)) {
-            throw new SettingValueError(`The value of the setting "${key}" fails its check.`);
-          }
-        }
-        const before = ctx.state.get().records;
-        const timestamp = now();
-        const written: ISettingRecord[] = Object.entries(changes)
-          .filter(([key, value]) => !same(valueOf(before, key), value))
-          .map(([key, value]) => ({ key, value: structuredClone(value), timestamp }));
-        if (written.length === 0) return Promise.resolve(true);
-
-        const save = options.handlers?.save;
-        const forServer = written.filter((record) => isUser(record.key));
-        if (!save || forServer.length === 0 || !signedIn()) {
-          write(written);
-          return Promise.resolve(true);
-        }
-        ctx.state.update((s) => void s.saving++);
-        return optimisticUpdate(
-          () => write(written),
-          () => save(Object.fromEntries(forServer.map((record) => [record.key, record.value]))),
-          () => {
-            // Roll back only the records that nobody changed since.
-            const current = ctx.state.get().records;
-            const at = now();
-            const reverts = written
-              .filter(
-                (record) => current[record.key] === record || same(current[record.key], record),
-              )
-              .map((record) => ({
-                key: record.key,
-                value: valueOf(before, record.key),
-                timestamp: at,
-              }));
-            if (reverts.length > 0) write(reverts);
-          },
-        ).then(
-          () => {
-            ctx.state.update((s) => {
-              s.saving--;
-              s.lastError = null;
-            });
-            return true;
-          },
-          (error: unknown) => {
-            ctx.state.update((s) => {
-              s.saving--;
-              s.lastError = (error as Error)?.message ?? String(error);
-            });
-            ctx.report(error);
-            return false;
-          },
+        // settings:changed or settings:state from another tab (a tab never hears its own).
+        const incoming = packet.take();
+        if (!Array.isArray(incoming)) return;
+        const { records, applied } = mergeSettingRecords(
+          ctx.state.get().records,
+          incoming as ISettingRecord[],
+          definitions,
         );
-      };
+        if (applied.length > 0) ctx.state.update((s) => void (s.records = records));
+      },
+      control: (ctx) => {
+        const consent = () => ctx.dependency<IConsentLike>(CONSENT_ID);
+        const valueOf = (records: Readonly<Record<string, ISettingRecord>>, key: string) =>
+          records[key] ? records[key].value : definitions[key]!.default;
 
-      const records$ = deriveView(ctx.state.readable, (s) => s.records ?? {});
-      return {
-        commands: {
-          get: (key: string) => {
-            definitionOf(key);
-            return valueOf(ctx.state.get().records, key);
+        /** Writes records in this tab and sends them to the other tabs. */
+        const write = (records: readonly ISettingRecord[]) => {
+          ctx.state.update((s) => {
+            for (const record of records) s.records[record.key] = record;
+          });
+          ctx.port
+            .send({ eventId: SETTINGS_CHANGED, payload: records, importance: IMPORTANCE.MEDIUM })
+            .catch((error: unknown) => ctx.report(error));
+        };
+
+        /**
+         * @throws {SettingValueError} For a setting that does not exist, or a value or default that fails the check of its setting.
+         */
+        const update = (changes: Readonly<Record<string, TSettingValue>>): Promise<boolean> => {
+          for (const [key, value] of Object.entries(changes)) {
+            if (!allowed(definitionOf(key), value)) {
+              throw new SettingValueError(`The value of the setting "${key}" fails its check.`);
+            }
+          }
+          const before = ctx.state.get().records;
+          const timestamp = now();
+          const written: ISettingRecord[] = Object.entries(changes)
+            .filter(([key, value]) => !same(valueOf(before, key), value))
+            .map(([key, value]) => ({ key, value: structuredClone(value), timestamp }));
+          if (written.length === 0) return Promise.resolve(true);
+
+          const save = options.handlers?.save;
+          const forServer = written.filter((record) => isUser(record.key));
+          if (!save || forServer.length === 0 || !signedIn()) {
+            write(written);
+            return Promise.resolve(true);
+          }
+          ctx.state.update((s) => void s.saving++);
+          return optimisticUpdate(
+            () => write(written),
+            () => save(Object.fromEntries(forServer.map((record) => [record.key, record.value]))),
+            () => {
+              // Roll back only the records that nobody changed since.
+              const current = ctx.state.get().records;
+              const at = now();
+              const reverts = written
+                .filter(
+                  (record) => current[record.key] === record || same(current[record.key], record),
+                )
+                .map((record) => ({
+                  key: record.key,
+                  value: valueOf(before, record.key),
+                  timestamp: at,
+                }));
+              if (reverts.length > 0) write(reverts);
+            },
+          ).then(
+            () => {
+              ctx.state.update((s) => {
+                s.saving--;
+                s.lastError = null;
+              });
+              return true;
+            },
+            (error: unknown) => {
+              ctx.state.update((s) => {
+                s.saving--;
+                s.lastError = (error as Error)?.message ?? String(error);
+              });
+              ctx.report(error);
+              return false;
+            },
+          );
+        };
+
+        const records$ = deriveView(ctx.state.readable, (s) => s.records ?? {});
+        return {
+          commands: {
+            get: (key: string) => {
+              definitionOf(key);
+              return valueOf(ctx.state.get().records, key);
+            },
+            set: (key: string, value: TSettingValue) => update({ [key]: value }),
+            update,
+            reset: (resetKeys: readonly string[] = keys) =>
+              update(Object.fromEntries(resetKeys.map((key) => [key, definitionOf(key).default]))),
+            load: () => load(),
+            keys: () => keys,
+            isAnalyticsEnabled: () => consent()?.commands.isGranted('analytics') ?? false,
+            enableAnalytics: () => consent()?.commands.grant('analytics') ?? false,
+            disableAnalytics: () => consent()?.commands.revoke('analytics') ?? false,
           },
-          set: (key: string, value: TSettingValue) => update({ [key]: value }),
-          update,
-          reset: (resetKeys: readonly string[] = keys) =>
-            update(Object.fromEntries(resetKeys.map((key) => [key, definitionOf(key).default]))),
-          load: () => load(),
-          keys: () => keys,
-          isAnalyticsEnabled: () => consent()?.commands.isGranted('analytics') ?? false,
-          enableAnalytics: () => consent()?.commands.grant('analytics') ?? false,
-          disableAnalytics: () => consent()?.commands.revoke('analytics') ?? false,
-        },
-        views: {
-          state: ctx.state.readable,
-          values: deriveView(records$, (records) =>
-            Object.fromEntries(keys.map((key) => [key, valueOf(records, key)])),
-          ),
-        },
-      };
-    },
-  });
+          views: {
+            state: ctx.state.readable,
+            values: deriveView(records$, (records) =>
+              Object.fromEntries(keys.map((key) => [key, valueOf(records, key)])),
+            ),
+          },
+        };
+      },
+    }),
+    options.features,
+  );
 }

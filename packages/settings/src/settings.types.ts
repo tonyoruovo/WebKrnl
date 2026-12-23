@@ -4,7 +4,7 @@
  * @author MathAid
  */
 
-import type { IView, IControlInterface } from '@webkrnl/core';
+import type { IControlInterface, IUnitDefinition, IView } from '@webkrnl/core';
 
 import type { BANDWIDTH_MODES, SETTING_KINDS } from './settings.const';
 
@@ -178,6 +178,13 @@ export interface ISettingsOptions {
    * @deprecated Give `now` to the kernel (`IKernelOptions.now`). The unit reads it with `ctx.now()`. This option still wins when it is set. A later release removes it (CC-09).
    */
   readonly now?: () => number;
+  /**
+   * @summary Extra features of the subsystem (ARCHITECTURE §24.5).
+   * @description A feature brings its own state, processors and features. It
+   * cannot replace a built-in feature (`FeatureConflictError`). To switch a
+   * built-in feature off, use the kernel option `disabled`.
+   */
+  readonly features?: readonly IUnitDefinition[];
 }
 
 /**
@@ -351,7 +358,7 @@ export interface ISettingsControl {
     /**
      * @summary The state: the records, the saves that run, and the last error.
      */
-    readonly state: IView<Partial<ISettingsData>>;
+    readonly state: IView<ISettingsData>;
     /**
      * @summary The value of every defined setting, defaults included.
      */
