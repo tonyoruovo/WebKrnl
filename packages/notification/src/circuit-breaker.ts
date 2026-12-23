@@ -6,12 +6,12 @@
  * breaker:
  *
  * ```text
- *   CLOSED --(failureThreshold failures in a row)--> OPEN
- *   OPEN   --(resetTimeoutMs passes)---------------> HALF_OPEN (one trial delivery)
- *   HALF_OPEN --(success)--> CLOSED     HALF_OPEN --(failure)--> OPEN again
+ *   closed --(failureThreshold failures in a row)--> open
+ *   open   --(resetTimeoutMs passes)---------------> half-open (one trial delivery)
+ *   half-open --(success)--> closed     half-open --(failure)--> open again
  *   ```
  *
- * A broadcast skips a subscriber whose breaker is `OPEN`, so one broken
+ * A broadcast skips a subscriber whose breaker is `open`, so one broken
  * subscriber cannot slow every broadcast down.
  *
  * @example
@@ -35,8 +35,8 @@ import type { ICircuitState } from './notification.types';
  * @summary Circuit breakers, one per subscriber key.
  *
  * @description
- * `allows(key)` says whether a delivery may be attempted (moving an `OPEN`
- * breaker to `HALF_OPEN` once `resetTimeoutMs` has passed); `succeeded` and
+ * `allows(key)` says whether a delivery may be attempted (moving an `open`
+ * breaker to `half-open` once `resetTimeoutMs` has passed); `succeeded` and
  * `failed` record the outcome; `state(key)` reads a breaker; `forget(key)`
  * drops one.
  *
@@ -78,22 +78,22 @@ export class CircuitBreakers {
   /**
    * @summary Returns a subscriber's breaker.
    * @param {string} key The subscriber key.
-   * @returns {ICircuitState} Its state; `CLOSED` for an unknown key.
+   * @returns {ICircuitState} Its state; `closed` for an unknown key.
    */
   state(key: string): ICircuitState {
-    return this.#states.get(key) ?? { status: 'CLOSED', failures: 0, openedAt: null };
+    return this.#states.get(key) ?? { status: 'closed', failures: 0, openedAt: null };
   }
 
   /**
-   * @summary Tells whether a delivery may be attempted, moving `OPEN` to `HALF_OPEN` after the reset timeout.
+   * @summary Tells whether a delivery may be attempted, moving `open` to `half-open` after the reset timeout.
    * @param {string} key The subscriber key.
    * @returns {boolean} `false` while the breaker is open.
    */
   allows(key: string): boolean {
     const state = this.state(key);
-    if (state.status !== 'OPEN') return true;
+    if (state.status !== 'open') return true;
     if (this.#now() - (state.openedAt ?? 0) < this.options.resetTimeoutMs) return false;
-    this.#states.set(key, { ...state, status: 'HALF_OPEN' });
+    this.#states.set(key, { ...state, status: 'half-open' });
     return true;
   }
 
@@ -112,9 +112,9 @@ export class CircuitBreakers {
   failed(key: string): void {
     const state = this.state(key);
     const failures = state.failures + 1;
-    const open = state.status === 'HALF_OPEN' || failures >= this.options.failureThreshold;
+    const open = state.status === 'half-open' || failures >= this.options.failureThreshold;
     this.#states.set(key, {
-      status: open ? 'OPEN' : 'CLOSED',
+      status: open ? 'open' : 'closed',
       failures,
       openedAt: open ? this.#now() : null,
     });

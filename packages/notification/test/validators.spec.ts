@@ -1,10 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
-import { isBroadcastOutcome, isCircuitStatus, isDeliveryOutcome } from '../src';
+import { isBroadcastOutcome, isDeliveryOutcome } from '../src';
 
 describe('the validators of the value lists', () => {
   const cases: [string, (value: unknown) => boolean, readonly string[], string][] = [
-    ['isCircuitStatus', isCircuitStatus, ['CLOSED', 'OPEN', 'HALF_OPEN'], 'closed'],
     ['isDeliveryOutcome', isDeliveryOutcome, ['delivered', 'failed', 'skipped'], 'DELIVERED'],
     ['isBroadcastOutcome', isBroadcastOutcome, ['fanned-out', 'rejected'], 'FANNED-OUT'],
   ];

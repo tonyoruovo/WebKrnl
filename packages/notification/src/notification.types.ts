@@ -5,23 +5,18 @@
  */
 
 import type {
+  IFingerprintTrail,
+  IPacketEnvelope,
+  IScopeRelay,
+  ISubsystemDefinition,
+  IView,
+  Kernel,
+  TCircuitStatus,
   TPacketHeader,
   TScope,
-  IFingerprintTrail,
-  IScopeRelay,
-  IView,
-  ISubsystemDefinition,
-  Kernel,
-  IPacketEnvelope,
 } from '@webkrnl/core';
 
-import type { CIRCUIT_STATUSES, DELIVERY_OUTCOMES, BROADCAST_OUTCOMES } from './notification.const';
-
-/**
- * @summary A breaker's state.
- * @public
- */
-export type TCircuitStatus = (typeof CIRCUIT_STATUSES)[number];
+import type { DELIVERY_OUTCOMES, BROADCAST_OUTCOMES } from './notification.const';
 
 /**
  * @summary One subscriber's breaker.
@@ -29,20 +24,20 @@ export type TCircuitStatus = (typeof CIRCUIT_STATUSES)[number];
  * @example
  * Example 1: A healthy subscriber
  * ```ts
- * // { status: 'CLOSED', failures: 0, openedAt: null }
+ * // { status: 'closed', failures: 0, openedAt: null }
  * ```
  *
  * @example
  * Example 2: A subscriber taken out of rotation
  * ```ts
- * // { status: 'OPEN', failures: 3, openedAt: 1700000000000 }
+ * // { status: 'open', failures: 3, openedAt: 1700000000000 }
  * ```
  *
  * @public
  */
 export interface ICircuitState {
   /**
-   * @summary The status of the breaker: `CLOSED`, `OPEN` or `HALF_OPEN`.
+   * @summary The status of the breaker: `closed`, `open` or `half-open` ({@linkcode TCircuitStatus} of `@webkrnl/core`).
    */
   readonly status: TCircuitStatus;
   /**

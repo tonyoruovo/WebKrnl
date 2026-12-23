@@ -50,7 +50,6 @@ export { BroadcastRejectedError } from './notification.error';
 export type {
   IBroadcastRecord,
   ICircuitState,
-  TCircuitStatus,
   IDeliveryRecord,
   IEventDefinition,
   TEventListener,
@@ -63,4 +62,4 @@ export type {
   TDeliveryOutcome,
   TBroadcastOutcome,
 } from './notification.types';
-export { isCircuitStatus, isDeliveryOutcome, isBroadcastOutcome } from './notification.schema';
+export { isDeliveryOutcome, isBroadcastOutcome } from './notification.schema';
