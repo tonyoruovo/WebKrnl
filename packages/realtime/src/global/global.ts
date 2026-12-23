@@ -190,7 +190,7 @@ export function createGlobalFeature(
   }
 
   const readable = { readable: true } as const;
-  const unit = defineUnit<IGlobalData, IGlobalControl>({
+  const unit = defineUnit({
     id: GLOBAL_PROCESSOR_ID,
     requires: [
       { target: NOTIFICATION_ID, kind: DEPENDENCY_KIND.OPTIONAL },

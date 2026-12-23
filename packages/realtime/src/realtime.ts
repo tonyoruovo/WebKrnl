@@ -36,6 +36,7 @@ import {
   type IProcessorDef,
   type IUnitContext,
   every,
+  withFeatures,
 } from '@webkrnl/core';
 import { DEPENDENCY_KIND, IMPORTANCE, SCOPE, HOST_KIND, SUBSYSTEM_KIND } from '@webkrnl/core';
 
@@ -94,7 +95,7 @@ import { SOCKET_OP } from './socket/socket.const';
  */
 export function createRealtime(
   options: IRealtimeOptions,
-): ISubsystemDefinition<IRealtimeData, IRealtimeControl> {
+): ISubsystemDefinition<IRealtimeData, IRealtimeControl, keyof IRealtimeData, typeof REALTIME_ID> {
   const retries = options.retry?.retries ?? options.maxAttempts ?? Infinity;
   const config: ISocketConfig = {
     url: options.url,
@@ -166,217 +167,231 @@ export function createRealtime(
   const global = options.global ? createGlobalFeature(bridge, options.global) : null;
 
   const readable = { readable: true } as const;
-  return defineSubsystem({
-    id: REALTIME_ID,
-    scope: SCOPE.TAB,
-    kind: SUBSYSTEM_KIND.FEATURIZED,
-    processors: [processor],
-    features: global ? [global.unit] : [],
-    requires: [
-      { target: GLOBAL_STATE_ID, kind: DEPENDENCY_KIND.OPTIONAL },
-      { target: AUTH_ID, kind: DEPENDENCY_KIND.OPTIONAL },
-    ],
-    state: {
-      initial: {
-        host: null,
-        status: REALTIME_STATUS.CLOSED,
-        attempts: 0,
-        lastError: null,
-        topics: [],
-        presence: {},
-        dropped: 0,
-      } as IRealtimeData,
-      policy: {
-        host: readable,
-        status: readable,
-        attempts: readable,
-        lastError: readable,
-        topics: readable,
-        presence: readable,
-        dropped: readable,
+  return withFeatures(
+    defineSubsystem({
+      id: REALTIME_ID,
+      scope: SCOPE.TAB,
+      kind: SUBSYSTEM_KIND.FEATURIZED,
+      processors: [processor],
+      features: global ? [global.unit] : [],
+      requires: [
+        { target: GLOBAL_STATE_ID, kind: DEPENDENCY_KIND.OPTIONAL },
+        { target: AUTH_ID, kind: DEPENDENCY_KIND.OPTIONAL },
+      ],
+      state: {
+        initial: {
+          host: null,
+          status: REALTIME_STATUS.CLOSED,
+          attempts: 0,
+          lastError: null,
+          topics: [],
+          presence: {},
+          dropped: 0,
+        } as IRealtimeData,
+        policy: {
+          host: readable,
+          status: readable,
+          attempts: readable,
+          lastError: readable,
+          topics: readable,
+          presence: readable,
+          dropped: readable,
+        },
       },
-    },
 
-    init(ctx) {
-      const handle = ctx.processor<TSocketRequest, unknown>(SOCKET_PROCESSOR_ID);
-      unitCtx = ctx;
-      callSocket = (request) => handle.call(request);
-      const call = (request: TSocketRequest) =>
-        handle.call(request).catch((error: unknown) => ctx.report(error));
-      const token = () =>
-        config.auth === false
-          ? null
-          : (ctx.dependency<IAuthLike>(AUTH_ID)?.commands.accessToken() ?? null);
+      init(ctx) {
+        const handle = ctx.processor<TSocketRequest, unknown>(SOCKET_PROCESSOR_ID);
+        unitCtx = ctx;
+        callSocket = (request) => handle.call(request);
+        const call = (request: TSocketRequest) =>
+          handle.call(request).catch((error: unknown) => ctx.report(error));
+        const token = () =>
+          config.auth === false
+            ? null
+            : (ctx.dependency<IAuthLike>(AUTH_ID)?.commands.accessToken() ?? null);
 
-      const stopHost = handle.status.subscribe(() => {
-        const host = handle.status.getSnapshot().host;
-        ctx.state.update((s) => void (s.host = host));
-        // A failover starts a new processor: give it the topics and the connection again.
-        if (host) {
-          for (const topic of listeners.keys()) void call({ op: FRAME_TYPE.SUBSCRIBE, topic });
-          if (ctx.state.get().status !== REALTIME_STATUS.CLOSED || options.autoConnect !== false) {
-            void call({ op: SOCKET_OP.CONNECT, token: token() });
-          }
-        }
-      });
-      ctx.state.update((s) => void (s.host = handle.status.getSnapshot().host));
-
-      const stopPosts = handle.onPost((message) => {
-        const note = message as TSocketNote;
-        if (note.note === 'ack') {
-          for (const listener of [...acks]) listener(String(note.data));
-        } else if (note.note === 'status') {
-          socketStatus.set(note.status);
-          const from = ctx.state.get().status;
-          ctx.state.update((s) => {
-            s.status = note.status;
-            s.attempts = note.attempts;
-            s.lastError = note.lastError;
-            s.dropped = note.dropped;
-          });
-          if (from !== note.status) {
-            const payload: IConnectionChanged = { from, to: note.status, attempts: note.attempts };
-            ctx.port
-              .send({ eventId: REALTIME_CONNECTION_CHANGED, payload, importance: IMPORTANCE.HIGH })
-              .catch((error: unknown) => ctx.report(error));
-          }
-        } else if (note.note === FRAME_TYPE.MESSAGE) {
-          for (const listener of listeners.get(note.topic) ?? []) {
-            try {
-              listener(note.data);
-            } catch (error) {
-              ctx.report(error);
+        const stopHost = handle.status.subscribe(() => {
+          const host = handle.status.getSnapshot().host;
+          ctx.state.update((s) => void (s.host = host));
+          // A failover starts a new processor: give it the topics and the connection again.
+          if (host) {
+            for (const topic of listeners.keys()) void call({ op: FRAME_TYPE.SUBSCRIBE, topic });
+            if (
+              ctx.state.get().status !== REALTIME_STATUS.CLOSED ||
+              options.autoConnect !== false
+            ) {
+              void call({ op: SOCKET_OP.CONNECT, token: token() });
             }
           }
-          if ((broadcastTopics.get(note.topic) ?? 0) > 0) {
-            const payload: IRealtimeMessage = {
-              topic: note.topic,
-              data: note.data,
-              receivedAt: Date.now(),
-            };
-            ctx.port
-              .send({ eventId: REALTIME_MESSAGE, payload })
-              .catch((error: unknown) => ctx.report(error));
-          }
-        } else if (note.note === FRAME_TYPE.PRESENCE) {
-          const data = note.data as { peer?: unknown; status?: unknown } | null;
-          if (typeof data?.peer !== 'string') return;
-          const status =
-            data.status === PRESENCE_STATUS.AWAY || data.status === PRESENCE_STATUS.OFFLINE
-              ? data.status
-              : PRESENCE_STATUS.ONLINE;
-          ctx.state.update(
-            (s) => void (s.presence[data.peer as string] = { status, lastSeen: Date.now() }),
-          );
-        }
-      });
-
-      // Peers without news become offline.
-      const stopSweep = every(
-        Math.min(presenceTimeoutMs, 10_000),
-        () => {
-          const limit = Date.now() - presenceTimeoutMs;
-          const stale = Object.entries(ctx.state.get().presence).filter(
-            ([, p]) => p.status !== PRESENCE_STATUS.OFFLINE && p.lastSeen < limit,
-          );
-          if (stale.length === 0) return;
-          ctx.state.update((s) => {
-            for (const [peer, p] of stale)
-              s.presence[peer] = { ...p, status: PRESENCE_STATUS.OFFLINE };
-          });
-        },
-        { unref: true },
-      );
-
-      let stopOnline: (() => void) | undefined;
-      const stopGlobal = ctx.watch<IGlobalStateLike>(GLOBAL_STATE_ID, (globalState) => {
-        stopOnline?.();
-        stopOnline = undefined;
-        if (!globalState) return;
-        let last: boolean | undefined;
-        const read = () => {
-          const online = globalState.views.state.getSnapshot().online ?? true;
-          if (online === last) return;
-          last = online;
-          void call({ op: SOCKET_OP.ONLINE, online });
-        };
-        stopOnline = globalState.views.state.subscribe(read);
-        read();
-      });
-
-      // A new token (sign-in, refresh, sign-out) opens the socket again.
-      let stopToken: (() => void) | undefined;
-      const stopAuth =
-        config.auth === false
-          ? () => {}
-          : ctx.watch<IAuthLike>(AUTH_ID, (auth) => {
-              stopToken?.();
-              stopToken = undefined;
-              if (!auth) return;
-              let last = auth.commands.accessToken();
-              stopToken = auth.views.state.subscribe(() => {
-                const next = auth.commands.accessToken();
-                if (next === last) return;
-                last = next;
-                if (
-                  ctx.state.get().status !== REALTIME_STATUS.CLOSED ||
-                  options.autoConnect !== false
-                ) {
-                  void call({ op: SOCKET_OP.CONNECT, token: next });
-                }
-              });
-            });
-
-      if (options.autoConnect !== false) void call({ op: SOCKET_OP.CONNECT, token: token() });
-
-      // Sign-out (ARCHITECTURE §5.1): the buffered publishes and the presence belong to the user.
-      // The listeners stay: they belong to the app. The token change reconnects the socket.
-      const stopSignOut = watchSignOut(ctx, async () => {
-        ctx.state.update((s) => {
-          s.presence = {};
-          s.dropped = 0;
         });
-        await handle.call({ op: SOCKET_OP.RESET });
-      });
+        ctx.state.update((s) => void (s.host = handle.status.getSnapshot().host));
 
-      return () => {
-        unitCtx = null;
-        callSocket = null;
-        socketStatus.set(REALTIME_STATUS.CLOSED);
-        stopSignOut();
-        stopHost();
-        stopPosts();
-        stopSweep();
-        stopGlobal();
-        stopOnline?.();
-        stopAuth();
-        stopToken?.();
-      };
-    },
+        const stopPosts = handle.onPost((message) => {
+          const note = message as TSocketNote;
+          if (note.note === 'ack') {
+            for (const listener of [...acks]) listener(String(note.data));
+          } else if (note.note === 'status') {
+            socketStatus.set(note.status);
+            const from = ctx.state.get().status;
+            ctx.state.update((s) => {
+              s.status = note.status;
+              s.attempts = note.attempts;
+              s.lastError = note.lastError;
+              s.dropped = note.dropped;
+            });
+            if (from !== note.status) {
+              const payload: IConnectionChanged = {
+                from,
+                to: note.status,
+                attempts: note.attempts,
+              };
+              ctx.port
+                .send({
+                  eventId: REALTIME_CONNECTION_CHANGED,
+                  payload,
+                  importance: IMPORTANCE.HIGH,
+                })
+                .catch((error: unknown) => ctx.report(error));
+            }
+          } else if (note.note === FRAME_TYPE.MESSAGE) {
+            for (const listener of listeners.get(note.topic) ?? []) {
+              try {
+                listener(note.data);
+              } catch (error) {
+                ctx.report(error);
+              }
+            }
+            if ((broadcastTopics.get(note.topic) ?? 0) > 0) {
+              const payload: IRealtimeMessage = {
+                topic: note.topic,
+                data: note.data,
+                receivedAt: Date.now(),
+              };
+              ctx.port
+                .send({ eventId: REALTIME_MESSAGE, payload })
+                .catch((error: unknown) => ctx.report(error));
+            }
+          } else if (note.note === FRAME_TYPE.PRESENCE) {
+            const data = note.data as { peer?: unknown; status?: unknown } | null;
+            if (typeof data?.peer !== 'string') return;
+            const status =
+              data.status === PRESENCE_STATUS.AWAY || data.status === PRESENCE_STATUS.OFFLINE
+                ? data.status
+                : PRESENCE_STATUS.ONLINE;
+            ctx.state.update(
+              (s) => void (s.presence[data.peer as string] = { status, lastSeen: Date.now() }),
+            );
+          }
+        });
 
-    control: (ctx) => {
-      const handle = () => ctx.processor<TSocketRequest, unknown>(SOCKET_PROCESSOR_ID);
-      const token = () =>
-        config.auth === false
-          ? null
-          : (ctx.dependency<IAuthLike>(AUTH_ID)?.commands.accessToken() ?? null);
-      return {
-        commands: {
-          connect: async () =>
-            void (await handle().call({ op: SOCKET_OP.CONNECT, token: token() })),
-          disconnect: async () => void (await handle().call({ op: SOCKET_OP.DISCONNECT })),
-          subscribe: (
-            topic: string,
-            listener: (data: unknown) => void,
-            subscribeOptions: { readonly broadcast?: boolean } = {},
-          ) => addListener(topic, listener, subscribeOptions.broadcast === true),
-          publish: async (topic: string, data: unknown) =>
-            void (await handle().call({ op: FRAME_TYPE.PUBLISH, topic, data })),
-          presence: (peer: string): IPresence | undefined => ctx.state.get().presence[peer],
-          windowRelay: () => global?.relay ?? null,
-        },
-        views: { state: ctx.state.readable },
-      };
-    },
-  });
+        // Peers without news become offline.
+        const stopSweep = every(
+          Math.min(presenceTimeoutMs, 10_000),
+          () => {
+            const limit = Date.now() - presenceTimeoutMs;
+            const stale = Object.entries(ctx.state.get().presence).filter(
+              ([, p]) => p.status !== PRESENCE_STATUS.OFFLINE && p.lastSeen < limit,
+            );
+            if (stale.length === 0) return;
+            ctx.state.update((s) => {
+              for (const [peer, p] of stale)
+                s.presence[peer] = { ...p, status: PRESENCE_STATUS.OFFLINE };
+            });
+          },
+          { unref: true },
+        );
+
+        let stopOnline: (() => void) | undefined;
+        const stopGlobal = ctx.watch<IGlobalStateLike>(GLOBAL_STATE_ID, (globalState) => {
+          stopOnline?.();
+          stopOnline = undefined;
+          if (!globalState) return;
+          let last: boolean | undefined;
+          const read = () => {
+            const online = globalState.views.state.getSnapshot().online ?? true;
+            if (online === last) return;
+            last = online;
+            void call({ op: SOCKET_OP.ONLINE, online });
+          };
+          stopOnline = globalState.views.state.subscribe(read);
+          read();
+        });
+
+        // A new token (sign-in, refresh, sign-out) opens the socket again.
+        let stopToken: (() => void) | undefined;
+        const stopAuth =
+          config.auth === false
+            ? () => {}
+            : ctx.watch<IAuthLike>(AUTH_ID, (auth) => {
+                stopToken?.();
+                stopToken = undefined;
+                if (!auth) return;
+                let last = auth.commands.accessToken();
+                stopToken = auth.views.state.subscribe(() => {
+                  const next = auth.commands.accessToken();
+                  if (next === last) return;
+                  last = next;
+                  if (
+                    ctx.state.get().status !== REALTIME_STATUS.CLOSED ||
+                    options.autoConnect !== false
+                  ) {
+                    void call({ op: SOCKET_OP.CONNECT, token: next });
+                  }
+                });
+              });
+
+        if (options.autoConnect !== false) void call({ op: SOCKET_OP.CONNECT, token: token() });
+
+        // Sign-out (ARCHITECTURE §5.1): the buffered publishes and the presence belong to the user.
+        // The listeners stay: they belong to the app. The token change reconnects the socket.
+        const stopSignOut = watchSignOut(ctx, async () => {
+          ctx.state.update((s) => {
+            s.presence = {};
+            s.dropped = 0;
+          });
+          await handle.call({ op: SOCKET_OP.RESET });
+        });
+
+        return () => {
+          unitCtx = null;
+          callSocket = null;
+          socketStatus.set(REALTIME_STATUS.CLOSED);
+          stopSignOut();
+          stopHost();
+          stopPosts();
+          stopSweep();
+          stopGlobal();
+          stopOnline?.();
+          stopAuth();
+          stopToken?.();
+        };
+      },
+
+      control: (ctx) => {
+        const handle = () => ctx.processor<TSocketRequest, unknown>(SOCKET_PROCESSOR_ID);
+        const token = () =>
+          config.auth === false
+            ? null
+            : (ctx.dependency<IAuthLike>(AUTH_ID)?.commands.accessToken() ?? null);
+        return {
+          commands: {
+            connect: async () =>
+              void (await handle().call({ op: SOCKET_OP.CONNECT, token: token() })),
+            disconnect: async () => void (await handle().call({ op: SOCKET_OP.DISCONNECT })),
+            subscribe: (
+              topic: string,
+              listener: (data: unknown) => void,
+              subscribeOptions: { readonly broadcast?: boolean } = {},
+            ) => addListener(topic, listener, subscribeOptions.broadcast === true),
+            publish: async (topic: string, data: unknown) =>
+              void (await handle().call({ op: FRAME_TYPE.PUBLISH, topic, data })),
+            presence: (peer: string): IPresence | undefined => ctx.state.get().presence[peer],
+            windowRelay: () => global?.relay ?? null,
+          },
+          views: { state: ctx.state.readable },
+        };
+      },
+    }),
+    options.features,
+  );
 }

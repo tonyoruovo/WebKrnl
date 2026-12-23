@@ -5,11 +5,12 @@
  */
 
 import type {
-  IView,
-  IPacketEnvelope,
   IControlInterface,
+  IPacketEnvelope,
   IRetryOptions,
   IScopeRelay,
+  IUnitDefinition,
+  IView,
   THostKind,
 } from '@webkrnl/core';
 
@@ -206,7 +207,7 @@ export interface IGlobalControl {
     /**
      * @summary The state of the transport.
      */
-    readonly state: IView<Partial<IGlobalData>>;
+    readonly state: IView<IGlobalData>;
   };
 }
 
@@ -612,6 +613,13 @@ export interface IRealtimeOptions {
    * @summary Turns on the Global transport: Global broadcasts and the Window relay through the server (docs/ARCHITECTURE.md §20).
    */
   readonly global?: IGlobalOptions;
+  /**
+   * @summary Extra features of the subsystem (ARCHITECTURE §24.5).
+   * @description A feature brings its own state, processors and features. It
+   * cannot replace a built-in feature (`FeatureConflictError`). To switch a
+   * built-in feature off, use the kernel option `disabled`.
+   */
+  readonly features?: readonly IUnitDefinition[];
 }
 
 /**
@@ -702,7 +710,7 @@ export interface IRealtimeControl {
     /**
      * @summary The state of Realtime.
      */
-    readonly state: IView<Partial<IRealtimeData>>;
+    readonly state: IView<IRealtimeData>;
   };
 }
 
