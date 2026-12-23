@@ -6,6 +6,25 @@ An entry has a date, a title, and short paragraphs. State facts that you checked
 
 ---
 
+## 2026-12-23: the owner's answers close M15
+
+**What happened.** The owner answered the open points of M15 in two rounds: the literal rule (C-06), the cycles between files (C-14), the shorthand `{ retry }` of the Logger (CC-01), and the CC-09 audit. In the second round the owner chose module folders for the files with a descriptive name, the 4-places rule for every number, the rule for derived fields, the move of `TTextDirection` to `core`, and validators and constructors for the boundary types only.
+
+**Decisions.**
+
+- A literal with one meaning that is used in 4 or more places goes in a constant that groups the related values. An exported array or object is frozen. A module-level value that is not exported is built on first use. (C-06)
+- A cycle of imports is allowed only through a file with no runtime code. Every runtime file has a role name; any other file is a module folder. (C-14)
+- A function with a name prints `[Function name]` in the Logger, also for the shorthand `{ retry }`. (CC-01)
+- One clock, id source and random source in the kernel (`ctx.now()`, `ctx.ids()`, `ctx.random()`), one retry shape, one circuit status, and public timer helpers in `core`. (CC-09)
+
+**What we did.** Each decision was applied one package at a time, with one commit for each package, and checked by CI. `check:structure` and `check:docs` now enforce the rules that a machine can check: types in types files, no cycle between runtime files, frozen exports, lazy module values, role names, and a `@throws` tag on every function that throws. We used the type checker to replace the repeated literals: a literal changed only where its contextual type was the value list of the constant. `core` lost its last bare `Error`s.
+
+**Findings.** `typeof x === CONSTANT` does not narrow the type in TypeScript 6, so a `typeof` comparison keeps its literal. A `Set` cannot be frozen, so the public `RUNNING_STATUSES` and `RETRYABLE_STATUSES` became frozen tuples with validators. Two CI runs hung in the setup step of Playwright, not in our code. We cancelled one and started it again.
+
+**Open.** Nothing for M15. The next milestone is M16.
+
+---
+
 ## 2026-12-17: the build is green again
 
 **What happened.** The owner made a green build the first priority, so the restructure of `core` can go to the remote. The plan and the change list were reordered: M13 is now "Green build and the first commit" (CC-33).

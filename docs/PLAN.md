@@ -276,7 +276,7 @@ Items: CC-21, CC-34, CC-08, CC-09. CC-12 is suspended.
 - Update the READMEs, the TSDoc links and the `EXAMPLES.md` files. Update ARCHITECTURE §23.
 - A script or a lint rule checks the rules that a machine can check.
 
-**Status (2026-12-17):**
+**Status (2026-12-23): done.** Every item below is done. CI run 51288529654 is green on every job, browser tests included.
 
 - Done: CC-34 (no empty files, an `EXAMPLES.md` in every folder, `pnpm check:structure`). CC-21 for every package: role files, `I` and `T` names, named exports, typed errors and `*.io.ts` files. CI run 50075189375 is green on every job.
 - Done: the I/O of every package, `core` included, is in `*.io.ts` files (`shared/io.ts` in `core`). ESLint enforces C-02, C-03, C-09 and C-13 in `packages/*/src`.
@@ -287,6 +287,7 @@ Items: CC-21, CC-34, CC-08, CC-09. CC-12 is suspended.
 - Done (2026-12-23): CC-09 section 2 (the rule for derived fields) and item 3.7 (`TTextDirection` in `core`). A number with two or more digits follows the 4-places rule of C-06 (owner answer).
 - Done (2026-12-23): the files with a descriptive name are module folders with role files (owner answer on C-14). `check:structure` checks the names.
 - Done (2026-12-23): a validator, an assertion and a constructor for each boundary type (owner answer: boundary types only). `ValidationError` of `core` is the error of every `assertX`.
+- Done (2026-12-23): `core` throws typed errors only, and every function that throws has a `@throws` tag. `check:docs` checks the tag.
 
 **Gate:** `pnpm check` passes in every package. The exported names change only as the conventions require (the `I` and `T` prefixes, typed errors). The changelog lists each change, and they ship as `1.0.0` (decision of the owner, 2026-12-17). No new package starts before this gate.
 
