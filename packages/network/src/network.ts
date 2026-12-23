@@ -120,7 +120,9 @@ function retryAfterMs(header: string | undefined, now: number): number | null {
 export function createNetwork(
   options: INetworkOptions = {},
 ): ISubsystemDefinition<INetworkData, INetworkControl> {
-  const now = options.now ?? Date.now;
+  // The `now` option wins. Otherwise `init` binds the clock of the kernel (CC-09).
+  let now: () => number = options.now ?? Date.now;
+  let random: (() => number) | undefined = options.random;
   const base = options.baseUrl ?? pageHref() ?? 'http://localhost/';
   const maxConcurrent = options.maxConcurrent ?? 6;
   const cache = new ResponseCache(options.cacheEntries ?? 200);
@@ -132,7 +134,7 @@ export function createNetwork(
             threshold: options.breaker?.threshold ?? 5,
             cooldownMs: options.breaker?.cooldownMs ?? 30_000,
           },
-          now,
+          () => now(),
         );
   const interceptors = new Set<IInterceptor>();
   const controllers = new Map<string, AbortController>();
@@ -339,7 +341,7 @@ export function createNetwork(
         base: options.retryBaseMs ?? 300,
         attempts: attempt - 1,
         strategy: 'exponential-jitter',
-        ...(options.random ? { random: options.random } : {}),
+        random,
       });
     const fail = (error: unknown): never => {
       update((s) => void s.failures++);
@@ -527,6 +529,8 @@ export function createNetwork(
     },
 
     init(ctx) {
+      now = options.now ?? (() => ctx.now());
+      random = options.random ?? (() => ctx.random());
       context = ctx;
       const setOnline = (value: boolean) => {
         online = value;

@@ -593,11 +593,13 @@ export interface INetworkOptions {
    */
   readonly fetch?: typeof fetch;
   /**
-   * @summary The clock, in Unix milliseconds. The default is `Date.now`.
+   * @summary The clock, in Unix milliseconds. The default is the clock of the kernel (`ctx.now()`).
+   * @deprecated Give `now` to the kernel (`IKernelOptions.now`). The unit reads it with `ctx.now()`. This option still wins when it is set. A later release removes it (CC-09).
    */
   readonly now?: () => number;
   /**
-   * @summary The random source of the backoff jitter. The default uses `crypto.getRandomValues`.
+   * @summary The random source of the backoff jitter. The default is the random source of the kernel (`ctx.random()`).
+   * @deprecated Give `random` to the kernel (`IKernelOptions.random`). The unit reads it with `ctx.random()`. This option still wins when it is set. A later release removes it (CC-09).
    */
   readonly random?: () => number;
 }
