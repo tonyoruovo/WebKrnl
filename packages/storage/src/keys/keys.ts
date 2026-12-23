@@ -20,6 +20,7 @@ import { anyNil } from '../storage.utils';
  * - `platform` is one of the known values.
  * - `platformVersion` is a positive integer.
  * - No segment (except `actualKey`) contains the separator character.
+ * @throws {CanonicalKeyError} When a canonical key, or one of its segments, is not valid.
  */
 export function buildCanonicalKey(segments: ICanonicalKeySegments): TCanonicalKey {
   const { domain, platform, platformVersion, callingModule, actualKey } = segments;

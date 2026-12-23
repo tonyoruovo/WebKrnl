@@ -265,7 +265,7 @@ export interface ICollectionHost {
    * @param {string} collection The collection.
    * @param {boolean} encrypted Tells if the write is encrypted.
    * @returns {void}
-   * @throws {Error} When the write is refused.
+   * @throws {KeyMismatchError} When the write is refused, because Storage and Crypto use different keys.
    */
   assertWritable(collection: string, encrypted: boolean): void;
   /**

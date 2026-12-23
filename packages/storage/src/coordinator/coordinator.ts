@@ -142,6 +142,9 @@ export function createCoordinator(
   const factory =
     options.indexedDB === null ? undefined : (options.indexedDB ?? defaultIndexedDB() ?? undefined);
 
+  /**
+   * @throws {StorageSetupError} When the Storage coordinator cannot run: it is not set up, it has no backend, it cannot open the keys, or the page forbids portable functions.
+   */
   const active = () => {
     if (!backend || !config) throw new StorageSetupError('The Storage coordinator is not set up.');
     return { backend, config };
@@ -153,6 +156,9 @@ export function createCoordinator(
     return `${domain}:${platform}:${platformVersion}:${spec ? `${spec.name}:` : ''}`;
   };
   // The key store opens on first use, and opens again after a failure.
+  /**
+   * @throws {StorageSetupError} When the Storage coordinator cannot run: it is not set up, it has no backend, it cannot open the keys, or the page forbids portable functions.
+   */
   const keyStore = async (needed: boolean): Promise<KeyStore | null> => {
     const source = active().config.keys;
     if (!source) {
@@ -279,6 +285,10 @@ export function createCoordinator(
     return decoded.value;
   }
 
+  /**
+   * @throws {unknown} The error of a call in this function, passed on.
+   * @throws {StorageOperationError} When the Storage coordinator got a request with an operation that it does not know.
+   */
   async function run(request: TStorageRequest): Promise<unknown> {
     switch (request.op) {
       case STORAGE_REQUEST_OP.STATUS:

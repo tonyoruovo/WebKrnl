@@ -842,6 +842,9 @@ export class IDBBackend implements IStorageBackend<string> {
 
   // ── Private: guards and helpers ───────────────────────────────────────────
 
+  /**
+   * @throws {BackendNotReadyError} When a storage backend was used before `initialize()`.
+   */
   private _assertInitialized(): void {
     if (!this._initialized || !this._db) {
       throw new BackendNotReadyError(
@@ -854,6 +857,9 @@ export class IDBBackend implements IStorageBackend<string> {
     return record.expires_at !== null && record.expires_at < Date.now();
   }
 
+  /**
+   * @throws {UnknownTransactionError} When a backend has no active transaction with the given id.
+   */
   private _getTransaction(id: string): IDBTransaction {
     const tx = this._transactions.get(id);
     if (!tx)

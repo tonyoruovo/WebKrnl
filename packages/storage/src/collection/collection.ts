@@ -55,6 +55,7 @@ const specs = new WeakMap<object, ICollectionSpec>();
  * @param {Collection<unknown>} collection The collection.
  * @returns {ICollectionSpec} The spec.
  * @public
+ * @throws {CollectionDefinitionError} When a collection definition is not valid, or a collection or an index is not known.
  */
 export function specOf(collection: Collection<unknown>): ICollectionSpec {
   const spec = specs.get(collection);
@@ -96,6 +97,7 @@ export class Collection<T> {
    * @summary Makes a collection. Use `commands.collection(definition)` instead.
    * @param {ICollectionDefinition<T>} definition The definition.
    * @param {ICollectionHost} host The Storage subsystem.
+   * @throws {CollectionDefinitionError} When a collection definition is not valid, or a collection or an index is not known.
    */
   constructor(definition: ICollectionDefinition<T>, host: ICollectionHost) {
     if (!/^[\w.-]+$/.test(definition.name)) {

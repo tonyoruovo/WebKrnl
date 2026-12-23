@@ -901,6 +901,7 @@ export class OPFSBackend implements IStorageBackend<string> {
    *
    * If any step throws, the WAL is preserved for recovery. The error is
    * re-thrown so the caller's `try/catch` can respond appropriately.
+   * @throws {TransactionCommitError} When a transaction failed in the middle of its commit. The write-ahead log stays for crash recovery.
    */
   private async _commitTransaction(txId: string, ops: TWALOp[]): Promise<void> {
     if (ops.length === 0) {
@@ -978,6 +979,9 @@ export class OPFSBackend implements IStorageBackend<string> {
 
   // ── Private: guards and helpers ───────────────────────────────────────────
 
+  /**
+   * @throws {BackendNotReadyError} When a storage backend was used before `initialize()`.
+   */
   private _assertInitialized(): void {
     if (!this._initialized || !this._rootDir) {
       throw new BackendNotReadyError(
@@ -990,6 +994,9 @@ export class OPFSBackend implements IStorageBackend<string> {
     return meta.expires_at !== null && meta.expires_at < Date.now();
   }
 
+  /**
+   * @throws {UnknownTransactionError} When a backend has no active transaction with the given id.
+   */
   private _getTransaction(id: string): OPFSTransaction {
     const tx = this._transactions.get(id);
     if (!tx)

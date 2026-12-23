@@ -844,6 +844,7 @@ export abstract class WebStorageBackend implements IStorageBackend<string> {
    * 4. If still failing: rethrow.
    *
    * All other errors from `setItem` propagate immediately without recovery.
+   * @throws {unknown} The error of a call in this function, passed on.
    */
   private _setItem(storageKey: string, json: string): void {
     try {
@@ -999,6 +1000,9 @@ export abstract class WebStorageBackend implements IStorageBackend<string> {
 
   // ── Private: guards and helpers ───────────────────────────────────────────
 
+  /**
+   * @throws {BackendNotReadyError} When a storage backend was used before `initialize()`.
+   */
   private _assertInitialized(): void {
     if (!this._initialized) {
       throw new BackendNotReadyError(
@@ -1011,6 +1015,9 @@ export abstract class WebStorageBackend implements IStorageBackend<string> {
     return envelope.expires_at !== null && envelope.expires_at < Date.now();
   }
 
+  /**
+   * @throws {UnknownTransactionError} When a backend has no active transaction with the given id.
+   */
   private _getTransaction(id: string): IWebStorageTransaction {
     const tx = this._transactions.get(id);
     if (!tx)

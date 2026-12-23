@@ -308,6 +308,9 @@ export class MemoryTransaction<TRaw> implements ITransaction {
     this._onRollback?.(this.id);
   }
 
+  /**
+   * @throws {TransactionSettledError} When a transaction was used after it committed or rolled back.
+   */
   private _assertOpen() {
     if (this._settled) {
       throw new TransactionSettledError('MemoryTransaction', this.id);

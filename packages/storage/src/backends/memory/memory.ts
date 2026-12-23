@@ -520,6 +520,9 @@ export class MemoryBackend implements IStorageBackend<unknown> {
 
   // ── Private helpers ───────────────────────────────────────────────────────
 
+  /**
+   * @throws {BackendNotReadyError} When a storage backend was used before `initialize()`.
+   */
   private _assertInitialized() {
     if (!this.store._initialized) {
       throw new BackendNotReadyError(
@@ -532,6 +535,9 @@ export class MemoryBackend implements IStorageBackend<unknown> {
     return envelope.expires_at !== null && envelope.expires_at < Date.now();
   }
 
+  /**
+   * @throws {UnknownTransactionError} When a backend has no active transaction with the given id.
+   */
   private _getTransaction(id: string): MemoryTransaction<unknown> {
     const tx = this.store._transactions.get(id);
     if (!tx) {
