@@ -71,4 +71,11 @@ export {
   isFrameType,
   isPresenceStatus,
   isSocketAuth,
+  isFrame,
+  assertFrame,
+  isRealtimeMessage,
+  assertRealtimeMessage,
+  isConnectionChanged,
+  assertConnectionChanged,
 } from './realtime.schema';
+export { createFrame, createRealtimeMessage, createConnectionChanged } from './realtime.utils';

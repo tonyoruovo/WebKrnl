@@ -3,7 +3,7 @@
  * @summary The run-time checks of `@webkrnl/realtime`.
  * @author MathAid
  */
-import { isOneOf } from '@webkrnl/core';
+import { isOneOf, ValidationError, isPOJO } from '@webkrnl/core';
 
 import {
   REALTIME_STATUSES,
@@ -18,6 +18,9 @@ import type {
   TFrameType,
   TPresenceStatus,
   TSocketAuth,
+  IConnectionChanged,
+  IFrame,
+  IRealtimeMessage,
 } from './realtime.types';
 
 /**
@@ -128,4 +131,149 @@ export function isPresenceStatus(value: unknown): value is TPresenceStatus {
  */
 export function isSocketAuth(value: unknown): value is TSocketAuth {
   return isOneOf(SOCKET_AUTHS, value);
+}
+
+/**
+ * @summary Tells whether a value is an {@linkcode IFrame}.
+ * @description A frame crosses the socket between the client and the server. Check a value that comes from outside the program before you use it.
+ * @example
+ * Example 1: A valid value
+ * ```ts
+ * isFrame(createFrame({ type: 'subscribe', topic: 'chat' })); // true
+ * ```
+ * @example
+ * Example 2: A damaged value
+ * ```ts
+ * isFrame({ type: 'join', topic: 'chat' }); // false
+ * ```
+ * @param {unknown} value The value to test.
+ * @returns {boolean} `true` when `value` is a valid {@linkcode IFrame}.
+ * @public
+ */
+export function isFrame(value: unknown): value is IFrame {
+  return (
+    isPOJO(value) &&
+    isFrameType(value.type) &&
+    (value.topic === undefined || typeof value.topic === 'string') &&
+    (value.data === undefined || true)
+  );
+}
+
+/**
+ * @summary Throws when a value is not an {@linkcode IFrame}.
+ * @example
+ * Example 1: Checking a value that comes from outside
+ * ```ts
+ * assertFrame(value); // value is now typed as IFrame
+ * ```
+ * @example
+ * Example 2: A damaged value
+ * ```ts
+ * assertFrame({ type: 'join', topic: 'chat' }); // throws ValidationError
+ * ```
+ * @param {unknown} value The value to check.
+ * @returns {void} Nothing. After the call, TypeScript treats `value` as an {@linkcode IFrame}.
+ * @throws {ValidationError} When `value` is not a valid {@linkcode IFrame}.
+ * @public
+ */
+export function assertFrame(value: unknown): asserts value is IFrame {
+  if (!isFrame(value)) throw new ValidationError('IFrame');
+}
+
+/**
+ * @summary Tells whether a value is an {@linkcode IRealtimeMessage}.
+ * @description It is a message that the server sent on a topic. Realtime gives it to the app. Check a value that comes from outside the program before you use it.
+ * @example
+ * Example 1: A valid value
+ * ```ts
+ * isRealtimeMessage(createRealtimeMessage({ topic: 'chat', data: 'hi', receivedAt: 1 })); // true
+ * ```
+ * @example
+ * Example 2: A damaged value
+ * ```ts
+ * isRealtimeMessage({ topic: '', data: 'hi', receivedAt: 1 }); // false
+ * ```
+ * @param {unknown} value The value to test.
+ * @returns {boolean} `true` when `value` is a valid {@linkcode IRealtimeMessage}.
+ * @public
+ */
+export function isRealtimeMessage(value: unknown): value is IRealtimeMessage {
+  return (
+    isPOJO(value) &&
+    typeof value.topic === 'string' &&
+    value.topic.length > 0 &&
+    'data' in value &&
+    typeof value.receivedAt === 'number' &&
+    Number.isFinite(value.receivedAt) &&
+    value.receivedAt >= 0
+  );
+}
+
+/**
+ * @summary Throws when a value is not an {@linkcode IRealtimeMessage}.
+ * @example
+ * Example 1: Checking a value that comes from outside
+ * ```ts
+ * assertRealtimeMessage(value); // value is now typed as IRealtimeMessage
+ * ```
+ * @example
+ * Example 2: A damaged value
+ * ```ts
+ * assertRealtimeMessage({ topic: '', data: 'hi', receivedAt: 1 }); // throws ValidationError
+ * ```
+ * @param {unknown} value The value to check.
+ * @returns {void} Nothing. After the call, TypeScript treats `value` as an {@linkcode IRealtimeMessage}.
+ * @throws {ValidationError} When `value` is not a valid {@linkcode IRealtimeMessage}.
+ * @public
+ */
+export function assertRealtimeMessage(value: unknown): asserts value is IRealtimeMessage {
+  if (!isRealtimeMessage(value)) throw new ValidationError('IRealtimeMessage');
+}
+
+/**
+ * @summary Tells whether a value is an {@linkcode IConnectionChanged}.
+ * @description It is the payload of the `realtime:connection-changed` broadcast. Check a value that comes from outside the program before you use it.
+ * @example
+ * Example 1: A valid value
+ * ```ts
+ * isConnectionChanged(createConnectionChanged({ from: 'connecting', to: 'open' })); // true
+ * ```
+ * @example
+ * Example 2: A damaged value
+ * ```ts
+ * isConnectionChanged({ from: 'connecting', to: 'online', attempts: 0 }); // false
+ * ```
+ * @param {unknown} value The value to test.
+ * @returns {boolean} `true` when `value` is a valid {@linkcode IConnectionChanged}.
+ * @public
+ */
+export function isConnectionChanged(value: unknown): value is IConnectionChanged {
+  return (
+    isPOJO(value) &&
+    isRealtimeStatus(value.from) &&
+    isRealtimeStatus(value.to) &&
+    Number.isInteger(value.attempts) &&
+    (value.attempts as number) >= 0
+  );
+}
+
+/**
+ * @summary Throws when a value is not an {@linkcode IConnectionChanged}.
+ * @example
+ * Example 1: Checking a value that comes from outside
+ * ```ts
+ * assertConnectionChanged(value); // value is now typed as IConnectionChanged
+ * ```
+ * @example
+ * Example 2: A damaged value
+ * ```ts
+ * assertConnectionChanged({ from: 'connecting', to: 'online', attempts: 0 }); // throws ValidationError
+ * ```
+ * @param {unknown} value The value to check.
+ * @returns {void} Nothing. After the call, TypeScript treats `value` as an {@linkcode IConnectionChanged}.
+ * @throws {ValidationError} When `value` is not a valid {@linkcode IConnectionChanged}.
+ * @public
+ */
+export function assertConnectionChanged(value: unknown): asserts value is IConnectionChanged {
+  if (!isConnectionChanged(value)) throw new ValidationError('IConnectionChanged');
 }
