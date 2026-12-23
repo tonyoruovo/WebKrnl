@@ -28,8 +28,8 @@
  * @author MathAid
  */
 
-import { CHANGE_OP } from './sync.const';
-import type { TChangeOp, IChange, IOutboxStore, IOutboxEditor } from './sync.types';
+import { CHANGE_OP } from '../sync.const';
+import type { TChangeOp, IChange, IOutboxStore, IOutboxEditor } from '../sync.types';
 
 /**
  * @summary Returns the kind of change that two waiting changes of one entity become, or `null` when they cancel.

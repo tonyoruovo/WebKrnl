@@ -43,7 +43,7 @@ import {
 import { DEPENDENCY_KIND, IMPORTANCE, SCOPE, SUBSYSTEM_KIND } from '@webkrnl/core';
 import { NETWORK_ID } from '@webkrnl/network';
 
-import { Outbox, mergeOps } from './outbox';
+import { Outbox, mergeOps } from './outbox/outbox';
 import {
   SYNC_ID,
   SYNC_FAILED,
