@@ -2,7 +2,9 @@ import { microtask, rethrowLater } from '../shared/shared.io';
 import { deepFreeze } from '../shared/shared.utils';
 
 import { StateSerializationError } from './state.error';
+import { assertPersistedState } from './state.schema';
 import type {
+  IPersistedState,
   IExposure,
   IRingBuffer,
   IStateCell,
@@ -358,4 +360,30 @@ export function deriveView<S, T>(
       });
     },
   };
+}
+
+/**
+ * @summary Creates the persisted state of a unit: the values of its persisted keys and the version of its state definition.
+ * @description A persistence adapter or a test uses it to build a state that the kernel restores.
+ * @example
+ * Example 1: A saved theme
+ * ```ts
+ * createPersistedState({ theme: 'dark' }, 2); // { version: 2, data: { theme: 'dark' } }
+ * ```
+ * @example
+ * Example 2: Seeding the memory persistence of a test
+ * ```ts
+ * createMemoryPersistence({ prefs: createPersistedState({ theme: 'dark' }) });
+ * ```
+ * @template S The state shape.
+ * @param {Partial<S>} data The values of the persisted keys.
+ * @param {number} [version=1] The version of the state definition.
+ * @returns {IPersistedState<S>} A new persisted state.
+ * @throws {ValidationError} When `version` is not a whole number that is not negative, or `data` is not a plain object.
+ * @public
+ */
+export function createPersistedState<S>(data: Partial<S>, version = 1): IPersistedState<S> {
+  const state = { version, data: { ...data } };
+  assertPersistedState(state);
+  return state as IPersistedState<S>;
 }

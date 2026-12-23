@@ -17,4 +17,11 @@ export type {
   TExposurePolicy,
   TSchedule,
 } from './state.types';
-export { createRingBuffer, createStateCell, createStore, deriveView } from './state.utils';
+export { assertPersistedState, isPersistedState } from './state.schema';
+export {
+  createPersistedState,
+  createRingBuffer,
+  createStateCell,
+  createStore,
+  deriveView,
+} from './state.utils';

@@ -1,5 +1,6 @@
 export * from './kernel';
 export { CIRCUIT_STATUS, TEXT_DIRECTION } from './shared.const';
+export { ValidationError } from './shared.error';
 export { after, every, sleep } from './shared.io';
 export {
   equalsAllProps,

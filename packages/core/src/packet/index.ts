@@ -27,4 +27,13 @@ export {
   makeFingerprintTrail,
   makeTrailLimits,
 } from './packet.utils';
-export { isImportance, isLogLevel } from './packet.schema';
+export {
+  assertFingerprint,
+  assertFingerprintTrail,
+  assertPacketEnvelope,
+  isFingerprint,
+  isFingerprintTrail,
+  isImportance,
+  isLogLevel,
+  isPacketEnvelope,
+} from './packet.schema';

@@ -263,3 +263,10 @@ export interface IWireParser<T = unknown> {
    */
   safeParse(value: T): TWireParseResult<TWireEnvelope>;
 }
+
+/**
+ * @summary A structural check: given a value and the path to it, returns its violations.
+ * @description The wire schema and the validators of the packet types are built from such checks.
+ * @internal
+ */
+export type TCheck = (value: unknown, path: readonly (string | number)[]) => IWireIssue[];

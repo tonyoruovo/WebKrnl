@@ -2,10 +2,14 @@ import { isOneOf } from '../shared/shared.schema';
 
 import { RELATION_RANK, RELATIONS, SCOPES, WIRE_PROTOCOL_VERSION } from './scope.const';
 import { ScopeViolationError } from './scope.error';
-import type { IWireIssue, IWireParser, TRelation, TScope, TWireEnvelope } from './scope.types';
-
-/** @summary A check: given a value and the path to it, returns its violations. @internal */
-type TCheck = (value: unknown, path: readonly (string | number)[]) => IWireIssue[];
+import type {
+  IWireIssue,
+  IWireParser,
+  TCheck,
+  TRelation,
+  TScope,
+  TWireEnvelope,
+} from './scope.types';
 
 /** @summary One issue at `path`. @internal */
 function issue(path: readonly (string | number)[], message: string): IWireIssue[] {
@@ -96,8 +100,12 @@ function array(item: TCheck): TCheck {
   };
 }
 
-/** @summary The wire schema of one fingerprint. @internal */
-const fingerprintCheck = object({
+/**
+ * @summary The wire schema of one fingerprint.
+ * @description `isFingerprint` of the packet module uses it.
+ * @internal
+ */
+export const fingerprintCheck = object({
   actionName: nonEmptyString,
   valueType: anyString,
   timestamp: nonnegativeNumber,
@@ -124,19 +132,41 @@ const metadataCheck = object({
   authToken: optional(nonEmptyString),
 });
 
-/** @summary The structural check: every field of a {@linkcode PacketEnvelope} plus `v`. @internal */
-const envelopeCheck = object({
-  v: literal(WIRE_PROTOCOL_VERSION),
+/**
+ * @summary The wire schema of a fingerprint trail.
+ * @description `isFingerprintTrail` of the packet module uses it.
+ * @internal
+ */
+export const fingerprintTrailCheck = object({
+  entries: array(fingerprintCheck),
+  dropped: nonnegativeInt,
+});
+
+/**
+ * @summary The structural check of a packet envelope, without the wire version `v`.
+ * @description `isPacketEnvelope` of the packet module uses it. The payload is
+ * not checked: it belongs to the schema of its event, not to the wire protocol.
+ * @internal
+ */
+export const packetEnvelopeCheck = object({
   eventId: nonEmptyString,
   actionName: nonEmptyString,
   importance: oneOf(['CRITICAL', 'HIGH', 'MEDIUM', 'LOW']),
-  payload: () => [], // the event's own schema validates it, not the wire protocol
+  payload: () => [],
   metadata: metadataCheck,
-  fingerprints: object({
-    entries: array(fingerprintCheck),
-    dropped: nonnegativeInt,
-  }),
+  fingerprints: fingerprintTrailCheck,
 });
+
+/** @summary The structural check: every field of a {@linkcode PacketEnvelope} plus `v`. @internal */
+const envelopeCheck: TCheck = (value, path) => {
+  const issues = packetEnvelopeCheck(value, path);
+  if (typeof value === 'object' && value !== null && !Array.isArray(value)) {
+    issues.unshift(
+      ...literal(WIRE_PROTOCOL_VERSION)((value as Record<string, unknown>).v, [...path, 'v']),
+    );
+  }
+  return issues;
+};
 
 /**
  * @summary The schema of a version-1 wire envelope.
