@@ -1,44 +1,11 @@
 /**
  * @fileoverview
- * @summary The I/O of `@webkrnl/auth`: timers, the Web Lock of the refresh, the default `fetch` and the origin of the page.
+ * @summary The I/O of `@webkrnl/auth`: the Web Lock of the refresh, the default `fetch` and the origin of the page.
  * @description
  * Every effect outside the process is in this file (conventions, C-09). A
  * function that starts something returns the function that stops it.
  * @author MathAid
  */
-
-/**
- * @summary Calls a function once after a delay. A Node timer does not keep the process alive.
- * @example
- * Example 1: The refresh before the token expires
- * ```ts
- * const cancel = after(wait, () => void refreshNow());
- * ```
- * @param {number} ms The delay, in milliseconds.
- * @param {() => void} run The function.
- * @returns {() => void} Cancels the call.
- * @public
- */
-export function after(ms: number, run: () => void): () => void {
-  const timer = setTimeout(run, ms);
-  (timer as { unref?: () => void }).unref?.();
-  return () => clearTimeout(timer);
-}
-
-/**
- * @summary Waits for a delay.
- * @example
- * Example 1: A backoff between two attempts
- * ```ts
- * await sleep(500);
- * ```
- * @param {number} ms The delay, in milliseconds.
- * @returns {Promise<void>} Resolves after the delay.
- * @public
- */
-export function sleep(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms));
-}
 
 /**
  * @summary Runs work under a Web Lock, so only one tab does it at a time. Without Web Locks, it runs the work directly.

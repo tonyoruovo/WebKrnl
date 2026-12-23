@@ -32,6 +32,8 @@ import {
   defineSubsystem,
   type ISubsystemDefinition,
   type IUnitContext,
+  after,
+  sleep,
 } from '@webkrnl/core';
 
 import {
@@ -45,7 +47,7 @@ import {
   REFRESH_LOCK_NAME,
 } from './auth.const';
 import { AuthElevationUnavailableError, AuthLockedError, AuthNotSignedInError } from './auth.error';
-import { after, defaultFetch, sleep, withLock, pageOrigin } from './auth.io';
+import { defaultFetch, withLock, pageOrigin } from './auth.io';
 import type {
   IAuthOptions,
   IAuthData,
@@ -163,7 +165,7 @@ export function createAuth<C = unknown>(
     cancelTimer = undefined;
     if (!session?.refreshToken || session.accessExpiresAt === null) return;
     const wait = Math.max(0, session.accessExpiresAt - refreshBeforeMs - now());
-    cancelTimer = after(wait, () => void refreshNow());
+    cancelTimer = after(wait, () => void refreshNow(), { unref: true });
   }
 
   /** Adopts a session: memory, state and the refresh timer. Nothing is stored or broadcast. */
