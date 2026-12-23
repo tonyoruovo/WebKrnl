@@ -8,22 +8,22 @@ import type {
   IExposure,
   IRingBuffer,
   IStateCell,
-  IStateDefinition,
   IStore,
   IView,
-  TExposurePolicy,
+  TPolicyShape,
+  TReadableKeys,
   TSchedule,
 } from './state.types';
 
 /**
  * @summary Lists the keys of `S` whose exposure has `flag` set.
  * @template S The state shape.
- * @param {TExposurePolicy<S>} policy The policy.
+ * @param {TPolicyShape<S>} policy The policy.
  * @param {keyof IExposure} flag `readable` or `persisted`.
  * @returns {(keyof S)[]} The matching keys.
  * @internal
  */
-function keysWith<S>(policy: TExposurePolicy<S>, flag: keyof IExposure): (keyof S)[] {
+function keysWith<S>(policy: TPolicyShape<S>, flag: keyof IExposure): (keyof S)[] {
   return (Object.keys(policy) as (keyof S)[]).filter((key) => policy[key]?.[flag] === true);
 }
 
@@ -80,19 +80,28 @@ function pick<S>(source: Readonly<S>, keys: readonly (keyof S)[]): Partial<S> {
  * ```
  *
  * @template S The state shape. Must be an object.
+ * @template TPolicy The type of the policy. It is inferred: the readable keys of the cell come from it.
  * @param {string} unitId The owning unit, for error messages.
  * @param {IStateDefinition<S>} definition The state definition.
  * @param {TSchedule} [schedule] Notification scheduling. Defaults to `queueMicrotask`.
- * @returns {IStateCell<S>} The cell.
+ * @returns {IStateCell<S, TReadableKeys<TPolicy> & keyof S>} The cell. Its readable view has the readable keys of the policy.
  * @throws {StateSerializationError} When `definition.initial` is not structured-cloneable.
  *
  * @public
  */
-export function createStateCell<S extends object>(
+export function createStateCell<
+  S extends object,
+  const TPolicy extends TPolicyShape<S> = Record<never, never>,
+>(
   unitId: string,
-  definition: IStateDefinition<S>,
+  definition: {
+    readonly initial: S;
+    readonly policy?: TPolicy;
+    readonly version?: number;
+  },
   schedule?: TSchedule,
-): IStateCell<S> {
+): IStateCell<S, TReadableKeys<TPolicy> & keyof S> {
+  type TReadable = TReadableKeys<TPolicy> & keyof S;
   const policy = definition.policy ?? {};
   const version = definition.version ?? 1;
   const readableKeys = keysWith(policy, 'readable');
@@ -121,9 +130,10 @@ export function createStateCell<S extends object>(
     view: store.view,
     readable: deriveView(
       store.view,
-      (state) => pick(state, readableKeys),
-      (a, b) => sameKeys(a, b, readableKeys),
+      (state) => pick(state, readableKeys) as Pick<S, TReadable>,
+      (a, b) => sameKeys(a as Partial<S>, b as Partial<S>, readableKeys),
     ),
+    readableKeys: Object.freeze(readableKeys.map(String)),
     persist: () => ({ version, data: clone(pick(store.view.getSnapshot(), persistedKeys) as S) }),
     restore(persisted) {
       if (persisted.version !== version) return false;

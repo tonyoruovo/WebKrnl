@@ -33,9 +33,11 @@ export type {
   IDependencyNode,
   ILifecycleSnapshot,
   IUnitDefinition,
+  TDefinedUnit,
   TDependencyKind,
   TDisposer,
   TRunningStatus,
   TSignOutReason,
+  TUnitDraft,
   TUnitStatus,
 } from './unit.types';

@@ -29,7 +29,7 @@ export const DEPENDENCY_KIND = namedValues(DEPENDENCY_KINDS);
  * @summary Every status a unit can be in.
  * @description
  * The statuses in declaration order: `UNINITIALIZED`, `INITIALIZING`, `READY`,
- * `BUSY`, `DEGRADED`, `SUSPENDED`, `FAILED`, `DESTROYING`, `DESTROYED`.
+ * `BUSY`, `DEGRADED`, `SUSPENDED`, `FAILED`, `DISABLED`, `DESTROYING`, `DESTROYED`.
  * {@linkcode TUnitStatus} is derived from this tuple.
  *
  * @example
@@ -49,6 +49,7 @@ export const UNIT_STATUSES = Object.freeze([
   'DEGRADED',
   'SUSPENDED',
   'FAILED',
+  'DISABLED',
   'DESTROYING',
   'DESTROYED',
 ] as const);
@@ -84,7 +85,7 @@ export const UNIT_STATUS = namedValues(UNIT_STATUSES);
  * @public
  */
 export const TRANSITIONS: Readonly<Record<TUnitStatus, readonly TUnitStatus[]>> = Object.freeze({
-  UNINITIALIZED: Object.freeze(['INITIALIZING', 'DESTROYING'] as const),
+  UNINITIALIZED: Object.freeze(['INITIALIZING', 'DISABLED', 'DESTROYING'] as const),
   INITIALIZING: Object.freeze(['READY', 'DEGRADED', 'FAILED', 'DESTROYING'] as const),
   READY: Object.freeze([
     'BUSY',
@@ -92,6 +93,7 @@ export const TRANSITIONS: Readonly<Record<TUnitStatus, readonly TUnitStatus[]>> 
     'SUSPENDED',
     'FAILED',
     'INITIALIZING',
+    'DISABLED',
     'DESTROYING',
   ] as const),
   BUSY: Object.freeze([
@@ -100,11 +102,27 @@ export const TRANSITIONS: Readonly<Record<TUnitStatus, readonly TUnitStatus[]>> 
     'SUSPENDED',
     'FAILED',
     'INITIALIZING',
+    'DISABLED',
     'DESTROYING',
   ] as const),
-  DEGRADED: Object.freeze(['READY', 'SUSPENDED', 'FAILED', 'INITIALIZING', 'DESTROYING'] as const),
-  SUSPENDED: Object.freeze(['READY', 'DEGRADED', 'FAILED', 'INITIALIZING', 'DESTROYING'] as const),
-  FAILED: Object.freeze(['INITIALIZING', 'DESTROYING'] as const),
+  DEGRADED: Object.freeze([
+    'READY',
+    'SUSPENDED',
+    'FAILED',
+    'INITIALIZING',
+    'DISABLED',
+    'DESTROYING',
+  ] as const),
+  SUSPENDED: Object.freeze([
+    'READY',
+    'DEGRADED',
+    'FAILED',
+    'INITIALIZING',
+    'DISABLED',
+    'DESTROYING',
+  ] as const),
+  FAILED: Object.freeze(['INITIALIZING', 'DISABLED', 'DESTROYING'] as const),
+  DISABLED: Object.freeze(['UNINITIALIZED', 'DESTROYING'] as const),
   DESTROYING: Object.freeze(['DESTROYED'] as const),
   DESTROYED: Object.freeze([] as const),
 });

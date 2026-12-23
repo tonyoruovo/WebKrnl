@@ -1,6 +1,6 @@
 import type { IProcessorDef } from '../processor/processor.types';
 import type { IControlInterface, IUnitContext } from '../shared/kernel/kernel.types';
-import type { IStateDefinition } from '../state/state.types';
+import type { IStateDefinition, TPolicyShape, TReadableKeys } from '../state/state.types';
 
 import type {
   DEPENDENCY_KINDS,
@@ -25,6 +25,7 @@ export type TDependencyKind = (typeof DEPENDENCY_KINDS)[number];
  * - `DEGRADED`: running, with some features off.
  * - `SUSPENDED`: paused (page hidden, bfcache, or a dependency stopped); state kept.
  * - `FAILED`: could not start, or failed while running. Can be restarted.
+ * - `DISABLED`: off on purpose (ARCHITECTURE §24.1). It is not a failure. `enable` starts it again.
  * - `DESTROYING` / `DESTROYED`: torn down. `DESTROYED` is final.
  *
  * @public
@@ -215,18 +216,22 @@ export interface IDependencyNode {
  *
  * @template S The state shape.
  * @template C The control interface type.
+ * @template TReadable The readable keys of the state. `defineUnit` infers them from the policy. The name is a placeholder (CC-16).
+ * @template TId The id. A literal id lets the kernel type the control of the unit (ARCHITECTURE §24.3).
  * @public
  */
 export interface IUnitDefinition<
   S extends object = object,
   C extends IControlInterface = IControlInterface,
+  TReadable extends keyof S = never,
+  TId extends string = string,
 > {
   /**
    * @summary The stable id of the unit.
    * @description A subsystem id is unique in the kernel. A feature id is
    * unique in its parent. An id must not be empty and must not contain `/`.
    */
-  readonly id: string;
+  readonly id: TId;
   /**
    * @summary The units that this unit needs (ARCHITECTURE §7).
    * @description A unit with an unmet required dependency stays
@@ -236,8 +241,9 @@ export interface IUnitDefinition<
   readonly requires?: readonly IDependency[];
   /**
    * @summary The initial state, its exposure policy and its schema version (ARCHITECTURE §5).
+   * @description The policy must agree with `TReadable` (ARCHITECTURE §24.3).
    */
-  readonly state: IStateDefinition<S>;
+  readonly state: IStateDefinition<S, TReadable>;
   /**
    * @summary Turns the unit on.
    * @description The kernel calls it after the processors start and before
@@ -251,10 +257,10 @@ export interface IUnitDefinition<
    *   return () => clearInterval(timer);
    * },
    * ```
-   * @param {IUnitContext<S>} ctx The context of the unit.
+   * @param {IUnitContext<S, TReadable>} ctx The context of the unit.
    * @returns {TDisposer | void | Promise<TDisposer | void>} The disposer, if the unit has one.
    */
-  init?(ctx: IUnitContext<S>): TDisposer | void | Promise<TDisposer | void>;
+  init?(ctx: IUnitContext<S, TReadable>): TDisposer | void | Promise<TDisposer | void>;
   /**
    * @summary Pauses the work of the unit (ARCHITECTURE §4).
    * @description The kernel calls it when the page is hidden or cached, when a
@@ -264,10 +270,10 @@ export interface IUnitDefinition<
    * ```ts
    * suspend: () => pausePolling(),
    * ```
-   * @param {IUnitContext<S>} ctx The context of the unit.
+   * @param {IUnitContext<S, TReadable>} ctx The context of the unit.
    * @returns {void | Promise<void>} Resolves when the work is paused.
    */
-  suspend?(ctx: IUnitContext<S>): void | Promise<void>;
+  suspend?(ctx: IUnitContext<S, TReadable>): void | Promise<void>;
   /**
    * @summary Handles a change of the path, instead of a restart (Page scope only, ARCHITECTURE §22.1).
    * @description Without it, a Page-scope unit restarts as a new page when the
@@ -280,10 +286,10 @@ export interface IUnitDefinition<
    * pageChange: () => {},
    * ```
    * @param {string} path The new path.
-   * @param {IUnitContext<S>} ctx The context of the unit.
+   * @param {IUnitContext<S, TReadable>} ctx The context of the unit.
    * @returns {void | Promise<void>} Resolves when the change is handled.
    */
-  pageChange?(path: string, ctx: IUnitContext<S>): void | Promise<void>;
+  pageChange?(path: string, ctx: IUnitContext<S, TReadable>): void | Promise<void>;
   /**
    * @summary Continues the work after `suspend`.
    * @description If it throws, the unit goes to `FAILED`.
@@ -292,10 +298,10 @@ export interface IUnitDefinition<
    * ```ts
    * resume: () => resumePolling(),
    * ```
-   * @param {IUnitContext<S>} ctx The context of the unit.
+   * @param {IUnitContext<S, TReadable>} ctx The context of the unit.
    * @returns {void | Promise<void>} Resolves when the work continues.
    */
-  resume?(ctx: IUnitContext<S>): void | Promise<void>;
+  resume?(ctx: IUnitContext<S, TReadable>): void | Promise<void>;
   /**
    * @summary The processors of the unit: work that can run in a worker (ARCHITECTURE §8).
    * @description The kernel starts them before `init`. Reach them with `ctx.processor(id)`.
@@ -312,18 +318,19 @@ export interface IUnitDefinition<
    * @summary Builds the commands and views of the unit.
    * @description The kernel calls it after `init` and the features start. The
    * result is the {@linkcode IControlInterface} that other units and applications use.
+   * `createControlInterface` builds it with the defaults (ARCHITECTURE §24.4).
    * @example
-   * A command and the state view
+   * A command, and the state view that the constructor adds
    * ```ts
-   * control: (ctx) => ({
-   *   commands: { increment: () => ctx.state.update((s) => void s.count++) },
-   *   views: { state: ctx.state.readable },
-   * }),
+   * control: (ctx) =>
+   *   createControlInterface(ctx, {
+   *     commands: { increment: () => ctx.state.update((s) => void s.count++) },
+   *   }),
    * ```
-   * @param {IUnitContext<S>} ctx The context of the unit.
+   * @param {IUnitContext<S, TReadable>} ctx The context of the unit.
    * @returns {C} The control interface.
    */
-  control(ctx: IUnitContext<S>): C;
+  control(ctx: IUnitContext<S, TReadable>): C;
 }
 
 /**
@@ -336,3 +343,87 @@ export interface IUnitDefinition<
  * @public
  */
 export type TRunningStatus = (typeof RUNNING_STATUSES)[number];
+
+/**
+ * @summary What `defineUnit` takes: a unit definition whose id, policy and features keep their literal types.
+ *
+ * @description
+ * The same fields as {@linkcode IUnitDefinition}. `id`, `state.policy` and
+ * `features` are type parameters, so `defineUnit` can infer the literal id,
+ * the readable keys (ARCHITECTURE §24.3) and the ids of the features.
+ *
+ * @example
+ * A draft
+ * ```ts
+ * const draft: TUnitDraft<{ n: number }, IControlInterface, 'counter', { n: { readable: true } }, readonly []> = {
+ *   id: 'counter',
+ *   state: { initial: { n: 0 }, policy: { n: { readable: true } } },
+ *   control: () => NO_CONTROL,
+ * };
+ * ```
+ *
+ * @template S The state shape.
+ * @template C The control interface.
+ * @template TId The literal id.
+ * @template TPolicy The policy.
+ * @template TFeatures The features.
+ * @public
+ */
+export type TUnitDraft<
+  S extends object,
+  C extends IControlInterface,
+  TId extends string,
+  TPolicy extends TPolicyShape<S>,
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  TFeatures extends readonly IUnitDefinition<any, any>[],
+> = Omit<IUnitDefinition<S, C, TReadableKeys<TPolicy> & keyof S>, 'id' | 'state' | 'features'> & {
+  /** @summary The id, with its literal type. */
+  readonly id: TId;
+  /** @summary The features, with their literal types. */
+  readonly features?: TFeatures;
+  /** @summary The state: its initial value, its policy and its schema version (ARCHITECTURE §5). */
+  readonly state: {
+    /** @summary The initial value of the state. It must be structured-cloneable. */
+    readonly initial: S;
+    /** @summary The exposure of each key. The readable keys come from it. */
+    readonly policy?: TPolicy;
+    /** @summary The schema version of the persisted keys. The default is `1`. */
+    readonly version?: number;
+  };
+};
+
+/**
+ * @summary What `defineUnit` returns: the definition, with its literal id and its features.
+ *
+ * @description
+ * An {@linkcode IUnitDefinition} whose readable keys come from the policy.
+ * The kernel reads the literal `id` and `features` to know the ids of its
+ * units at construction (ARCHITECTURE §24.3).
+ *
+ * @example
+ * The type of a feature
+ * ```ts
+ * const poller = defineUnit({ id: 'poller', state: { initial: {} }, control: () => NO_CONTROL });
+ * type TPoller = typeof poller; // TDefinedUnit<{}, ..., 'poller', {}, readonly []>
+ * ```
+ *
+ * @template S The state shape.
+ * @template C The control interface.
+ * @template TId The literal id.
+ * @template TPolicy The policy.
+ * @template TFeatures The features.
+ * @public
+ */
+export type TDefinedUnit<
+  S extends object,
+  C extends IControlInterface,
+  TId extends string,
+  TPolicy extends TPolicyShape<S>,
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  TFeatures extends readonly IUnitDefinition<any, any>[],
+> = IUnitDefinition<S, C, TReadableKeys<TPolicy> & keyof S> & {
+  /** @summary The id, with its literal type. */
+  readonly id: TId;
+  /** @summary The features, with their literal types. */
+  readonly features?: TFeatures;
+};

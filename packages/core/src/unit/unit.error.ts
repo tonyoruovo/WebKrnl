@@ -177,9 +177,10 @@ export class UnitUnavailableError extends Error {
  */
 export class UnitDefinitionError extends Error {
   /**
-   * @summary The name of the error class: `'UnitDefinitionError'`.
+   * @summary The name of the error class: `'UnitDefinitionError'`, or the name of a subclass.
+   * @description The type is `string`, so that a subclass such as `DuplicateUnitError` can set its own name.
    */
-  override readonly name = 'UnitDefinitionError';
+  override readonly name: string = 'UnitDefinitionError';
 
   /**
    * @summary Creates the error.

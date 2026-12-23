@@ -2,7 +2,14 @@ import type { Packet } from '../../packet/packet';
 import type { IPacketEnvelope, IPacketPort } from '../../packet/packet.types';
 import type { IProcessorHandle, IProcessorRunnerOptions } from '../../processor/processor.types';
 import type { IRouteSource, TScope } from '../../scope/scope.types';
-import type { IPersistedState, IStateCell, IView, TSchedule } from '../../state/state.types';
+import type {
+  IPersistedState,
+  IStateCell,
+  IView,
+  TPolicyShape,
+  TReadableKeys,
+  TSchedule,
+} from '../../state/state.types';
 import type { ILifecycleSnapshot, IUnitDefinition } from '../../unit/unit.types';
 import type { TIdFactory } from '../shared.types';
 
@@ -84,6 +91,19 @@ export interface IKernelOptions {
    */
   readonly processors?: IProcessorRunnerOptions;
   /**
+   * @summary The full ids of the units that the kernel must not start (ARCHITECTURE §24.1).
+   * @description A listed unit has the status `DISABLED` until
+   * `kernel.unit(id).enable()`. An id that no unit has yet applies to a unit
+   * that `load` adds later. The kernel does not keep this list after a
+   * reload: the application keeps its own record and gives it again.
+   * @example
+   * Starting without Sync and without the Global outbox of Realtime
+   * ```ts
+   * new Kernel(subsystems, { disabled: ['sync', 'realtime/global'] });
+   * ```
+   */
+  readonly disabled?: readonly string[];
+  /**
    * @summary Tells the kernel when the path changes, so Page scope ends (ARCHITECTURE §11.2.1, §22.1).
    * @description The default is `createBrowserRouteSource()` in a browser, and
    * nothing elsewhere. `null` turns it off. A router adapter gives its own,
@@ -98,8 +118,9 @@ export interface IKernelOptions {
  * @description
  * Exposes the unit's `id`, its observable `lifecycle`, its `control`
  * interface (only while running), and lifecycle commands: `restart` (from
- * `FAILED`, or a waiting unit), `suspend`, `resume` and `destroy`. Every
- * command resolves after the kernel has reconciled dependencies.
+ * `FAILED`, or a waiting unit), `suspend`, `resume`, `disable`, `enable` and
+ * `destroy`. Every command resolves after the kernel has reconciled
+ * dependencies.
  *
  * Returned by {@linkcode Kernel.unit}. Framework adapters and the
  * orchestrator build on it.
@@ -135,7 +156,8 @@ export interface IUnitHandle<C extends IControlInterface = IControlInterface> {
   readonly lifecycle: IView<ILifecycleSnapshot>;
   /**
    * @summary The control interface of the unit, or `undefined` while it does not run.
-   * @description Read it again after a restart: the unit then has a new control interface.
+   * @description Read it again after a restart: the unit then has a new
+   * control interface. `isControlInterface(handle.control)` removes `undefined`.
    */
   readonly control: C | undefined;
   /**
@@ -177,6 +199,36 @@ export interface IUnitHandle<C extends IControlInterface = IControlInterface> {
    * @returns {Promise<void>} Resolves after the unit runs again.
    */
   resume(): Promise<void>;
+  /**
+   * @summary Switches the unit off on purpose (ARCHITECTURE §24.1).
+   * @description The kernel tears the unit down, saves its persisted state
+   * and moves it to `DISABLED`. A running unit that requires it is suspended
+   * until it runs again. A unit that needs it optionally gets `undefined`
+   * from `ctx.watch`. The kernel does not persist the switch: the
+   * application keeps its own record. A disabled or destroyed unit does not change.
+   * @example
+   * A setting that turns analytics off
+   * ```ts
+   * await kernel.unit('analytics').disable('The user opted out.');
+   * ```
+   * @param {string} [reason='Disabled.'] The lifecycle reason.
+   * @returns {Promise<void>} Resolves after the unit is `DISABLED` and the dependents changed.
+   * @throws {CentralizedDisableError} For a centralized subsystem: it carries the packets or the platform state.
+   */
+  disable(reason?: string): Promise<void>;
+  /**
+   * @summary Switches a disabled unit on again (ARCHITECTURE §24.1).
+   * @description The unit goes to `UNINITIALIZED`, and it starts when the
+   * kernel runs and its dependencies are met. The call has no effect on a
+   * unit that is not `DISABLED`.
+   * @example
+   * The user opts in again
+   * ```ts
+   * await kernel.unit('analytics').enable();
+   * ```
+   * @returns {Promise<void>} Resolves after the start attempt and the reconciliation.
+   */
+  enable(): Promise<void>;
   /**
    * @summary Destroys the unit. `DESTROYED` is final.
    * @description The kernel runs the disposers of the unit and saves its
@@ -366,19 +418,20 @@ export interface IRuntimeHost {
  * `views` are {@linkcode IView}s of state the unit chooses to expose. Callers
  * never get a mutable reference to the unit's state.
  *
- * A unit builds it in `control(ctx)`. Other units reach it through
- * `ctx.dependency(id)` and `ctx.sibling(id)`; applications reach it through
- * `kernel.unit(id).control`.
+ * A unit builds it in `control(ctx)`, usually with
+ * {@linkcode createControlInterface}, which adds the defaults. Other units
+ * reach it through `ctx.dependency(id)` and `ctx.sibling(id)`; applications
+ * reach it through `kernel.controls` and `kernel.unit(id).control`.
  *
  * @example
  * Example 1: A settings control interface
  * ```ts
- * control: (ctx) => ({
- *   commands: {
- *     setTheme: (theme: 'light' | 'dark') => ctx.state.update((s) => void (s.theme = theme)),
- *   },
- *   views: { state: ctx.state.readable },
- * }),
+ * control: (ctx) =>
+ *   createControlInterface(ctx, {
+ *     commands: {
+ *       setTheme: (theme: 'light' | 'dark') => ctx.state.update((s) => void (s.theme = theme)),
+ *     },
+ *   }), // views.state is ctx.state.readable
  * ```
  *
  * @example
@@ -389,6 +442,8 @@ export interface IRuntimeHost {
  * ```
  *
  * @public
+ * @see {@linkcode createControlInterface}
+ * @see {@linkcode isControlInterface}
  * @see {@linkcode NO_CONTROL}
  */
 export interface IControlInterface {
@@ -397,13 +452,12 @@ export interface IControlInterface {
    * @description A command validates its arguments and changes the state of
    * its own unit (amendment A9). Other units never get a mutable reference to that state.
    */
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  readonly commands: Readonly<Record<string, (...args: any[]) => unknown>>;
+  readonly commands: TControlCommands;
   /**
    * @summary The read-only views of the unit's state, by name.
    * @description Most units give `state`, which is `ctx.state.readable`. Framework bindings use these views.
    */
-  readonly views: Readonly<Record<string, IView<unknown>>>;
+  readonly views: TControlViews;
 }
 
 /**
@@ -443,9 +497,10 @@ export interface IControlInterface {
  * ```
  *
  * @template S The unit's state shape.
+ * @template TReadable The readable keys of the state. The name is a placeholder (CC-16).
  * @public
  */
-export interface IUnitContext<S> {
+export interface IUnitContext<S, TReadable extends keyof S = never> {
   /**
    * @summary The full id of the unit: `subsystem` or `subsystem/feature`.
    */
@@ -455,7 +510,7 @@ export interface IUnitContext<S> {
    * @description Only this unit can change it, with `ctx.state.update`. Give
    * `ctx.state.readable` to other units through a view.
    */
-  readonly state: IStateCell<S>;
+  readonly state: IStateCell<S, TReadable>;
   /**
    * @summary A signal that aborts when the kernel tears the unit down.
    * @description Teardown occurs when the unit is destroyed or fails, or when
@@ -662,12 +717,16 @@ export interface IUnitContext<S> {
  *
  * @template S The state shape.
  * @template C The control interface type.
+ * @template TReadable The readable keys of the state. `defineSubsystem` infers them. The name is a placeholder (CC-16).
+ * @template TId The id. A literal id lets the kernel type the control of the subsystem (ARCHITECTURE §24.3).
  * @public
  */
 export interface ISubsystemDefinition<
   S extends object = object,
   C extends IControlInterface = IControlInterface,
-> extends IUnitDefinition<S, C> {
+  TReadable extends keyof S = never,
+  TId extends string = string,
+> extends IUnitDefinition<S, C, TReadable, TId> {
   /**
    * @summary The scope of the subsystem: how far its broadcasts go (ARCHITECTURE §11).
    * @description A broadcast always has the scope of its sender. Requests can go to any scope.
@@ -698,10 +757,10 @@ export interface ISubsystemDefinition<
    * },
    * ```
    * @param {Packet} packet The packet. Its payload can be taken once.
-   * @param {IUnitContext<S>} ctx The subsystem's context.
+   * @param {IUnitContext<S, TReadable>} ctx The subsystem's context.
    * @returns {unknown} The reply, for a request. Ignored for broadcasts.
    */
-  receive?(packet: Packet, ctx: IUnitContext<S>): unknown;
+  receive?(packet: Packet, ctx: IUnitContext<S, TReadable>): unknown;
 }
 
 /**
@@ -716,3 +775,318 @@ export interface ISubsystemDefinition<
  * @public
  */
 export type TSubsystemKind = (typeof SUBSYSTEM_KINDS)[number];
+
+/**
+ * @summary The commands of a control interface, by name.
+ * @example
+ * Commands
+ * ```ts
+ * const commands: TControlCommands = { increment: () => count++ };
+ * ```
+ * @public
+ */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export type TControlCommands = Readonly<Record<string, (...args: any[]) => unknown>>;
+
+/**
+ * @summary The views of a control interface, by name.
+ * @example
+ * Views
+ * ```ts
+ * const views: TControlViews = { state: ctx.state.readable };
+ * ```
+ * @public
+ */
+export type TControlViews = Readonly<Record<string, IView<unknown>>>;
+
+/**
+ * @summary The parts that {@linkcode createControlInterface} takes. Both are optional.
+ *
+ * @example
+ * Example 1: Commands only
+ * ```ts
+ * const parts: IControlParts<{ ping: () => string }, {}> = { commands: { ping: () => 'pong' } };
+ * ```
+ *
+ * @example
+ * Example 2: An extra view
+ * ```ts
+ * const parts: IControlParts<{}, { history: IView<string[]> }> = { views: { history: ring.view } };
+ * ```
+ *
+ * @template TCommands The commands.
+ * @template TViews The views.
+ * @public
+ */
+export interface IControlParts<
+  TCommands extends TControlCommands = TControlCommands,
+  TViews extends TControlViews = TControlViews,
+> {
+  /**
+   * @summary The commands. The default is `{}`.
+   */
+  readonly commands?: TCommands;
+  /**
+   * @summary The views. The default is `{}`.
+   * @description Without a `state` view, the constructor adds
+   * `ctx.state.readable` when the policy has a readable key.
+   */
+  readonly views?: TViews;
+}
+
+/**
+ * @summary The control interface that {@linkcode createControlInterface} builds.
+ *
+ * @description
+ * The commands and the views keep their precise types. When the state has
+ * readable keys and the author gives no `state` view, `views.state` is
+ * `IView<Pick<S, TReadable>>` (ARCHITECTURE §24.4).
+ *
+ * @example
+ * The type of a counter control
+ * ```ts
+ * type TCounterControl = TControlInterfaceOf<{ count: number }, 'count', { increment: () => void }, {}>;
+ * // { commands: { increment: () => void }; views: { state: IView<{ count: number }> } }
+ * ```
+ *
+ * @template S The state shape.
+ * @template TReadable The readable keys.
+ * @template TCommands The commands.
+ * @template TViews The views that the author gives.
+ * @public
+ */
+export type TControlInterfaceOf<
+  S,
+  TReadable extends keyof S,
+  TCommands extends TControlCommands,
+  TViews extends TControlViews,
+> = {
+  /** @summary The commands, with their precise types. */
+  readonly commands: TCommands;
+  /** @summary The views: the state view when the constructor adds it, and the views of the author. */
+  readonly views: ([TReadable] extends [never]
+    ? Record<never, never>
+    : 'state' extends keyof TViews
+      ? Record<never, never>
+      : { readonly state: IView<Pick<S, TReadable>> }) &
+    TViews;
+};
+
+/**
+ * @summary What `defineSubsystem` takes: a subsystem definition whose id, policy and features keep their literal types.
+ *
+ * @description
+ * The same fields as {@linkcode ISubsystemDefinition}. `id`, `state.policy`
+ * and `features` are type parameters, so `defineSubsystem` can infer the
+ * literal id, the readable keys and the ids of the features (ARCHITECTURE §24.3).
+ *
+ * @example
+ * A draft
+ * ```ts
+ * const draft: TSubsystemDraft<{}, IControlInterface, 'echo', {}, readonly []> = {
+ *   id: 'echo', scope: 'tab', kind: 'featurized', state: { initial: {} }, control: () => NO_CONTROL,
+ * };
+ * ```
+ *
+ * @template S The state shape.
+ * @template C The control interface.
+ * @template TId The literal id.
+ * @template TPolicy The policy.
+ * @template TFeatures The features.
+ * @public
+ */
+export type TSubsystemDraft<
+  S extends object,
+  C extends IControlInterface,
+  TId extends string,
+  TPolicy extends TPolicyShape<S>,
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  TFeatures extends readonly IUnitDefinition<any, any>[],
+> = Omit<
+  ISubsystemDefinition<S, C, TReadableKeys<TPolicy> & keyof S>,
+  'id' | 'state' | 'features'
+> & {
+  /** @summary The id, with its literal type. */
+  readonly id: TId;
+  /** @summary The features, with their literal types. */
+  readonly features?: TFeatures;
+  /** @summary The state: its initial value, its policy and its schema version (ARCHITECTURE §5). */
+  readonly state: {
+    /** @summary The initial value of the state. It must be structured-cloneable. */
+    readonly initial: S;
+    /** @summary The exposure of each key. The readable keys come from it. */
+    readonly policy?: TPolicy;
+    /** @summary The schema version of the persisted keys. The default is `1`. */
+    readonly version?: number;
+  };
+};
+
+/**
+ * @summary What `defineSubsystem` returns: the definition, with its literal id and its features.
+ *
+ * @description
+ * The kernel reads the literal `id` and `features` of each definition to type
+ * `kernel.controls` and `kernel.unit` for the units that it knows at
+ * construction (ARCHITECTURE §24.3).
+ *
+ * @example
+ * The type of a subsystem
+ * ```ts
+ * const echo = defineSubsystem({ id: 'echo', scope: 'tab', kind: 'featurized', state: { initial: {} }, control: () => NO_CONTROL });
+ * type TEcho = typeof echo; // TDefinedSubsystem<{}, ..., 'echo', {}, readonly []>
+ * ```
+ *
+ * @template S The state shape.
+ * @template C The control interface.
+ * @template TId The literal id.
+ * @template TPolicy The policy.
+ * @template TFeatures The features.
+ * @public
+ */
+export type TDefinedSubsystem<
+  S extends object,
+  C extends IControlInterface,
+  TId extends string,
+  TPolicy extends TPolicyShape<S>,
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  TFeatures extends readonly IUnitDefinition<any, any>[],
+> = ISubsystemDefinition<S, C, TReadableKeys<TPolicy> & keyof S> & {
+  /** @summary The id, with its literal type. */
+  readonly id: TId;
+  /** @summary The features, with their literal types. */
+  readonly features?: TFeatures;
+};
+
+/**
+ * @summary The control interface of a unit definition: the return type of its `control`.
+ * @example
+ * The control of a definition
+ * ```ts
+ * type TCounterControl = TControlOf<typeof counter>;
+ * ```
+ * @template TDefinition The definition.
+ * @public
+ */
+export type TControlOf<TDefinition> = TDefinition extends {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  control(ctx: any): infer C;
+}
+  ? C extends IControlInterface
+    ? C
+    : IControlInterface
+  : IControlInterface;
+
+/**
+ * @summary Turns a union into an intersection.
+ * @internal
+ */
+type TUnionToIntersection<U> = (U extends unknown ? (value: U) => void : never) extends (
+  value: infer I,
+) => void
+  ? I
+  : never;
+
+/**
+ * @summary The controls of the features of one unit, keyed by `<parent>/<feature>`, nested features included.
+ * @internal
+ */
+type TFeatureControls<TParentId extends string, TFeatures> = TFeatures extends readonly (infer F)[]
+  ? TUnionToIntersection<
+      F extends { readonly id: infer TId extends string }
+        ? string extends TId
+          ? Record<never, never>
+          : { readonly [K in `${TParentId}/${TId}`]: TControlOf<F> } & TFeatureControls<
+              `${TParentId}/${TId}`,
+              F extends { readonly features?: infer TNested } ? TNested : never
+            >
+        : Record<never, never>
+    >
+  : Record<never, never>;
+
+/**
+ * @summary The controls of the units that a list of definitions declares, by full id.
+ *
+ * @description
+ * Each definition with a literal `id` gives one key, and each of its features
+ * gives a key `<id>/<feature>`. A definition whose `id` is only `string`
+ * gives no key. `defineSubsystem` and `defineUnit` keep the literal ids.
+ *
+ * @example
+ * The known units of a kernel
+ * ```ts
+ * type TKnown = TControlsOf<[typeof counter, typeof storage]>;
+ * // { counter: TCounterControl; storage: IStorageControl; 'storage/idb': ... }
+ * ```
+ *
+ * @template TDefinitions The definitions.
+ * @public
+ */
+export type TControlsOf<TDefinitions extends readonly unknown[]> = TUnionToIntersection<
+  {
+    [I in keyof TDefinitions]: TDefinitions[I] extends { readonly id: infer TId extends string }
+      ? string extends TId
+        ? Record<never, never>
+        : { readonly [K in TId]: TControlOf<TDefinitions[I]> } & TFeatureControls<
+            TId,
+            TDefinitions[I] extends { readonly features?: infer F } ? F : never
+          >
+      : Record<never, never>;
+  }[number]
+>;
+
+/**
+ * @summary The controls of every unit of a kernel, by full id (ARCHITECTURE §24.3).
+ *
+ * @description
+ * - A **known** unit (in `TKnown`) is value nullable: the property always
+ *   exists, and its value is `undefined` while the unit does not run.
+ * - A unit that may load later (in `TOptional`) is property nullable: the
+ *   property exists only while the unit is loaded.
+ *
+ * `isControlInterface` removes `undefined` from either kind.
+ *
+ * @example
+ * Example 1: A known unit
+ * ```ts
+ * const counter = kernel.controls.counter; // TCounterControl | undefined
+ * if (isControlInterface(counter)) counter.commands.increment();
+ * ```
+ *
+ * @example
+ * Example 2: A unit that the application loads later
+ * ```ts
+ * const kernel = new Kernel<typeof subsystems, { cart: ICartControl }>(subsystems);
+ * kernel.controls.cart?.commands.add(item); // cart?: ICartControl
+ * ```
+ *
+ * @template TKnown The controls of the units that the kernel knows at construction.
+ * @template TOptional The controls of the units that the application can load later.
+ * @public
+ */
+export type TKernelControls<TKnown, TOptional = Record<never, never>> = {
+  readonly [K in keyof TKnown]: TKnown[K] | undefined;
+} & {
+  readonly [K in Exclude<keyof TOptional, keyof TKnown>]?: TOptional[K];
+};
+
+/**
+ * @summary A subsystem definition with added features: what `withFeatures` returns.
+ * @description The type keeps the literal ids of the built-in features and of
+ * the added ones, so `kernel.controls` knows them (ARCHITECTURE §24.3, §24.5).
+ * @example
+ * Global State with a probe
+ * ```ts
+ * type TGlobalState = TWithFeatures<typeof globalState, readonly [typeof probe]>;
+ * ```
+ * @template TDefinition The subsystem definition.
+ * @template TFeatures The added features.
+ * @public
+ */
+export type TWithFeatures<
+  TDefinition extends ISubsystemDefinition,
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  TFeatures extends readonly IUnitDefinition<any, any>[],
+> = TDefinition & {
+  /** @summary The built-in features, then the added ones. */
+  readonly features?: readonly [...NonNullable<TDefinition['features']>, ...TFeatures];
+};

@@ -30,6 +30,7 @@ The kernel of the platform. Every other `@webkrnl/*` package is built on it.
 | Scopes and routes      | `TScope`, `reaches`, `assertSendAllowed`, `IRouteSource`                                 | [§11](../../docs/ARCHITECTURE.md#11-scopes)                                                                   |
 | Global wire protocol   | `encodeWire`, `decodeWire`, `WireEnvelopeSchema`, the fixtures                           | [§11.4](../../docs/ARCHITECTURE.md#114-global-scope-the-server), [WIRE-PROTOCOL](../../docs/WIRE-PROTOCOL.md) |
 | Sign-out               | `watchSignOut`                                                                           | [§5.1](../../docs/ARCHITECTURE.md#51-data-of-the-signed-in-user-each-subsystem-wipes-its-own)                 |
+| Kernel capabilities    | `createControlInterface`, `isControlInterface`, `withFeatures`, `kernel.load`, `disable` | [§24](../../docs/ARCHITECTURE.md#24-kernel-capabilities-m16)                                                  |
 
 ## Installation
 
@@ -59,7 +60,7 @@ Runs in the supported browsers (see the [root README](../../README.md#supported-
 Define two subsystems, one depending on the other, and boot them:
 
 ```ts
-import { Kernel, defineSubsystem } from '@webkrnl/core';
+import { Kernel, createControlInterface, defineSubsystem, isControlInterface } from '@webkrnl/core';
 
 const counter = defineSubsystem({
   id: 'counter',
@@ -69,12 +70,11 @@ const counter = defineSubsystem({
     initial: { count: 0 },
     policy: { count: { readable: true, persisted: true } },
   },
-  control: (ctx) => ({
-    commands: {
-      increment: () => ctx.state.update((s) => void s.count++),
-    },
-    views: { state: ctx.state.readable },
-  }),
+  // The constructor adds views.state, because `count` is readable.
+  control: (ctx) =>
+    createControlInterface(ctx, {
+      commands: { increment: () => ctx.state.update((s) => void s.count++) },
+    }),
 });
 
 const greeter = defineSubsystem({
@@ -89,9 +89,11 @@ const greeter = defineSubsystem({
 const kernel = new Kernel([greeter, counter]);
 await kernel.start(); // counter first, then greeter
 
-const control = kernel.unit<ReturnType<typeof counter.control>>('counter').control!;
-control.commands.increment();
-control.views.state.getSnapshot(); // { count: 1 }
+const control = kernel.controls.counter; // typed: the kernel knows `counter`
+if (isControlInterface(control)) {
+  control.commands.increment();
+  control.views.state.getSnapshot(); // { count: 1 }, and `count` is never optional
+}
 
 await kernel.stop();
 ```
@@ -137,6 +139,7 @@ Every unit follows one state machine:
                          v             v  |  resume
                        FAILED <---- SUSPENDED
   READY/BUSY --> DEGRADED --> READY          any --> DESTROYING --> DESTROYED
+  any (but DESTROYING, DESTROYED) --disable--> DISABLED --enable--> UNINITIALIZED
 ```
 
 Watch a unit through its lifecycle view:
@@ -150,6 +153,37 @@ handle.lifecycle.subscribe(() => {
 ```
 
 `kernel.statuses` holds every unit's snapshot in one view. Units read the same view as `ctx.statuses` (Global State derives the platform status from it).
+
+### Load, unload, and switch off (M16)
+
+After the start, the kernel can add and remove subsystems, and the application can switch a unit off on purpose (ARCHITECTURE §24.1, §24.2).
+
+```ts
+const kernel = new Kernel(subsystems, { disabled: saved.off }); // these units do not start
+
+await kernel.load(createCart()); // checked like the constructor, started at once
+await kernel.unit('analytics').disable('The user opted out.'); // DISABLED
+await kernel.unit('analytics').enable(); // UNINITIALIZED, then a start
+await kernel.unload('cart'); // destroyed and removed: the id is free again
+```
+
+- A loaded unit cannot replace a unit with the same id (`DuplicateUnitError`). Unload the old one first.
+- A loaded unit with a missing required dependency waits for it, as at construction.
+- A unit that requires a disabled or unloaded unit is suspended until it runs again. A unit that needs it optionally gets `undefined` from `ctx.watch`.
+- A disabled feature does not make its parent `DEGRADED`. A centralized subsystem cannot be switched off (`CentralizedDisableError`) or unloaded, but its features can be switched off.
+- **The kernel does not remember what the application switched off.** The application keeps its own record of the units that it switched off, switched on or suspended, and gives the list again in `disabled` at the next start.
+
+`withFeatures(definition, features)` adds features to a subsystem: each one brings its own state, processors and features. It cannot replace a built-in feature (`FeatureConflictError`): disable that feature instead. Each pre-made subsystem takes the same list as its `features` option.
+
+### Typed controls (M16)
+
+`kernel.controls` has one property for each unit, with the type of its control (ARCHITECTURE §24.3):
+
+- A unit of the constructor (a feature `<unit>/<feature>` included) is known: its property always exists, and the value is `undefined` while the unit does not run.
+- A unit that the application loads later is declared in the second type parameter of the kernel. Its property exists only while it is loaded (`cart?: ICartControl`).
+- `isControlInterface(value)` removes `undefined`, and `assertControlInterface(value)` throws `ValidationError`.
+
+`defineSubsystem` infers the readable keys from the policy, so `views.state` has exactly the readable keys, none optional. `createControlInterface(ctx, { commands, views })` builds a control interface with the defaults: `{}` for missing parts, and `views.state` when the policy has a readable key.
 
 ### Dependencies
 
@@ -361,19 +395,24 @@ await platform.stop();
 
 ## Errors
 
-| Error                                              | Thrown when                                                                |
-| -------------------------------------------------- | -------------------------------------------------------------------------- |
-| `IllegalTransitionError`                           | A lifecycle transition is not allowed.                                     |
-| `DependencyCycleError`                             | Required dependencies form a cycle (at kernel construction).               |
-| `StateSerializationError`                          | State would stop being structured-cloneable.                               |
-| `UnitUnavailableError`                             | A packet targets an unknown, non-running or feature unit.                  |
-| `PacketExpiredError`                               | A packet's `ttl` passed before delivery.                                   |
-| `PayloadConsumedError`                             | A packet's payload is read twice.                                          |
-| `ScopeViolationError`                              | A broadcast is sent outside its sender's scope.                            |
-| `HostFailureError`                                 | A processor host failed; its `trigger` says why.                           |
-| `ProcessorStartError`                              | No host, not even `virtual`, could start a processor.                      |
-| `WireProtocolError`                                | Data is not a valid Global wire envelope.                                  |
-| `RpcTimeoutError`, `RpcClosedError`, `RemoteError` | A request over a port timed out, was cut off, or failed on the other side. |
+| Error                                              | Thrown when                                                                   |
+| -------------------------------------------------- | ----------------------------------------------------------------------------- |
+| `IllegalTransitionError`                           | A lifecycle transition is not allowed.                                        |
+| `DependencyCycleError`                             | Required dependencies form a cycle (at kernel construction, or a load).       |
+| `DuplicateUnitError`                               | A unit with the same id is in the kernel. It extends `UnitDefinitionError`.   |
+| `FeatureConflictError`                             | A feature has the id of a built-in feature. It extends `UnitDefinitionError`. |
+| `CentralizedDisableError`                          | Code tries to switch off a centralized subsystem.                             |
+| `KernelStoppedError`                               | `load` is called after `stop`.                                                |
+| `ValidationError`                                  | `assertControlInterface`, or any `assertX`, gets an invalid value.            |
+| `StateSerializationError`                          | State would stop being structured-cloneable.                                  |
+| `UnitUnavailableError`                             | A packet targets an unknown, non-running or feature unit.                     |
+| `PacketExpiredError`                               | A packet's `ttl` passed before delivery.                                      |
+| `PayloadConsumedError`                             | A packet's payload is read twice.                                             |
+| `ScopeViolationError`                              | A broadcast is sent outside its sender's scope.                               |
+| `HostFailureError`                                 | A processor host failed; its `trigger` says why.                              |
+| `ProcessorStartError`                              | No host, not even `virtual`, could start a processor.                         |
+| `WireProtocolError`                                | Data is not a valid Global wire envelope.                                     |
+| `RpcTimeoutError`, `RpcClosedError`, `RemoteError` | A request over a port timed out, was cut off, or failed on the other side.    |
 
 ## Development
 

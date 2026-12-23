@@ -110,6 +110,6 @@ console.log('"optional" is a dependency kind:', isDependencyKind('optional'));
 ```text output
 READY -> BUSY: true
 DESTROYED -> READY: false
-from FAILED: INITIALIZING, DESTROYING
+from FAILED: INITIALIZING, DISABLED, DESTROYING
 "optional" is a dependency kind: true
 ```

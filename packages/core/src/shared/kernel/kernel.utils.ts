@@ -1,7 +1,20 @@
-import type { IAuthStateSource } from '../../state/state.types';
-import type { TSignOutReason } from '../../unit/unit.types';
+import type { IAuthStateSource, TPolicyShape } from '../../state/state.types';
+import type { IUnitDefinition, TSignOutReason } from '../../unit/unit.types';
 
-import type { IControlInterface, ISubsystemDefinition, IUnitContext } from './kernel.types';
+import { FeatureConflictError } from './kernel.error';
+import { assertControlInterface } from './kernel.schema';
+import type {
+  IControlInterface,
+  IControlParts,
+  ISubsystemDefinition,
+  IUnitContext,
+  TControlCommands,
+  TControlInterfaceOf,
+  TControlViews,
+  TDefinedSubsystem,
+  TSubsystemDraft,
+  TWithFeatures,
+} from './kernel.types';
 
 /**
  * @summary Calls a listener when the user signs out, or when another user signs in.
@@ -78,9 +91,11 @@ export function watchSignOut(
  * @summary Declares a subsystem with full type inference.
  *
  * @description
- * Returns `definition` unchanged, inferring `S` and `C` like
- * {@linkcode defineUnit}. Use `ReturnType<typeof subsystem.control>` to type
- * `kernel.unit(id).control` elsewhere.
+ * Returns `definition` unchanged, inferring the types like
+ * {@linkcode defineUnit}: `S`, `C`, the readable keys from the policy
+ * (ARCHITECTURE §24.3), and the literal `id` and `features`. The kernel reads
+ * the literal ids to type `kernel.controls`. Use `TControlOf<typeof subsystem>`
+ * to type the control elsewhere.
  *
  * @example
  * Example 1: Declaring and typing a subsystem's control interface
@@ -90,29 +105,151 @@ export function watchSignOut(
  *   scope: 'tab',
  *   kind: 'featurized',
  *   state: { initial: { count: 0 }, policy: { count: { readable: true } } },
- *   control: (ctx) => ({
- *     commands: { increment: () => ctx.state.update((s) => void s.count++) },
- *     views: { state: ctx.state.readable },
- *   }),
+ *   control: (ctx) =>
+ *     createControlInterface(ctx, {
+ *       commands: { increment: () => ctx.state.update((s) => void s.count++) },
+ *     }),
  * });
- * export type CounterControl = ReturnType<typeof counter.control>;
+ * export type TCounterControl = TControlOf<typeof counter>;
  * ```
  *
  * @example
  * Example 2: Using the typed control interface
  * ```ts
- * kernel.unit<CounterControl>('counter').control?.commands.increment();
+ * const kernel = new Kernel([counter]);
+ * kernel.controls.counter?.commands.increment(); // TCounterControl | undefined
  * ```
  *
  * @template S The state shape, inferred from `state.initial`.
  * @template C The control interface, inferred from `control`.
- * @param {ISubsystemDefinition<S, C>} definition The definition.
- * @returns {ISubsystemDefinition<S, C>} The same definition.
+ * @template TId The literal id, inferred from `id`.
+ * @template TPolicy The policy, inferred from `state.policy`. The readable keys come from it.
+ * @template TFeatures The features, inferred from `features`.
+ * @param {TSubsystemDraft<S, C, TId, TPolicy, TFeatures>} definition The definition.
+ * @returns {TDefinedSubsystem<S, C, TId, TPolicy, TFeatures>} The same definition, with the inferred types.
  *
  * @public
  */
-export function defineSubsystem<S extends object, C extends IControlInterface>(
-  definition: ISubsystemDefinition<S, C>,
-): ISubsystemDefinition<S, C> {
-  return definition;
+export function defineSubsystem<
+  S extends object,
+  C extends IControlInterface,
+  const TId extends string = string,
+  const TPolicy extends TPolicyShape<S> = Record<never, never>,
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const TFeatures extends readonly IUnitDefinition<any, any>[] = readonly [],
+>(
+  definition: TSubsystemDraft<S, C, TId, TPolicy, TFeatures>,
+): TDefinedSubsystem<S, C, TId, TPolicy, TFeatures> {
+  return definition as TDefinedSubsystem<S, C, TId, TPolicy, TFeatures>;
+}
+
+/**
+ * @summary Builds a control interface, with the defaults (ARCHITECTURE §24.4).
+ *
+ * @description
+ * - `commands` is `{}` when it is not given, and so is `views`.
+ * - When `views.state` is not given and the policy has a readable key,
+ *   `views.state` is `ctx.state.readable`.
+ * - A `views.state` that the author gives stays.
+ * - When the policy has no readable key, no `state` view is added.
+ *
+ * The result is checked with `assertControlInterface`. The kernel does not
+ * need it: a plain object from `control(ctx)` still works.
+ *
+ * @example
+ * Example 1: Commands, and the state view that the constructor adds
+ * ```ts
+ * control: (ctx) =>
+ *   createControlInterface(ctx, {
+ *     commands: { increment: () => ctx.state.update((s) => void s.count++) },
+ *   }),
+ * ```
+ *
+ * @example
+ * Example 2: Extra views next to the state view
+ * ```ts
+ * control: (ctx) => createControlInterface(ctx, { views: { history: history.view } }),
+ * // views: { state: ctx.state.readable, history: history.view }
+ * ```
+ *
+ * @example
+ * Example 3: A unit with no readable key and no commands
+ * ```ts
+ * control: (ctx) => createControlInterface(ctx); // { commands: {}, views: {} }
+ * ```
+ *
+ * @template S The state shape.
+ * @template TReadable The readable keys.
+ * @template TCommands The commands.
+ * @template TViews The views that the author gives.
+ * @param {IUnitContext<S, TReadable>} ctx The context of the unit.
+ * @param {IControlParts<TCommands, TViews>} [parts] The commands and the views.
+ * @returns {TControlInterfaceOf<S, TReadable, TCommands, TViews>} A new control interface.
+ * @throws {ValidationError} When a command is not a function, or a view has no `getSnapshot` or `subscribe`.
+ *
+ * @public
+ */
+export function createControlInterface<
+  S,
+  TReadable extends keyof S,
+  TCommands extends TControlCommands = Record<never, never>,
+  TViews extends TControlViews = Record<never, never>,
+>(
+  ctx: IUnitContext<S, TReadable>,
+  parts: IControlParts<TCommands, TViews> = {},
+): TControlInterfaceOf<S, TReadable, TCommands, TViews> {
+  const views: Record<string, unknown> = {};
+  if (ctx.state.readableKeys.length > 0) views.state = ctx.state.readable;
+  Object.assign(views, parts.views ?? {});
+  const control = { commands: { ...(parts.commands ?? {}) }, views };
+  assertControlInterface(control);
+  return control as unknown as TControlInterfaceOf<S, TReadable, TCommands, TViews>;
+}
+
+/**
+ * @summary Adds features to a subsystem definition. A feature cannot replace another one (ARCHITECTURE §24.5).
+ *
+ * @description
+ * Returns a new definition with the features of `definition`, then
+ * `features`. The definition does not change. A feature brings its own
+ * state, processors and features. To remove a built-in feature, disable it
+ * with the kernel option `disabled` (ARCHITECTURE §24.1).
+ *
+ * @example
+ * Example 1: A probe as a feature of Global State
+ * ```ts
+ * const globalState = withFeatures(createGlobalState(), [probe]);
+ * ```
+ *
+ * @example
+ * Example 2: A conflict
+ * ```ts
+ * withFeatures(createRealtime(options), [defineUnit({ id: 'global', ... })]); // throws FeatureConflictError
+ * ```
+ *
+ * @template TDefinition The type of the subsystem definition.
+ * @template TFeatures The features to add.
+ * @param {TDefinition} definition The subsystem.
+ * @param {TFeatures} [features] The features to add. Without them, the definition comes back unchanged.
+ * @returns {TWithFeatures<TDefinition, TFeatures>} A new definition with every feature.
+ * @throws {FeatureConflictError} When a feature has the id of a feature of the subsystem, or of another added feature.
+ *
+ * @public
+ */
+export function withFeatures<
+  TDefinition extends ISubsystemDefinition,
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const TFeatures extends readonly IUnitDefinition<any, any>[] = readonly [],
+>(definition: TDefinition, features?: TFeatures): TWithFeatures<TDefinition, TFeatures> {
+  if (!features || features.length === 0)
+    return definition as TWithFeatures<TDefinition, TFeatures>;
+  const ids = new Set((definition.features ?? []).map((feature) => feature.id));
+  for (const feature of features) {
+    if (ids.has(feature.id)) throw new FeatureConflictError(definition.id, feature.id);
+    ids.add(feature.id);
+  }
+  return {
+    ...definition,
+    features: [...(definition.features ?? []), ...features],
+  } as TWithFeatures<TDefinition, TFeatures>;
 }

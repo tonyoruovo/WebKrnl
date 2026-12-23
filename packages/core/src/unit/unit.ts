@@ -58,7 +58,7 @@
 
 import type { IControlInterface } from '../shared/kernel/kernel.types';
 import { createStore } from '../state';
-import type { IView } from '../state/state.types';
+import type { IView, TPolicyShape } from '../state/state.types';
 
 import { UNIT_STATUS } from './unit.const';
 import { DependencyCycleError, IllegalTransitionError, UnitDefinitionError } from './unit.error';
@@ -67,6 +67,8 @@ import type {
   IDependencyNode,
   ILifecycleSnapshot,
   IUnitDefinition,
+  TDefinedUnit,
+  TUnitDraft,
   TUnitStatus,
 } from './unit.types';
 
@@ -74,9 +76,11 @@ import type {
  * @summary Declares a feature (or any unit) with full type inference.
  *
  * @description
- * Returns `definition` unchanged. Its only job is to infer `S` (from
- * `state.initial`) and `C` (from `control`) so that `ctx.state` and the
- * returned control interface are typed without annotations.
+ * Returns `definition` unchanged. Its only job is to infer the types, so that
+ * `ctx.state` and the returned control interface are typed without
+ * annotations: `S` from `state.initial`, `C` from `control`, the readable keys
+ * from `state.policy` (ARCHITECTURE §24.3), and the literal `id` and
+ * `features`, which give the kernel the ids of the known units.
  *
  * @example
  * Example 1: An inferred state type
@@ -97,17 +101,38 @@ import type {
  * defineSubsystem({ id: 'storage', scope: 'tab', kind: 'featurized', state: { initial: {} }, features: [cache], control: () => NO_CONTROL });
  * ```
  *
+ * @example
+ * Example 3: A readable key is never optional in the view
+ * ```ts
+ * const poller = defineUnit({
+ *   id: 'poller',
+ *   state: { initial: { ticks: 0, timer: 0 }, policy: { ticks: { readable: true } } },
+ *   control: (ctx) => createControlInterface(ctx),
+ * });
+ * // ReturnType<typeof poller.control>['views']['state'] is IView<{ ticks: number }>
+ * ```
+ *
  * @template S The state shape, inferred from `state.initial`.
  * @template C The control interface, inferred from `control`.
- * @param {IUnitDefinition<S, C>} definition The definition.
- * @returns {IUnitDefinition<S, C>} The same definition.
+ * @template TId The literal id, inferred from `id`.
+ * @template TPolicy The policy, inferred from `state.policy`. The readable keys come from it.
+ * @template TFeatures The features, inferred from `features`.
+ * @param {TUnitDraft<S, C, TId, TPolicy, TFeatures>} definition The definition.
+ * @returns {TDefinedUnit<S, C, TId, TPolicy, TFeatures>} The same definition, with the inferred types.
  *
  * @public
  */
-export function defineUnit<S extends object, C extends IControlInterface>(
-  definition: IUnitDefinition<S, C>,
-): IUnitDefinition<S, C> {
-  return definition;
+export function defineUnit<
+  S extends object,
+  C extends IControlInterface,
+  const TId extends string = string,
+  const TPolicy extends TPolicyShape<S> = Record<never, never>,
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const TFeatures extends readonly IUnitDefinition<any, any>[] = readonly [],
+>(
+  definition: TUnitDraft<S, C, TId, TPolicy, TFeatures>,
+): TDefinedUnit<S, C, TId, TPolicy, TFeatures> {
+  return definition as TDefinedUnit<S, C, TId, TPolicy, TFeatures>;
 }
 
 /**

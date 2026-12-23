@@ -1,20 +1,86 @@
 import type { IControlInterface } from '../shared/kernel/kernel.types';
 
 /**
+ * @summary Tells whether a type is `any`.
+ * @internal
+ */
+type TIsAny<T> = 0 extends 1 & T ? true : false;
+
+/**
  * @summary The {@linkcode IExposure} of every key of a state shape. Keys left out are private.
  *
+ * @description
+ * `TReadable` is the union of the readable keys (ARCHITECTURE §24.3). The
+ * type checks that the policy agrees with it: each key in `TReadable` must
+ * have `readable: true`. A readable key that `TReadable` leaves out is only
+ * hidden from the type, so the type never shows a key that the view does not
+ * have. The default is `never`.
+ *
+ * `defineUnit` and `defineSubsystem` infer `TReadable` from the policy, so an
+ * author writes it only in a type written by hand.
+ *
  * @example
- * A policy for an auth state
+ * Example 1: A policy for an auth state
  * ```ts
- * const policy: TExposurePolicy<{ user: string | null; token: string }> = {
+ * const policy: TExposurePolicy<{ user: string | null; token: string }, 'user'> = {
  *   user: { readable: true, persisted: true },
  * };
  * ```
  *
+ * @example
+ * Example 2: A policy that does not agree is a compile error
+ * ```ts
+ * // Error: `user` is in TReadable, so it needs `readable: true`.
+ * const policy: TExposurePolicy<{ user: string | null }, 'user'> = { user: { persisted: true } };
+ * ```
+ *
+ * @template S The state shape.
+ * @template TReadable The readable keys. The name is a placeholder (CC-16).
+ * @public
+ */
+export type TExposurePolicy<S, TReadable extends keyof S = never> =
+  TIsAny<S> extends true
+    ? object
+    : {
+        readonly [K in TReadable]-?: IExposure & { readonly readable: true };
+      } & {
+        readonly [K in keyof S]?: IExposure;
+      };
+
+/**
+ * @summary The keys that a policy marks `readable: true`.
+ *
+ * @description
+ * Use it to type a policy that is a separate constant. Give the constant
+ * `as const`, so that `readable: true` keeps its literal type.
+ *
+ * @example
+ * A policy in a constant
+ * ```ts
+ * const policy = { theme: { readable: true, persisted: true }, draft: { persisted: true } } as const;
+ * type TPrefsReadable = TReadableKeys<typeof policy>; // 'theme'
+ * ```
+ *
+ * @template TPolicy The type of the policy object.
+ * @public
+ */
+export type TReadableKeys<TPolicy> = {
+  [K in keyof TPolicy]-?: TPolicy[K] extends { readonly readable: true } ? K : never;
+}[keyof TPolicy];
+
+/**
+ * @summary The shape of a policy before the readable keys are known: each key has an {@linkcode IExposure}.
+ * @description `defineUnit` and `defineSubsystem` infer a policy of this shape,
+ * then derive the readable keys with {@linkcode TReadableKeys}.
+ * @example
+ * A policy shape
+ * ```ts
+ * const shape: TPolicyShape<{ theme: string }> = { theme: { readable: true } };
+ * ```
  * @template S The state shape.
  * @public
  */
-export type TExposurePolicy<S> = { readonly [K in keyof S]?: IExposure };
+export type TPolicyShape<S> = { readonly [K in keyof S]?: IExposure };
 
 /**
  * @summary Schedules a notification flush.
@@ -90,6 +156,8 @@ export interface IExposure {
  * @description
  * Holds the `initial` value (structured-cloneable), the optional per-key
  * `policy`, and the schema `version` of the persisted keys (default `1`).
+ * `TReadable` is the union of the readable keys, and the policy must agree
+ * with it (see {@linkcode TExposurePolicy}).
  *
  * Every unit definition has one. The kernel turns it into a
  * {@linkcode IStateCell} when the unit is registered. Bump `version` when the
@@ -105,7 +173,7 @@ export interface IExposure {
  * @example
  * Example 2: A versioned, persisted preference
  * ```ts
- * const definition: IStateDefinition<{ theme: 'light' | 'dark' }> = {
+ * const definition: IStateDefinition<{ theme: 'light' | 'dark' }, 'theme'> = {
  *   initial: { theme: 'light' },
  *   policy: { theme: { readable: true, persisted: true } },
  *   version: 3,
@@ -113,9 +181,10 @@ export interface IExposure {
  * ```
  *
  * @template S The state shape.
+ * @template TReadable The readable keys. The name is a placeholder (CC-16).
  * @public
  */
-export interface IStateDefinition<S> {
+export interface IStateDefinition<S, TReadable extends keyof S = never> {
   /**
    * @summary The initial value of the state.
    * @description The value must be structured-cloneable.
@@ -124,8 +193,9 @@ export interface IStateDefinition<S> {
   /**
    * @summary The exposure of each key.
    * @description A key that is not in the policy is private and not persisted.
+   * The policy must agree with `TReadable`.
    */
-  readonly policy?: TExposurePolicy<S>;
+  readonly policy?: TExposurePolicy<S, TReadable>;
   /**
    * @summary The schema version of the persisted keys.
    * @description The kernel ignores persisted state from another version. The
@@ -207,10 +277,11 @@ export interface IPersistedState<S> {
  * ```
  *
  * @template S The state shape.
+ * @template TReadable The readable keys. The name is a placeholder (CC-16).
  * @public
  * @see {@linkcode createStateCell}
  */
-export interface IStateCell<S> {
+export interface IStateCell<S, TReadable extends keyof S = never> {
   /**
    * @summary Returns the current state.
    * @returns {Readonly<S>} The frozen state.
@@ -226,8 +297,19 @@ export interface IStateCell<S> {
   update(recipe: (draft: S) => void): void;
   /** @summary The full state, observable. For the owner only. */
   readonly view: IView<S>;
-  /** @summary Only the readable keys, observable. Safe to hand out. */
-  readonly readable: IView<Partial<S>>;
+  /**
+   * @summary Only the readable keys, observable. Safe to hand out.
+   * @description The snapshot has exactly the keys in `TReadable`, and none of
+   * them is optional (ARCHITECTURE §24.3).
+   */
+  readonly readable: IView<Pick<S, TReadable>>;
+  /**
+   * @summary The readable keys at run time, in the order of the policy.
+   * @description The array is frozen. `createControlInterface` adds the
+   * `state` view only when it is not empty. The type is `string`, so that a
+   * cell with readable keys can stand where a cell without them is expected.
+   */
+  readonly readableKeys: readonly string[];
   /**
    * @summary Returns the persisted keys, tagged with the schema version.
    * @returns {IPersistedState<S>} A copy of the persisted keys.

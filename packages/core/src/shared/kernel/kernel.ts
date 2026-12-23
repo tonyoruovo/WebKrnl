@@ -4,7 +4,8 @@
  * @description
  * Implements docs/ARCHITECTURE.md §3.3 and §7.1:
  *
- * - Validates the dependency graph of every subsystem and feature at construction.
+ * - Validates the dependency graph of every subsystem and feature at construction,
+ *   and again at each `load` (ARCHITECTURE §24.2).
  * - Starts subsystems in dependency order. A unit whose required dependency is
  *   not met waits (`UNINITIALIZED` + `waitingFor`) and starts when it is.
  * - A running unit whose required dependency stops is suspended, and resumed
@@ -17,6 +18,9 @@
  *   new Kernel(subsystems)   build runtimes, validate the graph (throws on cycles)
  *   kernel.start()           start in boot order, then reconcile until stable
  *   (any status change)      reconcile: start waiting units, suspend or resume dependents
+ *   kernel.load(definition)  register and check a subsystem; start it when the kernel runs
+ *   kernel.unload(id)        destroy a subsystem and remove it
+ *   handle.disable/enable()  switch a unit off on purpose, and on again (DISABLED)
  *   kernel.stop()            destroy in reverse boot order, centralized subsystems included
  *   ```
  *
@@ -88,17 +92,30 @@ import type { TIdFactory } from '../shared.types';
 import { secureRandom } from '../shared.utils';
 
 import { SUBSYSTEM_KIND } from './kernel.const';
-import { CentralizedDestroyError, UnitContextError, UnknownUnitError } from './kernel.error';
+import {
+  CentralizedDestroyError,
+  CentralizedDisableError,
+  DuplicateUnitError,
+  KernelStoppedError,
+  UnitContextError,
+  UnknownUnitError,
+} from './kernel.error';
 import type {
   IControlInterface,
   IKernelOptions,
   IPacketRouter,
   IRuntimeHost,
   ISubsystemDefinition,
+  TControlOf,
+  TControlsOf,
+  TKernelControls,
   TSubsystemKind,
   IUnitContext,
   IUnitHandle,
 } from './kernel.types';
+
+/** The lifecycle reason of a unit that is switched off without a reason. */
+const DISABLED_REASON = 'Disabled.';
 
 /**
  * @summary The platform kernel.
@@ -139,12 +156,30 @@ import type {
  * });
  * ```
  *
+ * @example
+ * Example 4: The typed controls of the known units
+ * ```ts
+ * const kernel = new Kernel([counter, storage]);
+ * const counterControl = kernel.controls.counter; // TCounterControl | undefined
+ * if (isControlInterface(counterControl)) counterControl.commands.increment();
+ * ```
+ *
+ * @template TSubsystems The definitions that the constructor gets. Their literal ids type `controls` and `unit`.
+ * @template TOptional The controls of the units that the application can load later, by id (ARCHITECTURE §24.3).
  * @public
  */
-export class Kernel {
+export class Kernel<
+  const TSubsystems extends readonly ISubsystemDefinition[] = readonly ISubsystemDefinition[],
+  TOptional extends object = Record<never, never>,
+> {
   readonly #runtimes = new Map<string, UnitRuntime>();
   readonly #roots: UnitRuntime[] = [];
-  readonly #order: UnitRuntime[];
+  #order: UnitRuntime[] = [];
+  readonly #nodes = new Map<string, IDependencyNode>();
+  readonly #disabled: ReadonlySet<string>;
+  readonly #known = new Set<string>();
+  readonly #controls: Record<string, IControlInterface | undefined> = {};
+  readonly #host: IRuntimeHost;
   readonly #router: IPacketRouter;
   readonly #statuses = createStore<Readonly<Record<string, ILifecycleSnapshot>>>({});
   readonly #ids: TIdFactory;
@@ -161,13 +196,15 @@ export class Kernel {
 
   /**
    * @summary Creates the kernel and checks the dependency graph. No unit starts until `start`.
-   * @param {readonly ISubsystemDefinition[]} subsystems Every subsystem of the platform.
-   * @param {IKernelOptions} [options] Router, persistence, error handling, ids, clock and processor options.
+   * @param {TSubsystems} subsystems Every subsystem of the platform.
+   * @param {IKernelOptions} [options] Router, persistence, error handling, ids, clock, the disabled units and processor options.
    * @throws {DependencyCycleError} When required dependencies form a cycle.
-   * @throws {UnitDefinitionError} For duplicate ids, invalid unit ids, or a centralized subsystem that requires a featurized one.
+   * @throws {UnitDefinitionError} For invalid unit ids, or a centralized subsystem that requires a featurized one.
+   * @throws {DuplicateUnitError} When two units have the same id. It extends `UnitDefinitionError`.
+   * @throws {CentralizedDisableError} When the option `disabled` lists a centralized subsystem.
    * @throws {ProcessorDefinitionError} For an invalid processor definition, or duplicate processor ids.
    */
-  constructor(subsystems: readonly ISubsystemDefinition[], options: IKernelOptions = {}) {
+  constructor(subsystems: TSubsystems, options: IKernelOptions = {}) {
     this.#ids = options.ids ?? (() => crypto.randomUUID());
     this.#routes = options.routes;
     this.#now = options.now ?? Date.now;
@@ -175,7 +212,8 @@ export class Kernel {
     this.#onError =
       options.onError ?? ((error, unitId) => console.error(`[kernel] ${unitId}:`, error));
 
-    const host: IRuntimeHost = {
+    this.#disabled = new Set(options.disabled ?? []);
+    this.#host = {
       unmet: (runtime) => this.#unmet(runtime),
       runtime: (id) => this.#runtimes.get(id),
       changed: (runtime, reconcile) => this.#changed(runtime, reconcile),
@@ -190,34 +228,55 @@ export class Kernel {
       statuses: this.#statuses.view,
     };
 
+    this.#register(subsystems, true);
+    this.#router = (options.router ?? directRouter)(this as Kernel);
+  }
+
+  /**
+   * @summary Builds and checks the runtimes of new subsystems, then adds them. Nothing changes when a check fails.
+   * @param {readonly ISubsystemDefinition[]} definitions The new subsystems.
+   * @param {boolean} known `true` at construction: the units are known (ARCHITECTURE §24.3).
+   * @returns {UnitRuntime[]} The runtimes of the new subsystems.
+   * @throws {DuplicateUnitError} When an id is in the kernel already, or twice in the new units.
+   * @throws {UnitDefinitionError} For an invalid id, or a centralized subsystem that requires a featurized one.
+   * @throws {CentralizedDisableError} When the option `disabled` lists a new centralized subsystem.
+   * @throws {ProcessorDefinitionError} For an invalid processor definition, or duplicate processor ids.
+   * @throws {DependencyCycleError} When required dependencies form a cycle.
+   * @internal
+   */
+  #register(definitions: readonly ISubsystemDefinition[], known: boolean): UnitRuntime[] {
+    const roots: UnitRuntime[] = [];
+    const added = new Map<string, UnitRuntime>();
     const nodes: IDependencyNode[] = [];
     /**
-     * @throws {UnitDefinitionError} When two units have the same id.
+     * @throws {DuplicateUnitError} When two units have the same id.
      */
-    const register = (runtime: UnitRuntime) => {
-      if (this.#runtimes.has(runtime.id))
-        throw new UnitDefinitionError(`Unit "${runtime.id}" is registered twice.`);
-      this.#runtimes.set(runtime.id, runtime);
+    const visit = (runtime: UnitRuntime) => {
+      if (this.#runtimes.has(runtime.id) || added.has(runtime.id))
+        throw new DuplicateUnitError(runtime.id);
+      added.set(runtime.id, runtime);
       const implicitParent = runtime.parent
-        ? [{ target: runtime.parent.id, when: 'INITIALIZING' as const }]
+        ? [{ target: runtime.parent.id, when: UNIT_STATUS.INITIALIZING }]
         : [];
       nodes.push({
         id: runtime.id,
         requires: [...implicitParent, ...(runtime.definition.requires ?? [])],
       });
-      runtime.features.forEach(register);
+      runtime.features.forEach(visit);
     };
-    for (const definition of subsystems) {
-      const runtime = new UnitRuntime(definition as IUnitDefinition, null, host);
-      this.#roots.push(runtime);
-      register(runtime);
+    for (const definition of definitions) {
+      const runtime = new UnitRuntime(definition as IUnitDefinition, null, this.#host);
+      roots.push(runtime);
+      visit(runtime);
     }
+    const lookup = (id: string) => this.#runtimes.get(id) ?? added.get(id);
 
     // Centralized subsystems are infrastructure: they may only require each other.
-    for (const runtime of this.#roots) {
+    for (const runtime of [...this.#roots, ...roots]) {
       if (runtime.subsystem.kind !== SUBSYSTEM_KIND.CENTRALIZED) continue;
+      if (this.#disabled.has(runtime.id)) throw new CentralizedDisableError(runtime.id);
       for (const dependency of runtime.definition.requires ?? []) {
-        const target = this.#runtimes.get(dependency.target);
+        const target = lookup(dependency.target);
         if (
           isRequired(dependency) &&
           target &&
@@ -230,10 +289,152 @@ export class Kernel {
       }
     }
 
-    const order = new DependencyGraph(nodes).order(); // throws on a required cycle
+    // Throws on a required cycle, before anything changes.
+    const order = new DependencyGraph([...this.#nodes.values(), ...nodes]).order();
+
+    for (const [id, runtime] of added) {
+      this.#runtimes.set(id, runtime);
+      if (known) this.#known.add(id);
+      this.#defineControl(id);
+      if (this.#disabled.has(id)) runtime.markDisabled(DISABLED_REASON);
+    }
+    for (const node of nodes) this.#nodes.set(node.id, node);
+    this.#roots.push(...roots);
     this.#order = order.map((id) => this.#runtimes.get(id)!);
-    this.#statuses.set(Object.fromEntries([...this.#runtimes].map(([id, r]) => [id, r.snapshot])));
-    this.#router = (options.router ?? directRouter)(this);
+    this.#statuses.set({
+      ...this.#statuses.view.getSnapshot(),
+      ...Object.fromEntries([...added].map(([id, runtime]) => [id, runtime.snapshot])),
+    });
+    return roots;
+  }
+
+  /**
+   * @summary Adds the property of one unit to `controls`. It reads the control at each access.
+   * @internal
+   */
+  #defineControl(id: string): void {
+    Object.defineProperty(this.#controls, id, {
+      get: () => this.#runtimes.get(id)?.control,
+      enumerable: true,
+      configurable: true,
+    });
+  }
+
+  /**
+   * @summary The control interface of every unit, by full id (ARCHITECTURE §24.3).
+   * @description A known unit (from the constructor) always has its property,
+   * and the value is `undefined` while the unit does not run. A unit that
+   * `load` adds has its property only while it is loaded. Each access reads
+   * the current control, so read it again after a restart.
+   * @example
+   * Using a known unit
+   * ```ts
+   * const counter = kernel.controls.counter; // TCounterControl | undefined
+   * if (isControlInterface(counter)) counter.commands.increment();
+   * ```
+   * @returns {TKernelControls<TControlsOf<TSubsystems>, TOptional>} The controls.
+   */
+  get controls(): TKernelControls<TControlsOf<TSubsystems>, TOptional> {
+    return this.#controls as TKernelControls<TControlsOf<TSubsystems>, TOptional>;
+  }
+
+  /**
+   * @summary Tells whether the kernel has a unit with this id now.
+   * @example
+   * Loading a subsystem one time
+   * ```ts
+   * if (!kernel.has('cart')) await kernel.load(cart);
+   * ```
+   * @param {string} id A subsystem id or `subsystem/feature`.
+   * @returns {boolean} `true` when the unit is registered.
+   */
+  has(id: string): boolean {
+    return this.#runtimes.has(id);
+  }
+
+  /**
+   * @summary Adds a subsystem and its features after construction (ARCHITECTURE §24.2).
+   * @description The kernel checks the new units with the rules of the
+   * constructor. If a check fails, the kernel does not change. When the kernel
+   * runs, the subsystem starts at once. Before `start`, it starts with the
+   * boot. A unit with a missing required dependency waits for it. A loaded unit
+   * cannot replace a unit with the same id: unload that unit first.
+   * @example
+   * Loading a module of the application on demand
+   * ```ts
+   * const cart = await kernel.load(createCart());
+   * cart.control?.commands.add(item);
+   * ```
+   * @template TDefinition The definition.
+   * @param {TDefinition} definition The subsystem.
+   * @returns {Promise<IUnitHandle<TControlOf<TDefinition>>>} The handle of the subsystem, after its start attempt.
+   * @throws {KernelStoppedError} After `stop`.
+   * @throws {DuplicateUnitError} When the kernel has a unit with the same id.
+   * @throws {UnitDefinitionError} For an invalid id, or a centralized subsystem that requires a featurized one.
+   * @throws {CentralizedDisableError} When the option `disabled` lists the subsystem and it is centralized.
+   * @throws {ProcessorDefinitionError} For an invalid processor definition.
+   * @throws {DependencyCycleError} When the new subsystem closes a cycle of required dependencies.
+   */
+  async load<const TDefinition extends ISubsystemDefinition>(
+    definition: TDefinition,
+  ): Promise<IUnitHandle<TControlOf<TDefinition>>> {
+    if (this.#stopping) throw new KernelStoppedError(definition.id);
+    const [root] = this.#register([definition], false);
+    if (this.#started) {
+      await root!.start();
+      await this.settled();
+    }
+    return this.#handle<TControlOf<TDefinition>>(root!);
+  }
+
+  /**
+   * @summary Destroys a subsystem and its features, and removes them (ARCHITECTURE §24.2).
+   * @description A running unit that required it is suspended until a
+   * subsystem with the same id loads again. The id is then free. The
+   * property of a known unit stays in `controls`, with the value `undefined`.
+   * @example
+   * Replacing a subsystem
+   * ```ts
+   * await kernel.unload('cart');
+   * await kernel.load(createCart({ currency: 'EUR' }));
+   * ```
+   * @param {string} id The id of a subsystem.
+   * @returns {Promise<void>} Resolves after the subsystem is gone and the dependents changed.
+   * @throws {UnknownUnitError} For an id that the kernel does not have.
+   * @throws {UnitDefinitionError} For a feature: disable it instead.
+   * @throws {CentralizedDestroyError} For a centralized subsystem: only the platform destroys those.
+   */
+  async unload(id: string): Promise<void> {
+    const runtime = this.#runtimes.get(id);
+    if (!runtime) throw new UnknownUnitError(`Unknown unit "${id}".`);
+    if (runtime.parent) {
+      throw new UnitDefinitionError(
+        `"${id}" is a feature: only a subsystem can be unloaded. Disable the feature instead.`,
+      );
+    }
+    if (runtime.subsystem.kind === SUBSYSTEM_KIND.CENTRALIZED) {
+      throw new CentralizedDestroyError(
+        `"${id}" is centralized: only the platform can destroy it.`,
+      );
+    }
+    await runtime.destroy();
+    const removed = new Set<string>();
+    const collect = (unit: UnitRuntime) => {
+      removed.add(unit.id);
+      unit.features.forEach(collect);
+    };
+    collect(runtime);
+    for (const unitId of removed) {
+      this.#runtimes.delete(unitId);
+      this.#nodes.delete(unitId);
+      if (!this.#known.has(unitId)) delete this.#controls[unitId];
+    }
+    this.#roots.splice(this.#roots.indexOf(runtime), 1);
+    this.#order = this.#order.filter((unit) => !removed.has(unit.id));
+    const statuses = { ...this.#statuses.view.getSnapshot() };
+    for (const unitId of removed) delete statuses[unitId];
+    this.#statuses.set(statuses);
+    await this.settled();
   }
 
   /**
@@ -375,15 +576,55 @@ export class Kernel {
   }
 
   /**
+   * @summary Returns a handle on a unit that the kernel knows at construction.
+   * @template K The id, one of the literal ids of the constructor.
+   * @param {K} id A subsystem id or `subsystem/feature`.
+   * @returns {IUnitHandle} The handle, with the precise type of the control.
+   * @throws {UnknownUnitError} When the unit was unloaded.
+   */
+  unit<K extends keyof TControlsOf<TSubsystems> & string>(
+    id: K,
+  ): IUnitHandle<
+    TControlsOf<TSubsystems>[K] extends IControlInterface
+      ? TControlsOf<TSubsystems>[K]
+      : IControlInterface
+  >;
+  /**
+   * @summary Returns a handle on a unit that the application declared for a later load.
+   * @template K The id, one of the keys of `TOptional`.
+   * @param {K} id A subsystem id or `subsystem/feature`.
+   * @returns {IUnitHandle} The handle, with the precise type of the control.
+   * @throws {UnknownUnitError} When the unit is not loaded.
+   */
+  unit<K extends Exclude<keyof TOptional, keyof TControlsOf<TSubsystems>> & string>(
+    id: K,
+  ): IUnitHandle<TOptional[K] extends IControlInterface ? TOptional[K] : IControlInterface>;
+  /**
    * @summary Returns a handle on a unit.
    * @template C The unit's control interface type.
    * @param {string} id A subsystem id or `subsystem/feature`.
    * @returns {IUnitHandle<C>} The handle.
    * @throws {UnknownUnitError} For an unknown id.
    */
-  unit<C extends IControlInterface = IControlInterface>(id: string): IUnitHandle<C> {
+  unit<C extends IControlInterface = IControlInterface>(id: string): IUnitHandle<C>;
+  /**
+   * @summary Returns a handle on a unit: the implementation of the three signatures.
+   * @param {string} id A subsystem id or `subsystem/feature`.
+   * @returns {IUnitHandle} The handle.
+   * @throws {UnknownUnitError} For an id that the kernel does not have.
+   */
+  unit(id: string): IUnitHandle {
     const runtime = this.#runtimes.get(id);
     if (!runtime) throw new UnknownUnitError(`Unknown unit "${id}".`);
+    return this.#handle(runtime);
+  }
+
+  /**
+   * @summary Builds the handle of a runtime.
+   * @internal
+   */
+  #handle<C extends IControlInterface = IControlInterface>(runtime: UnitRuntime): IUnitHandle<C> {
+    const id = runtime.id;
     return {
       id,
       lifecycle: runtime.lifecycle.view,
@@ -400,6 +641,17 @@ export class Kernel {
       },
       resume: async () => {
         await runtime.resume();
+        await this.settled();
+      },
+      disable: async (reason = DISABLED_REASON) => {
+        if (!runtime.parent && runtime.subsystem.kind === SUBSYSTEM_KIND.CENTRALIZED) {
+          throw new CentralizedDisableError(id);
+        }
+        await runtime.disable(reason);
+        await this.settled();
+      },
+      enable: async () => {
+        await runtime.enable(this.#started && !this.#stopping);
         await this.settled();
       },
       destroy: async () => {
@@ -638,8 +890,8 @@ const describeError = (error: unknown): string =>
  * Owns the unit's `Lifecycle`, {@linkcode IStateCell}, processor
  * runners, feature runtimes, disposers and context, and implements every
  * lifecycle operation: `start` (or restart), `fail`, `halt`, `busy`,
- * `suspend`, `resume`, `refresh` and `destroy`. None of them throw: failures
- * end in `FAILED` and are reported to the host.
+ * `suspend`, `resume`, `disable`, `enable`, `refresh` and `destroy`. None of
+ * them throw: failures end in `FAILED` and are reported to the host.
  *
  * The kernel creates one per subsystem (with `parent: null`) and one per
  * feature, and is its only caller. Applications see it through
@@ -680,6 +932,7 @@ export class UnitRuntime {
   #initialized = false;
   #stopAutosave: (() => Promise<void> | undefined) | null = null;
   #startRequested = false;
+  #initializing: Promise<void> | null = null;
 
   /**
    * @param {IUnitDefinition} definition The unit's definition.
@@ -806,7 +1059,60 @@ export class UnitRuntime {
       return;
     }
 
-    await this.#initialize();
+    const attempt = this.#initialize();
+    this.#initializing = attempt;
+    try {
+      await attempt;
+    } finally {
+      if (this.#initializing === attempt) this.#initializing = null;
+    }
+  }
+
+  /**
+   * @summary Marks a unit that has not started as `DISABLED` (the kernel option `disabled`).
+   * @param {string} reason The lifecycle reason.
+   */
+  markDisabled(reason: string): void {
+    if (this.status === UNIT_STATUS.UNINITIALIZED)
+      this.lifecycle.transition(UNIT_STATUS.DISABLED, { reason });
+  }
+
+  /**
+   * @summary Switches the unit off on purpose (ARCHITECTURE §24.1).
+   * @description Waits for a start that runs, tears the unit down, saves its
+   * persisted state, and moves it to `DISABLED`. A disabled, destroying or
+   * destroyed unit does not change.
+   * @param {string} reason The lifecycle reason.
+   * @returns {Promise<void>} Resolves once `DISABLED`.
+   */
+  async disable(reason: string): Promise<void> {
+    while (this.#initializing) await this.#initializing;
+    const status = this.status;
+    if (
+      status === UNIT_STATUS.DISABLED ||
+      status === UNIT_STATUS.DESTROYING ||
+      status === UNIT_STATUS.DESTROYED
+    ) {
+      return;
+    }
+    if (status !== UNIT_STATUS.UNINITIALIZED) {
+      await this.#teardown();
+      await this.#save();
+    }
+    this.#transition(UNIT_STATUS.DISABLED, { reason });
+    this.parent?.refresh();
+  }
+
+  /**
+   * @summary Switches a disabled unit on again: `UNINITIALIZED`, then a start when `start` is `true`.
+   * @param {boolean} start `true` when the kernel runs, so the unit starts at once.
+   * @returns {Promise<void>} Resolves after the start attempt.
+   */
+  async enable(start: boolean): Promise<void> {
+    if (this.status !== UNIT_STATUS.DISABLED) return;
+    this.#transition(UNIT_STATUS.UNINITIALIZED);
+    if (start) await this.start();
+    else this.parent?.refresh();
   }
 
   /**
@@ -968,14 +1274,21 @@ export class UnitRuntime {
     this.#transition(UNIT_STATUS.DESTROYING);
     for (const feature of [...this.features].reverse()) await feature.destroy();
     await this.#teardown();
-    if (this.#initialized && this.host.persistence) {
-      try {
-        await this.host.persistence.save(this.id, this.state.persist());
-      } catch (error) {
-        this.host.reportError(error, this.id);
-      }
-    }
+    await this.#save();
     this.#transition(UNIT_STATUS.DESTROYED);
+  }
+
+  /**
+   * @summary Saves the persisted keys, when the unit has started one time. A failed save is reported.
+   * @internal
+   */
+  async #save(): Promise<void> {
+    if (!this.#initialized || !this.host.persistence) return;
+    try {
+      await this.host.persistence.save(this.id, this.state.persist());
+    } catch (error) {
+      this.host.reportError(error, this.id);
+    }
   }
 
   /**
@@ -984,7 +1297,10 @@ export class UnitRuntime {
    * @internal
    */
   #settle(leaveBusy = false): void {
-    const off = this.features.filter((f) => !f.running).map((f) => f.definition.id);
+    // A feature that is off on purpose does not degrade its parent (ARCHITECTURE §24.1).
+    const off = this.features
+      .filter((f) => !f.running && f.status !== UNIT_STATUS.DISABLED)
+      .map((f) => f.definition.id);
     const status = this.status;
     if (status === UNIT_STATUS.BUSY && off.length === 0 && !leaveBusy) return;
     const target: TUnitStatus = off.length > 0 ? UNIT_STATUS.DEGRADED : UNIT_STATUS.READY;

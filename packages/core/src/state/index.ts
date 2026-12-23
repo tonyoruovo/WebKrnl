@@ -15,6 +15,8 @@ export type {
   IStore,
   IView,
   TExposurePolicy,
+  TPolicyShape,
+  TReadableKeys,
   TSchedule,
 } from './state.types';
 export { assertPersistedState, isPersistedState } from './state.schema';
