@@ -25,7 +25,7 @@
 
 import { CIRCUIT_STATUS } from '@webkrnl/core';
 
-import type { IEntry, IBreakerState } from './network.types';
+import type { IEntry, IBreakerState } from '../network.types';
 
 /**
  * @summary The circuit breakers of all origins.

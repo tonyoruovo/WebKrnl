@@ -30,7 +30,7 @@ import type {
   TCacheCollectionFactory,
   ICacheCollection,
   TCachePersistence,
-} from './network.types';
+} from '../network.types';
 
 /**
  * @summary Returns the name of the collection for one persistence choice.

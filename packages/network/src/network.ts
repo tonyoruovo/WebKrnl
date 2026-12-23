@@ -42,8 +42,8 @@ import {
 } from '@webkrnl/core';
 import { DEPENDENCY_KIND, IMPORTANCE, SCOPE, SUBSYSTEM_KIND } from '@webkrnl/core';
 
-import { Breakers } from './breaker';
-import { ResponseCache } from './cache';
+import { Breakers } from './breaker/breaker';
+import { ResponseCache } from './cache/cache';
 import {
   AUTH_ID,
   DEFAULT_RETRIES,
