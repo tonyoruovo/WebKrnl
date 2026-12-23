@@ -60,6 +60,8 @@ const { runConformance, testEnvelope } = (await import(
 
 const mf = new Miniflare({
   modules: true,
+  // The module name is the path from modulesRoot; workerd refuses a name with "..".
+  modulesRoot: out,
   scriptPath: script,
   compatibilityDate: '2025-01-01',
   durableObjects: { WEBKRNL_HUB: 'WebKrnlHub' },
