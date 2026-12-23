@@ -24,36 +24,37 @@ export const LOG_COLLECTION = 'logger.entries';
  * @constant {Readonly<Record<TLogLevel, number>>}
  * @public
  */
-export const LEVEL_RANK: Readonly<Record<TLogLevel, number>> = {
+export const LEVEL_RANK: Readonly<Record<TLogLevel, number>> = Object.freeze({
   DEBUG: 0,
   INFO: 1,
   WARN: 2,
   ERROR: 3,
   FATAL: 4,
-};
+});
 
 /** @summary Console methods per level. @internal */
-export const CONSOLE_METHOD: Readonly<Record<TLogLevel, 'debug' | 'info' | 'warn' | 'error'>> = {
-  DEBUG: 'debug',
-  INFO: 'info',
-  WARN: 'warn',
-  ERROR: 'error',
-  FATAL: 'error',
-};
+export const CONSOLE_METHOD: Readonly<Record<TLogLevel, 'debug' | 'info' | 'warn' | 'error'>> =
+  Object.freeze({
+    DEBUG: 'debug',
+    INFO: 'info',
+    WARN: 'warn',
+    ERROR: 'error',
+    FATAL: 'error',
+  });
 
 /** @summary Log levels for packet outcomes worth an entry. @internal */
-export const OUTCOME_LEVEL: Readonly<Record<string, TLogLevel>> = {
+export const OUTCOME_LEVEL: Readonly<Record<string, TLogLevel>> = Object.freeze({
   failed: 'ERROR',
   'dead-lettered': 'ERROR',
   rejected: 'WARN',
-};
+});
 
 /**
  * @summary Key fragments treated as sensitive by default, matched case-insensitively.
  * @constant {readonly string[]}
  * @public
  */
-export const DEFAULT_SENSITIVE_PATTERNS: readonly string[] = [
+export const DEFAULT_SENSITIVE_PATTERNS: readonly string[] = Object.freeze([
   'token',
   'password',
   'passwd',
@@ -65,7 +66,7 @@ export const DEFAULT_SENSITIVE_PATTERNS: readonly string[] = [
   'api_key',
   'api-key',
   'private',
-];
+]);
 
 /**
  * @summary What a redacted value is replaced with.
