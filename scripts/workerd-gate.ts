@@ -23,7 +23,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 import { rolldown } from 'rolldown';
 
-import { runConformance, testEnvelope } from '../packages/realtime/src/conformance/index.ts';
+import type * as Conformance from '../packages/realtime/src/conformance/index.ts';
 
 const directory = process.env.MINIFLARE_DIR;
 if (!directory) {
@@ -35,16 +35,28 @@ const { Miniflare } = (await import(pathToFileURL(miniflarePath).href)) as {
   Miniflare: new (options: object) => { ready: Promise<URL>; dispose(): Promise<void> };
 };
 
-// One ES module for workerd: every import is bundled.
+/** Bundles a TypeScript source into one ES module: Node cannot load the sources, which import without extensions. */
+async function bundle(source: string, file: string): Promise<string> {
+  const build = await rolldown({
+    input: fileURLToPath(new URL(source, import.meta.url)),
+    platform: 'neutral',
+    logLevel: 'silent',
+  });
+  await build.write({ file, format: 'esm' });
+  await build.close();
+  return file;
+}
+
 const out = mkdtempSync(join(tmpdir(), 'webkrnl-workerd-'));
-const script = join(out, 'worker.mjs');
-const bundle = await rolldown({
-  input: fileURLToPath(new URL('../tests/workers/worker.ts', import.meta.url)),
-  platform: 'neutral',
-  logLevel: 'silent',
-});
-await bundle.write({ file: script, format: 'esm' });
-await bundle.close();
+// One ES module for workerd, and one for the runner of the client.
+const script = await bundle('../tests/workers/worker.ts', join(out, 'worker.mjs'));
+const runner = await bundle(
+  '../packages/realtime/src/conformance/index.ts',
+  join(out, 'conformance.mjs'),
+);
+const { runConformance, testEnvelope } = (await import(
+  pathToFileURL(runner).href
+)) as typeof Conformance;
 
 const mf = new Miniflare({
   modules: true,
