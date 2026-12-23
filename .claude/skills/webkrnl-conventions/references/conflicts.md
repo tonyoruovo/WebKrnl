@@ -2,7 +2,7 @@
 
 Written 2026-12-17. The sources are: **Code** (`packages/core/src`), **contr.md**, and the **style documents** of the owner (`restructuring.md`, `reinforced.md`, `schema-needed.md`, written for the repository `@games/*`). Priority when they disagree: code, then `contr.md`, then the style documents.
 
-Every item is decided (2026-12-23). One reading of C-06 waits for the owner: whether a number with two or more digits must always be a constant (errors-and-literals.md).
+Every item is decided (2026-12-23). A number with two or more digits follows the same 4-places rule as a string (owner answer on C-06).
 
 Status: **Decided** means the repository already settles it, or the owner said so. **Open** means the owner must decide. Until then, use the **interim rule**. Do not change a package to the other side on your own. Record each decision here and in PLAN §6.
 

@@ -1131,4 +1131,4 @@ A module can have these files. Create a file only when the module needs it. Do n
 
 ### 23.4 Open points
 
-The decisions and their state are in [`proposals/CHANGE-CATEGORIES.md`](proposals/CHANGE-CATEGORIES.md) and in the `conflicts.md` file of the skill. Two readings wait for the owner: whether a number with two or more digits must always be a constant (C-06), and how the files with a descriptive name follow the role-file names (C-14).
+The decisions and their state are in [`proposals/CHANGE-CATEGORIES.md`](proposals/CHANGE-CATEGORIES.md) and in the `conflicts.md` file of the skill. The owner decided on 2026-12-23 that a runtime file with a descriptive name (`storage/src/coordinator.ts`) becomes a module folder with role files (`storage/src/coordinator/coordinator.ts`). That move is in progress (M15).

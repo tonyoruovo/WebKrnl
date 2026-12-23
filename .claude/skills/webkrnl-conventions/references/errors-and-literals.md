@@ -82,7 +82,7 @@ How we apply it:
 
 `pnpm check:structure` checks rule 4. Rule 1 needs a person: a value can repeat with two meanings (`'shared'` is a host kind and a lock mode). To find the candidates, count the literals of each package. To replace them, use the type checker: replace a literal only where its contextual type is the value list of the constant.
 
-**Open question for the owner:** "Single digit" can mean that a number with two or more digits (`30_000`, `500`) must always be a constant. We applied the 4-places rule to every number (no number with two or more digits repeats 4 times now). The existing guidance also names limits, timeouts and defaults. Confirm which reading is right.
+**Numbers with two or more digits (owner answer, 2026-12-23):** they follow the same 4-places rule as strings. A limit, a timeout or a default with a clear meaning can still get a name.
 
 ### Examples of magic strings to remove
 

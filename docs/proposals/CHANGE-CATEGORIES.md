@@ -252,7 +252,7 @@ The owner set the first priority: **the code on the remote compiles, with no err
 - **Constraints:** Where the style documents and the code disagree, the skill follows the code, and it lists the difference.
 - **Depends on:** Nothing.
 - **Owner answers (2026-12-17):** All code throws (no `Result`). Constants are `as const` tuples with checks in a `*.schema.ts` file. Tests stay in `test/` or `tests/`. The skill records these answers.
-- **Open questions:** None in `references/conflicts.md`. The owner decided C-06 (literals) and C-14 (cycles) on 2026-12-23. One reading of C-06 waits for a confirmation: whether a number with two or more digits must always be a constant.
+- **Open questions:** None in `references/conflicts.md`. The owner decided C-06 (literals) and C-14 (cycles) on 2026-12-23, and answered the two readings the same day: a number with two or more digits follows the 4-places rule, and the files with a descriptive name become module folders.
 - **Files:** `.claude/skills/webkrnl-conventions/**`.
 
 ### CC-07: Naming differences in `@webkrnl/core`
@@ -620,7 +620,7 @@ The owner set the first priority: **the code on the remote compiles, with no err
   - `packages/storage/src/backends/opfs/opfs.io.ts` is the only `*.io.ts` file in the repository. Use it as the model for C-09. The I/O in `core` (`host.ts`, `worker.ts`, the transports) and in the other packages moves into `*.io.ts` files. (Done on 2026-12-17. ESLint now enforces C-09.)
 - **Decided:** All code throws. Constants are `as const` tuples. Tests are in `test/` or `tests/`.
 - **Decided (2026-12-17):** `export *` only in the root barrel and one level below `src` (C-03). All I/O code is in `*.io.ts`, and it returns cleanup functions where possible (C-09). A module-level `let` is allowed, but never exported. A getter and a setter give access (C-13). Region markers are not added yet (C-11). Validators are `isX` and `assertX` in `*.schema.ts` (C-05).
-- **Open questions:** The owner decided C-06 and C-14 on 2026-12-23. Two points wait for the owner: whether a number with two or more digits must always be a constant (C-06), and how the files with a descriptive name (`coordinator.ts`, `idb.backend.ts`) follow the role-file names of C-14.
+- **Open questions:** None. The owner decided C-06 and C-14 on 2026-12-23. A number with two or more digits follows the 4-places rule. The files with a descriptive name (`coordinator.ts`, `idb.backend.ts`) become module folders (C-14), which is the next step of M15.
 - **Files:** `packages/*`.
 
 ### CC-34: No empty files, and an `EXAMPLES.md` in every source directory

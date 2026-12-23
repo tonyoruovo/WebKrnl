@@ -284,7 +284,8 @@ Items: CC-21, CC-34, CC-08, CC-09. CC-12 is suspended.
 - Done (2026-12-23): CC-09 section 1 of [`proposals/CC-09-AUDIT.md`](proposals/CC-09-AUDIT.md): the kernel clock, ids and random source in the unit context, one retry shape, one circuit status, the rule for `online`, and the public timer helpers of `core`.
 - Done (2026-12-23): CC-01 (the shorthand `{ retry }` prints `[Function retry]`) and C-14 (no import cycle between runtime files, checked by `check:structure`).
 - Done (2026-12-23): C-06. Value lists are read by name (`namedValues`), exported arrays and objects are frozen, and module-level values are built on first use. `check:structure` checks the module values.
-- Waiting for the owner: the rule for derived fields (CC-09 section 2), the move of `TTextDirection` to `core` (audit 3.7), whether a number with two or more digits must always be a constant (C-06), and how the files with a descriptive name follow the role-file names (C-14).
+- Done (2026-12-23): CC-09 section 2 (the rule for derived fields) and item 3.7 (`TTextDirection` in `core`). A number with two or more digits follows the 4-places rule of C-06 (owner answer).
+- In progress: the files with a descriptive name become module folders with role files (owner answer on C-14, 2026-12-23).
 
 **Gate:** `pnpm check` passes in every package. The exported names change only as the conventions require (the `I` and `T` prefixes, typed errors). The changelog lists each change, and they ship as `1.0.0` (decision of the owner, 2026-12-17). No new package starts before this gate.
 
