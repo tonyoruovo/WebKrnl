@@ -31,6 +31,7 @@
  */
 
 import { defineSubsystem, watchSignOut, type ISubsystemDefinition, every } from '@webkrnl/core';
+import { DEPENDENCY_KIND, IMPORTANCE, SCOPE, SUBSYSTEM_KIND } from '@webkrnl/core';
 
 import {
   ANALYTICS_ID,
@@ -125,15 +126,15 @@ export function createAnalytics(
 
   return defineSubsystem({
     id: ANALYTICS_ID,
-    scope: 'tab',
-    kind: 'featurized',
+    scope: SCOPE.TAB,
+    kind: SUBSYSTEM_KIND.FEATURIZED,
     requires: [
       { target: CONSENT_ID },
-      { target: NETWORK_ID, kind: 'optional' },
-      { target: STORAGE_ID, kind: 'optional' },
-      { target: SETTINGS_ID, kind: 'optional' },
-      { target: GLOBAL_STATE_ID, kind: 'optional' },
-      { target: AUTH_ID, kind: 'optional' },
+      { target: NETWORK_ID, kind: DEPENDENCY_KIND.OPTIONAL },
+      { target: STORAGE_ID, kind: DEPENDENCY_KIND.OPTIONAL },
+      { target: SETTINGS_ID, kind: DEPENDENCY_KIND.OPTIONAL },
+      { target: GLOBAL_STATE_ID, kind: DEPENDENCY_KIND.OPTIONAL },
+      { target: AUTH_ID, kind: DEPENDENCY_KIND.OPTIONAL },
     ],
     state: {
       initial: {
@@ -233,7 +234,7 @@ export function createAnalytics(
             method: 'POST',
             body: batch,
             idempotencyKey: batch.id,
-            importance: 'LOW',
+            importance: IMPORTANCE.LOW,
             background: true,
           });
           return;
