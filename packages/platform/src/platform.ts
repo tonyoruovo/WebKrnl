@@ -15,6 +15,8 @@
  *     wiring    persistence = createStatePersistence('<appName>-state'), APPEARANCE_SETTINGS in Settings,
  *               onError, the route source; then the units of the app
  *   platform.start() --> kernel.start(); platform.unit('settings') --> SettingsControl
+ *   platform.controls.settings --> SettingsControl | undefined (a known unit, ARCHITECTURE §24.3)
+ *   platform.load(unit) / platform.unload(id) --> kernel.load / kernel.unload (§24.2)
  *   ```
  *
  * @example
@@ -31,7 +33,7 @@
 import { ANALYTICS_ID, createAnalytics } from '@webkrnl/analytics';
 import { AUTH_ID, createAuth } from '@webkrnl/auth';
 import { CONSENT_ID, createConsent } from '@webkrnl/consent';
-import { Kernel, type ISubsystemDefinition } from '@webkrnl/core';
+import { Kernel, type IControlInterface, type ISubsystemDefinition } from '@webkrnl/core';
 import { LOG_LEVEL } from '@webkrnl/core';
 import { CRYPTO_ID, createCrypto } from '@webkrnl/crypto';
 import { DESIGN_SYSTEM_ID, APPEARANCE_SETTINGS, createDesignSystem } from '@webkrnl/design-system';
@@ -107,19 +109,34 @@ function on<T extends object>(value: boolean | T | undefined): T | null {
  * createPlatform({ persistence: false, routes: null, crypto: false, storage: { hosts: ['virtual'], keys: null } });
  * ```
  *
- * @param {IPlatformOptions} [options] The subsystems and their options, and the units of the app.
- * @returns {IPlatform} The platform.
+ * @example
+ * Example 3: The typed controls of the units of the app
+ * ```ts
+ * const platform = createPlatform({ units: [cart] });
+ * platform.controls.cart; // TCartControl | undefined
+ * ```
+ *
+ * @template TUnits The units of the app, inferred from `options.units`.
+ * @template TOptional The controls of the units that the app can load later, by id.
+ * @param {IPlatformOptions<TUnits>} [options] The subsystems and their options, and the units of the app.
+ * @returns {IPlatform<TUnits, TOptional>} The platform.
  * @throws {PlatformUnitIdError} When a unit of the app has the id of a subsystem of the catalogue. It extends `RangeError`.
+ * @throws {CentralizedDisableError} When `kernel.disabled` lists a centralized subsystem.
  *
  * @public
  */
-export function createPlatform(options: IPlatformOptions = {}): IPlatform {
+export function createPlatform<
+  const TUnits extends readonly ISubsystemDefinition[] = readonly [],
+  TOptional extends object = Record<never, never>,
+>(options: IPlatformOptions<TUnits> = {}): IPlatform<TUnits, TOptional> {
   const appName = options.appName ?? 'app';
-  for (const unit of options.units ?? []) {
-    if (catalogIdList().includes(unit.id)) {
-      throw new PlatformUnitIdError(unit.id);
-    }
-  }
+  /**
+   * @throws {PlatformUnitIdError} When the id is the id of a subsystem of the catalogue.
+   */
+  const assertAppId = (id: string) => {
+    if (catalogIdList().includes(id)) throw new PlatformUnitIdError(id);
+  };
+  for (const unit of options.units ?? []) assertAppId(unit.id);
 
   const notification = createNotificationCenter(options.notification);
   const queue = createQueue({ ...options.queue, fanOut: notification.fanOut });
@@ -203,12 +220,26 @@ export function createPlatform(options: IPlatformOptions = {}): IPlatform {
   });
 
   const ids = new Set(units.map((unit) => unit.id));
+  // The known units (ARCHITECTURE §24.3): the catalogue and the units of the options keep their property.
+  const known = new Set([...catalogIdList(), ...ids]);
+  const controls: Record<string, IControlInterface | undefined> = {};
+  const defineControl = (id: string) =>
+    Object.defineProperty(controls, id, {
+      get: () => (ids.has(id) ? kernel.unit(id).control : undefined),
+      enumerable: true,
+      configurable: true,
+    });
+  known.forEach(defineControl);
+
   let started: Promise<void> | null = null;
   let markReady: () => void = () => {};
   const ready = new Promise<void>((resolve) => (markReady = resolve));
   return {
     kernel,
-    ids: [...ids],
+    get ids() {
+      return [...ids];
+    },
+    controls,
     ready,
     start() {
       started ??= kernel.start().then(markReady);
@@ -216,5 +247,17 @@ export function createPlatform(options: IPlatformOptions = {}): IPlatform {
     },
     stop: () => kernel.stop(),
     unit: <C>(id: string) => (ids.has(id) ? (kernel.unit(id).control as C | undefined) : undefined),
-  } as IPlatform;
+    async load(definition: ISubsystemDefinition) {
+      assertAppId(definition.id);
+      const handle = await kernel.load(definition);
+      ids.add(definition.id);
+      if (!known.has(definition.id)) defineControl(definition.id);
+      return handle;
+    },
+    async unload(id: string) {
+      await kernel.unload(id);
+      ids.delete(id);
+      if (!known.has(id)) delete controls[id];
+    },
+  } as unknown as IPlatform<TUnits, TOptional>;
 }

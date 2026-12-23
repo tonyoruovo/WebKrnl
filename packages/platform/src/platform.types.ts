@@ -12,12 +12,16 @@ import type {
   IStatePersistence,
   IRouteSource,
   IKernelOptions,
+  IUnitHandle,
   Kernel,
+  TControlOf,
+  TControlsOf,
+  TKernelControls,
 } from '@webkrnl/core';
 import type { ICryptoControl, ICryptoOptions } from '@webkrnl/crypto';
 import type { IDesignSystemControl, IDesignSystemOptions } from '@webkrnl/design-system';
 import type { IGlobalStateControl, IGlobalStateOptions } from '@webkrnl/global-state';
-import type { IWindowTransportControl, IWindowClientOptions } from '@webkrnl/hub';
+import type { IWindowTransportControl, IWindowTransportOptions } from '@webkrnl/hub';
 import type { ILoggerControl, ILoggerOptions } from '@webkrnl/logger';
 import type { INetworkControl, INetworkOptions } from '@webkrnl/network';
 import type { INotificationControl, INotificationOptions } from '@webkrnl/notification';
@@ -127,9 +131,18 @@ export interface IPlatformControls {
  * createPlatform({ appName: 'shop', hub: { hubUrl: 'https://shop.example/__platform/hub.html' }, auth: { handlers }, analytics: { endpoint: '/t' } });
  * ```
  *
+ * @example
+ * Example 3: Without Sync and the Global outbox, as the user chose
+ * ```ts
+ * createPlatform({ appName: 'notes', kernel: { disabled: savedChoices.off } });
+ * ```
+ *
+ * @template TUnits The units of the app. Their literal ids type `platform.controls`.
  * @public
  */
-export interface IPlatformOptions {
+export interface IPlatformOptions<
+  TUnits extends readonly ISubsystemDefinition[] = readonly ISubsystemDefinition[],
+> {
   /**
    * @summary The name of the app. It names the databases (`<appName>-state`, `<appName>-data`). The default is `app`.
    */
@@ -154,7 +167,7 @@ export interface IPlatformOptions {
    * @summary The Window transport. Without `hubUrl`, Window scope covers one origin.
    * @description On by default in a browser. Where there is no `location` (Node), it is on only with options that give an `origin`.
    */
-  readonly hub?: boolean | IWindowClientOptions;
+  readonly hub?: boolean | IWindowTransportOptions;
   /**
    * @summary Crypto.
    */
@@ -201,8 +214,9 @@ export interface IPlatformOptions {
   readonly designSystem?: boolean | IDesignSystemOptions;
   /**
    * @summary The units of the app. Their ids must not be the ids of the catalogue.
+   * @description The platform knows them at construction, so `platform.controls` has a property for each (ARCHITECTURE §24.3).
    */
-  readonly units?: readonly ISubsystemDefinition[];
+  readonly units?: TUnits;
   /**
    * @summary The kernel persistence. The default is `createStatePersistence({ database: '<appName>-state' })`; `false` keeps no state.
    */
@@ -219,9 +233,16 @@ export interface IPlatformOptions {
    */
   onError?(error: unknown, unitId: string): void;
   /**
-   * @summary More kernel options, for tests: ids, the clock, view scheduling, processors.
+   * @summary More kernel options: the units to keep off, and for tests ids, the clock, the random source, view scheduling and processors.
+   * @description `disabled` lists the full ids of the units that must not
+   * start (ARCHITECTURE §24.1). The platform does not keep this list: the
+   * application keeps its own record of what it switched off, and gives the
+   * list again at each start.
    */
-  readonly kernel?: Pick<IKernelOptions, 'ids' | 'now' | 'schedule' | 'processors'>;
+  readonly kernel?: Pick<
+    IKernelOptions,
+    'ids' | 'now' | 'random' | 'schedule' | 'processors' | 'disabled'
+  >;
 }
 
 /**
@@ -240,17 +261,38 @@ export interface IPlatformOptions {
  * platform.unit<CartControl>('cart')?.commands.add(item);
  * ```
  *
+ * @example
+ * Example 3: A unit that the app loads later
+ * ```ts
+ * const cart = await platform.load(createCart());
+ * cart.control?.commands.add(item);
+ * ```
+ *
+ * @template TUnits The units of the app that the platform got at construction.
+ * @template TOptional The controls of the units that the app can load later, by id.
  * @public
  */
-export interface IPlatform {
+export interface IPlatform<
+  TUnits extends readonly ISubsystemDefinition[] = readonly ISubsystemDefinition[],
+  TOptional extends object = Record<never, never>,
+> {
   /**
    * @summary The kernel, for what the platform does not wrap.
    */
   readonly kernel: Kernel;
   /**
-   * @summary The ids of the subsystems that the platform registered, in boot order of the catalogue.
+   * @summary The ids of the subsystems that the platform has now: the catalogue, the units of the app, and the units that `load` added.
    */
   readonly ids: readonly string[];
+  /**
+   * @summary The control interface of each subsystem, by id (ARCHITECTURE §24.3).
+   * @description The subsystems of the catalogue and the units of the app
+   * from the options are known: their property always exists, and the value
+   * is `undefined` while the subsystem does not run or is turned off. A unit
+   * that `load` adds has its property only while it is loaded.
+   * `isControlInterface` removes `undefined`.
+   */
+  readonly controls: TKernelControls<IPlatformControls & TControlsOf<TUnits>, TOptional>;
   /**
    * @summary Resolves after `start` ends.
    */
@@ -273,10 +315,51 @@ export interface IPlatform {
    */
   unit<K extends keyof IPlatformControls>(id: K): IPlatformControls[K] | undefined;
   /**
+   * @summary Returns the control interface of a running unit of the app, from the options.
+   * @template K The id of a unit of the app.
+   * @param {K} id The id.
+   * @returns {TControlsOf<TUnits>[K] | undefined} The control interface, or `undefined` while it does not run.
+   */
+  unit<K extends Exclude<keyof TControlsOf<TUnits>, keyof IPlatformControls> & string>(
+    id: K,
+  ): TControlsOf<TUnits>[K] | undefined;
+  /**
    * @summary Returns the control interface of a running unit of the app.
    * @template C The control interface.
    * @param {string} id The id.
    * @returns {C | undefined} The control interface, or `undefined` while it does not run.
    */
   unit<C>(id: string): C | undefined;
+  /**
+   * @summary Adds a unit of the app after the start (ARCHITECTURE §24.2).
+   * @description The same as `kernel.load`, with the rule of the catalogue:
+   * the id must not be the id of a subsystem of the catalogue.
+   * @example
+   * Loading a module on demand
+   * ```ts
+   * const cart = await platform.load(createCart());
+   * ```
+   * @template TDefinition The definition.
+   * @param {TDefinition} definition The unit.
+   * @returns {Promise<IUnitHandle<TControlOf<TDefinition>>>} The handle of the unit, after its start attempt.
+   * @throws {PlatformUnitIdError} When the id is the id of a subsystem of the catalogue.
+   * @throws {DuplicateUnitError} When the platform has a unit with the same id.
+   */
+  load<const TDefinition extends ISubsystemDefinition>(
+    definition: TDefinition,
+  ): Promise<IUnitHandle<TControlOf<TDefinition>>>;
+  /**
+   * @summary Removes a unit (ARCHITECTURE §24.2).
+   * @description The same as `kernel.unload`. A centralized subsystem cannot be unloaded.
+   * @example
+   * Unloading a module
+   * ```ts
+   * await platform.unload('cart');
+   * ```
+   * @param {string} id The id of the unit.
+   * @returns {Promise<void>} Resolves after the unit is gone.
+   * @throws {UnknownUnitError} For an id that the platform does not have.
+   * @throws {CentralizedDestroyError} For a centralized subsystem.
+   */
+  unload(id: string): Promise<void>;
 }

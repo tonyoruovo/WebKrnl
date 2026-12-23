@@ -4,7 +4,7 @@
  */
 import 'fake-indexeddb/auto';
 
-import { NO_CONTROL, type ISubsystemDefinition } from '@webkrnl/core';
+import { NO_CONTROL, defineSubsystem, type ISubsystemDefinition } from '@webkrnl/core';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { createPlatform, type IPlatform, type IPlatformOptions, PlatformUnitIdError } from '../src';
@@ -131,5 +131,48 @@ describe('createPlatform', () => {
     ]);
     expect(spy).toHaveBeenCalled();
     spy.mockRestore();
+  });
+});
+
+describe('Kernel capabilities through the platform (ARCHITECTURE §24)', () => {
+  // defineSubsystem keeps the literal id, so the platform knows the unit.
+  const cart = defineSubsystem({
+    id: 'cart',
+    scope: 'tab',
+    kind: 'featurized',
+    state: { initial: {} },
+    control: () => NO_CONTROL,
+  });
+
+  it('keeps a disabled subsystem off, with its property in the controls', async () => {
+    const platform = await boot({ kernel: { disabled: ['sync'] } });
+    expect(platform.kernel.unit('sync').lifecycle.getSnapshot().status).toBe('DISABLED');
+    expect('sync' in platform.controls).toBe(true);
+    expect(platform.controls.sync).toBeUndefined();
+    // A known subsystem that the options turn off also keeps its property.
+    expect('auth' in platform.controls).toBe(true);
+    expect(platform.controls.auth).toBeUndefined();
+    expect(platform.controls.settings).toBeDefined();
+  });
+
+  it('loads and unloads a unit of the app', async () => {
+    const platform = await boot();
+    const handle = await platform.load(cart);
+    expect(handle.lifecycle.getSnapshot().status).toBe('READY');
+    expect(platform.ids).toContain('cart');
+    expect(platform.unit('cart')).toBe(NO_CONTROL);
+    expect('cart' in platform.controls).toBe(true);
+    await platform.unload('cart');
+    expect(platform.ids).not.toContain('cart');
+    expect('cart' in platform.controls).toBe(false);
+    await expect(platform.load({ ...cart, id: 'storage' })).rejects.toBeInstanceOf(
+      PlatformUnitIdError,
+    );
+  });
+
+  it('types the units of the options as known', () => {
+    const platform = createPlatform({ routes: null, persistence: false, units: [cart] });
+    const control: typeof NO_CONTROL | undefined = platform.controls.cart;
+    expect(control).toBeUndefined();
   });
 });

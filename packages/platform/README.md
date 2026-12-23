@@ -37,9 +37,29 @@ export const platform = createPlatform({
 });
 
 await platform.start();
-platform.unit('settings')?.commands.set('dataSaver', true); // typed: SettingsControl
+platform.unit('settings')?.commands.set('dataSaver', true); // typed: ISettingsControl
 platform.unit('translation')?.commands.t('cart.items', { count: 3 });
-platform.unit<CartControl>('cart')?.commands.add(item);
+platform.controls.cart?.commands.add(item); // typed: `cart` is a unit of the options
+```
+
+### Controls, load and switch-off
+
+`platform.controls` has one property for each subsystem of the catalogue and each unit of `units`. The value is `undefined` while the subsystem does not run, or when the options turn it off. `assertControlInterface` (re-exported from `@webkrnl/core`) removes `undefined`, and throws `ValidationError` when the subsystem does not run:
+
+```ts
+import { assertControlInterface } from '@webkrnl/platform';
+
+const sync = platform.controls.sync; // ISyncControl | undefined
+assertControlInterface(sync);
+await sync.commands.syncNow();
+```
+
+`platform.load(unit)` and `platform.unload(id)` add and remove a unit of the app after the start (ARCHITECTURE §24.2). The option `kernel.disabled` lists the units that must not start, and `platform.kernel.unit(id).disable()` and `enable()` switch a unit at run time (§24.1).
+
+**The platform does not remember what the application switched off.** The application keeps its own record of the units that it switched off, switched on or suspended, and gives the list again in `kernel.disabled` at each start:
+
+```ts
+const platform = createPlatform({ appName: 'shop', kernel: { disabled: loadChoices().off } });
 ```
 
 With Vue, give it to the adapter: `app.use(createWebKrnl(platform, { router }))` (`@webkrnl/vue`).
@@ -52,6 +72,8 @@ With Vue, give it to the adapter: `app.use(createWebKrnl(platform, { router }))`
 | `start()`                                    | Starts every subsystem (centralized first, then the others in dependency order). A second call returns the same promise. `ready` resolves after it |
 | `stop()`                                     | Featurized subsystems first, then (after the Queue delivered what it was delivering) the centralized ones                                          |
 | `unit(id)`                                   | The control interface while the unit runs; `undefined` before, after, or for an id that is not registered                                          |
+| `controls`                                   | One property for each known subsystem, and for each loaded unit while it is loaded                                                                 |
+| `load(unit)`, `unload(id)`                   | `kernel.load` and `kernel.unload`, and the id of a loaded unit must not be the id of a subsystem of the catalogue                                  |
 | A unit of the app with the id of a subsystem | `RangeError`                                                                                                                                       |
 | An error without a caller                    | `console.error`, and an `ERROR` entry in the Logger, unless `onError` is given                                                                     |
 | No `location` (Node)                         | No Window transport unless `hub` gives an `origin`                                                                                                 |
@@ -59,17 +81,17 @@ With Vue, give it to the adapter: `app.use(createWebKrnl(platform, { router }))`
 
 ## Options
 
-| Option                                                                                              | Default                  | Purpose                                                                                                                   |
-| --------------------------------------------------------------------------------------------------- | ------------------------ | ------------------------------------------------------------------------------------------------------------------------- |
-| `appName`                                                                                           | `'app'`                  | Names the databases: `<appName>-state`, `<appName>-data`, `<appName>-keys`.                                               |
-| `globalState`, `queue`, `notification`, `logger`                                                    | `{}`                     | The options of the subsystems that are always on.                                                                         |
-| `hub`, `crypto`, `storage`, `consent`, `settings`, `network`, `sync`, `translation`, `designSystem` | on                       | `false`, `true`, or the options of the subsystem.                                                                         |
-| `auth`, `realtime`, `analytics`                                                                     | off                      | The options of the subsystem turn it on.                                                                                  |
-| `units`                                                                                             | none                     | The subsystems of the app.                                                                                                |
-| `persistence`                                                                                       | `createStatePersistence` | The kernel persistence, or `false`.                                                                                       |
-| `routes`                                                                                            | the browser route source | The route source of Page scope, or `null`.                                                                                |
-| `onError(error, unitId)`                                                                            | console and Logger       | Errors without a caller.                                                                                                  |
-| `kernel`                                                                                            | none                     | `ids`, `now`, `random`, `schedule`, `processors`, for tests. Every unit reads `ids`, `now` and `random` from the context. |
+| Option                                                                                              | Default                  | Purpose                                                                                                                                                              |
+| --------------------------------------------------------------------------------------------------- | ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `appName`                                                                                           | `'app'`                  | Names the databases: `<appName>-state`, `<appName>-data`, `<appName>-keys`.                                                                                          |
+| `globalState`, `queue`, `notification`, `logger`                                                    | `{}`                     | The options of the subsystems that are always on.                                                                                                                    |
+| `hub`, `crypto`, `storage`, `consent`, `settings`, `network`, `sync`, `translation`, `designSystem` | on                       | `false`, `true`, or the options of the subsystem.                                                                                                                    |
+| `auth`, `realtime`, `analytics`                                                                     | off                      | The options of the subsystem turn it on.                                                                                                                             |
+| `units`                                                                                             | none                     | The subsystems of the app.                                                                                                                                           |
+| `persistence`                                                                                       | `createStatePersistence` | The kernel persistence, or `false`.                                                                                                                                  |
+| `routes`                                                                                            | the browser route source | The route source of Page scope, or `null`.                                                                                                                           |
+| `onError(error, unitId)`                                                                            | console and Logger       | Errors without a caller.                                                                                                                                             |
+| `kernel`                                                                                            | none                     | `disabled`: the units that must not start. For tests: `ids`, `now`, `random`, `schedule`, `processors`. Every unit reads `ids`, `now` and `random` from the context. |
 
 ## Testing
 

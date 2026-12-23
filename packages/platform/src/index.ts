@@ -8,6 +8,7 @@
  * ```text
  *   @webkrnl/platform
  *   +-- createPlatform     a kernel with the chosen subsystems, wired together
+ *   +-- isControlInterface, assertControlInterface   the runtime check of a control (from @webkrnl/core)
  *   +-- types              IPlatform, IPlatformOptions, IPlatformControls
  *   ```
  *
@@ -26,9 +27,17 @@
  * platform.unit('translation')?.commands.t('hello');
  * ```
  *
+ * @example
+ * A control that must run
+ * ```ts
+ * const sync = platform.controls.sync; // ISyncControl | undefined
+ * assertControlInterface(sync); // throws ValidationError when Sync does not run
+ * ```
+ *
  * @author MathAid
  */
 
 export { createPlatform } from './platform';
+export { assertControlInterface, isControlInterface } from '@webkrnl/core';
 export type { IPlatform, IPlatformControls, IPlatformOptions } from './platform.types';
 export { PlatformUnitIdError } from './platform.error';
