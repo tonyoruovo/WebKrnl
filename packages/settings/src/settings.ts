@@ -226,6 +226,9 @@ export function createSettings(
   }
   const keys = Object.keys(definitions);
   const isUser = (key: string) => definitions[key]?.kind === 'user';
+  /**
+   * @throws {SettingValueError} For a setting that does not exist, or a value or default that fails the check of its setting.
+   */
   const definitionOf = (key: string) => {
     const definition = definitions[key];
     if (!definition) throw new SettingValueError(`Unknown setting "${key}".`);
@@ -372,6 +375,9 @@ export function createSettings(
           .catch((error: unknown) => ctx.report(error));
       };
 
+      /**
+       * @throws {SettingValueError} For a setting that does not exist, or a value or default that fails the check of its setting.
+       */
       const update = (changes: Readonly<Record<string, TSettingValue>>): Promise<boolean> => {
         for (const [key, value] of Object.entries(changes)) {
           if (!allowed(definitionOf(key), value)) {
