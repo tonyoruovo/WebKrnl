@@ -52,7 +52,7 @@ import {
   GLOBAL_PROCESSOR_ID,
   REALTIME_STATUS,
   REALTIME_TRANSPORT,
-} from './realtime.const';
+} from '../realtime.const';
 import type {
   ISocketBridge,
   IGlobalOptions,
@@ -65,7 +65,7 @@ import type {
   IQueueLike,
   INotificationLike,
   IStorageLike,
-} from './realtime.types';
+} from '../realtime.types';
 
 /**
  * @summary Returns the reserved topic of the Window relay for one window id.

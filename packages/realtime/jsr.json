@@ -5,7 +5,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./worker": "./src/socket/socket.worker.ts",
-    "./conformance": "./src/conformance.ts"
+    "./conformance": "./src/conformance/index.ts"
   },
   "publish": {
     "exclude": ["test", "**/*.spec.ts", "**/*.test.ts", "FIXES.md"]

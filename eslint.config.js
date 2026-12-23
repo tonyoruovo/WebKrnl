@@ -41,7 +41,10 @@ const IO_FILES = ['packages/*/src/**/*.io.ts', 'packages/*/src/**/io.ts'];
 // Files that must stay whole (docs/proposals/CHANGE-CATEGORIES.md, CC-21):
 // `renderHubPage` writes the source of `hubMain` into the hub page, and the
 // conformance kit is a separate entry point for server teams.
-const IO_EXCEPTIONS = ['packages/hub/src/page.ts', 'packages/realtime/src/conformance.ts'];
+const IO_EXCEPTIONS = [
+  'packages/hub/src/page/page.ts',
+  'packages/realtime/src/conformance/conformance.ts',
+];
 const STRUCTURE_BANS = [
   { selector: 'TSEnumDeclaration', message: 'Use an `as const` tuple in *.const.ts (C-02).' },
   { selector: 'ExportDefaultDeclaration', message: 'No default exports in packages.' },

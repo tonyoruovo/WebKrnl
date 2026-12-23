@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { runConformance } from '../src/conformance';
+import { runConformance } from '../src/conformance/conformance';
 
 import { GlobalServer } from './global-server';
 

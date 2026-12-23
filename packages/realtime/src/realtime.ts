@@ -39,7 +39,7 @@ import {
 } from '@webkrnl/core';
 import { DEPENDENCY_KIND, IMPORTANCE, SCOPE, HOST_KIND, SUBSYSTEM_KIND } from '@webkrnl/core';
 
-import { createGlobalFeature } from './global';
+import { createGlobalFeature } from './global/global';
 import {
   REALTIME_ID,
   REALTIME_CONNECTION_CHANGED,

@@ -7,7 +7,7 @@
  * @author MathAid
  */
 
-export { JSON_PROTOCOL, createSocketProcessor } from './processor';
+export { JSON_PROTOCOL, createSocketProcessor } from './socket';
 export type {
   ISocketConfig,
   ISocketProcessorOptions,

@@ -32,15 +32,15 @@
 
 import { WIRE_PROTOCOL_VERSION, SCOPE } from '@webkrnl/core';
 
-import { FRAME_TYPE, GLOBAL_TOPIC, CLOSE_CODE } from './realtime.const';
+import { FRAME_TYPE, GLOBAL_TOPIC, CLOSE_CODE } from '../realtime.const';
 import type {
   IConformanceOptions,
   IConformanceResult,
   IFrame,
   ISocketLike,
-} from './realtime.types';
+} from '../realtime.types';
 
-export type { IConformanceOptions, IConformanceResult } from './realtime.types';
+export type { IConformanceOptions, IConformanceResult } from '../realtime.types';
 
 /**
  * @summary Makes a valid wire envelope (version 1) for a test.

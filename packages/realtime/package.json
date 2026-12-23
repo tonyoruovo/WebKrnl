@@ -8,7 +8,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./worker": "./src/socket/socket.worker.ts",
-    "./conformance": "./src/conformance.ts"
+    "./conformance": "./src/conformance/index.ts"
   },
   "files": [
     "dist"
@@ -41,8 +41,8 @@
         "import": "./dist/socket/socket.worker.js"
       },
       "./conformance": {
-        "types": "./dist/conformance.d.ts",
-        "import": "./dist/conformance.js"
+        "types": "./dist/conformance/index.d.ts",
+        "import": "./dist/conformance/index.js"
       }
     },
     "access": "public",

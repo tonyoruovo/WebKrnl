@@ -12,6 +12,6 @@
 
 import { serveProcessor } from '@webkrnl/core/worker';
 
-import { createSocketProcessor } from './processor';
+import { createSocketProcessor } from './socket';
 
 serveProcessor(createSocketProcessor());
