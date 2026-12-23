@@ -11,6 +11,8 @@
  *   a *.types.ts file has no runtime code        TypeScript removes all of it
  *   an exported interface or type alias          is in a *.types.ts file
  *   no import cycle between runtime files        a cycle must go through a file with no runtime code
+ *   an exported array or object is frozen        Object.freeze or deepFreeze, at run time too (C-06)
+ *   a module-level array or object is lazy       a factory over an unexported variable (C-06)
  *   ```
  *
  * A file has no runtime code when TypeScript, with `verbatimModuleSyntax`,
@@ -104,6 +106,78 @@ function hasNoRuntimeCode(source: string): boolean {
   return output.replace(/export\s*\{\s*\};?/g, '').trim() === '';
 }
 
+/** @summary Removes `as`, `satisfies` and parentheses around an expression. */
+function unwrap(expression: ts.Expression): ts.Expression {
+  let current = expression;
+  while (
+    ts.isAsExpression(current) ||
+    ts.isSatisfiesExpression(current) ||
+    ts.isParenthesizedExpression(current)
+  ) {
+    current = current.expression;
+  }
+  return current;
+}
+
+/** @summary `true` for an array literal or an object literal. */
+function isLiteralValue(expression: ts.Expression): boolean {
+  const value = unwrap(expression);
+  return ts.isArrayLiteralExpression(value) || ts.isObjectLiteralExpression(value);
+}
+
+/** @summary `true` for `new Set(...)`, `new Map(...)` and their weak forms. */
+function isCollection(expression: ts.Expression): boolean {
+  const value = unwrap(expression);
+  return (
+    ts.isNewExpression(value) &&
+    ts.isIdentifier(value.expression) &&
+    /^(Weak)?(Set|Map)$/.test(value.expression.text)
+  );
+}
+
+/** @summary The argument of `Object.freeze(x)` or `deepFreeze(x)`, or `null`. */
+function frozenValue(expression: ts.Expression): ts.Expression | null {
+  const value = unwrap(expression);
+  if (!ts.isCallExpression(value) || value.arguments.length !== 1) return null;
+  const callee = value.expression.getText();
+  return callee === 'Object.freeze' || callee === 'deepFreeze' ? value.arguments[0]! : null;
+}
+
+/**
+ * @summary The C-06 checks of one module-level variable statement.
+ * @description An exported array or object is frozen, and an exported
+ * `Set` or `Map` is not allowed, because `Object.freeze` cannot stop `add`.
+ * A module-level array or object that is not exported is built on first use
+ * by a factory, over an unexported variable. An empty registry
+ * (`new Map()`) holds state, not a value, so it is allowed.
+ */
+function checkModuleValue(file: string, statement: ts.VariableStatement, exported: boolean): void {
+  for (const declaration of statement.declarationList.declarations) {
+    const initializer = declaration.initializer;
+    if (!initializer) continue;
+    const name = declaration.name.getText();
+    const inner = frozenValue(initializer);
+    if (exported) {
+      if (isCollection(inner ?? initializer)) {
+        problems.push(
+          `${display(file)}: exported ${name} is a Set or a Map, which cannot be frozen. Export a frozen tuple and a validator (C-06)`,
+        );
+      } else if (inner === null && isLiteralValue(initializer)) {
+        problems.push(`${display(file)}: exported ${name} is not frozen. Use Object.freeze (C-06)`);
+      }
+      continue;
+    }
+    const value = inner ?? initializer;
+    const eagerCollection =
+      isCollection(value) && ((unwrap(value) as ts.NewExpression).arguments?.length ?? 0) > 0;
+    if (isLiteralValue(value) || eagerCollection) {
+      problems.push(
+        `${display(file)}: module-level ${name} is built at load time. Build it on first use, in a factory over an unexported variable (C-06)`,
+      );
+    }
+  }
+}
+
 /** @summary Resolves a relative import to a source file, or `null`. */
 function resolveImport(from: string, specifier: string, known: Set<string>): string | null {
   const base = resolve(dirname(from), specifier);
@@ -113,7 +187,7 @@ function resolveImport(from: string, specifier: string, known: Set<string>): str
   return null;
 }
 
-/** @summary The C-14 checks: types files, exported types, and import cycles. */
+/** @summary The C-14 checks (types files, exported types, import cycles) and the C-06 checks of module-level values. */
 function checkTypesAndCycles(): void {
   const known = new Set(sources);
   const runtime = new Set<string>();
@@ -132,6 +206,7 @@ function checkTypesAndCycles(): void {
       const exported = ts
         .getModifiers(statement as ts.HasModifiers)
         ?.some((modifier) => modifier.kind === ts.SyntaxKind.ExportKeyword);
+      if (ts.isVariableStatement(statement)) checkModuleValue(file, statement, exported === true);
       if (
         exported &&
         (ts.isInterfaceDeclaration(statement) || ts.isTypeAliasDeclaration(statement))
