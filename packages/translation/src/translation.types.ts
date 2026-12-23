@@ -440,10 +440,14 @@ export interface ITranslationData {
   locale: string;
   /**
    * @summary The locales that `t()` looks a key up in, in order.
+   * @description Derived from `locale` and the `supportedLocales` option
+   * (`resolveLocaleChain`). Only the change of locale writes it (CC-09 item 2.3).
    */
   chain: string[];
   /**
    * @summary The text direction of the active locale.
+   * @description Derived from `locale` (`textDirection`). Only the change of
+   * locale writes it (CC-09 item 2.2).
    */
   direction: TTextDirection;
   /**
