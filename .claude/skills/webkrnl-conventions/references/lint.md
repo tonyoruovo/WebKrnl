@@ -17,6 +17,8 @@ Rules that `eslint.config.js` enforces now:
   - `no-restricted-imports`: no Node built-in except `node:path` and `node:url`, and no JSON or `resources/` file, outside an I/O file (C-09).
   - The I/O rules exempt `hub/src/page/page.ts` and `realtime/src/conformance/conformance.ts`. The constants `IO_GLOBALS`, `IO_FILES` and `IO_EXCEPTIONS` at the top of `eslint.config.js` hold the lists.
 
+`pnpm check:docs` (`scripts/check-docs.ts`) checks the TSDoc of every public member, and a `@throws` tag on every function, method or constructor that has a `throw` (internal ones too).
+
 `pnpm check:structure` (`scripts/check-structure.ts`) checks what ESLint cannot: no empty file or folder, an `EXAMPLES.md` in each folder under `src` (CC-34), no runtime code in a types file, no exported type outside a types file, and no import cycle between runtime files (C-14, layout.md, "Import cycles"). It also reports an exported array or object that is not frozen, an exported `Set` or `Map`, and a module-level array or object that is built at load time (C-06), and a source file whose name is not a role name of its folder (C-14).
 
 Prettier owns the layout: single quotes, trailing commas, print width 100, two spaces, LF. Prettier also formats Markdown.

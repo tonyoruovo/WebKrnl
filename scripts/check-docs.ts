@@ -18,6 +18,8 @@
  *   a @summary                                      every member
  *   a @param for each parameter                     methods and accessors
  *   a @returns when the result is not void          methods and accessors
+ *   a @throws when the body has a `throw`           every function, method and constructor, internal too,
+ *                                                   except object-literal methods (their interface has it)
  *   ```
  *
  * Run it with `pnpm check:docs`. `pnpm check` also runs it. It prints one
@@ -174,6 +176,62 @@ for (const file of files) {
   }
 }
 
+/**
+ * @summary Reports each function, method or constructor that has a `throw` and no `@throws` tag (all code throws, M15).
+ * @description An assertion function counts too. A method of an object literal
+ * is documented on its interface, so it is not checked here.
+ * @param {string} file The path of the file.
+ * @param {string} text The source.
+ * @param {ts.SourceFile} source The parsed file.
+ * @returns {void} Nothing. The problems go to `missing`.
+ */
+function checkThrows(file: string, text: string, source: ts.SourceFile): void {
+  const throwsDirectly = (fn: ts.Node): boolean => {
+    let found = false;
+    const visit = (node: ts.Node): void => {
+      if (found) return;
+      if (ts.isThrowStatement(node)) found = true;
+      else if (!ts.isFunctionLike(node)) ts.forEachChild(node, visit);
+    };
+    ts.forEachChild(fn, visit);
+    return found;
+  };
+  const visit = (node: ts.Node): void => {
+    const isFunction =
+      ts.isFunctionDeclaration(node) ||
+      ts.isConstructorDeclaration(node) ||
+      (ts.isMethodDeclaration(node) && !ts.isObjectLiteralExpression(node.parent)) ||
+      ((ts.isArrowFunction(node) || ts.isFunctionExpression(node)) &&
+        ts.isVariableDeclaration(node.parent) &&
+        ts.isVariableStatement(node.parent.parent.parent));
+    if (isFunction && (node as ts.FunctionLikeDeclaration).body) {
+      const fn = node as ts.FunctionLikeDeclaration;
+      const holder = ts.isVariableDeclaration(node.parent) ? node.parent.parent.parent : node;
+      const doc = text.slice(holder.getFullStart(), holder.getStart());
+      const asserts =
+        fn.type !== undefined &&
+        ts.isTypePredicateNode(fn.type) &&
+        fn.type.assertsModifier !== undefined;
+      if ((asserts || throwsDirectly(fn)) && !/@throws/.test(doc)) {
+        const { line } = source.getLineAndCharacterOfPosition(node.getStart());
+        const name =
+          fn.name?.getText(source) ??
+          (ts.isVariableDeclaration(node.parent)
+            ? node.parent.name.getText(source)
+            : 'constructor');
+        missing.push(`${relative(root, file).replace(/\\/g, '/')}:${line + 1} ${name}: no @throws`);
+      }
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(source);
+}
+
+for (const file of files) {
+  const text = readFileSync(file, 'utf8');
+  checkThrows(file, text, ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true));
+}
+
 for (const line of missing) console.log(line);
-console.log(`${missing.length} public member(s) with a missing or incomplete TSDoc block.`);
+console.log(`${missing.length} member(s) with a missing or incomplete TSDoc block or @throws tag.`);
 process.exit(missing.length > 0 ? 1 : 0);
