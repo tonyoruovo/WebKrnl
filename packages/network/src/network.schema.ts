@@ -5,7 +5,12 @@
  */
 import { isOneOf } from '@webkrnl/core';
 
-import { HTTP_METHODS, CACHE_STRATEGIES, RESPONSE_TYPES } from './network.const';
+import {
+  HTTP_METHODS,
+  CACHE_STRATEGIES,
+  RESPONSE_TYPES,
+  RETRYABLE_STATUSES,
+} from './network.const';
 import type { THttpMethod, TCacheStrategy, TResponseType } from './network.types';
 
 /** @internal */
@@ -85,4 +90,27 @@ export function isCacheStrategy(value: unknown): value is TCacheStrategy {
  */
 export function isResponseType(value: unknown): value is TResponseType {
   return isOneOf(RESPONSE_TYPES, value);
+}
+
+/**
+ * @summary Tells whether Network retries a response with this HTTP status.
+ * @description Network retries 408, 425, 429, 500, 502, 503 and 504
+ * ({@linkcode RETRYABLE_STATUSES}), and only for an idempotent request or a
+ * request with an `idempotencyKey`.
+ * @example
+ * Example 1: A busy server
+ * ```ts
+ * isRetryableStatus(503); // true
+ * ```
+ * @example
+ * Example 2: A client error
+ * ```ts
+ * isRetryableStatus(404); // false
+ * ```
+ * @param {unknown} status The status to test.
+ * @returns {boolean} `true` when Network retries this status.
+ * @public
+ */
+export function isRetryableStatus(status: unknown): boolean {
+  return isOneOf(RETRYABLE_STATUSES, status);
 }

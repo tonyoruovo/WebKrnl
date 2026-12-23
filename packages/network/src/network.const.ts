@@ -13,12 +13,12 @@ import type { TImportance } from '@webkrnl/core';
 export const NETWORK_ID = 'network';
 
 /** @internal */
-export const RANK: Readonly<Record<TImportance, number>> = {
+export const RANK: Readonly<Record<TImportance, number>> = Object.freeze({
   CRITICAL: 0,
   HIGH: 1,
   MEDIUM: 2,
   LOW: 3,
-};
+});
 
 /**
  * @summary Every http method.
@@ -113,3 +113,11 @@ export const DEFAULT_RETRY_BASE_MS = 300;
  * @internal
  */
 export const DEFAULT_RETRY_STRATEGY = 'exponential-jitter' as const;
+
+/**
+ * @summary The HTTP statuses that a request retries: 408, 425, 429, 500, 502, 503 and 504.
+ * @description The tuple is frozen. Use {@linkcode isRetryableStatus} to test a status.
+ * @constant
+ * @public
+ */
+export const RETRYABLE_STATUSES = Object.freeze([408, 425, 429, 500, 502, 503, 504] as const);

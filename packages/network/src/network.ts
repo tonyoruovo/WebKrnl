@@ -62,7 +62,7 @@ import {
   HttpError,
 } from './network.error';
 import { browserOnline, defaultFetch, watchBrowserOnline, pageHref } from './network.io';
-import { isRawBody } from './network.schema';
+import { isRawBody, isRetryableStatus } from './network.schema';
 import type {
   THttpMethod,
   INetworkOptions,
@@ -77,13 +77,16 @@ import type {
   IStorageLike,
 } from './network.types';
 
-/**
- * @summary The statuses that a request retries.
- * @public
- */
-export const RETRYABLE_STATUSES: ReadonlySet<number> = new Set([408, 425, 429, 500, 502, 503, 504]);
+let idempotentMethods: ReadonlySet<THttpMethod> | undefined;
 
-const IDEMPOTENT: ReadonlySet<THttpMethod> = new Set(['GET', 'HEAD', 'PUT', 'DELETE', 'OPTIONS']);
+/**
+ * @summary Returns the HTTP methods that are safe to retry.
+ * @description Created on first use, then kept (C-06).
+ * @returns {ReadonlySet<THttpMethod>} The value.
+ */
+function idempotent(): ReadonlySet<THttpMethod> {
+  return (idempotentMethods ??= new Set(['GET', 'HEAD', 'PUT', 'DELETE', 'OPTIONS']));
+}
 
 function lowerHeaders(headers: Readonly<Record<string, string>> | Headers | undefined) {
   const out: Record<string, string> = {};
@@ -339,7 +342,7 @@ export function createNetwork(
       options.retry?.retries ??
       options.retries ??
       DEFAULT_RETRIES;
-    const canRetry = IDEMPOTENT.has(method) || config.idempotencyKey !== undefined;
+    const canRetry = idempotent().has(method) || config.idempotencyKey !== undefined;
     const timeoutMs = config.timeoutMs ?? options.timeoutMs ?? 30_000;
     const stale = () =>
       (strategy === 'network-first' || strategy === 'cache-first') && entry
@@ -466,7 +469,7 @@ export function createNetwork(
           if (raw.status >= 500) breakers?.failure(origin);
           else breakers?.success(origin);
           counts();
-          if (RETRYABLE_STATUSES.has(raw.status) && canRetry && attempt <= retries) {
+          if (isRetryableStatus(raw.status) && canRetry && attempt <= retries) {
             const wait = retryAfterMs(headersOut['retry-after'], now()) ?? backoff(attempt);
             await sleep(Math.min(wait, 60_000), controller.signal).catch(fail);
             continue;

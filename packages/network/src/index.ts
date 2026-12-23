@@ -44,7 +44,8 @@ export {
   OfflineError,
   RequestAbortedError,
 } from './network.error';
-export { RETRYABLE_STATUSES, createNetwork } from './network';
+export { createNetwork } from './network';
+export { RETRYABLE_STATUSES } from './network.const';
 export type {
   IBreakerState,
   ICacheCollection,
@@ -62,4 +63,4 @@ export type {
   IRequestConfig,
   TResponseType,
 } from './network.types';
-export { isHttpMethod, isCacheStrategy, isResponseType } from './network.schema';
+export { isHttpMethod, isCacheStrategy, isResponseType, isRetryableStatus } from './network.schema';

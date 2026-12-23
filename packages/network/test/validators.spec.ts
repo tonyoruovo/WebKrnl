@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
-import { isCacheStrategy, isHttpMethod, isResponseType } from '../src';
+import {
+  RETRYABLE_STATUSES,
+  isCacheStrategy,
+  isHttpMethod,
+  isResponseType,
+  isRetryableStatus,
+} from '../src';
 
 describe('the validators of the value lists', () => {
   const cases: [string, (value: unknown) => boolean, readonly string[], string][] = [
@@ -32,4 +38,12 @@ describe('the validators of the value lists', () => {
       expect(validate(null)).toBe(false);
     },
   );
+});
+
+describe('RETRYABLE_STATUSES and isRetryableStatus (C-06)', () => {
+  it('is a frozen tuple, and the validator accepts only its statuses', () => {
+    expect(Object.isFrozen(RETRYABLE_STATUSES)).toBe(true);
+    for (const status of RETRYABLE_STATUSES) expect(isRetryableStatus(status)).toBe(true);
+    for (const status of [200, 404, 501, '503']) expect(isRetryableStatus(status)).toBe(false);
+  });
 });
