@@ -34,6 +34,7 @@ import {
   type IUnitContext,
   after,
   sleep,
+  withFeatures,
 } from '@webkrnl/core';
 import { UNIT_STATUS, DEPENDENCY_KIND, IMPORTANCE, SCOPE, SUBSYSTEM_KIND } from '@webkrnl/core';
 
@@ -96,7 +97,7 @@ function statusOf(error: unknown): number | null {
  */
 export function createAuth<C = unknown>(
   options: IAuthOptions<C>,
-): ISubsystemDefinition<IAuthData, IAuthControl<C>> {
+): ISubsystemDefinition<IAuthData, IAuthControl<C>, keyof IAuthData, typeof AUTH_ID> {
   // The `now` option wins. Otherwise `init` binds the clock of the kernel (CC-09).
   let now: () => number = options.now ?? Date.now;
   const handlers = options.handlers;
@@ -305,238 +306,246 @@ export function createAuth<C = unknown>(
   }
 
   const readable = { readable: true } as const;
-  return defineSubsystem({
-    id: AUTH_ID,
-    scope: SCOPE.WINDOW,
-    kind: SUBSYSTEM_KIND.FEATURIZED,
-    requires: [
-      { target: NETWORK_ID, kind: DEPENDENCY_KIND.OPTIONAL },
-      { target: STORAGE_ID, kind: DEPENDENCY_KIND.OPTIONAL },
-      { target: WINDOW_TRANSPORT_ID, kind: DEPENDENCY_KIND.OPTIONAL },
-    ],
-    subscribes: [AUTH_CHANGED],
-    state: {
-      initial: {
-        status: AUTH_STATUS.UNAUTHENTICATED,
-        user: null,
-        expiresAt: null,
-        elevations: [],
-        failedAttempts: 0,
-        lockedUntil: null,
-        persistent: false,
-      } as IAuthData,
-      policy: {
-        status: readable,
-        user: readable,
-        expiresAt: readable,
-        elevations: readable,
-        failedAttempts: readable,
-        lockedUntil: readable,
-        persistent: readable,
+  return withFeatures(
+    defineSubsystem({
+      id: AUTH_ID,
+      scope: SCOPE.WINDOW,
+      kind: SUBSYSTEM_KIND.FEATURIZED,
+      requires: [
+        { target: NETWORK_ID, kind: DEPENDENCY_KIND.OPTIONAL },
+        { target: STORAGE_ID, kind: DEPENDENCY_KIND.OPTIONAL },
+        { target: WINDOW_TRANSPORT_ID, kind: DEPENDENCY_KIND.OPTIONAL },
+      ],
+      subscribes: [AUTH_CHANGED],
+      state: {
+        initial: {
+          status: AUTH_STATUS.UNAUTHENTICATED,
+          user: null,
+          expiresAt: null,
+          elevations: [],
+          failedAttempts: 0,
+          lockedUntil: null,
+          persistent: false,
+        } as IAuthData,
+        policy: {
+          status: readable,
+          user: readable,
+          expiresAt: readable,
+          elevations: readable,
+          failedAttempts: readable,
+          lockedUntil: readable,
+          persistent: readable,
+        },
       },
-    },
 
-    init(ctx) {
-      now = options.now ?? (() => ctx.now());
-      context = ctx;
-      // Storage is in the kernel and can still start: wait for it before a restore at start,
-      // so a stored session of this origin wins over a new one from the server.
-      const storageComing = () => {
-        const status = ctx.statuses.getSnapshot()[STORAGE_ID]?.status;
-        return (
-          persist !== false &&
-          status !== undefined &&
-          status !== UNIT_STATUS.FAILED &&
-          status !== UNIT_STATUS.DESTROYED
-        );
-      };
-      const stopWaiting = ctx.statuses.subscribe(() => {
-        if (started || session || store || !restoreOnStart || storageComing()) return;
-        started = true; // Storage will not come: restore now, one time.
-        void restoreNow();
-      });
-      const stopStorage = ctx.watch<IStorageLike>(STORAGE_ID, (storage) => {
-        store =
-          storage && persist !== false
-            ? storage.commands.collection({
-                name: SESSION_COLLECTION,
-                encrypt: persist === 'encrypted',
-              })
-            : null;
-        ctx.state.update((s) => void (s.persistent = store !== null));
-        // The start: load the stored session (or restore) one time, not after each restart of Storage.
-        if (session || started) return;
-        if (store) started = true;
-        const at = signOuts;
-        if (!store) {
-          if (restoreOnStart && !storageComing()) {
-            started = true;
-            void restoreNow();
+      init(ctx) {
+        now = options.now ?? (() => ctx.now());
+        context = ctx;
+        // Storage is in the kernel and can still start: wait for it before a restore at start,
+        // so a stored session of this origin wins over a new one from the server.
+        const storageComing = () => {
+          const status = ctx.statuses.getSnapshot()[STORAGE_ID]?.status;
+          return (
+            persist !== false &&
+            status !== undefined &&
+            status !== UNIT_STATUS.FAILED &&
+            status !== UNIT_STATUS.DISABLED &&
+            status !== UNIT_STATUS.DESTROYED
+          );
+        };
+        const stopWaiting = ctx.statuses.subscribe(() => {
+          if (started || session || store || !restoreOnStart || storageComing()) return;
+          started = true; // Storage will not come: restore now, one time.
+          void restoreNow();
+        });
+        const stopStorage = ctx.watch<IStorageLike>(STORAGE_ID, (storage) => {
+          store =
+            storage && persist !== false
+              ? storage.commands.collection({
+                  name: SESSION_COLLECTION,
+                  encrypt: persist === 'encrypted',
+                })
+              : null;
+          ctx.state.update((s) => void (s.persistent = store !== null));
+          // The start: load the stored session (or restore) one time, not after each restart of Storage.
+          if (session || started) return;
+          if (store) started = true;
+          const at = signOuts;
+          if (!store) {
+            if (restoreOnStart && !storageComing()) {
+              started = true;
+              void restoreNow();
+            }
+            return;
+          }
+          // A reload: take the stored session back, else ask the server.
+          void store
+            .get(SESSION_KEY)
+            .then(async (stored) => {
+              if (session || signOuts !== at) return;
+              if (!stored) {
+                if (restoreOnStart) await restoreNow();
+                return;
+              }
+              adopt(stored);
+              if (stored.accessExpiresAt !== null && stored.accessExpiresAt <= now())
+                await refreshNow();
+            })
+            .catch((error: unknown) => ctx.report(error));
+        });
+        let stopInterceptor: (() => void) | undefined;
+        const stopNetwork = ctx.watch<INetworkLike>(NETWORK_ID, (control) => {
+          stopInterceptor?.();
+          stopInterceptor = undefined;
+          network = control ?? null;
+          if (!control) return;
+          stopInterceptor = control.commands.intercept({
+            request(request) {
+              if (request.headers[SKIP] !== undefined) {
+                const { [SKIP]: _mark, ...headers } = request.headers;
+                skip.add(request.id);
+                return { ...request, headers };
+              }
+              if (!session || !origins.has(new URL(request.url).origin)) return request;
+              return {
+                ...request,
+                headers: { ...request.headers, authorization: `Bearer ${session.accessToken}` },
+              };
+            },
+            async response(response, request) {
+              if (skip.delete(request.id)) return undefined;
+              if (response.status !== 401 || !session) return undefined;
+              const sent = request.headers.authorization;
+              if (!sent?.startsWith('Bearer ')) return undefined;
+              // The token changed while the request was out: send it again with the new one.
+              if (sent !== `Bearer ${session.accessToken}`) return 'retry';
+              return (await refreshNow()) ? 'retry' : undefined;
+            },
+          });
+        });
+        return () => {
+          stopWaiting();
+          stopStorage();
+          stopNetwork();
+          stopInterceptor?.();
+          cancelTimer?.();
+          // Sensitive data leaves memory with the unit.
+          session = null;
+          elevations = [];
+          store = null;
+          network = null;
+          context = null;
+          started = false;
+        };
+      },
+
+      receive(packet, ctx) {
+        const change = packet.take() as IAuthChanged;
+        if (change.status === AUTH_STATUS.UNAUTHENTICATED) {
+          signOuts++;
+          if (session) {
+            adopt(null);
+            void save(null);
           }
           return;
         }
-        // A reload: take the stored session back, else ask the server.
-        void store
-          .get(SESSION_KEY)
+        if (change.status !== AUTH_STATUS.AUTHENTICATED) return;
+        // Same origin: the session is in Storage. Another subdomain: ask the server (the apex cookie).
+        const at = signOuts;
+        void (store?.get(SESSION_KEY) ?? Promise.resolve(undefined))
           .then(async (stored) => {
-            if (session || signOuts !== at) return;
-            if (!stored) {
-              if (restoreOnStart) await restoreNow();
-              return;
-            }
-            adopt(stored);
-            if (stored.accessExpiresAt !== null && stored.accessExpiresAt <= now())
-              await refreshNow();
+            if (signOuts !== at) return; // a sign-out came while Storage answered
+            if (stored && stored.accessToken !== session?.accessToken) adopt(stored);
+            else if (!stored && !session) await restoreNow();
           })
           .catch((error: unknown) => ctx.report(error));
-      });
-      let stopInterceptor: (() => void) | undefined;
-      const stopNetwork = ctx.watch<INetworkLike>(NETWORK_ID, (control) => {
-        stopInterceptor?.();
-        stopInterceptor = undefined;
-        network = control ?? null;
-        if (!control) return;
-        stopInterceptor = control.commands.intercept({
-          request(request) {
-            if (request.headers[SKIP] !== undefined) {
-              const { [SKIP]: _mark, ...headers } = request.headers;
-              skip.add(request.id);
-              return { ...request, headers };
-            }
-            if (!session || !origins.has(new URL(request.url).origin)) return request;
-            return {
-              ...request,
-              headers: { ...request.headers, authorization: `Bearer ${session.accessToken}` },
-            };
-          },
-          async response(response, request) {
-            if (skip.delete(request.id)) return undefined;
-            if (response.status !== 401 || !session) return undefined;
-            const sent = request.headers.authorization;
-            if (!sent?.startsWith('Bearer ')) return undefined;
-            // The token changed while the request was out: send it again with the new one.
-            if (sent !== `Bearer ${session.accessToken}`) return 'retry';
-            return (await refreshNow()) ? 'retry' : undefined;
-          },
-        });
-      });
-      return () => {
-        stopWaiting();
-        stopStorage();
-        stopNetwork();
-        stopInterceptor?.();
-        cancelTimer?.();
-        // Sensitive data leaves memory with the unit.
-        session = null;
-        elevations = [];
-        store = null;
-        network = null;
-        context = null;
-        started = false;
-      };
-    },
+      },
 
-    receive(packet, ctx) {
-      const change = packet.take() as IAuthChanged;
-      if (change.status === AUTH_STATUS.UNAUTHENTICATED) {
-        signOuts++;
-        if (session) {
-          adopt(null);
-          void save(null);
-        }
-        return;
-      }
-      if (change.status !== AUTH_STATUS.AUTHENTICATED) return;
-      // Same origin: the session is in Storage. Another subdomain: ask the server (the apex cookie).
-      const at = signOuts;
-      void (store?.get(SESSION_KEY) ?? Promise.resolve(undefined))
-        .then(async (stored) => {
-          if (signOuts !== at) return; // a sign-out came while Storage answered
-          if (stored && stored.accessToken !== session?.accessToken) adopt(stored);
-          else if (!stored && !session) await restoreNow();
-        })
-        .catch((error: unknown) => ctx.report(error));
-    },
-
-    control: (ctx) => {
-      const user = () => session?.user ?? null;
-      const hasPermission = (permission: string) => {
-        const current = user();
-        if (!current) return false;
-        if (current.permissions.includes('*') || current.permissions.includes(permission))
-          return true;
-        return activeElevations().some((e) => e.permissions.includes(permission));
-      };
-      const hasRole = (role: string) => user()?.roles.includes(role) ?? false;
-      return {
-        commands: {
-          async login(credentials: C) {
-            const lockedUntil = ctx.state.get().lockedUntil;
-            if (lockedUntil !== null && lockedUntil > now()) throw new AuthLockedError(lockedUntil);
-            ctx.state.update((s) => void (s.status = AUTH_STATUS.AUTHENTICATING));
-            try {
-              const next = await handlers.login(credentials, tools());
-              ctx.state.update((s) => {
-                s.failedAttempts = 0;
-                s.lockedUntil = null;
-              });
-              adopt(next);
-              await save(next);
-              announce('login');
-              return next.user;
-            } catch (error) {
-              ctx.state.update((s) => {
-                s.status = session ? AUTH_STATUS.AUTHENTICATED : AUTH_STATUS.UNAUTHENTICATED;
-                s.failedAttempts++;
-                if (lockout && s.failedAttempts >= lockout.maxAttempts)
-                  s.lockedUntil = now() + lockout.durationMs;
-              });
-              throw error;
-            }
+      control: (ctx) => {
+        const user = () => session?.user ?? null;
+        const hasPermission = (permission: string) => {
+          const current = user();
+          if (!current) return false;
+          if (current.permissions.includes('*') || current.permissions.includes(permission))
+            return true;
+          return activeElevations().some((e) => e.permissions.includes(permission));
+        };
+        const hasRole = (role: string) => user()?.roles.includes(role) ?? false;
+        return {
+          commands: {
+            async login(credentials: C) {
+              const lockedUntil = ctx.state.get().lockedUntil;
+              if (lockedUntil !== null && lockedUntil > now())
+                throw new AuthLockedError(lockedUntil);
+              ctx.state.update((s) => void (s.status = AUTH_STATUS.AUTHENTICATING));
+              try {
+                const next = await handlers.login(credentials, tools());
+                ctx.state.update((s) => {
+                  s.failedAttempts = 0;
+                  s.lockedUntil = null;
+                });
+                adopt(next);
+                await save(next);
+                announce('login');
+                return next.user;
+              } catch (error) {
+                ctx.state.update((s) => {
+                  s.status = session ? AUTH_STATUS.AUTHENTICATED : AUTH_STATUS.UNAUTHENTICATED;
+                  s.failedAttempts++;
+                  if (lockout && s.failedAttempts >= lockout.maxAttempts)
+                    s.lockedUntil = now() + lockout.durationMs;
+                });
+                throw error;
+              }
+            },
+            async logout() {
+              signOuts++;
+              const current = session;
+              if (current && handlers.logout) {
+                await handlers
+                  .logout(current, tools())
+                  .catch((error: unknown) => ctx.report(error));
+              }
+              adopt(null);
+              await save(null);
+              announce('logout');
+            },
+            refresh: () => refreshNow(),
+            restore: () => restoreNow(),
+            accessToken: () => session?.accessToken ?? null,
+            hasPermission,
+            hasRole,
+            check(requirement: IAccessRequirement) {
+              const current = user();
+              if (!current) return false;
+              if (requirement.level !== undefined && current.level < requirement.level)
+                return false;
+              if (requirement.roles?.length && !requirement.roles.some(hasRole)) return false;
+              return (requirement.permissions ?? []).every(hasPermission);
+            },
+            async elevate(permissions: readonly string[], durationMs: number, reason: string) {
+              const current = session;
+              if (!current) throw new AuthNotSignedInError();
+              if (!handlers.elevate) throw new AuthElevationUnavailableError();
+              const elevation = await handlers.elevate(
+                { permissions, durationMs, reason },
+                current,
+                tools(),
+              );
+              elevations = [...activeElevations(), elevation];
+              const { token: _token, ...visible } = elevation;
+              ctx.state.update((s) => void s.elevations.push(visible));
+              return visible;
+            },
+            elevationToken: (permission: string) =>
+              activeElevations().find((e) => e.permissions.includes(permission))?.token ?? null,
           },
-          async logout() {
-            signOuts++;
-            const current = session;
-            if (current && handlers.logout) {
-              await handlers.logout(current, tools()).catch((error: unknown) => ctx.report(error));
-            }
-            adopt(null);
-            await save(null);
-            announce('logout');
-          },
-          refresh: () => refreshNow(),
-          restore: () => restoreNow(),
-          accessToken: () => session?.accessToken ?? null,
-          hasPermission,
-          hasRole,
-          check(requirement: IAccessRequirement) {
-            const current = user();
-            if (!current) return false;
-            if (requirement.level !== undefined && current.level < requirement.level) return false;
-            if (requirement.roles?.length && !requirement.roles.some(hasRole)) return false;
-            return (requirement.permissions ?? []).every(hasPermission);
-          },
-          async elevate(permissions: readonly string[], durationMs: number, reason: string) {
-            const current = session;
-            if (!current) throw new AuthNotSignedInError();
-            if (!handlers.elevate) throw new AuthElevationUnavailableError();
-            const elevation = await handlers.elevate(
-              { permissions, durationMs, reason },
-              current,
-              tools(),
-            );
-            elevations = [...activeElevations(), elevation];
-            const { token: _token, ...visible } = elevation;
-            ctx.state.update((s) => void s.elevations.push(visible));
-            return visible;
-          },
-          elevationToken: (permission: string) =>
-            activeElevations().find((e) => e.permissions.includes(permission))?.token ?? null,
-        },
-        views: { state: ctx.state.readable },
-      };
-    },
-  });
+          views: { state: ctx.state.readable },
+        };
+      },
+    }),
+    options.features,
+  );
 }
 
 /**

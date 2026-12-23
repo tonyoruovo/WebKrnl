@@ -4,7 +4,7 @@
  * @author MathAid
  */
 
-import type { IControlInterface, IRetryOptions, IView } from '@webkrnl/core';
+import type { IControlInterface, IRetryOptions, IUnitDefinition, IView } from '@webkrnl/core';
 
 import type { AUTH_STATUSES, AUTH_CHANGE_REASONS, AUTH_PERSIST_MODES } from './auth.const';
 
@@ -503,6 +503,13 @@ export interface IAuthOptions<C> {
    * @deprecated Give `now` to the kernel (`IKernelOptions.now`). The unit reads it with `ctx.now()`. This option still wins when it is set. A later release removes it (CC-09).
    */
   readonly now?: () => number;
+  /**
+   * @summary Extra features of the subsystem (ARCHITECTURE §24.5).
+   * @description A feature brings its own state, processors and features. It
+   * cannot replace a built-in feature (`FeatureConflictError`). To switch a
+   * built-in feature off, use the kernel option `disabled`.
+   */
+  readonly features?: readonly IUnitDefinition[];
 }
 
 /**
@@ -643,6 +650,6 @@ export interface IAuthControl<C = unknown> {
     /**
      * @summary The state of Auth. It has no tokens.
      */
-    readonly state: IView<Partial<IAuthData>>;
+    readonly state: IView<IAuthData>;
   };
 }
