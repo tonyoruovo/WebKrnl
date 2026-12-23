@@ -51,6 +51,22 @@ jobs:
       - run: pnpm test:browser
       - run: pnpm check:examples
 
+  templates:
+    name: Scaffolder templates
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 11
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # Scaffolds each template with --local, installs it and runs its typecheck script.
+      - run: pnpm check:templates
+
   release:
     name: Build and release checks
     runs-on: ubuntu-latest
