@@ -14,6 +14,7 @@
  *   +-- derivePlatformStatus     INITIALIZING | IDLE | BUSY | DEGRADED (| STOPPED)
  *   +-- canAccept                admission by importance
  *   +-- createBrowserEnvironment / createStaticEnvironment
+ *   +-- createReachabilityProbe  a feature: does the server answer? (online, reachable)
  *   +-- resolveTabIdentity       unique per tab, stable across reloads
  *   +-- createTabCounter         the open tabs of this origin (Web Locks)
  *   ```
@@ -47,8 +48,16 @@
 
 export { createStaticEnvironment } from './environment';
 export { createBrowserEnvironment } from './global-state.io';
-export { DEFAULT_TAB_COUNT_INTERVAL_MS, GLOBAL_STATE_ID } from './global-state.const';
-export { canAccept, isPlatformStatus } from './global-state.schema';
+export {
+  DEFAULT_PROBE_INTERVALS,
+  DEFAULT_PROBE_TIMEOUT_MS,
+  DEFAULT_TAB_COUNT_INTERVAL_MS,
+  GLOBAL_STATE_ID,
+  PROBE_MAX_BACKOFF_FACTOR,
+  REACHABILITY_ID,
+} from './global-state.const';
+export { ProbeUrlError } from './global-state.error';
+export { canAccept, isPlatformStatus, isProbeUrl } from './global-state.schema';
 export { createGlobalState } from './global-state';
 export type {
   IEnvironmentSource,
@@ -56,7 +65,11 @@ export type {
   IGlobalStateData,
   IGlobalStateOptions,
   IPendingWork,
+  IReachabilityControl,
+  IReachabilityData,
+  IReachabilityOptions,
   TPlatformStatus,
+  TProbeBandwidthMode,
   IStaticEnvironment,
   ITabChannel,
   ITabCountOptions,
@@ -68,6 +81,7 @@ export type {
   ITabPage,
   IUnitSummary,
 } from './global-state.types';
+export { createReachabilityProbe } from './reachability';
 export { derivePlatformStatus, summarizeUnits } from './status';
 export { createTabCounter } from './tab-count';
 export { resolveTabIdentity } from './tab-identity';

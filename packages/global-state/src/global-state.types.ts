@@ -4,9 +4,9 @@
  * @author MathAid
  */
 
-import type { IUnitDefinition, IView, TImportance } from '@webkrnl/core';
+import type { IControlInterface, IUnitDefinition, IView, TImportance } from '@webkrnl/core';
 
-import type { PLATFORM_STATUSES } from './global-state.const';
+import type { PLATFORM_STATUSES, PROBE_BANDWIDTH_MODES } from './global-state.const';
 
 /**
  * @summary A source of connectivity and visibility.
@@ -145,14 +145,14 @@ export interface IPendingWork {
  * @description
  * `status` is the derived {@linkcode TPlatformStatus}; `units` the
  * {@linkcode IUnitSummary} it was derived from; `pending` the work in
- * progress; `online` and `visible` the environment; `tabId` this tab's
- * identity. Every key is readable; none is persisted (all of it describes
- * this session).
+ * progress; `online` and `visible` the environment; `reachable` the result
+ * of the reachability probe; `tabId` this tab's identity. Every key is
+ * readable; none is persisted (all of it describes this session).
  *
  * @example
  * Example 1: A healthy, idle tab
  * ```ts
- * // { status: 'IDLE', tabId: 'tab_...', online: true, visible: true, pending: [], units: { ... } }
+ * // { status: 'IDLE', tabId: 'tab_...', online: true, reachable: null, visible: true, pending: [], units: { ... } }
  * ```
  *
  * @example
@@ -178,13 +178,24 @@ export interface IGlobalStateData {
    */
   tabId: string;
   /**
-   * @summary Tells if the device has a network connection.
+   * @summary Tells if the device has a network connection, and the server answers.
    * @description
-   * The source of the online state of the platform. Network copies it into
-   * `INetworkData.online` while Global State runs. An application reads
-   * `online` here (CC-09 item 1.4).
+   * `true` when the environment reports a connection and `reachable` is not
+   * `false`. Without a probe, it is the value of the environment
+   * (`navigator.onLine` in a browser). The source of the online state of the
+   * platform. Network copies it into `INetworkData.online` while Global State
+   * runs. An application reads `online` here (CC-09 item 1.4, CC-15).
    */
   online: boolean;
+  /**
+   * @summary The result of the reachability probe.
+   * @description
+   * `true` when the last request of the probe reached its server, `false`
+   * when it did not, and `null` without a probe or before its first result.
+   * The probe ({@linkcode createReachabilityProbe}) and other code set it
+   * with the command `setReachable` (ARCHITECTURE §10.1.1).
+   */
+  reachable: boolean | null;
   /**
    * @summary Tells if the page is visible.
    */
@@ -278,13 +289,29 @@ export interface IGlobalStateControl {
      * @param {string} id The id that `beginWork` got.
      */
     endWork(id: string): void;
+    /**
+     * @summary Sets the result of a reachability check.
+     * @description
+     * `online` becomes `false` while the value is `false`. `null` removes the
+     * result, for example when the probe stops. A value that does not change
+     * the state does not notify the subscribers. The reachability probe calls
+     * it. Other code can call it too, for example after a request to the
+     * server of the application fails or succeeds.
+     * @example
+     * A failed request to the server of the application
+     * ```ts
+     * try { await api.save(note); } catch { commands.setReachable(false); }
+     * ```
+     * @param {boolean | null} reachable `true` when the server answered, `false` when it did not, `null` for no result.
+     */
+    setReachable(reachable: boolean | null): void;
   };
   /**
    * @summary The views of Global State.
    */
   readonly views: {
     /**
-     * @summary The state of Global State: status, tab id, environment, pending work and units.
+     * @summary The state of Global State: status, tab id, environment, reachability, pending work and units.
      */
     readonly state: IView<IGlobalStateData>;
   };
@@ -652,3 +679,185 @@ export interface ITabIdentity {
 export type TProbeMessage =
   | { readonly type: 'probe'; readonly id: string; readonly nonce: string }
   | { readonly type: 'taken'; readonly id: string; readonly nonce: string };
+
+/**
+ * @summary A bandwidth mode of Settings, as the reachability probe reads it.
+ * @description `FULL`, `CONSERVATIVE` or `MINIMAL`. The data saver of
+ * Settings counts as `MINIMAL`.
+ * @public
+ */
+export type TProbeBandwidthMode = (typeof PROBE_BANDWIDTH_MODES)[number];
+
+/**
+ * @summary Options for {@linkcode createReachabilityProbe}.
+ *
+ * @description
+ * `url` is the address that the probe requests. It is required, and it must
+ * not be `localhost` (owner decision, CC-15). `intervalMs` sets the time
+ * between two checks for each bandwidth mode of Settings. `timeoutMs` is the
+ * time to wait for an answer. `fetch` and `environment` replace the browser,
+ * for tests.
+ *
+ * @example
+ * Example 1: The health endpoint of the application
+ * ```ts
+ * createReachabilityProbe({ url: 'https://api.example.com/health' });
+ * ```
+ *
+ * @example
+ * Example 2: Check more often on a fast connection
+ * ```ts
+ * createReachabilityProbe({ url: 'https://api.example.com/health', intervalMs: { FULL: 10_000 } });
+ * ```
+ *
+ * @public
+ */
+export interface IReachabilityOptions {
+  /**
+   * @summary The address that the probe requests.
+   * @description
+   * An absolute `http:` or `https:` URL without a user name or password. The
+   * host must not be `localhost`, a name that ends in `.localhost`, a
+   * loopback address (`127.0.0.0/8`, `[::1]`) or `0.0.0.0`. A page served
+   * with `https:` cannot request an `http:` URL (mixed content). Any answer
+   * counts as reached: a 2xx, 3xx, 4xx or 5xx status, also without CORS
+   * headers. Use an endpoint that answers fast, without a large body.
+   */
+  readonly url: string;
+  /**
+   * @summary The time between two checks, for each bandwidth mode of Settings, in milliseconds.
+   * @description The default is {@linkcode DEFAULT_PROBE_INTERVALS}. A
+   * missing mode keeps its default. Each value must be a positive number.
+   */
+  readonly intervalMs?: Partial<Readonly<Record<TProbeBandwidthMode, number>>>;
+  /**
+   * @summary The time to wait for an answer, in milliseconds.
+   * @description The default is {@linkcode DEFAULT_PROBE_TIMEOUT_MS}. It must be a positive number.
+   */
+  readonly timeoutMs?: number;
+  /**
+   * @summary The `fetch` function to use.
+   * @description The default is `globalThis.fetch`. Tests give a fake.
+   */
+  readonly fetch?: (url: string, init: RequestInit) => Promise<unknown>;
+  /**
+   * @summary The source of the connection and visibility states.
+   * @description The default is {@linkcode createBrowserEnvironment}. The
+   * probe pauses while the environment is offline or the page is hidden.
+   */
+  readonly environment?: IEnvironmentSource;
+}
+
+/**
+ * @summary The state of the reachability probe.
+ *
+ * @description
+ * `reachable` is the result of the last check (`null` before the first
+ * result). `failures` counts the checks that failed since the last success.
+ * `mode` is the bandwidth mode that sets the interval now. `nextCheckAt` is
+ * the time of the next check, or `null` while the probe pauses. Every key is
+ * readable.
+ *
+ * @example
+ * Example 1: The server answers
+ * ```ts
+ * // { url: 'https://api.example.com/health', reachable: true, checkedAt: 1767225600000, failures: 0, mode: 'FULL', nextCheckAt: 1767225630000 }
+ * ```
+ *
+ * @example
+ * Example 2: Showing the last check
+ * ```ts
+ * const { reachable, checkedAt } = probe.views.state.getSnapshot();
+ * ```
+ *
+ * @public
+ */
+export interface IReachabilityData {
+  /**
+   * @summary The address that the probe requests.
+   */
+  url: string;
+  /**
+   * @summary The result of the last check.
+   * @description `true` when the request reached the server, `false` when it did not, `null` before the first result.
+   */
+  reachable: boolean | null;
+  /**
+   * @summary The time of the last result, in Unix milliseconds, or `null` before the first result.
+   */
+  checkedAt: number | null;
+  /**
+   * @summary The number of checks that failed since the last success.
+   * @description The wait before the next check doubles with each failure, up to {@linkcode PROBE_MAX_BACKOFF_FACTOR} times the interval.
+   */
+  failures: number;
+  /**
+   * @summary The bandwidth mode that sets the interval now.
+   */
+  mode: TProbeBandwidthMode;
+  /**
+   * @summary The time of the next check, in Unix milliseconds, or `null` while the probe pauses.
+   * @description The probe pauses while the environment is offline or the page is hidden.
+   */
+  nextCheckAt: number | null;
+}
+
+/**
+ * @summary The control interface of the reachability probe.
+ *
+ * @description
+ * `check()` checks now and returns the result. `views.state` is the readable
+ * {@linkcode IReachabilityData}. The kernel knows the probe as
+ * `global-state/reachability`.
+ *
+ * @example
+ * Example 1: Check now, after a request failed
+ * ```ts
+ * await kernel.controls['global-state/reachability']?.commands.check();
+ * ```
+ *
+ * @example
+ * Example 2: Show the last check
+ * ```ts
+ * const probe = kernel.unit<IReachabilityControl>('global-state/reachability').control;
+ * probe?.views.state.subscribe(() => render(probe.views.state.getSnapshot()));
+ * ```
+ *
+ * @public
+ */
+export interface IReachabilityControl {
+  /**
+   * @summary The commands of the probe.
+   */
+  readonly commands: {
+    /**
+     * @summary Checks now, and returns the result.
+     * @description A check that runs already is not started again: the call
+     * returns its result. The next check is then scheduled from now.
+     * @example
+     * After a request to the server failed
+     * ```ts
+     * if (!(await commands.check())) showOfflineBanner();
+     * ```
+     * @returns {Promise<boolean>} `true` when the request reached the server.
+     */
+    check(): Promise<boolean>;
+  };
+  /**
+   * @summary The views of the probe.
+   */
+  readonly views: {
+    /**
+     * @summary The state of the probe.
+     */
+    readonly state: IView<IReachabilityData>;
+  };
+}
+
+/**
+ * @summary The part of Settings that the probe reads.
+ * @internal
+ */
+export interface IProbeSettings extends IControlInterface {
+  readonly views: { readonly values: IView<Readonly<Record<string, unknown>>> };
+}

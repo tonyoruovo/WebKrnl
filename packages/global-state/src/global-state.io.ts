@@ -116,3 +116,53 @@ export function defaultSessionStorage(): Storage | undefined {
 export function later(run: () => void): void {
   setTimeout(run, 0);
 }
+
+/**
+ * @summary Sends one request of the reachability probe.
+ * @description
+ * A `no-cors` GET without cookies, referrer or cache (CC-15). A `no-cors`
+ * request gives an opaque response for any answer of the server (2xx, 3xx,
+ * 4xx, 5xx, also without CORS headers), and rejects only when the request
+ * did not reach the server: no connection, no DNS answer, a TLS failure, a
+ * connection that closed before an answer, or the end of `signal`
+ * (`pnpm check:reachability` checks this in each browser engine). The
+ * request follows redirects: the Fetch standard does not allow
+ * `redirect: 'manual'` with `no-cors`.
+ * @param {(url: string, init: RequestInit) => Promise<unknown>} send The `fetch` function.
+ * @param {string} url The URL of the probe.
+ * @param {AbortSignal} signal Stops the request (the timeout, or the end of the probe).
+ * @returns {Promise<void>} Resolves when the request reached the server.
+ * @throws {unknown} The error of `send` when the request did not reach the server.
+ * @internal
+ */
+export async function sendProbe(
+  send: (url: string, init: RequestInit) => Promise<unknown>,
+  url: string,
+  signal: AbortSignal,
+): Promise<void> {
+  await send(url, {
+    mode: 'no-cors',
+    credentials: 'omit',
+    referrerPolicy: 'no-referrer',
+    cache: 'no-store',
+    signal,
+  });
+}
+
+/**
+ * @summary The `fetch` function of the runtime.
+ * @returns {(url: string, init: RequestInit) => Promise<unknown>} `fetch`, bound to `globalThis`.
+ * @internal
+ */
+export function defaultFetch(): (url: string, init: RequestInit) => Promise<unknown> {
+  return (url, init) => globalThis.fetch(url, init);
+}
+
+/**
+ * @summary The protocol of the page, for example `'https:'`, or `undefined` without a page.
+ * @returns {string | undefined} The protocol.
+ * @internal
+ */
+export function pageProtocol(): string | undefined {
+  return (globalThis as { location?: { protocol?: string } }).location?.protocol;
+}

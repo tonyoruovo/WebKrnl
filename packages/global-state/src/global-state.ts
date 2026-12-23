@@ -10,6 +10,7 @@
  *   ctx.statuses ----+
  *   pending work ----+--> derivePlatformStatus --> state.status --> canAccept()
  *   environment -----+                                               (the Queue's admission)
+ *   environment + setReachable (the probe) -------> state.online, state.reachable
  *   tab identity ---------------------------------> state.tabId
  *   ```
  *
@@ -78,7 +79,13 @@ import { resolveTabIdentity } from './tab-identity/tab-identity';
  * },
  * ```
  *
- * @param {IGlobalStateOptions} [options] Busy threshold, environment, tab identity and clock.
+ * @example
+ * Example 3: With the reachability probe
+ * ```ts
+ * createGlobalState({ features: [createReachabilityProbe({ url: 'https://api.example.com/health' })] });
+ * ```
+ *
+ * @param {IGlobalStateOptions} [options] Busy threshold, environment, tab identity, clock and features.
  * @returns {ISubsystemDefinition<IGlobalStateData, IGlobalStateControl>} The subsystem.
  *
  * @public
@@ -107,6 +114,7 @@ export function createGlobalState(
           status: 'INITIALIZING',
           tabId: '',
           online: environment.online(),
+          reachable: null,
           visible: environment.visible(),
           pending: [],
           units: summarizeUnits({}),
@@ -116,6 +124,7 @@ export function createGlobalState(
           status: readable,
           tabId: readable,
           online: readable,
+          reachable: readable,
           visible: readable,
           pending: readable,
           units: readable,
@@ -132,7 +141,7 @@ export function createGlobalState(
         const recompute = () =>
           ctx.state.update((s) => {
             s.tabId = identity.id;
-            s.online = environment.online();
+            s.online = environment.online() && s.reachable !== false;
             s.visible = environment.visible();
             s.units = summarizeUnits(ctx.statuses.getSnapshot(), ctx.id);
             s.status = derivePlatformStatus(s.units, s.pending.length, busyThreshold);
@@ -179,6 +188,13 @@ export function createGlobalState(
               ctx.state.update((s) => {
                 s.pending = s.pending.filter((p) => p.id !== id);
                 recomputeStatus(s);
+              });
+            },
+            setReachable(reachable: boolean | null) {
+              if (ctx.state.get().reachable === reachable) return;
+              ctx.state.update((s) => {
+                s.reachable = reachable;
+                s.online = environment.online() && reachable !== false;
               });
             },
           },
