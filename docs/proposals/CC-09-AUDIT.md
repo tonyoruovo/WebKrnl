@@ -1,6 +1,6 @@
 # CC-09 audit: values that hold the same information
 
-Date: 2026-12-17. Status: **for the owner to read.** No merge is made before the owner decides (CHANGE-CATEGORIES, CC-09).
+Date: 2026-12-17. Status: **section 1 done on 2026-12-23.** The owner answered: apply every recommendation of section 1. The rule for derived fields (section 2) still waits for the owner (CHANGE-CATEGORIES, CC-09).
 
 This report lists the state fields, options and types that hold the same information as another value. For each pair it gives a recommendation: merge or keep, with the reason. The audit read every `I*Data` (state) and `I*Options` interface of the 16 subsystems, and the code that writes each field.
 
@@ -54,6 +54,16 @@ Rule for the conventions (proposal): a derived field has a TSDoc line `Derived f
 - The op kinds of the four storage backends (`TCacheOpKind`, `TIDBOpKind`, `TWALOpKind`, `TWebStorageOpKind`) had the values of `TTransactionOpKind`. They are now aliases of it (CC-08). The accepted values did not change.
 - `IItem.timer` of Queue became `cancelRetry`, a cleanup function (CC-21, C-09).
 
+## Result (2026-12-23)
+
+| #   | Done                                                                                                                                            |
+| --- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1.1 | `ctx.now()`, `ctx.ids()`, `ctx.random()`, and the kernel option `random`. The subsystem options are deprecated and still win when they are set. |
+| 1.2 | `IRetryOptions` (`retries`, `baseMs`, `strategy`) in `core`, and a `retry` option in six subsystems. The old options are deprecated.            |
+| 1.3 | `TCircuitStatus` and `isCircuitStatus` in `core`, lower case. Breaking for the Notification Center.                                             |
+| 1.4 | Kept. The TSDoc of both fields and the READMEs say that Global State is the source.                                                             |
+| 1.5 | `after`, `every` and `sleep` are public in `core`. Nine packages deleted their copies.                                                          |
+
 ## Next step
 
-The owner decides items 1.1 to 1.5 and the rule for derived fields. Then the merges are made one package at a time, with the gate `pnpm check`.
+The owner decides the rule for derived fields (section 2). Item 3.7 can move `TTextDirection` to `core` now, because 1.3 added a shared type there. It waits for the owner.
