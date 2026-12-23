@@ -8,7 +8,7 @@
  * @example
  * How Translation starts it
  * ```ts
- * new Worker(new URL('./compile.worker.ts', import.meta.url), { type: 'module' });
+ * new Worker(new URL('./compile/compile.worker.ts', import.meta.url), { type: 'module' });
  * ```
  *
  * @author MathAid
