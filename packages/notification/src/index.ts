@@ -44,7 +44,7 @@
  */
 
 export { CircuitBreakers } from './circuit-breaker';
-export { createNotificationCenter } from './notification-center';
+export { createNotificationCenter } from './notification';
 export { NOTIFICATION_ID } from './notification.const';
 export { BroadcastRejectedError } from './notification.error';
 export type {

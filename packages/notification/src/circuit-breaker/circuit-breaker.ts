@@ -31,7 +31,7 @@
 
 import { CIRCUIT_STATUS } from '@webkrnl/core';
 
-import type { ICircuitState } from './notification.types';
+import type { ICircuitState } from '../notification.types';
 
 /**
  * @summary Circuit breakers, one per subscriber key.
