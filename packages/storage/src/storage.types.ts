@@ -4,7 +4,13 @@
  * @author MathAid
  */
 
-import type { IStatePersistence, IPersistedState, THostKind, IView } from '@webkrnl/core';
+import type {
+  IPersistedState,
+  IStatePersistence,
+  IUnitDefinition,
+  IView,
+  THostKind,
+} from '@webkrnl/core';
 import type { ICryptoConfig } from '@webkrnl/crypto';
 
 import type { Collection, Batch } from './collection/collection';
@@ -1045,6 +1051,13 @@ export interface IStorageOptions {
         readonly critical?: number;
       }
     | false;
+  /**
+   * @summary Extra features of the subsystem (ARCHITECTURE §24.5).
+   * @description A feature brings its own state, processors and features. It
+   * cannot replace a built-in feature (`FeatureConflictError`). To switch a
+   * built-in feature off, use the kernel option `disabled`.
+   */
+  readonly features?: readonly IUnitDefinition[];
 }
 
 /**
@@ -1167,7 +1180,7 @@ export interface IStorageControl {
     /**
      * @summary The state of the subsystem.
      */
-    readonly state: IView<Partial<IStorageData>>;
+    readonly state: IView<IStorageData>;
   };
 }
 
