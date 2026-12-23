@@ -85,6 +85,9 @@ import {
   GLOBAL_STATE_ID,
   STORAGE_ID,
   AUTH_ID,
+  DEFAULT_RETRIES,
+  DEFAULT_RETRY_BASE_MS,
+  DEFAULT_RETRY_STRATEGY,
 } from './queue.const';
 import { QueueRejectedError } from './queue.error';
 import type {
@@ -139,9 +142,9 @@ export function createQueue(options: IQueueOptions = {}): IQueue {
   // The `now` option wins. Otherwise `init` binds the clock of the kernel (CC-09).
   let now: () => number = options.now ?? Date.now;
   let random: (() => number) | undefined = options.random;
-  const maxRetries = options.maxRetries ?? 3;
-  const retryBaseMs = options.retryBaseMs ?? 100;
-  const retryStrategy = options.retryStrategy ?? 'exponential-jitter';
+  const maxRetries = options.retry?.retries ?? options.maxRetries ?? DEFAULT_RETRIES;
+  const retryBaseMs = options.retry?.baseMs ?? options.retryBaseMs ?? DEFAULT_RETRY_BASE_MS;
+  const retryStrategy = options.retry?.strategy ?? options.retryStrategy ?? DEFAULT_RETRY_STRATEGY;
   const maxDepth = options.maxDepth ?? 1000;
   const maxActive = options.maxActive ?? 8;
   const deadLetterCapacity = options.deadLetterCapacity ?? 100;

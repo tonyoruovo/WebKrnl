@@ -88,7 +88,7 @@ const orders = defineSubsystem({
   control: () => NO_CONTROL,
 });
 
-const queue = createQueue({ maxRetries: 2, retryBaseMs: 5, retryStrategy: 'exponential' });
+const queue = createQueue({ retry: { retries: 2, baseMs: 5, strategy: 'exponential' } });
 const kernel = new Kernel([queue.subsystem, sender, orders], { router: queue.router });
 await kernel.start();
 const { commands, views } = kernel.unit<IQueueControl>(QUEUE_ID).control!;
@@ -217,7 +217,7 @@ async function pageLoad() {
     receive: () => 'charged',
     control: () => NO_CONTROL,
   });
-  const queue = createQueue({ maxRetries: 0 });
+  const queue = createQueue({ retry: { retries: 0 } });
   const storage = createStorage({ domain: 'shop', hosts: ['virtual'], keys: null, quota: false });
   const kernel = new Kernel([queue.subsystem, storage, app, billing], { router: queue.router });
   await kernel.start();

@@ -12,6 +12,7 @@ import type {
   TImportance,
   IView,
   TBackoffStrategy,
+  IRetryOptions,
   IScheduler,
   IFingerprintTrail,
   IControlInterface,
@@ -213,18 +214,28 @@ export interface IQueueOptions {
    */
   readonly fanOut?: TFanOut;
   /**
+   * @summary The retries of a packet whose target does not run (CC-09).
+   * @description The defaults are 3 retries, a first wait of 100 milliseconds
+   * and the `exponential-jitter` strategy. After the last retry, the packet
+   * becomes a dead letter.
+   */
+  readonly retry?: IRetryOptions;
+  /**
    * @summary The number of retries for a packet whose target does not run.
    * @description The default is 3. After the last retry, the packet becomes a dead letter.
+   * @deprecated Use `retry: { retries }` (CC-09). When both are set, `retry.retries` wins. A later release removes it.
    */
   readonly maxRetries?: number;
   /**
    * @summary The first wait before a retry, in milliseconds.
    * @description The default is 100.
+   * @deprecated Use `retry: { baseMs }` (CC-09). When both are set, `retry.baseMs` wins. A later release removes it.
    */
   readonly retryBaseMs?: number;
   /**
    * @summary The backoff formula for retries.
    * @description The default is `exponential-jitter`.
+   * @deprecated Use `retry: { strategy }` (CC-09). When both are set, `retry.strategy` wins. A later release removes it.
    */
   readonly retryStrategy?: TBackoffStrategy;
   /**

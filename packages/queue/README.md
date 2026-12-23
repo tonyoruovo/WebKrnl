@@ -102,19 +102,17 @@ Without Global State in the kernel, every packet is admitted. Without a `fanOut`
 
 ## Options
 
-| Option                 | Default                                 | Purpose                                                                            |
-| ---------------------- | --------------------------------------- | ---------------------------------------------------------------------------------- |
-| `fanOut`               | `kernel.broadcast`                      | Where broadcasts go (the Notification Center's).                                   |
-| `maxRetries`           | `3`                                     | Retries of a packet whose target is not running.                                   |
-| `retryBaseMs`          | `100`                                   | The first retry's base wait.                                                       |
-| `retryStrategy`        | `exponential-jitter`                    | The backoff formula (see `computeBackoff` in core).                                |
-| `maxDepth`             | `1000`                                  | Waiting packets before non-critical ones are refused.                              |
-| `maxActive`            | `8`                                     | Packets dispatched at the same time.                                               |
-| `deadLetterCapacity`   | `100`                                   | Dead letters kept in memory, buffered and stored.                                  |
-| `persistDeadLetters`   | `true`                                  | Keep dead letters in Storage when Storage runs. Set `false` to bind your own sink. |
-| `trailHistory`         | `50`                                    | Settled packets kept in `views.trails`.                                            |
-| `scheduler`            | `createScheduler()`                     | Runs non-critical dispatches.                                                      |
-| `now`, `random`, `ids` | the kernel clock, random and id sources | Clock, jitter and span ids. Deprecated: give them to the kernel (CC-09).           |
+| Option                 | Default                                                       | Purpose                                                                                                                                                                           |
+| ---------------------- | ------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `fanOut`               | `kernel.broadcast`                                            | Where broadcasts go (the Notification Center's).                                                                                                                                  |
+| `retry`                | `{ retries: 3, baseMs: 100, strategy: 'exponential-jitter' }` | The retries of a packet whose target is not running (`IRetryOptions` of `@webkrnl/core`). The old options `maxRetries`, `retryBaseMs` and `retryStrategy` are deprecated (CC-09). |
+| `maxDepth`             | `1000`                                                        | Waiting packets before non-critical ones are refused.                                                                                                                             |
+| `maxActive`            | `8`                                                           | Packets dispatched at the same time.                                                                                                                                              |
+| `deadLetterCapacity`   | `100`                                                         | Dead letters kept in memory, buffered and stored.                                                                                                                                 |
+| `persistDeadLetters`   | `true`                                                        | Keep dead letters in Storage when Storage runs. Set `false` to bind your own sink.                                                                                                |
+| `trailHistory`         | `50`                                                          | Settled packets kept in `views.trails`.                                                                                                                                           |
+| `scheduler`            | `createScheduler()`                                           | Runs non-critical dispatches.                                                                                                                                                     |
+| `now`, `random`, `ids` | the kernel clock, random and id sources                       | Clock, jitter and span ids. Deprecated: give them to the kernel (CC-09).                                                                                                          |
 
 ## Testing
 

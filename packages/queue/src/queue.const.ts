@@ -93,3 +93,24 @@ export const GLOBAL_STATE_ID = 'global-state';
  * @internal
  */
 export const STORAGE_ID = 'storage';
+
+/**
+ * @summary The default number of retries of a packet whose target does not run.
+ * @constant
+ * @internal
+ */
+export const DEFAULT_RETRIES = 3;
+
+/**
+ * @summary The default wait before the first retry of a packet, in milliseconds.
+ * @constant
+ * @internal
+ */
+export const DEFAULT_RETRY_BASE_MS = 100;
+
+/**
+ * @summary The default backoff formula of the retries of a packet.
+ * @constant
+ * @internal
+ */
+export const DEFAULT_RETRY_STRATEGY = 'exponential-jitter' as const;

@@ -82,8 +82,7 @@ async function setup({ options = {}, extra = [], echo = {}, now }: Setup = {}) {
 
   const queue = createQueue({
     scheduler,
-    retryBaseMs: 1,
-    retryStrategy: 'exponential',
+    retry: { baseMs: 1, strategy: 'exponential' },
     ...(now ? { now } : {}),
     ...options,
   });
@@ -251,7 +250,9 @@ describe('ingest', () => {
 
 describe('retries and dead letters', () => {
   it('retries while the target is suspended, then delivers', async () => {
-    const { kernel, port, control } = await setup({ options: { retryBaseMs: 50 } });
+    const { kernel, port, control } = await setup({
+      options: { retry: { baseMs: 50, strategy: 'exponential' } },
+    });
     await kernel.unit('echo').suspend();
     const reply = port.request({ eventId: 'ping', payload: 1, target: 'echo' });
     await vi.waitFor(() => expect(control.views.state.getSnapshot().retrying).toBe(1));
@@ -265,7 +266,9 @@ describe('retries and dead letters', () => {
   });
 
   it('dead-letters after the last retry, writes the sink, and replays', async () => {
-    const { kernel, port, control } = await setup({ options: { maxRetries: 2 } });
+    const { kernel, port, control } = await setup({
+      options: { retry: { baseMs: 1, strategy: 'exponential', retries: 2 } },
+    });
     const early: IDeadLetter[] = [];
     await kernel.unit('echo').suspend();
 

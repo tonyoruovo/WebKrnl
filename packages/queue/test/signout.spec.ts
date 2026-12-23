@@ -51,7 +51,7 @@ describe('Queue sign-out (ARCHITECTURE §5.1)', () => {
       control: () => NO_CONTROL,
     };
     const auth = createTestAuth();
-    const queue = createQueue({ scheduler, maxRetries: 0 });
+    const queue = createQueue({ scheduler, retry: { retries: 0 } });
     const kernel = new Kernel(
       [queue.subsystem, auth.unit, storage, app, billing] as ISubsystemDefinition[],
       { router: queue.router },
