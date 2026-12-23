@@ -93,3 +93,11 @@ export function assertX(x: unknown): asserts x is IX {
 - Freeze constant objects: `Object.freeze(...)` (the code does this) or `as const` for tuples and tables.
 - Do not mutate an argument. Return a new value.
 - A module-level `let` is allowed (C-13, decided). Never write `export let`. Export a getter and a setter instead, because direct re-assignment is easy to abuse. `let evaluates` in `processor.schema.ts` and `let sharedBudget` in `processor.utils.ts` follow this today (none is exported).
+
+## Derived state fields (decided by the owner, 2026-12-23, CC-09 section 2)
+
+A derived field is a state field that a pure function computes from other values, for example `IStorageData.persistent` (from `backend`) or `ITranslationData.direction` (from `locale`). Views read it, so it can stay in the state. The risk is a second writer that changes it in another way.
+
+1. The TSDoc of the field has a line `Derived from <fields>`, and it names the function that computes it.
+2. Only one function computes the field. When two call sites write it (`IGlobalStateData.status`), they call the same function, and a test checks after every change that the field equals the function result.
+3. Do not add a derived field when a view can compute the value cheaply from the fields that it already reads.

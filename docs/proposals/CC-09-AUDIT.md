@@ -1,6 +1,6 @@
 # CC-09 audit: values that hold the same information
 
-Date: 2026-12-17. Status: **section 1 done on 2026-12-23.** The owner answered: apply every recommendation of section 1. The rule for derived fields (section 2) still waits for the owner (CHANGE-CATEGORIES, CC-09).
+Date: 2026-12-17. Status: **done on 2026-12-23.** The owner answered: apply every recommendation of section 1, adopt the rule for derived fields (section 2), and move `TTextDirection` to `core` (item 3.7) (CHANGE-CATEGORIES, CC-09).
 
 This report lists the state fields, options and types that hold the same information as another value. For each pair it gives a recommendation: merge or keep, with the reason. The audit read every `I*Data` (state) and `I*Options` interface of the 16 subsystems, and the code that writes each field.
 
@@ -33,7 +33,7 @@ A derived field is a state field that a pure function computes from other values
 | 2.5 | `IAnalyticsData.collecting`  | the consent for `analytics` and `sampled`                                                | `analytics.ts`                                    | Keep. It tells the app in one field why nothing is sent.                                   |
 | 2.6 | `IStorageData.encryption`    | the `keys` option is not `null`                                                          | `storage.ts`, at the start                        | Keep. The views must not see the key source (ARCHITECTURE §18.3).                          |
 
-Rule for the conventions (proposal): a derived field has a TSDoc line `Derived from <fields>`, and only one function writes it.
+Rule for the conventions (adopted by the owner on 2026-12-23): a derived field has a TSDoc line `Derived from <fields>`, and only one function writes it. The six fields above have the line, and a test checks `IGlobalStateData.status` after every change.
 
 ## 3. Same name or shape, different information (keep)
 
@@ -64,6 +64,4 @@ Rule for the conventions (proposal): a derived field has a TSDoc line `Derived f
 | 1.4 | Kept. The TSDoc of both fields and the READMEs say that Global State is the source.                                                             |
 | 1.5 | `after`, `every` and `sleep` are public in `core`. Nine packages deleted their copies.                                                          |
 
-## Next step
-
-The owner decides the rule for derived fields (section 2). Item 3.7 can move `TTextDirection` to `core` now, because 1.3 added a shared type there. It waits for the owner.
+Also done on 2026-12-23: the rule for derived fields (section 2), and item 3.7: `TTextDirection`, `isTextDirection` and `TEXT_DIRECTION` are in `core`. The Design System and Translation deleted their copies.

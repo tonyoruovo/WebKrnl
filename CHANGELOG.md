@@ -34,6 +34,7 @@ The same history, with the reasons for each change, is in [`docs/devlog.md`](doc
 - Changed (`@webkrnl/design-system`, C-06 and CC-09): the checks of the appearance preferences use the validators of the schema file (`isColorSchemePreference` and the others) in place of copies of the value lists. The font scale range is a constant.
 - Added (`@webkrnl/core`, CC-09 item 3.7): `TTextDirection`, `isTextDirection` and `TEXT_DIRECTION`, one text direction for the platform.
 - **Breaking (`@webkrnl/design-system` and `@webkrnl/translation`, CC-09 item 3.7):** `TTextDirection` and `isTextDirection` moved to `@webkrnl/core`. The two packages no longer export them. The values did not change.
+- Documented (CC-09 section 2): each derived state field (`persistent` and `encryption` of Storage, `chain` and `direction` of Translation, `status` of Global State, `collecting` of Analytics) says in its TSDoc what it is derived from and what writes it. A new test checks that `IGlobalStateData.status` equals `derivePlatformStatus` after every change.
 - Changed (`@webkrnl/logger`, CC-01): `sanitize` prints `[Function name]` for every function that has a name, also when the language took the name from the property key. `{ retry: () => {} }` now prints `[Function retry]`, not `[Function]`. A function with an empty name prints `[Function]`.
 
 ### Conventions across the packages (2026-12-17, CC-21)

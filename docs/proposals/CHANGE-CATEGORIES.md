@@ -44,42 +44,42 @@ A status has one of these values. **Open**: nobody answered the open questions y
 
 ### Index
 
-| ID    | Level | Item                                                           | Status         |
-| ----- | ----- | -------------------------------------------------------------- | -------------- |
-| CC-33 | 4     | Green build: the repository compiles, lints, formats and tests | Done           |
-| CC-01 | 1     | Logger shows the name of a function, not its body              | Done           |
-| CC-02 | 1     | A constructor for controls                                     | Decided        |
-| CC-03 | 1     | CI runs on pushes to the real branches                         | Closed         |
-| CC-04 | 1     | A list of repository names                                     | Waiting        |
-| CC-05 | 1     | New `docs/` and `old-docs/`                                    | Done           |
-| CC-06 | 1     | A skill for the conventions                                    | Done           |
-| CC-07 | 1     | Naming differences in `@webkrnl/core`                          | Done           |
-| CC-08 | 2     | Magic strings become constants                                 | Done           |
-| CC-09 | 2     | Merge variables that do the same thing                         | Section 1 done |
-| CC-10 | 2     | Possible double request in `IEntityHandle.push`                | Watch          |
-| CC-11 | 2     | Switch off a unit or a subsystem                               | Decided        |
-| CC-12 | 2     | `Symbol.dispose` and `Symbol.asyncDispose`                     | Suspended      |
-| CC-13 | 2     | CI checks fixtures, examples and docs. A Deno runner.          | Done           |
-| CC-14 | 2     | Move the repository to the `webkrnl` organization              | Deferred       |
-| CC-15 | 3     | A reachability source for Global State (the online state)      | Decided        |
-| CC-16 | 3     | Precise control types, without `Partial` and nullable members  | Decided        |
-| CC-17 | 3     | Storage backends that the caller supplies, and server backends | Discretion     |
-| CC-18 | 3     | Extra features for the pre-made subsystems                     | Open           |
-| CC-19 | 3     | Regroup the subsystems                                         | Open           |
-| CC-20 | 3     | Measure the boot cost of each subsystem                        | Open           |
-| CC-21 | 4     | Refactor the repository to the `core` conventions              | Done           |
-| CC-34 | 3     | No empty files, and an `EXAMPLES.md` in every source directory | Done           |
-| CC-22 | 4     | Load a subsystem after the kernel starts                       | Open           |
-| CC-23 | 4     | `@webkrnl/server-core`: a handler for the wire protocol        | Open           |
-| CC-24 | 4     | Runtime bindings: Node, Workers, Bun, Deno                     | Open           |
-| CC-25 | 4     | UI adapters: React, Svelte, Angular                            | Open           |
-| CC-26 | 4     | The "bible": primitives, conventions and cookbooks             | Open           |
-| CC-27 | 4     | WebTransport                                                   | Open           |
-| CC-28 | 5     | WebRTC                                                         | Open           |
-| CC-29 | 5     | Device-to-device communication without a server                | Open           |
-| CC-30 | 5     | Framework wrappers: Express, Nest, Next                        | Open           |
-| CC-31 | 5     | The scaffolder gets `--server` and `--platform`                | Open           |
-| CC-32 | 5     | A reference application: federated, multi-tenant, on AWS       | Open           |
+| ID    | Level | Item                                                           | Status     |
+| ----- | ----- | -------------------------------------------------------------- | ---------- |
+| CC-33 | 4     | Green build: the repository compiles, lints, formats and tests | Done       |
+| CC-01 | 1     | Logger shows the name of a function, not its body              | Done       |
+| CC-02 | 1     | A constructor for controls                                     | Decided    |
+| CC-03 | 1     | CI runs on pushes to the real branches                         | Closed     |
+| CC-04 | 1     | A list of repository names                                     | Waiting    |
+| CC-05 | 1     | New `docs/` and `old-docs/`                                    | Done       |
+| CC-06 | 1     | A skill for the conventions                                    | Done       |
+| CC-07 | 1     | Naming differences in `@webkrnl/core`                          | Done       |
+| CC-08 | 2     | Magic strings become constants                                 | Done       |
+| CC-09 | 2     | Merge variables that do the same thing                         | Done       |
+| CC-10 | 2     | Possible double request in `IEntityHandle.push`                | Watch      |
+| CC-11 | 2     | Switch off a unit or a subsystem                               | Decided    |
+| CC-12 | 2     | `Symbol.dispose` and `Symbol.asyncDispose`                     | Suspended  |
+| CC-13 | 2     | CI checks fixtures, examples and docs. A Deno runner.          | Done       |
+| CC-14 | 2     | Move the repository to the `webkrnl` organization              | Deferred   |
+| CC-15 | 3     | A reachability source for Global State (the online state)      | Decided    |
+| CC-16 | 3     | Precise control types, without `Partial` and nullable members  | Decided    |
+| CC-17 | 3     | Storage backends that the caller supplies, and server backends | Discretion |
+| CC-18 | 3     | Extra features for the pre-made subsystems                     | Open       |
+| CC-19 | 3     | Regroup the subsystems                                         | Open       |
+| CC-20 | 3     | Measure the boot cost of each subsystem                        | Open       |
+| CC-21 | 4     | Refactor the repository to the `core` conventions              | Done       |
+| CC-34 | 3     | No empty files, and an `EXAMPLES.md` in every source directory | Done       |
+| CC-22 | 4     | Load a subsystem after the kernel starts                       | Open       |
+| CC-23 | 4     | `@webkrnl/server-core`: a handler for the wire protocol        | Open       |
+| CC-24 | 4     | Runtime bindings: Node, Workers, Bun, Deno                     | Open       |
+| CC-25 | 4     | UI adapters: React, Svelte, Angular                            | Open       |
+| CC-26 | 4     | The "bible": primitives, conventions and cookbooks             | Open       |
+| CC-27 | 4     | WebTransport                                                   | Open       |
+| CC-28 | 5     | WebRTC                                                         | Open       |
+| CC-29 | 5     | Device-to-device communication without a server                | Open       |
+| CC-30 | 5     | Framework wrappers: Express, Nest, Next                        | Open       |
+| CC-31 | 5     | The scaffolder gets `--server` and `--platform`                | Open       |
+| CC-32 | 5     | A reference application: federated, multi-tenant, on AWS       | Open       |
 
 ### Priority order (2026-12-17)
 
@@ -309,7 +309,7 @@ The owner set the first priority: **the code on the remote compiles, with no err
 ### CC-09: Merge variables that do the same thing
 
 - **Source:** Request ("Merge variables that do the same thing within a subsystem").
-- **Status:** Section 1 of the audit is done (2026-12-23). The audit report is [`CC-09-AUDIT.md`](CC-09-AUDIT.md). The owner answered on 2026-12-23: apply every recommendation of section 1. The rule for derived fields (section 2) still waits for the owner.
+- **Status:** Done on 2026-12-23. The audit report is [`CC-09-AUDIT.md`](CC-09-AUDIT.md). Section 1, the rule for derived fields and item 3.7 are applied.
 - **Summary:** Inside one subsystem, two variables (or two state fields, or two options) can hold the same information. Merge each pair into one.
 - **Context:** The owner gave no list. Examples to check: the two `online` values in the notes app (`state.online` of Global State and `snapshot.online` of the online probe), and the options that several subsystems repeat (`now`, `ids`, retry counts).
 - **Required result:** A short audit report: for each subsystem, the pairs that we found and the decision (merge or keep, with the reason). Then the merges.
@@ -323,7 +323,8 @@ The owner set the first priority: **the code on the remote compiles, with no err
   - 1.3: `TCircuitStatus` and `isCircuitStatus` in `core`, lower case. Network and the Notification Center use them. Breaking for the Notification Center: the values were upper case.
   - 1.4: kept. The TSDoc and the READMEs say that Global State is the source of `online`.
   - 1.5: `after`, `every` and `sleep` are public in `core`, with `{ unref: true }` and an optional signal. Nine packages deleted their copies.
-- **Open questions:** The rule for derived fields (audit section 2). The move of `TTextDirection` to `core` (audit item 3.7): its condition is now true, because 1.3 added a shared type to `core`.
+- **Owner answer (2026-12-23, second round):** adopt the rule for derived fields, and move `TTextDirection` to `core`. Both are done: the six derived fields have a `Derived from` line, a test checks `IGlobalStateData.status`, and `TTextDirection` is in `core`.
+- **Open questions:** None.
 - **Files:** every package.
 
 ### CC-10: Possible double request in `IEntityHandle.push`
