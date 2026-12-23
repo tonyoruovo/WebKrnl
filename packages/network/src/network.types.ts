@@ -7,6 +7,7 @@
 import type {
   IControlInterface,
   IRetryOptions,
+  IUnitDefinition,
   IView,
   TCircuitStatus,
   TImportance,
@@ -616,6 +617,13 @@ export interface INetworkOptions {
    * @deprecated Give `random` to the kernel (`IKernelOptions.random`). The unit reads it with `ctx.random()`. This option still wins when it is set. A later release removes it (CC-09).
    */
   readonly random?: () => number;
+  /**
+   * @summary Extra features of the subsystem (ARCHITECTURE §24.5).
+   * @description A feature brings its own state, processors and features. It
+   * cannot replace a built-in feature (`FeatureConflictError`). To switch a
+   * built-in feature off, use the kernel option `disabled`.
+   */
+  readonly features?: readonly IUnitDefinition[];
 }
 
 /**
@@ -786,6 +794,6 @@ export interface INetworkControl {
     /**
      * @summary The state of the subsystem.
      */
-    readonly state: IView<Partial<INetworkData>>;
+    readonly state: IView<INetworkData>;
   };
 }

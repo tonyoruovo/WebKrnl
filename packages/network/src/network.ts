@@ -39,6 +39,7 @@ import {
   type IUnitContext,
   after,
   sleep,
+  withFeatures,
 } from '@webkrnl/core';
 import { DEPENDENCY_KIND, IMPORTANCE, SCOPE, SUBSYSTEM_KIND } from '@webkrnl/core';
 
@@ -134,7 +135,7 @@ function retryAfterMs(header: string | undefined, now: number): number | null {
  */
 export function createNetwork(
   options: INetworkOptions = {},
-): ISubsystemDefinition<INetworkData, INetworkControl> {
+): ISubsystemDefinition<INetworkData, INetworkControl, keyof INetworkData, typeof NETWORK_ID> {
   // The `now` option wins. Otherwise `init` binds the clock of the kernel (CC-09).
   let now: () => number = options.now ?? Date.now;
   let random: (() => number) | undefined = options.random;
@@ -529,132 +530,135 @@ export function createNetwork(
   }
 
   const readable = { readable: true } as const;
-  return defineSubsystem({
-    id: NETWORK_ID,
-    scope: SCOPE.TAB,
-    kind: SUBSYSTEM_KIND.FEATURIZED,
-    requires: [
-      { target: GLOBAL_STATE_ID, kind: DEPENDENCY_KIND.OPTIONAL },
-      { target: STORAGE_ID, kind: DEPENDENCY_KIND.OPTIONAL },
-      { target: AUTH_ID, kind: DEPENDENCY_KIND.OPTIONAL },
-    ],
-    state: {
-      initial: {
-        online: true,
-        inFlight: 0,
-        waiting: 0,
-        breakers: {},
-        requests: 0,
-        failures: 0,
-        cacheHits: 0,
-        cacheMisses: 0,
-      } as INetworkData,
-      policy: {
-        online: readable,
-        inFlight: readable,
-        waiting: readable,
-        breakers: readable,
-        requests: readable,
-        failures: readable,
-        cacheHits: readable,
-        cacheMisses: readable,
-      },
-    },
-
-    init(ctx) {
-      now = options.now ?? (() => ctx.now());
-      random = options.random ?? (() => ctx.random());
-      context = ctx;
-      const setOnline = (value: boolean) => {
-        online = value;
-        ctx.state.update((s) => void (s.online = value));
-      };
-      // Global State decides when it runs; the browser events decide otherwise.
-      let fromGlobal = false;
-      let stopView: (() => void) | undefined;
-      const stopGlobal = ctx.watch<IGlobalStateLike>(GLOBAL_STATE_ID, (globalState) => {
-        stopView?.();
-        stopView = undefined;
-        fromGlobal = globalState !== undefined;
-        if (!globalState) {
-          setOnline(browserOnline());
-          return;
-        }
-        const read = () => setOnline(globalState.views.state.getSnapshot().online ?? true);
-        stopView = globalState.views.state.subscribe(read);
-        read();
-      });
-      const stopBrowser = watchBrowserOnline(() => {
-        if (!fromGlobal) setOnline(browserOnline());
-      });
-      const stopStorage = ctx.watch<IStorageLike>(STORAGE_ID, (storage) =>
-        cache.bind(
-          storage
-            ? (definition) => storage.commands.collection({ ...definition, maxEntries: 500 })
-            : null,
-        ),
-      );
-      // Sign-out (ARCHITECTURE §5.1): stop the requests of the user, then wipe the cache.
-      const stopSignOut = watchSignOut(ctx, async () => {
-        for (const controller of controllers.values()) {
-          controller.abort(new RequestAbortedError('[network] The user signed out.', ''));
-        }
-        await cache.invalidate();
-      });
-      return () => {
-        stopSignOut();
-        stopGlobal();
-        stopView?.();
-        stopStorage();
-        cache.bind(null);
-        stopBrowser();
-        for (const controller of controllers.values()) {
-          controller.abort(new RequestAbortedError('[network] The Network stopped.', ''));
-        }
-        context = null;
-      };
-    },
-
-    control: (ctx) => {
-      const abortOne = (id: string) => {
-        const controller = controllers.get(id);
-        if (!controller) return false;
-        controller.abort(new RequestAbortedError('[network] The request was aborted.', id));
-        return true;
-      };
-      return {
-        commands: {
-          request: <T>(config: IRequestConfig) => run<T>(config),
-          get: <T>(url: string, config: Omit<IRequestConfig, 'url' | 'method'> = {}) =>
-            run<T>({ ...config, url, method: HTTP_METHOD.GET }),
-          post: <T>(
-            url: string,
-            body: unknown,
-            config: Omit<IRequestConfig, 'url' | 'method' | 'body'> = {},
-          ) => run<T>({ ...config, url, body, method: HTTP_METHOD.POST }),
-          put: <T>(
-            url: string,
-            body: unknown,
-            config: Omit<IRequestConfig, 'url' | 'method' | 'body'> = {},
-          ) => run<T>({ ...config, url, body, method: HTTP_METHOD.PUT }),
-          patch: <T>(
-            url: string,
-            body: unknown,
-            config: Omit<IRequestConfig, 'url' | 'method' | 'body'> = {},
-          ) => run<T>({ ...config, url, body, method: HTTP_METHOD.PATCH }),
-          delete: <T>(url: string, config: Omit<IRequestConfig, 'url' | 'method'> = {}) =>
-            run<T>({ ...config, url, method: HTTP_METHOD.DELETE }),
-          abort: abortOne,
-          abortAll: () => [...controllers.keys()].filter(abortOne).length,
-          requestIds: () => [...controllers.keys()],
-          invalidate: (prefix?: string) => cache.invalidate(prefix),
-          intercept(interceptor: IInterceptor) {
-            interceptors.add(interceptor);
-            return () => void interceptors.delete(interceptor);
-          },
+  return withFeatures(
+    defineSubsystem({
+      id: NETWORK_ID,
+      scope: SCOPE.TAB,
+      kind: SUBSYSTEM_KIND.FEATURIZED,
+      requires: [
+        { target: GLOBAL_STATE_ID, kind: DEPENDENCY_KIND.OPTIONAL },
+        { target: STORAGE_ID, kind: DEPENDENCY_KIND.OPTIONAL },
+        { target: AUTH_ID, kind: DEPENDENCY_KIND.OPTIONAL },
+      ],
+      state: {
+        initial: {
+          online: true,
+          inFlight: 0,
+          waiting: 0,
+          breakers: {},
+          requests: 0,
+          failures: 0,
+          cacheHits: 0,
+          cacheMisses: 0,
+        } as INetworkData,
+        policy: {
+          online: readable,
+          inFlight: readable,
+          waiting: readable,
+          breakers: readable,
+          requests: readable,
+          failures: readable,
+          cacheHits: readable,
+          cacheMisses: readable,
         },
-        views: { state: ctx.state.readable },
-      };
-    },
-  });
+      },
+
+      init(ctx) {
+        now = options.now ?? (() => ctx.now());
+        random = options.random ?? (() => ctx.random());
+        context = ctx;
+        const setOnline = (value: boolean) => {
+          online = value;
+          ctx.state.update((s) => void (s.online = value));
+        };
+        // Global State decides when it runs; the browser events decide otherwise.
+        let fromGlobal = false;
+        let stopView: (() => void) | undefined;
+        const stopGlobal = ctx.watch<IGlobalStateLike>(GLOBAL_STATE_ID, (globalState) => {
+          stopView?.();
+          stopView = undefined;
+          fromGlobal = globalState !== undefined;
+          if (!globalState) {
+            setOnline(browserOnline());
+            return;
+          }
+          const read = () => setOnline(globalState.views.state.getSnapshot().online ?? true);
+          stopView = globalState.views.state.subscribe(read);
+          read();
+        });
+        const stopBrowser = watchBrowserOnline(() => {
+          if (!fromGlobal) setOnline(browserOnline());
+        });
+        const stopStorage = ctx.watch<IStorageLike>(STORAGE_ID, (storage) =>
+          cache.bind(
+            storage
+              ? (definition) => storage.commands.collection({ ...definition, maxEntries: 500 })
+              : null,
+          ),
+        );
+        // Sign-out (ARCHITECTURE §5.1): stop the requests of the user, then wipe the cache.
+        const stopSignOut = watchSignOut(ctx, async () => {
+          for (const controller of controllers.values()) {
+            controller.abort(new RequestAbortedError('[network] The user signed out.', ''));
+          }
+          await cache.invalidate();
+        });
+        return () => {
+          stopSignOut();
+          stopGlobal();
+          stopView?.();
+          stopStorage();
+          cache.bind(null);
+          stopBrowser();
+          for (const controller of controllers.values()) {
+            controller.abort(new RequestAbortedError('[network] The Network stopped.', ''));
+          }
+          context = null;
+        };
+      },
+
+      control: (ctx) => {
+        const abortOne = (id: string) => {
+          const controller = controllers.get(id);
+          if (!controller) return false;
+          controller.abort(new RequestAbortedError('[network] The request was aborted.', id));
+          return true;
+        };
+        return {
+          commands: {
+            request: <T>(config: IRequestConfig) => run<T>(config),
+            get: <T>(url: string, config: Omit<IRequestConfig, 'url' | 'method'> = {}) =>
+              run<T>({ ...config, url, method: HTTP_METHOD.GET }),
+            post: <T>(
+              url: string,
+              body: unknown,
+              config: Omit<IRequestConfig, 'url' | 'method' | 'body'> = {},
+            ) => run<T>({ ...config, url, body, method: HTTP_METHOD.POST }),
+            put: <T>(
+              url: string,
+              body: unknown,
+              config: Omit<IRequestConfig, 'url' | 'method' | 'body'> = {},
+            ) => run<T>({ ...config, url, body, method: HTTP_METHOD.PUT }),
+            patch: <T>(
+              url: string,
+              body: unknown,
+              config: Omit<IRequestConfig, 'url' | 'method' | 'body'> = {},
+            ) => run<T>({ ...config, url, body, method: HTTP_METHOD.PATCH }),
+            delete: <T>(url: string, config: Omit<IRequestConfig, 'url' | 'method'> = {}) =>
+              run<T>({ ...config, url, method: HTTP_METHOD.DELETE }),
+            abort: abortOne,
+            abortAll: () => [...controllers.keys()].filter(abortOne).length,
+            requestIds: () => [...controllers.keys()],
+            invalidate: (prefix?: string) => cache.invalidate(prefix),
+            intercept(interceptor: IInterceptor) {
+              interceptors.add(interceptor);
+              return () => void interceptors.delete(interceptor);
+            },
+          },
+          views: { state: ctx.state.readable },
+        };
+      },
+    }),
+    options.features,
+  );
 }
