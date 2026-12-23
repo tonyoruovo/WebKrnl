@@ -320,6 +320,8 @@ Items: CC-15, CC-17.
 
 **Gate:** In a browser test, the online state changes when a health endpoint stops, with no tab switch. The storage test suite passes with a fake backend and with the file backend on Node.
 
+**Progress (2026-12-23):** CC-15 is done (ARCHITECTURE §10.1.1). The owner answered the open questions: test both methods (results in [`proposals/CC-15-PROBE-RESULTS.md`](proposals/CC-15-PROBE-RESULTS.md): `no-cors` works in every engine, Resource Timing in none), an interval that depends on the data saver settings, and a template default with a question. The first half of the gate passes: `packages/global-state/test/reachability.browser.spec.ts`. CC-17 is next.
+
 ### M18 — Server runtimes and wrappers
 
 _Goal: a server team can run the wire protocol on its own runtime and framework._

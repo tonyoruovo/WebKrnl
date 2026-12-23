@@ -6,6 +6,16 @@ The same history, with the reasons for each change, is in [`docs/devlog.md`](doc
 
 ## Unreleased (after 0.1.0-rc.2)
 
+### The reachability probe (M17, 2026-12-23: CC-15)
+
+- Added (`@webkrnl/global-state`): `createReachabilityProbe({ url, intervalMs?, timeoutMs?, fetch?, environment? })`, a feature of Global State (`global-state/reachability`, ARCHITECTURE §10.1.1). It sends a `no-cors` GET to the URL. Any answer counts as reached, and a failure of the network, of DNS or of TLS, or a timeout, counts as not reached. The interval depends on Settings: 30 s (`FULL`), 2 min (`CONSERVATIVE`), 5 min (`MINIMAL` or the data saver). It doubles after each failure, up to 8 times, and the probe pauses while the browser is offline or the page is hidden. New constants: `REACHABILITY_ID`, `DEFAULT_PROBE_INTERVALS`, `DEFAULT_PROBE_TIMEOUT_MS`, `PROBE_MAX_BACKOFF_FACTOR`. New types: `IReachabilityOptions`, `IReachabilityData`, `IReachabilityControl`, `TProbeBandwidthMode`.
+- Added (`@webkrnl/global-state`): `ProbeUrlError` for a URL that is not valid: not an absolute `http:` or `https:` URL, a user name or password in the URL, a local host (`localhost`, `*.localhost`, `127.0.0.0/8`, `[::1]`, `0.0.0.0`), or an `http:` URL in a page served with `https:`. `isProbeUrl(value)` checks a value.
+- Added (`@webkrnl/global-state`): the field `reachable` (`true`, `false` or `null`) of the state, and the command `setReachable(reachable)`. Other code can set the result too.
+- Changed (`@webkrnl/global-state`): `online` is `false` while `reachable` is `false`. Without a probe, `reachable` stays `null`, and `online` does not change.
+- **Breaking (types, `@webkrnl/global-state`):** `IGlobalStateData` has the new required field `reachable`, and `IGlobalStateControl.commands` has `setReachable`. Code that builds these objects by hand, for example a fake in a test, must add them.
+- Added (`@webkrnl/create`): the templates add the probe in `src/platform.ts`, with a `PROBE_URL` constant. The option `--probe-url <url>` sets it. Without it, the command asks in a terminal, and Enter keeps the default `https://www.gstatic.com/generate_204` (`DEFAULT_PROBE_URL`). Without a terminal, it uses the default. `probeUrlProblem(url)` checks a URL with the rule of `isProbeUrl`.
+- Added: `pnpm check:reachability` (`scripts/reachability-experiment.ts`) checks, in each browser engine, that a `no-cors` request tells "the server answered" from "not reached". CI runs it. The results of 2026-12-23 are in `docs/proposals/CC-15-PROBE-RESULTS.md`.
+
 ### Type check of the scaffolder templates (2026-12-23)
 
 - Added: `pnpm check:templates` scaffolds each template of `@webkrnl/create` with `--local`, installs it, and runs the `typecheck` script of the app. CI runs it in the new job "Scaffolder templates". `pnpm check` runs it too.

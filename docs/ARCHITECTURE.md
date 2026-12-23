@@ -497,6 +497,38 @@ const kernel = new Kernel([globalState, queue.subsystem, notification.subsystem,
 - `kernel.subscribers(eventId)` lists the running subscribers of an event, and `kernel.deliver(envelope, { to, clone })` delivers a broadcast to one of them with its own copy.
 - `kernel.scopeOf(id)` returns a subsystem's scope, so routers can check the send rule for envelopes they did not build.
 
+### 10.1.1 The reachability probe (CC-15)
+
+`navigator.onLine` reports only a network connection. It does not see a captive portal, a VPN problem or a network without internet. Before M17, the online state changed only on a browser event, for example a tab switch. The reachability probe is a feature of Global State (§24.5) that checks whether a server answers.
+
+```text
+  start, the interval, online again, shown again, check()
+       |
+       v
+  fetch(url, { mode: 'no-cors', credentials: 'omit', referrerPolicy: 'no-referrer', cache: 'no-store' })
+       |-- any answer (2xx, 3xx, 4xx, 5xx, no CORS headers) --> reachable: true
+       |-- network, DNS or TLS failure, reset, timeout   --> reachable: false, failures + 1
+       v
+  global-state.commands.setReachable(reachable)
+       v
+  state.reachable = reachable,  state.online = environment.online() && reachable !== false
+```
+
+- **Two options, both kept.** The proposal compared (a) an environment source that probes and (b) a way for any code to push a value. The probe is (a), as a feature: a feature can read Settings and follow its parent (§24.5), and an environment source cannot. The push is (b), as the command `setReachable(true | false | null)` of Global State, which the probe calls and other code can call. A state update notifies the subscribers, so a change of reachability always reaches them, with no tab switch. `reachable` stays a field of its own, so code reads it apart from `status` (busy).
+- **The URL.** The application gives it (owner decision, 2026-12-17). The probe refuses a value that is not an absolute `http:` or `https:` URL, a URL with a user name or password (`fetch` refuses them), a local host (`localhost`, `*.localhost`, `127.0.0.0/8`, `[::1]`, `[::]`, an IPv4-mapped loopback, `0.0.0.0`), and an `http:` URL in a page served with `https:` (mixed content). The error is `ProbeUrlError`. `isProbeUrl(value)` checks a value without the page.
+- **How the probe tells "reached" from "not reached".** A request counts as reached when it reached the server, also with a 3xx, 4xx or 5xx status or a CORS error (owner decision, 2026-12-17). A `cors` request rejects with the same `TypeError` for a CORS error and for a network failure. The test of 2026-12-23 (`pnpm check:reachability`, results in [`proposals/CC-15-PROBE-RESULTS.md`](proposals/CC-15-PROBE-RESULTS.md)) compared two methods in Chromium, Firefox and WebKit, on Linux and Windows:
+  - A `no-cors` request resolves with an opaque response for every answer, also a JSON answer with `nosniff`, and rejects for every failure. It gave no wrong answer in any engine. The probe uses it.
+  - Resource Timing does not separate the cases. Chromium and Firefox add the same empty entry for a CORS error and for a network failure. WebKit adds no entry for either. Only a `Timing-Allow-Origin` header from the server shows a response, and a server that can send it can also send CORS headers.
+  - `no-cors` with `redirect: 'manual'` always throws: the Fetch standard does not allow it. So the probe follows redirects, and a redirect to a server that is down counts as not reached.
+- **The interval** depends on Settings (owner decision, 2026-12-23): 30 s with `bandwidthMode: 'FULL'`, 2 min with `CONSERVATIVE`, 5 min with `MINIMAL` or `dataSaver: true` (`DEFAULT_PROBE_INTERVALS`). Without Settings, the probe uses the `FULL` value. The probe follows changes of Settings (`ctx.watch` and the `values` view). The option `intervalMs` changes the values.
+- **Backoff.** After a failure the wait doubles, up to 8 times the interval (`PROBE_MAX_BACKOFF_FACTOR`, `computeBackoff` of the core). Each wait varies by ±10 % (`ctx.random()`), so many clients do not check at the same time after an outage. A success resets the count.
+- **Pauses.** The probe pauses while the environment is offline or the page is hidden. It checks at once when the environment comes online again, and when the page is shown and the wait has passed.
+- **The timeout** is 10 s (`timeoutMs`). The probe stops the request with an `AbortController` and the timer helpers of the core, so a test with a fake clock controls it.
+- **The end.** When the probe stops (unload, switch off, the end of the kernel), it sets `reachable: null`, so `online` follows the environment again.
+- **Other packages.** Sync and Network read `state.online` of Global State, so they get the result of the probe with no change. Without Global State they still read `navigator.onLine`.
+- **The templates** add the probe in `src/platform.ts` with a `PROBE_URL` constant (§22.4). The scaffolder asks for the URL (owner decision, 2026-12-23: "both").
+- **The gate** (M17): a browser test (`packages/global-state/test/reachability.browser.spec.ts`) stops a health server, and `online` becomes `false` with no tab switch and no `online` or `offline` event. It becomes `true` again when the server starts.
+
 ---
 
 ## 11. Scopes
@@ -1078,6 +1110,7 @@ This section is the design of milestone M10. The monorepo is named **WebKrnl**, 
 - Each app has `src/platform.ts` (one `createPlatform` call with the common options and comments), `src/main.ts`, a page that shows the platform status, online state, pending work, a setting, a translated message and the theme, a `public/i18n` catalog, `vite.config.ts`, `tsconfig.json`, and **generated tests**: a Node test that boots the platform, goes offline, queues a change, goes online, and checks that the change reached a fake server.
 - `--local <path>` links the packages of a local checkout of this monorepo (`link:`), for the gate and for development before the first release. Without it, the app depends on `@webkrnl/*` from the registry, at the version of the scaffolder.
 - With `--local`, a linked package resolves `vue` and `vue-router` from the checkout, so TypeScript sees two copies. Vite removes the second copy at run time (`@vitejs/plugin-vue` sets `resolve.dedupe`). For TypeScript, the scaffolder writes `paths` for `vue` and `vue-router` in the `tsconfig.json` of the Vue app (the `{{localPaths}}` placeholder). An app from the registry has no `paths`.
+- `--probe-url <url>` sets `PROBE_URL` in `src/platform.ts`, the URL of the reachability probe (§10.1.1). Without it, the command asks in a terminal, and Enter keeps the default. Without a terminal (CI, a script), it uses the default without a question. The default, `DEFAULT_PROBE_URL`, is `https://www.gstatic.com/generate_204`, a public connectivity check: each user of the app then sends it a request at each interval. The scaffolder refuses a local URL with the same rule as `isProbeUrl` (it has no dependencies, so it keeps a copy, and a test compares the two).
 - `pnpm check:templates` scaffolds each template with `--local`, installs it, and runs the `typecheck` script of the app (`tsc` or `vue-tsc`). CI runs it in the job "Scaffolder templates".
 - The scaffolder has no dependencies. It copies template files and replaces `{{name}}` and `{{version}}`.
 

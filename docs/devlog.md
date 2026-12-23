@@ -6,6 +6,20 @@ An entry has a date, a title, and short paragraphs. State facts that you checked
 
 ---
 
+## 2026-12-23: M17 starts: the reachability probe, and a type check of the templates
+
+**What happened.** The owner answered the three questions of CC-15: test both methods and show the results, use an interval that depends on the data saver settings, and give the templates a default URL with a question. The owner also asked for the task "Type-check the scaffolder templates in CI" in this session.
+
+**The template check.** `pnpm check:templates` scaffolds each template with `--local`, installs it, and runs its `typecheck` script. CI runs it in a new job. It found two real faults in the Vue template at once. The template asked for `vue-router` 4, but `@webkrnl/vue` needs 5, and the page read `designSystem.views` when the Design System may not run. It also found a fault of `--local` only: TypeScript saw two copies of `vue`, so a `Ref` of one copy was not a `Ref` of the other. Vite removes the second copy at run time, and the new `{{localPaths}}` placeholder does the same for TypeScript.
+
+**The test of the methods.** `pnpm check:reachability` sends 13 cases with three methods in each browser (results in `proposals/CC-15-PROBE-RESULTS.md`). A `no-cors` request gave no wrong answer in Chromium, Firefox and WebKit, on Linux and Windows. Resource Timing separated nothing: Chromium and Firefox add the same empty entry for a CORS error and for a network failure, and WebKit adds no entry for either. We expected `redirect: 'manual'` to keep a 3xx as "reached", but the Fetch standard does not allow it with `no-cors`, and every engine throws. So the probe follows redirects, and a redirect to a server that is down counts as not reached. We first ran the cases with a timeout of 1.5 s. On Windows, a closed port and a name that does not resolve took longer than that, so the results showed timeouts. The script now waits 8 s.
+
+**Decisions.** The probe is a feature of Global State, because a feature can read Settings and an environment source cannot. Global State gets the command `setReachable`, so the second option of the proposal (any code can push a value) is in too. `online` is `false` while `reachable` is `false`. The default URL of the templates is `https://www.gstatic.com/generate_204`, a public connectivity check. Each user of an app with the default sends it a request at each interval, so the README and the template tell the developer to use the health endpoint of their own server.
+
+**The gate.** The probe refuses a local host, so the browser test gives it `https://health.example.test/health` and a `fetch` that sends the same request to a local health server. The online state becomes `false` when the server stops, with no tab switch and no `online` or `offline` event, and `true` when it starts again (Edge and WebKit locally). The scaffolder gate (M10) answers the probe URL with a Playwright route, and it passes in Chrome, Edge and WebKit.
+
+---
+
 ## 2026-12-23: M16, the kernel capabilities
 
 **What happened.** The owner answered the open questions of M16. A loaded unit cannot replace a unit with the same id (CC-22). The readable keys are a union with a placeholder name, a known unit is value nullable and an unknown unit is property nullable (CC-16). The team chooses the control constructor (CC-02). A feature cannot replace a built-in feature, but it can add processors, state and features, or switch the built-in feature off (CC-18; the owner wrote "CC-10", and we read it as CC-18). The owner also asked for conformance rules before 1.0, which became CC-35 and M21.

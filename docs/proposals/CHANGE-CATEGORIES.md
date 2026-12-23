@@ -48,7 +48,7 @@ A status has one of these values. **Open**: nobody answered the open questions y
 | ----- | ----- | -------------------------------------------------------------- | ---------- |
 | CC-33 | 4     | Green build: the repository compiles, lints, formats and tests | Done       |
 | CC-01 | 1     | Logger shows the name of a function, not its body              | Done       |
-| CC-02 | 1     | A constructor for controls                                     | Decided    |
+| CC-02 | 1     | A constructor for controls                                     | Done       |
 | CC-03 | 1     | CI runs on pushes to the real branches                         | Closed     |
 | CC-04 | 1     | A list of repository names                                     | Waiting    |
 | CC-05 | 1     | New `docs/` and `old-docs/`                                    | Done       |
@@ -57,19 +57,19 @@ A status has one of these values. **Open**: nobody answered the open questions y
 | CC-08 | 2     | Magic strings become constants                                 | Done       |
 | CC-09 | 2     | Merge variables that do the same thing                         | Done       |
 | CC-10 | 2     | Possible double request in `IEntityHandle.push`                | Watch      |
-| CC-11 | 2     | Switch off a unit or a subsystem                               | Decided    |
+| CC-11 | 2     | Switch off a unit or a subsystem                               | Done       |
 | CC-12 | 2     | `Symbol.dispose` and `Symbol.asyncDispose`                     | Suspended  |
 | CC-13 | 2     | CI checks fixtures, examples and docs. A Deno runner.          | Done       |
 | CC-14 | 2     | Move the repository to the `webkrnl` organization              | Deferred   |
-| CC-15 | 3     | A reachability source for Global State (the online state)      | Decided    |
+| CC-15 | 3     | A reachability source for Global State (the online state)      | Done       |
 | CC-16 | 3     | Precise control types, without `Partial` and nullable members  | Decided    |
 | CC-17 | 3     | Storage backends that the caller supplies, and server backends | Discretion |
-| CC-18 | 3     | Extra features for the pre-made subsystems                     | Decided    |
+| CC-18 | 3     | Extra features for the pre-made subsystems                     | Done       |
 | CC-19 | 3     | Regroup the subsystems                                         | Open       |
 | CC-20 | 3     | Measure the boot cost of each subsystem                        | Open       |
 | CC-21 | 4     | Refactor the repository to the `core` conventions              | Done       |
 | CC-34 | 3     | No empty files, and an `EXAMPLES.md` in every source directory | Done       |
-| CC-22 | 4     | Load a subsystem after the kernel starts                       | Decided    |
+| CC-22 | 4     | Load a subsystem after the kernel starts                       | Done       |
 | CC-23 | 4     | `@webkrnl/server-core`: a handler for the wire protocol        | Open       |
 | CC-24 | 4     | Runtime bindings: Node, Workers, Bun, Deno                     | Open       |
 | CC-25 | 4     | UI adapters: React, Svelte, Angular                            | Open       |
@@ -182,7 +182,7 @@ The owner set the first priority: **the code on the remote compiles, with no err
 ### CC-02: A constructor for controls
 
 - **Source:** Issue 5. The answer of the owner (2026-12-17) changed the solution.
-- **Status:** Decided on 2026-12-17. The work is in M16.
+- **Status:** Decided on 2026-12-17. Done on 2026-12-23 (M16).
 - **Summary:** A subsystem author must not write `views: { state: ctx.state.readable }` by hand. The first idea was a default inside the kernel. The owner scrapped it. Instead, a constructor (a factory function) builds the control interface. It takes the state policy, the commands and the views into account. The TSDoc of `IControlInterface` links to the constructor with an `@see` tag.
 - **Context:**
   - `defineSubsystem` takes a `control(ctx)` function that returns `{ commands, views }`.
@@ -354,7 +354,7 @@ The owner set the first priority: **the code on the remote compiles, with no err
 ### CC-11: Switch off a unit or a subsystem
 
 - **Source:** Request ("Manually switch off a unit (feature) or a whole subsystem in the kernel").
-- **Status:** Decided on 2026-12-17. The work is in M16.
+- **Status:** Decided on 2026-12-17. Done on 2026-12-23 (M16).
 - **Summary:** The application must be able to turn off a feature or a subsystem on purpose, and to turn it on again.
 - **Context:**
   - `IUnitHandle` (`packages/core/src/shared/kernel/kernel.types.ts`) has `restart`, `suspend`, `resume` and `destroy`. `destroy` throws for a centralized root subsystem.
@@ -439,7 +439,7 @@ The owner set the first priority: **the code on the remote compiles, with no err
 ### CC-15: A reachability source for Global State (the online state)
 
 - **Source:** Issue 3.
-- **Status:** Decided on 2026-12-17. The work is in M17. The owner confirmed that the cause is in both the application and the library ("It mixes and matches both").
+- **Status:** Decided on 2026-12-17. Done on 2026-12-23 (M17). The owner confirmed that the cause is in both the application and the library ("It mixes and matches both").
 - **Summary:** `globalState.views.state.getSnapshot().online` is not reliable. The value changes only when the user switches tabs or windows. Other code depends on it, for example a scroll-pagination prefetcher that must know about connectivity and about how busy the platform is. The owner wants another way, for example a check of the health of a private server.
 - **Context:**
   - `createBrowserEnvironment` (`packages/global-state/src/environment.ts`) reads `navigator.onLine`. It listens to `online` and `offline` on the window and to `visibilitychange` on the document. `navigator.onLine` cannot detect a captive portal, a VPN problem, or a network with no internet access.
@@ -463,13 +463,22 @@ The owner set the first priority: **the code on the remote compiles, with no err
   - The domain must not be `localhost`. Reject `localhost`, `127.0.0.1`, `[::1]` and a name that ends in `.localhost`. Throw an `Error` subclass with a `@throws` tag.
   - A request counts as "reached" when the request is known to have reached the server. This holds for a 3xx, a 4xx and a 5xx status, and for a CORS error. A failure of the network, of DNS or of TLS, and a timeout, count as "not reached".
 - **How to tell a CORS error from a network failure:** A `fetch` call rejects with a `TypeError` in both cases, and the page cannot read the reason. Use a method that separates them. Two candidates: send the request with `mode: 'no-cors'` (an answer of any status gives an opaque response, so the server was reached, and a rejection means it was not), or use the Resource Timing entry of the request. **This is a hypothesis. Test it in each supported browser before the design is final.**
-- **Open questions:** Which method separates a CORS error from a failure of the network, in all supported browsers? Which default interval does the probe use? Does the template ship a default domain, or does it ask the user for one?
+- **Owner answers (2026-12-23):**
+  - Method: "Run the tests for both and show us the results." The results are in [`CC-15-PROBE-RESULTS.md`](CC-15-PROBE-RESULTS.md). `no-cors` gave no wrong answer in Chromium, Firefox and WebKit, on Linux and Windows. Resource Timing separates nothing in any engine.
+  - Interval: it depends on the data saver settings of the platform (Settings): `FULL` 30 s, `CONSERVATIVE` 2 min, `MINIMAL` or the data saver 5 min.
+  - Template domain: "Both. If none is provided, use the default else ask for one." The scaffolder takes `--probe-url`. Without it, it asks in a terminal (Enter keeps the default) and uses the default without a terminal.
+- **Design (ARCHITECTURE §10.1.1):**
+  - `createReachabilityProbe({ url, intervalMs?, timeoutMs?, fetch?, environment? })` is a feature of Global State (`global-state/reachability`). It sends a `no-cors` GET without cookies, referrer or cache. It follows redirects, because `no-cors` does not allow `redirect: 'manual'`, so a redirect to a server that is down counts as not reached.
+  - Global State has a new field `reachable` (`true`, `false` or `null`) and a new command `setReachable`. `online` is `environment.online() && reachable !== false`. Both options of the proposal are in: the probe (a) and the push (b).
+  - `ProbeUrlError` for a URL that is not valid. `isProbeUrl` checks a value.
+  - The default URL of the templates is `https://www.gstatic.com/generate_204` (`DEFAULT_PROBE_URL` of `@webkrnl/create`).
+- **Open questions:** None.
 - **Files:** `packages/global-state/src/environment.ts`, `packages/global-state/src/global-state.ts`, `packages/sync/src/sync.ts`, `packages/network/src/network.ts`, `packages/create/templates/*`, `docs/ARCHITECTURE.md` §10.1.
 
 ### CC-16: Precise control types, without `Partial` and nullable members
 
 - **Source:** Issue 6.
-- **Status:** Decided on 2026-12-17. The work is in M16.
+- **Status:** Decided on 2026-12-17. Done on 2026-12-23 (M16), except the final name of the type parameter.
 - **Summary:** The contract of the control interface forces the implementer, and the caller, to handle `undefined` in many places. Make the types precise.
 - **Context:**
   - `ctx.state.readable` has the type `IView<Partial<S>>`. Every field is optional, even a field that the policy exposes. A snapshot is then partial, so each reader must check each field.
@@ -520,7 +529,7 @@ The owner set the first priority: **the code on the remote compiles, with no err
 ### CC-18: Extra features for the pre-made subsystems
 
 - **Source:** Issue 8.
-- **Status:** Decided on 2026-12-23. The work is in M16.
+- **Status:** Decided on 2026-12-23. Done on 2026-12-23 (M16).
 - **Summary:** The pre-made subsystems do not accept extra features. The owner wants to add a custom online feature inside Global State.
 - **Context:** `defineSubsystem` accepts `features?: readonly IUnitDefinition[]` (`packages/core/src/unit/unit.types.ts`, about line 305). `createGlobalState(options)` has no `features` option, and the other pre-made subsystems do not have one either. The notes app had to write a separate subsystem (`online-probe`) with its own scope, processor and worker.
 - **Required result:**
@@ -664,7 +673,7 @@ The owner set the first priority: **the code on the remote compiles, with no err
 ### CC-22: Load a subsystem after the kernel starts
 
 - **Source:** Issue 7.
-- **Status:** Decided on 2026-12-23. The work is in M16.
+- **Status:** Decided on 2026-12-23. Done on 2026-12-23 (M16).
 - **Summary:** The kernel loads subsystems only in its constructor. The owner needs to load a subsystem later.
 - **Context:** `new Kernel(subsystems, options)` (`packages/core/src/shared/kernel/kernel.ts`) builds the `DependencyGraph`, the runtimes and the start order once. The public methods are `start`, `stop`, `changePage`, `settled`, `unit`, `scopeOf`, `subscribers` and `broadcast`. There is no method to add a subsystem. `createPlatform` accepts `units` in its options, but only at creation.
 - **Required result:**
