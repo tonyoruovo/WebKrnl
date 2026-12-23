@@ -61,8 +61,8 @@ import type {
   ISettingsLike,
   ITranslationLike,
 } from './design-system.types';
-import { themeValues, resolveTheme } from './theme';
-import { checkTokens, token, cssVar } from './tokens';
+import { themeValues, resolveTheme } from './theme/theme';
+import { checkTokens, token, cssVar } from './tokens/tokens';
 
 /** Throws for a preference value that is not allowed. */
 function check(changes: Partial<IAppearancePreferences>): void {

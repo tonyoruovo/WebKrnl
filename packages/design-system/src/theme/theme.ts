@@ -29,15 +29,15 @@
 import type { TTextDirection } from '@webkrnl/core';
 import type { ISettingDefinition } from '@webkrnl/settings';
 
-import { APPEARANCE_KEYS, DEFAULT_APPEARANCE, THEME_STORAGE_KEY } from './design-system.const';
-import { isAppearanceValue } from './design-system.schema';
+import { APPEARANCE_KEYS, DEFAULT_APPEARANCE, THEME_STORAGE_KEY } from '../design-system.const';
+import { isAppearanceValue } from '../design-system.schema';
 import type {
   IAppearancePreferences,
   IDevicePreferences,
   IResolvedTheme,
   ITokenSet,
-} from './design-system.types';
-import { cssVar } from './tokens';
+} from '../design-system.types';
+import { cssVar } from '../tokens/tokens';
 
 /**
  * @summary The Settings definitions of the appearance preferences, for `createSettings({ definitions })`.

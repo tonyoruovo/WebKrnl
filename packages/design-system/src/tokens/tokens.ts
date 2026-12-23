@@ -21,8 +21,8 @@
  * @author MathAid
  */
 
-import { DesignTokenError } from './design-system.error';
-import type { ITokenSet } from './design-system.types';
+import { DesignTokenError } from '../design-system.error';
+import type { ITokenSet } from '../design-system.types';
 
 const NAME = /^[a-z][a-z0-9-]*(\.[a-z0-9][a-z0-9-]*)+$/;
 
