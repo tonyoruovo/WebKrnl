@@ -4,6 +4,7 @@
  * @author MathAid
  */
 
+import { namedValues } from '@webkrnl/core';
 import type { TImportance, TTaskPriority } from '@webkrnl/core';
 
 /** @summary Priority tiers, highest first. @internal */
@@ -66,6 +67,15 @@ export const SETTLE_OUTCOMES = Object.freeze([
   'dead-lettered',
   'rejected',
 ] as const);
+
+/**
+ * @summary The values of `SETTLE_OUTCOMES`, by name (C-06).
+ * @description Code reads a value by its name, for example `SETTLE_OUTCOME.COMPLETED`,
+ * in place of the string. The object is frozen.
+ * @constant
+ * @internal
+ */
+export const SETTLE_OUTCOME = namedValues(SETTLE_OUTCOMES);
 
 /**
  * @summary The id of the Auth subsystem (`@webkrnl/auth`).

@@ -76,6 +76,7 @@ import {
   type IFingerprintTrail,
   after,
 } from '@webkrnl/core';
+import { DEPENDENCY_KIND, IMPORTANCE, LOG_LEVEL, SCOPE, SUBSYSTEM_KIND } from '@webkrnl/core';
 
 import {
   TIERS,
@@ -88,6 +89,7 @@ import {
   DEFAULT_RETRIES,
   DEFAULT_RETRY_BASE_MS,
   DEFAULT_RETRY_STRATEGY,
+  SETTLE_OUTCOME,
 } from './queue.const';
 import { QueueRejectedError } from './queue.error';
 import type {
@@ -246,9 +248,9 @@ export function createQueue(options: IQueueOptions = {}): IQueue {
     const message = detail ?? reason;
     const trail = appendFingerprint(
       envelope.fingerprints,
-      fingerprint('rejected', { level: 'WARN', message }),
+      fingerprint('rejected', { level: LOG_LEVEL.WARN, message }),
     );
-    record(envelope, 'rejected', message, trail);
+    record(envelope, SETTLE_OUTCOME.REJECTED, message, trail);
     counters((s) => void s.rejected++);
     throw new QueueRejectedError(reason, envelope.metadata.messageId);
   }
@@ -278,7 +280,7 @@ export function createQueue(options: IQueueOptions = {}): IQueue {
     }
     const control = admission();
     if (control && !control.commands.canAccept(importance)) refuse(envelope, 'admission');
-    if (importance !== 'CRITICAL' && waiting() + retrying.size >= maxDepth) {
+    if (importance !== IMPORTANCE.CRITICAL && waiting() + retrying.size >= maxDepth) {
       refuse(envelope, 'overflow');
     }
 
@@ -337,7 +339,7 @@ export function createQueue(options: IQueueOptions = {}): IQueue {
       if (key !== undefined) busyKeys.add(key);
       active += 1;
       const run = () => dispatch(item);
-      if (item.envelope.importance === 'CRITICAL') void run();
+      if (item.envelope.importance === IMPORTANCE.CRITICAL) void run();
       else void scheduler.postTask(run, TASK_PRIORITY[item.envelope.importance]);
     }
     counters();
@@ -362,7 +364,7 @@ export function createQueue(options: IQueueOptions = {}): IQueue {
         });
       }
       stamp(item, 'completed');
-      settle(item, 'completed', null);
+      settle(item, SETTLE_OUTCOME.COMPLETED, null);
       counters((s) => void s.completed++);
       item.resolve(item.expectReply ? reply : undefined);
     } catch (error) {
@@ -381,8 +383,8 @@ export function createQueue(options: IQueueOptions = {}): IQueue {
     }
     if (error instanceof PacketExpiredError) return deadLetter(item, 'expired', error);
 
-    stamp(item, 'failed', { level: 'ERROR', message });
-    settle(item, 'failed', message);
+    stamp(item, 'failed', { level: LOG_LEVEL.ERROR, message });
+    settle(item, SETTLE_OUTCOME.FAILED, message);
     counters((s) => void s.failed++);
     item.reject(error);
   }
@@ -396,7 +398,7 @@ export function createQueue(options: IQueueOptions = {}): IQueue {
       random,
     });
     item.previousWait = wait;
-    stamp(item, 'retry-scheduled', { level: 'WARN', counter: item.attempts, message });
+    stamp(item, 'retry-scheduled', { level: LOG_LEVEL.WARN, counter: item.attempts, message });
     active -= 1; // keeps its ordering key, so later packets with that key stay behind it
     retrying.add(item);
     item.cancelRetry = after(wait, () => {
@@ -411,7 +413,7 @@ export function createQueue(options: IQueueOptions = {}): IQueue {
   }
 
   function deadLetter(item: IItem, reason: IDeadLetter['reason'], error: Error): void {
-    stamp(item, 'dead-lettered', { level: 'ERROR', message: error.message });
+    stamp(item, 'dead-lettered', { level: LOG_LEVEL.ERROR, message: error.message });
     const letter: IDeadLetter = {
       envelope: item.envelope,
       reason,
@@ -422,7 +424,7 @@ export function createQueue(options: IQueueOptions = {}): IQueue {
     void Promise.resolve()
       .then(() => sink.write(letter))
       .catch((sinkError: unknown) => console.warn('[queue] dead-letter sink failed:', sinkError));
-    settle(item, 'dead-lettered', reason);
+    settle(item, SETTLE_OUTCOME.DEAD_LETTERED, reason);
     counters();
     item.reject(error);
   }
@@ -445,9 +447,9 @@ export function createQueue(options: IQueueOptions = {}): IQueue {
       admission()?.commands.endWork(item.envelope.metadata.messageId);
       const trail = appendFingerprint(
         item.envelope.fingerprints,
-        fingerprint('rejected', { level: 'WARN', message: 'stopped' }),
+        fingerprint('rejected', { level: LOG_LEVEL.WARN, message: 'stopped' }),
       );
-      record(item.envelope, 'rejected', 'stopped', trail);
+      record(item.envelope, SETTLE_OUTCOME.REJECTED, 'stopped', trail);
       item.reject(new QueueRejectedError('stopped', item.envelope.metadata.messageId));
     }
     retrying.clear();
@@ -457,12 +459,12 @@ export function createQueue(options: IQueueOptions = {}): IQueue {
   const readable = { readable: true } as const;
   const subsystem = defineSubsystem({
     id: QUEUE_ID,
-    scope: 'tab',
-    kind: 'centralized',
+    scope: SCOPE.TAB,
+    kind: SUBSYSTEM_KIND.CENTRALIZED,
     requires: [
-      { target: GLOBAL_STATE_ID, kind: 'optional' },
-      { target: STORAGE_ID, kind: 'optional' },
-      { target: AUTH_ID, kind: 'optional' },
+      { target: GLOBAL_STATE_ID, kind: DEPENDENCY_KIND.OPTIONAL },
+      { target: STORAGE_ID, kind: DEPENDENCY_KIND.OPTIONAL },
+      { target: AUTH_ID, kind: DEPENDENCY_KIND.OPTIONAL },
     ],
     state: {
       initial: {
@@ -581,7 +583,11 @@ export function createQueue(options: IQueueOptions = {}): IQueue {
           if (!kernel || stopped)
             throw new QueueRejectedError('stopped', envelope.metadata.messageId);
           const { metadata } = envelope;
-          if (metadata.target !== null || metadata.scope === 'page' || metadata.scope === 'tab') {
+          if (
+            metadata.target !== null ||
+            metadata.scope === SCOPE.PAGE ||
+            metadata.scope === SCOPE.TAB
+          ) {
             refuse(envelope, 'scope', 'Only Window and Global broadcasts arrive from other tabs.');
           }
           if (dedupe.seen(metadata.messageId)) {
