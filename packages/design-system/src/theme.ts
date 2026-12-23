@@ -29,6 +29,7 @@
 import type { ISettingDefinition } from '@webkrnl/settings';
 
 import { APPEARANCE_KEYS, DEFAULT_APPEARANCE, THEME_STORAGE_KEY } from './design-system.const';
+import { isAppearanceValue } from './design-system.schema';
 import type {
   IAppearancePreferences,
   IDevicePreferences,
@@ -37,24 +38,6 @@ import type {
   TTextDirection,
 } from './design-system.types';
 import { cssVar } from './tokens';
-
-const oneOf =
-  (...values: readonly unknown[]) =>
-  (value: unknown) =>
-    values.includes(value);
-
-/**
- * @summary The checks of the preferences, shared by Settings and the subsystem.
- * @internal
- */
-export const CHECKS: Readonly<Record<keyof IAppearancePreferences, (value: unknown) => boolean>> =
-  Object.freeze({
-    colorScheme: oneOf('system', 'light', 'dark'),
-    contrast: oneOf('system', 'normal', 'more'),
-    density: oneOf('compact', 'comfortable', 'spacious'),
-    fontScale: (value) => typeof value === 'number' && value >= 0.875 && value <= 1.5,
-    reducedMotion: oneOf('system', 'reduce', 'no-preference'),
-  });
 
 /**
  * @summary The Settings definitions of the appearance preferences, for `createSettings({ definitions })`.
@@ -73,7 +56,11 @@ export const CHECKS: Readonly<Record<keyof IAppearancePreferences, (value: unkno
 export const APPEARANCE_SETTINGS: Readonly<Record<string, ISettingDefinition>> = Object.fromEntries(
   (Object.keys(APPEARANCE_KEYS) as (keyof IAppearancePreferences)[]).map((key) => [
     APPEARANCE_KEYS[key],
-    { default: DEFAULT_APPEARANCE[key], validate: CHECKS[key], kind: 'device' as const },
+    {
+      default: DEFAULT_APPEARANCE[key],
+      validate: (value: unknown) => isAppearanceValue(key, value),
+      kind: 'device' as const,
+    },
   ]),
 );
 

@@ -15,6 +15,7 @@ import {
   COLOR_SCHEMES,
   CONTRASTS,
   TOKEN_DENSITIES,
+  FONT_SCALE_RANGE,
 } from './design-system.const';
 import type {
   TTextDirection,
@@ -27,7 +28,6 @@ import type {
   IAppearancePreferences,
   TTokenDensity,
 } from './design-system.types';
-import { CHECKS } from './theme';
 
 /**
  * @summary Tells if a value is allowed for an appearance preference.
@@ -51,7 +51,28 @@ import { CHECKS } from './theme';
  * @public
  */
 export function isAppearanceValue(key: keyof IAppearancePreferences, value: unknown): boolean {
-  return CHECKS[key]?.(value) ?? false;
+  return appearanceChecks()[key]?.(value) ?? false;
+}
+
+/** @summary The check of each appearance preference, created on first use (C-06). */
+let checks: Readonly<Record<keyof IAppearancePreferences, (value: unknown) => boolean>> | undefined;
+
+/**
+ * @summary Returns the check of each appearance preference.
+ * @description Settings and the subsystem share it. It is created on the first call.
+ * @returns {Readonly<Record<keyof IAppearancePreferences, (value: unknown) => boolean>>} The checks.
+ */
+function appearanceChecks(): Readonly<
+  Record<keyof IAppearancePreferences, (value: unknown) => boolean>
+> {
+  return (checks ??= Object.freeze({
+    colorScheme: isColorSchemePreference,
+    contrast: isContrastPreference,
+    density: isDensity,
+    fontScale: (value: unknown) =>
+      typeof value === 'number' && value >= FONT_SCALE_RANGE.min && value <= FONT_SCALE_RANGE.max,
+    reducedMotion: isReducedMotionPreference,
+  }));
 }
 
 /**

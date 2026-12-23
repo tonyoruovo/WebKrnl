@@ -26,6 +26,7 @@
  */
 
 import { defineSubsystem, deriveView, type ISubsystemDefinition } from '@webkrnl/core';
+import { DEPENDENCY_KIND, IMPORTANCE, SCOPE, SUBSYSTEM_KIND } from '@webkrnl/core';
 import { SETTINGS_ID } from '@webkrnl/settings';
 
 import {
@@ -122,11 +123,11 @@ export function createDesignSystem(
 
   return defineSubsystem({
     id: DESIGN_SYSTEM_ID,
-    scope: 'page',
-    kind: 'featurized',
+    scope: SCOPE.PAGE,
+    kind: SUBSYSTEM_KIND.FEATURIZED,
     requires: [
-      { target: SETTINGS_ID, kind: 'optional' },
-      { target: TRANSLATION_ID, kind: 'optional' },
+      { target: SETTINGS_ID, kind: DEPENDENCY_KIND.OPTIONAL },
+      { target: TRANSLATION_ID, kind: DEPENDENCY_KIND.OPTIONAL },
     ],
     state: {
       initial: {
@@ -222,7 +223,7 @@ export function createDesignSystem(
         }
         if (changed) {
           ctx.port
-            .send({ eventId: THEME_CHANGED, payload: theme, importance: 'LOW' })
+            .send({ eventId: THEME_CHANGED, payload: theme, importance: IMPORTANCE.LOW })
             .catch((error: unknown) => ctx.report(error));
         }
         if (!pending) {

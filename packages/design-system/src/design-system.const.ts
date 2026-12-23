@@ -289,3 +289,10 @@ export const TOKEN_DENSITIES = Object.freeze(['compact', 'spacious'] as const);
  * @internal
  */
 export const TRANSLATION_ID = 'translation';
+
+/**
+ * @summary The smallest and the largest font scale that a user can choose.
+ * @constant
+ * @internal
+ */
+export const FONT_SCALE_RANGE = Object.freeze({ min: 0.875, max: 1.5 });
