@@ -20,7 +20,7 @@
  * @author MathAid
  */
 
-import type { IStaticEnvironment } from './global-state.types';
+import type { IStaticEnvironment } from '../global-state.types';
 
 /**
  * @summary Creates a {@linkcode IStaticEnvironment}.

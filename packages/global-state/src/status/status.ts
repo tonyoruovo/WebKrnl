@@ -40,7 +40,7 @@
 import type { ILifecycleSnapshot } from '@webkrnl/core';
 import { UNIT_STATUS } from '@webkrnl/core';
 
-import type { IUnitSummary, TPlatformStatus } from './global-state.types';
+import type { IUnitSummary, TPlatformStatus } from '../global-state.types';
 
 /**
  * @summary Counts units by condition.

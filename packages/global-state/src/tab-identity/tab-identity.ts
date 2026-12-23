@@ -40,14 +40,14 @@
 
 import { sleep } from '@webkrnl/core';
 
-import { STORAGE_KEY, TAB_IDENTITY_CHANNEL, DOM_EVENT } from './global-state.const';
-import { defaultSessionStorage, openChannel } from './global-state.io';
+import { STORAGE_KEY, TAB_IDENTITY_CHANNEL, DOM_EVENT } from '../global-state.const';
+import { defaultSessionStorage, openChannel } from '../global-state.io';
 import type {
   TTabIdStorage,
   ITabIdentityOptions,
   ITabIdentity,
   TProbeMessage,
-} from './global-state.types';
+} from '../global-state.types';
 
 /**
  * @summary An in-memory {@linkcode TTabIdStorage}, where `sessionStorage` does not exist.

@@ -50,9 +50,9 @@ import type {
   IGlobalStateData,
   IGlobalStateControl,
 } from './global-state.types';
-import { summarizeUnits, derivePlatformStatus } from './status';
-import { createTabCounter } from './tab-count';
-import { resolveTabIdentity } from './tab-identity';
+import { summarizeUnits, derivePlatformStatus } from './status/status';
+import { createTabCounter } from './tab-count/tab-count';
+import { resolveTabIdentity } from './tab-identity/tab-identity';
 
 /**
  * @summary Creates the Global State subsystem.

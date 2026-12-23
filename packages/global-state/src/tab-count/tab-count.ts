@@ -34,15 +34,15 @@ import {
   LOCK_PREFIX,
   TAB_COUNT_CHANNEL,
   DOM_EVENT,
-} from './global-state.const';
+} from '../global-state.const';
 import {
   defaultTabLocks,
   defaultTabPage,
   isDocumentVisible,
   later,
   openChannel,
-} from './global-state.io';
-import type { ITabCountOptions, ITabCounter, TMessage } from './global-state.types';
+} from '../global-state.io';
+import type { ITabCountOptions, ITabCounter, TMessage } from '../global-state.types';
 
 /**
  * @summary Starts counting the tabs of this origin.
