@@ -4,7 +4,7 @@
  * @author MathAid
  */
 
-import type { THostKind, IView } from '@webkrnl/core';
+import type { IUnitDefinition, IView, THostKind } from '@webkrnl/core';
 
 import type { KEY_PURPOSES, HASH_ALGORITHMS, KEY_CHANGES } from './crypto.const';
 
@@ -85,6 +85,13 @@ export interface ICryptoOptions {
    * keys in memory. Worker hosts always use their own global `indexedDB`.
    */
   readonly indexedDB?: IDBFactory | null;
+  /**
+   * @summary Extra features of the subsystem (ARCHITECTURE §24.5).
+   * @description A feature brings its own state, processors and features. It
+   * cannot replace a built-in feature (`FeatureConflictError`). To switch a
+   * built-in feature off, use the kernel option `disabled`.
+   */
+  readonly features?: readonly IUnitDefinition[];
 }
 
 /**
@@ -281,7 +288,7 @@ export interface ICryptoControl {
     /**
      * @summary The state of Crypto: host, key source, persistence and keys.
      */
-    readonly state: IView<Partial<ICryptoData>>;
+    readonly state: IView<ICryptoData>;
   };
 }
 

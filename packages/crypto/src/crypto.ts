@@ -29,7 +29,12 @@
  * @author MathAid
  */
 
-import { defineSubsystem, type ISubsystemDefinition, type IProcessorDef } from '@webkrnl/core';
+import {
+  defineSubsystem,
+  type ISubsystemDefinition,
+  type IProcessorDef,
+  withFeatures,
+} from '@webkrnl/core';
 import { IMPORTANCE, SCOPE, HOST_KIND, SUBSYSTEM_KIND } from '@webkrnl/core';
 
 import {
@@ -81,7 +86,7 @@ import { createCryptoProcessor } from './processor/processor';
  */
 export function createCrypto(
   options: ICryptoOptions = {},
-): ISubsystemDefinition<ICryptoData, ICryptoControl> {
+): ISubsystemDefinition<ICryptoData, ICryptoControl, keyof ICryptoData, typeof CRYPTO_ID> {
   const source = options.keys ?? { kind: KEY_SOURCE_KIND.DEVICE };
   const config: ICryptoConfig = { source, database: options.database };
   const processor: IProcessorDef<TCryptoRequest, unknown> = {
@@ -95,82 +100,85 @@ export function createCrypto(
   };
   const readable = { readable: true } as const;
 
-  return defineSubsystem({
-    id: CRYPTO_ID,
-    scope: SCOPE.TAB,
-    kind: SUBSYSTEM_KIND.FEATURIZED,
-    processors: [processor],
-    state: {
-      initial: {
-        host: null,
-        source: source.kind,
-        persistent: false,
-        keys: 0,
-        active: null,
-      } as ICryptoData,
-      policy: {
-        host: readable,
-        source: readable,
-        persistent: readable,
-        keys: readable,
-        active: readable,
+  return withFeatures(
+    defineSubsystem({
+      id: CRYPTO_ID,
+      scope: SCOPE.TAB,
+      kind: SUBSYSTEM_KIND.FEATURIZED,
+      processors: [processor],
+      state: {
+        initial: {
+          host: null,
+          source: source.kind,
+          persistent: false,
+          keys: 0,
+          active: null,
+        } as ICryptoData,
+        policy: {
+          host: readable,
+          source: readable,
+          persistent: readable,
+          keys: readable,
+          active: readable,
+        },
       },
-    },
-    async init(ctx) {
-      const handle = ctx.processor<TCryptoRequest, unknown>(CRYPTO_PROCESSOR_ID);
-      const syncHost = () =>
-        ctx.state.update((s) => void (s.host = handle.status.getSnapshot().host));
-      const stop = handle.status.subscribe(syncHost);
-      syncHost();
-      const status = (await handle.call({ op: 'status' })) as ICryptoStatus;
-      ctx.state.update((s) => {
-        s.persistent = status.persistent;
-        s.keys = status.keys;
-        s.active = { ...status.active };
-      });
-      return stop;
-    },
-    control: (ctx) => {
-      const call = <T>(request: TCryptoRequest) =>
-        ctx.processor<TCryptoRequest, unknown>(CRYPTO_PROCESSOR_ID).call(request) as Promise<T>;
-      const announce = (payload: IKeysChanged) =>
-        void ctx.port
-          .send({ eventId: CRYPTO_KEYS_CHANGED, payload, importance: IMPORTANCE.HIGH })
-          .catch((error: unknown) => ctx.report(error));
-      const refresh = async () => {
-        const status = await call<ICryptoStatus>({ op: 'status' });
+      async init(ctx) {
+        const handle = ctx.processor<TCryptoRequest, unknown>(CRYPTO_PROCESSOR_ID);
+        const syncHost = () =>
+          ctx.state.update((s) => void (s.host = handle.status.getSnapshot().host));
+        const stop = handle.status.subscribe(syncHost);
+        syncHost();
+        const status = (await handle.call({ op: 'status' })) as ICryptoStatus;
         ctx.state.update((s) => {
+          s.persistent = status.persistent;
           s.keys = status.keys;
           s.active = { ...status.active };
         });
-      };
-      return {
-        commands: {
-          encrypt: (data: string) => call<string>({ op: KEY_PURPOSE.ENCRYPT, data }),
-          decrypt: (token: string) => call<string>({ op: 'decrypt', token }),
-          hmac: (data: string) => call<string>({ op: KEY_PURPOSE.HMAC, data }),
-          verifyHmac: (data: string, tag: string) =>
-            call<boolean>({ op: 'verify-hmac', data, tag }),
-          sign: (data: string) => call<string>({ op: KEY_PURPOSE.SIGN, data }),
-          verify: (data: string, signature: string) =>
-            call<boolean>({ op: 'verify', data, signature }),
-          publicKey: () => call<JsonWebKey & { kid: string }>({ op: 'public-key' }),
-          hash: (data: string, algorithm?: THashAlgorithm) =>
-            call<string>({ op: 'hash', data, algorithm }),
-          async rotate(purpose: TKeyPurpose) {
-            const id = await call<string>({ op: 'rotate', purpose });
-            await refresh();
-            announce({ change: 'rotated', purpose, keyId: id });
-            return id;
+        return stop;
+      },
+      control: (ctx) => {
+        const call = <T>(request: TCryptoRequest) =>
+          ctx.processor<TCryptoRequest, unknown>(CRYPTO_PROCESSOR_ID).call(request) as Promise<T>;
+        const announce = (payload: IKeysChanged) =>
+          void ctx.port
+            .send({ eventId: CRYPTO_KEYS_CHANGED, payload, importance: IMPORTANCE.HIGH })
+            .catch((error: unknown) => ctx.report(error));
+        const refresh = async () => {
+          const status = await call<ICryptoStatus>({ op: 'status' });
+          ctx.state.update((s) => {
+            s.keys = status.keys;
+            s.active = { ...status.active };
+          });
+        };
+        return {
+          commands: {
+            encrypt: (data: string) => call<string>({ op: KEY_PURPOSE.ENCRYPT, data }),
+            decrypt: (token: string) => call<string>({ op: 'decrypt', token }),
+            hmac: (data: string) => call<string>({ op: KEY_PURPOSE.HMAC, data }),
+            verifyHmac: (data: string, tag: string) =>
+              call<boolean>({ op: 'verify-hmac', data, tag }),
+            sign: (data: string) => call<string>({ op: KEY_PURPOSE.SIGN, data }),
+            verify: (data: string, signature: string) =>
+              call<boolean>({ op: 'verify', data, signature }),
+            publicKey: () => call<JsonWebKey & { kid: string }>({ op: 'public-key' }),
+            hash: (data: string, algorithm?: THashAlgorithm) =>
+              call<string>({ op: 'hash', data, algorithm }),
+            async rotate(purpose: TKeyPurpose) {
+              const id = await call<string>({ op: 'rotate', purpose });
+              await refresh();
+              announce({ change: 'rotated', purpose, keyId: id });
+              return id;
+            },
+            async forget() {
+              await call<void>({ op: 'forget' });
+              await refresh();
+              announce({ change: 'forgotten', purpose: null, keyId: null });
+            },
           },
-          async forget() {
-            await call<void>({ op: 'forget' });
-            await refresh();
-            announce({ change: 'forgotten', purpose: null, keyId: null });
-          },
-        },
-        views: { state: ctx.state.readable },
-      };
-    },
-  });
+          views: { state: ctx.state.readable },
+        };
+      },
+    }),
+    options.features,
+  );
 }
