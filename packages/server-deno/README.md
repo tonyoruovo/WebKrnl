@@ -40,6 +40,7 @@ Deno.serve({ port: 8080 }, createDenoHandler(core, { fallback: (request) => app.
 - A request on `core.httpPath` goes to `core.handleHttp` (the HTTP fallback).
 - Another request goes to `fallback`, or gets `404`.
 - A request on `socketPath` without `upgrade: websocket` gets `426`.
+- Deno closes the upgrade request, so the binding gives the core a copy of its URL and headers (`authenticate` can still read a cookie).
 - Outside Deno, an upgrade throws `DenoRuntimeError`. The HTTP fallback works on any runtime with `Request` and `Response`.
 
 The package declares the few types of Deno that it uses, so it builds without the types of Deno.

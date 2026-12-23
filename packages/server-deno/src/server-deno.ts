@@ -67,6 +67,8 @@ export function createDenoHandler(
       if (request.headers.get('upgrade')?.toLowerCase() !== 'websocket') {
         return new Response('Expected a WebSocket upgrade.', { status: 426 });
       }
+      // Deno closes the request when it upgrades it: keep a copy of the URL and the headers.
+      const upgrade = new Request(request.url, { headers: request.headers });
       const { socket, response } = denoRuntime().upgradeWebSocket(request);
       // The connection starts at once, so no frame is lost before the `open` event.
       // What the core sends before that event waits in a queue.
@@ -77,7 +79,7 @@ export function createDenoHandler(
           send: (text) => (open ? socket.send(text) : void waiting.push(text)),
           close: (code, reason) => socket.close(code, reason),
         },
-        request,
+        upgrade,
       );
       socket.onopen = () => {
         open = true;
