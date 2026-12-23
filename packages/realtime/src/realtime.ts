@@ -35,6 +35,7 @@ import {
   type ISubsystemDefinition,
   type IProcessorDef,
   type IUnitContext,
+  every,
 } from '@webkrnl/core';
 
 import { createGlobalFeature } from './global';
@@ -46,7 +47,7 @@ import {
   AUTH_ID,
   SOCKET_PROCESSOR_ID,
 } from './realtime.const';
-import { every, startSocketWorker } from './realtime.io';
+import { startSocketWorker } from './realtime.io';
 import type {
   IRealtimeOptions,
   IRealtimeData,
@@ -260,16 +261,20 @@ export function createRealtime(
       });
 
       // Peers without news become offline.
-      const stopSweep = every(Math.min(presenceTimeoutMs, 10_000), () => {
-        const limit = Date.now() - presenceTimeoutMs;
-        const stale = Object.entries(ctx.state.get().presence).filter(
-          ([, p]) => p.status !== 'offline' && p.lastSeen < limit,
-        );
-        if (stale.length === 0) return;
-        ctx.state.update((s) => {
-          for (const [peer, p] of stale) s.presence[peer] = { ...p, status: 'offline' };
-        });
-      });
+      const stopSweep = every(
+        Math.min(presenceTimeoutMs, 10_000),
+        () => {
+          const limit = Date.now() - presenceTimeoutMs;
+          const stale = Object.entries(ctx.state.get().presence).filter(
+            ([, p]) => p.status !== 'offline' && p.lastSeen < limit,
+          );
+          if (stale.length === 0) return;
+          ctx.state.update((s) => {
+            for (const [peer, p] of stale) s.presence[peer] = { ...p, status: 'offline' };
+          });
+        },
+        { unref: true },
+      );
 
       let stopOnline: (() => void) | undefined;
       const stopGlobal = ctx.watch<IGlobalStateLike>(GLOBAL_STATE_ID, (globalState) => {

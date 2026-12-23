@@ -30,6 +30,8 @@ import {
   fromPortable,
   type IProcessorModule,
   type IProcessorScope,
+  after,
+  every,
 } from '@webkrnl/core';
 
 import type {
@@ -41,7 +43,7 @@ import type {
 } from '../realtime.types';
 
 import { SocketOperationError } from './socket.error';
-import { after, every, openWebSocket } from './socket.io';
+import { openWebSocket } from './socket.io';
 import type {
   ISocketProcessorOptions,
   TSocketRequest,
@@ -118,13 +120,17 @@ export function createSocketProcessor(
   const startHeartbeat = () => {
     stopHeartbeat();
     const c = config!;
-    stopPing = every(c.heartbeatMs, () => {
-      if (!send({ type: 'ping' }) || cancelPong) return;
-      cancelPong = after(c.heartbeatTimeoutMs, () => {
-        lastError = `No pong within ${c.heartbeatTimeoutMs} ms.`;
-        socket?.close(4000, 'heartbeat timeout');
-      });
-    });
+    stopPing = every(
+      c.heartbeatMs,
+      () => {
+        if (!send({ type: 'ping' }) || cancelPong) return;
+        cancelPong = after(c.heartbeatTimeoutMs, () => {
+          lastError = `No pong within ${c.heartbeatTimeoutMs} ms.`;
+          socket?.close(4000, 'heartbeat timeout');
+        });
+      },
+      { unref: true },
+    );
   };
 
   function open() {

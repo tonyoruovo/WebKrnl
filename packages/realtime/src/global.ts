@@ -36,6 +36,8 @@ import {
   type IUnitDefinition,
   type IPacketEnvelope,
   type IUnitContext,
+  every,
+  sleep,
 } from '@webkrnl/core';
 
 import {
@@ -48,7 +50,6 @@ import {
   AUTH_ID,
   GLOBAL_PROCESSOR_ID,
 } from './realtime.const';
-import { every, sleep } from './realtime.io';
 import type {
   ISocketBridge,
   IGlobalOptions,
@@ -389,7 +390,7 @@ export function createGlobalFeature(
         void load(0).catch((error: unknown) => ctx.report(error));
       });
       // Resend what waits too long for an acknowledgement.
-      const stopResend = every(Math.max(50, ackTimeoutMs / 2), () => void flush());
+      const stopResend = every(Math.max(50, ackTimeoutMs / 2), () => void flush(), { unref: true });
       // Sign-out (ARCHITECTURE §5.1): the outbox holds the envelopes of the user.
       const stopSignOut = watchSignOut(ctx, async () => {
         outbox.clear();
