@@ -74,6 +74,7 @@ import {
   type IFingerprint,
   type IPacketEnvelope,
   type IFingerprintTrail,
+  after,
 } from '@webkrnl/core';
 
 import {
@@ -86,7 +87,6 @@ import {
   AUTH_ID,
 } from './queue.const';
 import { QueueRejectedError } from './queue.error';
-import { after } from './queue.io';
 import type {
   IQueueOptions,
   IQueue,
