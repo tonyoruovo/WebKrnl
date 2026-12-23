@@ -23,11 +23,11 @@ export const CRYPTO_KEYS_CHANGED = 'crypto:keys-changed';
 export const DEFAULT_DATABASE = '__platform_crypto';
 
 /** @summary The algorithms of each purpose, for generation and import. @internal */
-export const ALGORITHMS = {
-  encrypt: { name: 'AES-GCM', length: 256 } as const,
-  hmac: { name: 'HMAC', hash: 'SHA-256' } as const,
-  sign: { name: 'ECDSA', namedCurve: 'P-256' } as const,
-};
+export const ALGORITHMS = Object.freeze({
+  encrypt: Object.freeze({ name: 'AES-GCM', length: 256 } as const),
+  hmac: Object.freeze({ name: 'HMAC', hash: 'SHA-256' } as const),
+  sign: Object.freeze({ name: 'ECDSA', namedCurve: 'P-256' } as const),
+});
 
 /**
  * @summary Every key purpose.
