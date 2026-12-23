@@ -1,6 +1,6 @@
 /**
  * @fileoverview
- * @summary The I/O of the Analytics subsystem: the HTTP send, the beacon, the page events, the online state of the browser and the timer.
+ * @summary The I/O of the Analytics subsystem: the HTTP send, the beacon, the page events, and the online state of the browser. The timer comes from `@webkrnl/core`.
  * @description
  * Every effect outside the process is in this file (conventions, C-09). A
  * function that starts something returns the function that stops it.
@@ -78,23 +78,6 @@ export function watchPage(handlers: { onOnline(): void; onHide(): void }): () =>
     removeEventListener('pagehide', onPageHide);
     removeEventListener('visibilitychange', onVisibility);
   };
-}
-
-/**
- * @summary Calls a function at a fixed interval.
- * @example
- * Example 1: The batch timer
- * ```ts
- * const stop = every(30_000, () => void flush());
- * ```
- * @param {number} ms The interval, in milliseconds.
- * @param {() => void} tick The function.
- * @returns {() => void} Stops the interval.
- * @public
- */
-export function every(ms: number, tick: () => void): () => void {
-  const timer = setInterval(tick, ms);
-  return () => clearInterval(timer);
 }
 
 /**

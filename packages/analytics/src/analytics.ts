@@ -30,7 +30,7 @@
  * @author MathAid
  */
 
-import { defineSubsystem, watchSignOut, type ISubsystemDefinition } from '@webkrnl/core';
+import { defineSubsystem, watchSignOut, type ISubsystemDefinition, every } from '@webkrnl/core';
 
 import {
   ANALYTICS_ID,
@@ -47,7 +47,7 @@ import {
   GLOBAL_STATE_ID,
   AUTH_ID,
 } from './analytics.const';
-import { every, postBatch, sendBeacon, watchPage, browserOnline } from './analytics.io';
+import { postBatch, sendBeacon, watchPage, browserOnline } from './analytics.io';
 import { assertAnalyticsOptions, isAnalyticsBatch } from './analytics.schema';
 import type {
   IAnalyticsBatch,
