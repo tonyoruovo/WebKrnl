@@ -40,7 +40,7 @@
 
 import { sleep } from '@webkrnl/core';
 
-import { STORAGE_KEY, TAB_IDENTITY_CHANNEL } from './global-state.const';
+import { STORAGE_KEY, TAB_IDENTITY_CHANNEL, DOM_EVENT } from './global-state.const';
 import { defaultSessionStorage, openChannel } from './global-state.io';
 import type {
   TTabIdStorage,
@@ -116,7 +116,7 @@ export async function resolveTabIdentity(options: ITabIdentityOptions = {}): Pro
       taken = true;
     }
   };
-  channel.addEventListener('message', onMessage);
+  channel.addEventListener(DOM_EVENT.MESSAGE, onMessage);
 
   // A stored id may belong to the tab this one was duplicated from.
   if (!minted) {
@@ -133,7 +133,7 @@ export async function resolveTabIdentity(options: ITabIdentityOptions = {}): Pro
       return id;
     },
     close() {
-      channel.removeEventListener('message', onMessage);
+      channel.removeEventListener(DOM_EVENT.MESSAGE, onMessage);
       channel.close();
     },
   };

@@ -4,6 +4,8 @@
  * @author MathAid
  */
 
+import { namedValues } from '@webkrnl/core';
+
 /**
  * @summary The id Global State registers under.
  * @constant {'global-state'}
@@ -43,4 +45,19 @@ export const PLATFORM_STATUSES = Object.freeze([
   'BUSY',
   'DEGRADED',
   'STOPPED',
+] as const);
+
+/**
+ * @summary The DOM events that Global State listens to, by name (C-06).
+ * @description The first argument of `addEventListener` and `removeEventListener`.
+ * @constant
+ * @internal
+ */
+export const DOM_EVENT = namedValues([
+  'message',
+  'offline',
+  'online',
+  'pagehide',
+  'pageshow',
+  'visibilitychange',
 ] as const);

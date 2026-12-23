@@ -38,6 +38,7 @@
  */
 
 import type { ILifecycleSnapshot } from '@webkrnl/core';
+import { UNIT_STATUS } from '@webkrnl/core';
 
 import type { IUnitSummary, TPlatformStatus } from './global-state.types';
 
@@ -81,14 +82,20 @@ export function summarizeUnits(
     initializing: 0,
   };
   for (const [id, { status, waitingFor }] of Object.entries(statuses)) {
-    if (id === excludeId || status === 'DESTROYING' || status === 'DESTROYED') continue;
+    if (id === excludeId || status === UNIT_STATUS.DESTROYING || status === UNIT_STATUS.DESTROYED)
+      continue;
     summary.total += 1;
-    if (status === 'READY' || status === 'BUSY' || status === 'DEGRADED') summary.running += 1;
-    if (status === 'BUSY') summary.busy += 1;
-    if (status === 'DEGRADED') summary.degraded += 1;
-    if (status === 'FAILED') summary.failed += 1;
-    if (status === 'INITIALIZING') summary.initializing += 1;
-    if (status === 'UNINITIALIZED') {
+    if (
+      status === UNIT_STATUS.READY ||
+      status === UNIT_STATUS.BUSY ||
+      status === UNIT_STATUS.DEGRADED
+    )
+      summary.running += 1;
+    if (status === UNIT_STATUS.BUSY) summary.busy += 1;
+    if (status === UNIT_STATUS.DEGRADED) summary.degraded += 1;
+    if (status === UNIT_STATUS.FAILED) summary.failed += 1;
+    if (status === UNIT_STATUS.INITIALIZING) summary.initializing += 1;
+    if (status === UNIT_STATUS.UNINITIALIZED) {
       if (waitingFor.length > 0) summary.waiting += 1;
       else summary.initializing += 1;
     }

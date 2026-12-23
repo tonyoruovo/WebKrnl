@@ -6,6 +6,7 @@
  * @author MathAid
  */
 
+import { DOM_EVENT } from './global-state.const';
 import type { IEnvironmentSource, ITabLocks, ITabPage } from './global-state.types';
 
 /**
@@ -44,13 +45,13 @@ export function createBrowserEnvironment(
     subscribe(listener) {
       const add = (scope as { addEventListener?: typeof addEventListener }).addEventListener;
       if (typeof add !== 'function') return () => {};
-      scope.addEventListener('online', listener);
-      scope.addEventListener('offline', listener);
-      documentRef?.addEventListener('visibilitychange', listener);
+      scope.addEventListener(DOM_EVENT.ONLINE, listener);
+      scope.addEventListener(DOM_EVENT.OFFLINE, listener);
+      documentRef?.addEventListener(DOM_EVENT.VISIBILITYCHANGE, listener);
       return () => {
-        scope.removeEventListener('online', listener);
-        scope.removeEventListener('offline', listener);
-        documentRef?.removeEventListener('visibilitychange', listener);
+        scope.removeEventListener(DOM_EVENT.ONLINE, listener);
+        scope.removeEventListener(DOM_EVENT.OFFLINE, listener);
+        documentRef?.removeEventListener(DOM_EVENT.VISIBILITYCHANGE, listener);
       };
     },
   };

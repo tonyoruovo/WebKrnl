@@ -33,6 +33,7 @@ import {
   DEFAULT_TAB_COUNT_INTERVAL_MS,
   LOCK_PREFIX,
   TAB_COUNT_CHANNEL,
+  DOM_EVENT,
 } from './global-state.const';
 import {
   defaultTabLocks,
@@ -146,14 +147,14 @@ export function createTabCounter(tabId: string, options: ITabCountOptions = {}):
     }
     set(peers.size + (shown ? 1 : 0));
   };
-  channel?.addEventListener('message', onMessage);
+  channel?.addEventListener(DOM_EVENT.MESSAGE, onMessage);
 
   const onVisibility = () => {
     if (visible()) void recount();
   };
-  page?.addEventListener('pagehide', hide);
-  page?.addEventListener('pageshow', show);
-  page?.addEventListener('visibilitychange', onVisibility);
+  page?.addEventListener(DOM_EVENT.PAGEHIDE, hide);
+  page?.addEventListener(DOM_EVENT.PAGESHOW, show);
+  page?.addEventListener(DOM_EVENT.VISIBILITYCHANGE, onVisibility);
   const stopTimer = locks
     ? every(
         options.intervalMs ?? DEFAULT_TAB_COUNT_INTERVAL_MS,
@@ -173,10 +174,10 @@ export function createTabCounter(tabId: string, options: ITabCountOptions = {}):
       hide();
       closed = true;
       stopTimer?.();
-      page?.removeEventListener('pagehide', hide);
-      page?.removeEventListener('pageshow', show);
-      page?.removeEventListener('visibilitychange', onVisibility);
-      channel?.removeEventListener('message', onMessage);
+      page?.removeEventListener(DOM_EVENT.PAGEHIDE, hide);
+      page?.removeEventListener(DOM_EVENT.PAGESHOW, show);
+      page?.removeEventListener(DOM_EVENT.VISIBILITYCHANGE, onVisibility);
+      channel?.removeEventListener(DOM_EVENT.MESSAGE, onMessage);
       // Let the last message leave before the channel closes.
       later(() => channel?.close());
     },

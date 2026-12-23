@@ -5,7 +5,7 @@
  */
 
 import type { TImportance } from '@webkrnl/core';
-import { isOneOf } from '@webkrnl/core';
+import { isOneOf, IMPORTANCE } from '@webkrnl/core';
 
 import { PLATFORM_STATUSES } from './global-state.const';
 import type { TPlatformStatus } from './global-state.types';
@@ -35,9 +35,9 @@ import type { TPlatformStatus } from './global-state.types';
  */
 export function canAccept(status: TPlatformStatus, importance: TImportance): boolean {
   if (status === 'STOPPED') return false;
-  if (importance === 'CRITICAL') return true;
+  if (importance === IMPORTANCE.CRITICAL) return true;
   if (status === 'BUSY') return false;
-  if (status === 'DEGRADED' && importance === 'LOW') return false;
+  if (status === 'DEGRADED' && importance === IMPORTANCE.LOW) return false;
   return true;
 }
 

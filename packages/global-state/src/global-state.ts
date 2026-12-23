@@ -40,6 +40,7 @@
  */
 
 import { defineSubsystem, type ISubsystemDefinition, type TImportance } from '@webkrnl/core';
+import { SCOPE, SUBSYSTEM_KIND } from '@webkrnl/core';
 
 import { GLOBAL_STATE_ID } from './global-state.const';
 import { createBrowserEnvironment } from './global-state.io';
@@ -93,8 +94,8 @@ export function createGlobalState(
 
   return defineSubsystem({
     id: GLOBAL_STATE_ID,
-    scope: 'tab',
-    kind: 'centralized',
+    scope: SCOPE.TAB,
+    kind: SUBSYSTEM_KIND.CENTRALIZED,
     state: {
       initial: {
         status: 'INITIALIZING',
