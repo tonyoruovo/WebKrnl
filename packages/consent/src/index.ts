@@ -43,7 +43,7 @@ export {
   CONSENT_SYNC,
   NECESSARY,
 } from './consent.const';
-export { isConsentGranted } from './consent.schema';
+export { isConsentGranted, isConsentRecord, assertConsentRecord } from './consent.schema';
 export { DEFAULT_CATEGORIES, createConsent, mergeConsentRecords } from './consent';
 export type {
   TConsentChange,
@@ -53,3 +53,4 @@ export type {
   IConsentRecord,
 } from './consent.types';
 export { ConsentCategoryError } from './consent.error';
+export { createConsentRecord } from './consent.utils';

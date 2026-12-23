@@ -4,6 +4,8 @@
  * @author MathAid
  */
 
+import { ValidationError, isPOJO } from '@webkrnl/core';
+
 import { NECESSARY } from './consent.const';
 import type { IConsentRecord } from './consent.types';
 
@@ -42,4 +44,56 @@ export function isConsentGranted(
   if (category === NECESSARY) return true;
   const record = records[category];
   return record !== undefined && record.granted && record.policyVersion === policyVersion;
+}
+
+/**
+ * @summary Tells whether a value is an {@linkcode IConsentRecord}.
+ * @description Consent saves the record of each decision in Storage. Check a value that comes from outside the program before you use it.
+ * @example
+ * Example 1: A valid value
+ * ```ts
+ * isConsentRecord(createConsentRecord({ category: 'analytics', granted: true, timestamp: 1 })); // true
+ * ```
+ * @example
+ * Example 2: A damaged value
+ * ```ts
+ * isConsentRecord({ category: 'analytics', granted: 'yes', timestamp: 1, policyVersion: 1 }); // false
+ * ```
+ * @param {unknown} value The value to test.
+ * @returns {boolean} `true` when `value` is a valid {@linkcode IConsentRecord}.
+ * @public
+ */
+export function isConsentRecord(value: unknown): value is IConsentRecord {
+  return (
+    isPOJO(value) &&
+    typeof value.category === 'string' &&
+    value.category.length > 0 &&
+    typeof value.granted === 'boolean' &&
+    typeof value.timestamp === 'number' &&
+    Number.isFinite(value.timestamp) &&
+    value.timestamp >= 0 &&
+    Number.isInteger(value.policyVersion) &&
+    (value.policyVersion as number) >= 0
+  );
+}
+
+/**
+ * @summary Throws when a value is not an {@linkcode IConsentRecord}.
+ * @example
+ * Example 1: Checking a value that comes from outside
+ * ```ts
+ * assertConsentRecord(value); // value is now typed as IConsentRecord
+ * ```
+ * @example
+ * Example 2: A damaged value
+ * ```ts
+ * assertConsentRecord({ category: 'analytics', granted: 'yes', timestamp: 1, policyVersion: 1 }); // throws ValidationError
+ * ```
+ * @param {unknown} value The value to check.
+ * @returns {void} Nothing. After the call, TypeScript treats `value` as an {@linkcode IConsentRecord}.
+ * @throws {ValidationError} When `value` is not a valid {@linkcode IConsentRecord}.
+ * @public
+ */
+export function assertConsentRecord(value: unknown): asserts value is IConsentRecord {
+  if (!isConsentRecord(value)) throw new ValidationError('IConsentRecord');
 }
