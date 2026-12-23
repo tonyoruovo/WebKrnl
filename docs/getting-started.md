@@ -30,7 +30,7 @@ Each app has `src/platform.ts` (one `createPlatform` call), `src/main.ts`, trans
 To try the scaffolder against a checkout of this repository, use `--local`:
 
 ```bash
-node packages/create/src/cli.ts ../try-webkrnl --template vanilla --local .
+node packages/create/src/cli/cli.ts ../try-webkrnl --template vanilla --local .
 cd ../try-webkrnl && pnpm install && pnpm dev
 ```
 

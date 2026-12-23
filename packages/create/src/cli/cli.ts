@@ -6,7 +6,7 @@
  * @description
  * `npm init @webkrnl <folder>` runs the package `@webkrnl/create`, which runs
  * this file (docs/ARCHITECTURE.md §22.4). In this monorepo, run it with Node
- * directly: `node packages/create/src/cli.ts my-app --local .`.
+ * directly: `node packages/create/src/cli/cli.ts my-app --local .`.
  *
  * @example
  * From a terminal
@@ -17,8 +17,8 @@
  * @author MathAid
  */
 
-import { HELP } from './create.const.ts';
-import { parseArguments, scaffold, nextSteps } from './scaffold.ts';
+import { HELP } from '../create.const.ts';
+import { parseArguments, scaffold, nextSteps } from '../create.ts';
 
 try {
   const options = parseArguments(process.argv.slice(2));

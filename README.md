@@ -154,7 +154,7 @@ pnpm docs:site       # TypeDoc into docs-site/
 Try an app against this checkout:
 
 ```bash
-node packages/create/src/cli.ts ../try-webkrnl --template vue --local .
+node packages/create/src/cli/cli.ts ../try-webkrnl --template vue --local .
 ```
 
 Changes are in [`CHANGELOG.md`](CHANGELOG.md).

@@ -42,7 +42,7 @@ Each app has:
 ## In this monorepo
 
 ```bash
-node packages/create/src/cli.ts ../try-webkrnl --template vanilla --local .
+node packages/create/src/cli/cli.ts ../try-webkrnl --template vanilla --local .
 cd ../try-webkrnl && pnpm install && pnpm dev
 ```
 
