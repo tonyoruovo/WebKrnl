@@ -214,7 +214,10 @@ export function createConsent(
       const records = () => ctx.state.get().records;
       const granted = (category: string) => isConsentGranted(records(), category, policyVersion);
 
-      /** Applies decisions, broadcasts the changes, and returns them. */
+      /**
+       * Applies decisions, broadcasts the changes, and returns them.
+       * @throws {ConsentCategoryError} For a consent category that the configuration does not allow.
+       */
       const decide = (decisions: Readonly<Record<string, boolean>>): TConsentChange[] => {
         for (const category of Object.keys(decisions)) {
           if (!categories.includes(category)) {
