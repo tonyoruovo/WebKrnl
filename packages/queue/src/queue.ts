@@ -75,6 +75,7 @@ import {
   type IPacketEnvelope,
   type IFingerprintTrail,
   after,
+  withFeatures,
 } from '@webkrnl/core';
 import { DEPENDENCY_KIND, IMPORTANCE, LOG_LEVEL, SCOPE, SUBSYSTEM_KIND } from '@webkrnl/core';
 
@@ -119,7 +120,7 @@ function retryableStatusSet(): ReadonlySet<string> {
   return (retryableStatuses ??= new Set(['UNINITIALIZED', 'INITIALIZING', 'SUSPENDED', 'FAILED']));
 }
 
-/** @summary Statuses of a target that will never run again. @internal */
+/** @summary Statuses of a target that will not run again by itself: destroyed, or switched off on purpose. @internal */
 let finalStatuses: ReadonlySet<string> | undefined;
 
 /**
@@ -128,7 +129,7 @@ let finalStatuses: ReadonlySet<string> | undefined;
  * @returns {ReadonlySet<string>} The value.
  */
 function finalStatusSet(): ReadonlySet<string> {
-  return (finalStatuses ??= new Set(['DESTROYING', 'DESTROYED']));
+  return (finalStatuses ??= new Set(['DISABLED', 'DESTROYING', 'DESTROYED']));
 }
 
 /**
@@ -463,160 +464,170 @@ export function createQueue(options: IQueueOptions = {}): IQueue {
   }
 
   const readable = { readable: true } as const;
-  const subsystem = defineSubsystem({
-    id: QUEUE_ID,
-    scope: SCOPE.TAB,
-    kind: SUBSYSTEM_KIND.CENTRALIZED,
-    requires: [
-      { target: GLOBAL_STATE_ID, kind: DEPENDENCY_KIND.OPTIONAL },
-      { target: STORAGE_ID, kind: DEPENDENCY_KIND.OPTIONAL },
-      { target: AUTH_ID, kind: DEPENDENCY_KIND.OPTIONAL },
-    ],
-    state: {
-      initial: {
-        depth: 0,
-        inFlight: 0,
-        retrying: 0,
-        deadLetters: 0,
-        completed: 0,
-        failed: 0,
-        rejected: 0,
-        duplicates: 0,
-      } as IQueueData,
-      policy: {
-        depth: readable,
-        inFlight: readable,
-        retrying: readable,
-        deadLetters: readable,
-        completed: readable,
-        failed: readable,
-        rejected: readable,
-        duplicates: readable,
+  const subsystem = withFeatures(
+    defineSubsystem({
+      id: QUEUE_ID,
+      scope: SCOPE.TAB,
+      kind: SUBSYSTEM_KIND.CENTRALIZED,
+      requires: [
+        { target: GLOBAL_STATE_ID, kind: DEPENDENCY_KIND.OPTIONAL },
+        { target: STORAGE_ID, kind: DEPENDENCY_KIND.OPTIONAL },
+        { target: AUTH_ID, kind: DEPENDENCY_KIND.OPTIONAL },
+      ],
+      state: {
+        initial: {
+          depth: 0,
+          inFlight: 0,
+          retrying: 0,
+          deadLetters: 0,
+          completed: 0,
+          failed: 0,
+          rejected: 0,
+          duplicates: 0,
+        } as IQueueData,
+        policy: {
+          depth: readable,
+          inFlight: readable,
+          retrying: readable,
+          deadLetters: readable,
+          completed: readable,
+          failed: readable,
+          rejected: readable,
+          duplicates: readable,
+        },
       },
-    },
-    init(ctx) {
-      now = options.now ?? (() => ctx.now());
-      ids = options.ids ?? (() => ctx.ids());
-      random = options.random ?? (() => ctx.random());
-      context = ctx;
-      stopped = false;
-      suspended = false;
-      pump();
-      // With Storage, dead letters survive a reload: load the stored ones, then store new ones.
-      const stopStorage =
-        options.persistDeadLetters === false
-          ? () => {}
-          : ctx.watch<ICollectionSource>(STORAGE_ID, (storage) => {
-              // A unit with the id `storage` that is not Storage (a test double) has no collections.
-              if (typeof storage?.commands?.collection !== 'function') {
-                stored = null;
-                sink.unbind();
-                return;
-              }
-              const collection = storage.commands.collection<IDeadLetter>({
-                name: DEAD_LETTER_COLLECTION,
-                maxEntries: deadLetterCapacity,
+      init(ctx) {
+        now = options.now ?? (() => ctx.now());
+        ids = options.ids ?? (() => ctx.ids());
+        random = options.random ?? (() => ctx.random());
+        context = ctx;
+        stopped = false;
+        suspended = false;
+        pump();
+        // With Storage, dead letters survive a reload: load the stored ones, then store new ones.
+        const stopStorage =
+          options.persistDeadLetters === false
+            ? () => {}
+            : ctx.watch<ICollectionSource>(STORAGE_ID, (storage) => {
+                // A unit with the id `storage` that is not Storage (a test double) has no collections.
+                if (typeof storage?.commands?.collection !== 'function') {
+                  stored = null;
+                  sink.unbind();
+                  return;
+                }
+                const collection = storage.commands.collection<IDeadLetter>({
+                  name: DEAD_LETTER_COLLECTION,
+                  maxEntries: deadLetterCapacity,
+                });
+                stored = collection;
+                collection
+                  .entries()
+                  .then((rows) => {
+                    const current = deadLetters.view.getSnapshot();
+                    const known = new Set(current.map((l) => l.envelope.metadata.messageId));
+                    const restored = rows
+                      .map((row) => row.value)
+                      .filter((letter) => !known.has(letter.envelope.metadata.messageId));
+                    if (restored.length > 0) {
+                      deadLetters.set([...restored, ...current].slice(-deadLetterCapacity));
+                      counters();
+                    }
+                    return sink.bind((letter) =>
+                      collection.set(letter.envelope.metadata.messageId, letter),
+                    );
+                  })
+                  .catch((error: unknown) => ctx.report(error));
               });
-              stored = collection;
-              collection
-                .entries()
-                .then((rows) => {
-                  const current = deadLetters.view.getSnapshot();
-                  const known = new Set(current.map((l) => l.envelope.metadata.messageId));
-                  const restored = rows
-                    .map((row) => row.value)
-                    .filter((letter) => !known.has(letter.envelope.metadata.messageId));
-                  if (restored.length > 0) {
-                    deadLetters.set([...restored, ...current].slice(-deadLetterCapacity));
-                    counters();
-                  }
-                  return sink.bind((letter) =>
-                    collection.set(letter.envelope.metadata.messageId, letter),
-                  );
-                })
-                .catch((error: unknown) => ctx.report(error));
-            });
-      // Sign-out (ARCHITECTURE §5.1): dead letters carry the payloads of the user.
-      const stopSignOut = watchSignOut(ctx, async () => {
-        deadLetters.set([]);
-        sink.clear();
-        counters();
-        await stored?.clear();
-      });
-      return () => {
-        stopSignOut();
-        stopStorage();
-        stored = null;
-        stopped = true;
-        drain();
-        counters();
-        context = null;
-      };
-    },
-    suspend() {
-      suspended = true;
-    },
-    resume() {
-      suspended = false;
-      pump();
-    },
-    control: (ctx) => ({
-      commands: {
-        replay(messageId: string): boolean {
-          const letters = deadLetters.view.getSnapshot();
-          const letter = letters.find((l) => l.envelope.metadata.messageId === messageId);
-          if (!letter) return false;
-          const kernel = lastKernel;
-          if (!kernel) return false;
-          deadLetters.set(letters.filter((l) => l !== letter));
-          stored?.delete(messageId).catch((error: unknown) => ctx.report(error));
-          const { ttl: _ttl, ...metadata } = letter.envelope.metadata;
-          const envelope: IPacketEnvelope = {
-            ...letter.envelope,
-            metadata: { ...metadata, timestamp: now() },
-            fingerprints: appendFingerprint(letter.envelope.fingerprints, fingerprint('replayed')),
-          };
+        // Sign-out (ARCHITECTURE §5.1): dead letters carry the payloads of the user.
+        const stopSignOut = watchSignOut(ctx, async () => {
+          deadLetters.set([]);
+          sink.clear();
           counters();
-          // The original caller is gone: the outcome is recorded in `trails` (and `deadLetters` again).
-          route(kernel, envelope, false).catch(() => undefined);
-          return true;
-        },
-        bindDeadLetterSink: (deadLetterSink: (letter: IDeadLetter) => void | Promise<void>) =>
-          sink.bind(deadLetterSink),
-        unbindDeadLetterSink: () => sink.unbind(),
-        async ingest(envelope: IPacketEnvelope): Promise<boolean> {
-          const kernel = lastKernel;
-          if (!kernel || stopped)
-            throw new QueueRejectedError('stopped', envelope.metadata.messageId);
-          const { metadata } = envelope;
-          if (
-            metadata.target !== null ||
-            metadata.scope === SCOPE.PAGE ||
-            metadata.scope === SCOPE.TAB
-          ) {
-            refuse(envelope, 'scope', 'Only Window and Global broadcasts arrive from other tabs.');
-          }
-          if (dedupe.seen(metadata.messageId)) {
-            ctx.state.update((s) => void s.duplicates++);
-            return false;
-          }
-          // A receiver starts its own trail on the same trace (ARCHITECTURE §9.4).
-          const received: IPacketEnvelope = {
-            ...envelope,
-            metadata: { ...metadata, spanId: ids(), parentSpanId: metadata.spanId },
-            fingerprints: { entries: [], dropped: 0 },
-          };
-          await route(kernel, received, false, true);
-          return true;
-        },
-        observe(observer: (settled: ISettledPacket) => void) {
-          observers.add(observer);
-          return () => void observers.delete(observer);
-        },
+          await stored?.clear();
+        });
+        return () => {
+          stopSignOut();
+          stopStorage();
+          stored = null;
+          stopped = true;
+          drain();
+          counters();
+          context = null;
+        };
       },
-      views: { state: ctx.state.readable, trails: trails.view, deadLetters: deadLetters.view },
+      suspend() {
+        suspended = true;
+      },
+      resume() {
+        suspended = false;
+        pump();
+      },
+      control: (ctx) => ({
+        commands: {
+          replay(messageId: string): boolean {
+            const letters = deadLetters.view.getSnapshot();
+            const letter = letters.find((l) => l.envelope.metadata.messageId === messageId);
+            if (!letter) return false;
+            const kernel = lastKernel;
+            if (!kernel) return false;
+            deadLetters.set(letters.filter((l) => l !== letter));
+            stored?.delete(messageId).catch((error: unknown) => ctx.report(error));
+            const { ttl: _ttl, ...metadata } = letter.envelope.metadata;
+            const envelope: IPacketEnvelope = {
+              ...letter.envelope,
+              metadata: { ...metadata, timestamp: now() },
+              fingerprints: appendFingerprint(
+                letter.envelope.fingerprints,
+                fingerprint('replayed'),
+              ),
+            };
+            counters();
+            // The original caller is gone: the outcome is recorded in `trails` (and `deadLetters` again).
+            route(kernel, envelope, false).catch(() => undefined);
+            return true;
+          },
+          bindDeadLetterSink: (deadLetterSink: (letter: IDeadLetter) => void | Promise<void>) =>
+            sink.bind(deadLetterSink),
+          unbindDeadLetterSink: () => sink.unbind(),
+          async ingest(envelope: IPacketEnvelope): Promise<boolean> {
+            const kernel = lastKernel;
+            if (!kernel || stopped)
+              throw new QueueRejectedError('stopped', envelope.metadata.messageId);
+            const { metadata } = envelope;
+            if (
+              metadata.target !== null ||
+              metadata.scope === SCOPE.PAGE ||
+              metadata.scope === SCOPE.TAB
+            ) {
+              refuse(
+                envelope,
+                'scope',
+                'Only Window and Global broadcasts arrive from other tabs.',
+              );
+            }
+            if (dedupe.seen(metadata.messageId)) {
+              ctx.state.update((s) => void s.duplicates++);
+              return false;
+            }
+            // A receiver starts its own trail on the same trace (ARCHITECTURE §9.4).
+            const received: IPacketEnvelope = {
+              ...envelope,
+              metadata: { ...metadata, spanId: ids(), parentSpanId: metadata.spanId },
+              fingerprints: { entries: [], dropped: 0 },
+            };
+            await route(kernel, received, false, true);
+            return true;
+          },
+          observe(observer: (settled: ISettledPacket) => void) {
+            observers.add(observer);
+            return () => void observers.delete(observer);
+          },
+        },
+        views: { state: ctx.state.readable, trails: trails.view, deadLetters: deadLetters.view },
+      }),
     }),
-  });
+    options.features,
+  );
 
   return {
     subsystem,

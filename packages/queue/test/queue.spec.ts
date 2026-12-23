@@ -295,6 +295,20 @@ describe('retries and dead letters', () => {
     control.commands.unbindDeadLetterSink();
   });
 
+  it('dead-letters a packet for a disabled target at once', async () => {
+    const { kernel, port, control } = await setup({
+      options: { retry: { baseMs: 1, strategy: 'exponential', retries: 2 } },
+    });
+    await kernel.unit('echo').disable();
+    await expect(port.send({ eventId: 'ping', payload: 1, target: 'echo' })).rejects.toThrow(
+      UnitUnavailableError,
+    );
+    expect(control.views.deadLetters.getSnapshot()[0]).toMatchObject({
+      reason: 'undeliverable',
+      attempts: 1,
+    });
+  });
+
   it('dead-letters an expired packet', async () => {
     let t = 0;
     const { port, control } = await setup({ now: () => t });

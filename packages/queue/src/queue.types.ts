@@ -5,17 +5,18 @@
  */
 
 import type {
-  ISubsystemDefinition,
-  Kernel,
-  IPacketRouter,
+  IControlInterface,
+  IFingerprintTrail,
   IPacketEnvelope,
-  TImportance,
-  IView,
-  TBackoffStrategy,
+  IPacketRouter,
   IRetryOptions,
   IScheduler,
-  IFingerprintTrail,
-  IControlInterface,
+  ISubsystemDefinition,
+  IUnitDefinition,
+  IView,
+  Kernel,
+  TBackoffStrategy,
+  TImportance,
 } from '@webkrnl/core';
 
 import type { REJECTION_REASONS, DEAD_LETTER_REASONS, SETTLE_OUTCOMES } from './queue.const';
@@ -292,6 +293,13 @@ export interface IQueueOptions {
    * @description The default is 1000.
    */
   readonly dedupeCapacity?: number;
+  /**
+   * @summary Extra features of the subsystem (ARCHITECTURE §24.5).
+   * @description A feature brings its own state, processors and features. It
+   * cannot replace a built-in feature (`FeatureConflictError`). To switch a
+   * built-in feature off, use the kernel option `disabled`.
+   */
+  readonly features?: readonly IUnitDefinition[];
 }
 
 /**
@@ -580,7 +588,7 @@ export interface IQueueControl {
     /**
      * @summary The counters of the Queue.
      */
-    readonly state: IView<Partial<IQueueData>>;
+    readonly state: IView<IQueueData>;
     /**
      * @summary The last settled packets, oldest first.
      * @description The view keeps `trailHistory` packets.
