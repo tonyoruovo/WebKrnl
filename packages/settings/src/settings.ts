@@ -39,7 +39,7 @@ import {
 } from '@webkrnl/core';
 import { DEPENDENCY_KIND, IMPORTANCE, SCOPE, SUBSYSTEM_KIND } from '@webkrnl/core';
 
-import { optimisticUpdate } from './optimistic';
+import { optimisticUpdate } from './optimistic/optimistic';
 import {
   SETTINGS_ID,
   SETTINGS_CHANGED,
