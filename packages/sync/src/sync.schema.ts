@@ -3,7 +3,7 @@
  * @summary The validators of `@webkrnl/sync`.
  * @author MathAid
  */
-import { isOneOf } from '@webkrnl/core';
+import { isOneOf, ValidationError, isPOJO } from '@webkrnl/core';
 
 import {
   CHANGE_OPS,
@@ -20,6 +20,8 @@ import type {
   TSyncStatus,
   TRemoteChangeOp,
   TConflictChoice,
+  IChange,
+  IRemoteChange,
 } from './sync.types';
 
 /**
@@ -175,4 +177,115 @@ export function isRemoteChangeOp(value: unknown): value is TRemoteChangeOp {
  */
 export function isConflictChoice(value: unknown): value is TConflictChoice {
   return isOneOf(CONFLICT_CHOICES, value);
+}
+
+/**
+ * @summary Tells whether a value is an {@linkcode IChange}.
+ * @description Sync keeps each change in its outbox in Storage until the server accepts it. Check a value that comes from outside the program before you use it.
+ * @example
+ * Example 1: A valid value
+ * ```ts
+ * isChange(createChange({ id: 'c1', entity: 'notes', entityId: 'n1', op: 'update', data: { text: 'hi' }, createdAt: 1, seq: 1 })); // true
+ * ```
+ * @example
+ * Example 2: A damaged value
+ * ```ts
+ * isChange({ id: 'c1', entity: 'notes', entityId: 'n1', op: 'patch', data: null, createdAt: 1, seq: 1, attempts: 0, state: 'waiting', force: false, error: null }); // false
+ * ```
+ * @param {unknown} value The value to test.
+ * @returns {boolean} `true` when `value` is a valid {@linkcode IChange}.
+ * @public
+ */
+export function isChange(value: unknown): value is IChange {
+  return (
+    isPOJO(value) &&
+    typeof value.id === 'string' &&
+    value.id.length > 0 &&
+    typeof value.entity === 'string' &&
+    value.entity.length > 0 &&
+    typeof value.entityId === 'string' &&
+    value.entityId.length > 0 &&
+    isChangeOp(value.op) &&
+    'data' in value &&
+    typeof value.createdAt === 'number' &&
+    Number.isFinite(value.createdAt) &&
+    value.createdAt >= 0 &&
+    Number.isInteger(value.seq) &&
+    (value.seq as number) >= 0 &&
+    Number.isInteger(value.attempts) &&
+    (value.attempts as number) >= 0 &&
+    isChangeState(value.state) &&
+    typeof value.force === 'boolean' &&
+    (value.error === null || typeof value.error === 'string') &&
+    (value.remote === undefined || true)
+  );
+}
+
+/**
+ * @summary Throws when a value is not an {@linkcode IChange}.
+ * @example
+ * Example 1: Checking a value that comes from outside
+ * ```ts
+ * assertChange(value); // value is now typed as IChange
+ * ```
+ * @example
+ * Example 2: A damaged value
+ * ```ts
+ * assertChange({ id: 'c1', entity: 'notes', entityId: 'n1', op: 'patch', data: null, createdAt: 1, seq: 1, attempts: 0, state: 'waiting', force: false, error: null }); // throws ValidationError
+ * ```
+ * @param {unknown} value The value to check.
+ * @returns {void} Nothing. After the call, TypeScript treats `value` as an {@linkcode IChange}.
+ * @throws {ValidationError} When `value` is not a valid {@linkcode IChange}.
+ * @public
+ */
+export function assertChange(value: unknown): asserts value is IChange {
+  if (!isChange(value)) throw new ValidationError('IChange');
+}
+
+/**
+ * @summary Tells whether a value is an {@linkcode IRemoteChange}.
+ * @description The server sends the remote changes to Sync when it pulls. Check a value that comes from outside the program before you use it.
+ * @example
+ * Example 1: A valid value
+ * ```ts
+ * isRemoteChange(createRemoteChange({ entityId: 'n1', op: 'upsert', data: { text: 'hi' } })); // true
+ * ```
+ * @example
+ * Example 2: A damaged value
+ * ```ts
+ * isRemoteChange({ entityId: 'n1', op: 'create' }); // false
+ * ```
+ * @param {unknown} value The value to test.
+ * @returns {boolean} `true` when `value` is a valid {@linkcode IRemoteChange}.
+ * @public
+ */
+export function isRemoteChange(value: unknown): value is IRemoteChange {
+  return (
+    isPOJO(value) &&
+    typeof value.entityId === 'string' &&
+    value.entityId.length > 0 &&
+    isRemoteChangeOp(value.op) &&
+    (value.data === undefined || true)
+  );
+}
+
+/**
+ * @summary Throws when a value is not an {@linkcode IRemoteChange}.
+ * @example
+ * Example 1: Checking a value that comes from outside
+ * ```ts
+ * assertRemoteChange(value); // value is now typed as IRemoteChange
+ * ```
+ * @example
+ * Example 2: A damaged value
+ * ```ts
+ * assertRemoteChange({ entityId: 'n1', op: 'create' }); // throws ValidationError
+ * ```
+ * @param {unknown} value The value to check.
+ * @returns {void} Nothing. After the call, TypeScript treats `value` as an {@linkcode IRemoteChange}.
+ * @throws {ValidationError} When `value` is not a valid {@linkcode IRemoteChange}.
+ * @public
+ */
+export function assertRemoteChange(value: unknown): asserts value is IRemoteChange {
+  if (!isRemoteChange(value)) throw new ValidationError('IRemoteChange');
 }

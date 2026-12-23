@@ -43,6 +43,10 @@ export {
   isSyncStatus,
   isRemoteChangeOp,
   isConflictChoice,
+  isChange,
+  assertChange,
+  isRemoteChange,
+  assertRemoteChange,
 } from './sync.schema';
 export { createSync } from './sync';
 export type {
@@ -68,3 +72,4 @@ export type {
   TConflictChoice,
 } from './sync.types';
 export { SyncNetworkUnavailableError } from './sync.error';
+export { createChange, createRemoteChange } from './sync.utils';
