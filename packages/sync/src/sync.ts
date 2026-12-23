@@ -99,8 +99,9 @@ import type {
 export function createSync(
   options: ISyncOptions = {},
 ): ISubsystemDefinition<ISyncData, ISyncControl> {
-  const now = options.now ?? Date.now;
-  const ids = options.ids ?? (() => crypto.randomUUID());
+  // The `now` option wins. Otherwise `init` binds the clock of the kernel (CC-09).
+  let now: () => number = options.now ?? Date.now;
+  let ids: () => string = options.ids ?? (() => crypto.randomUUID());
   const name = options.name ?? 'default';
   const entities = new Map<string, IEntityDefinition<unknown>>();
   const cursors = new Map<string, string | null>();
@@ -420,6 +421,8 @@ export function createSync(
     },
 
     init(ctx) {
+      now = options.now ?? (() => ctx.now());
+      ids = options.ids ?? (() => ctx.ids());
       context = ctx;
       const setEnvironment = (next: { online: boolean; visible: boolean }) => {
         const cameOnline = next.online && !online;
