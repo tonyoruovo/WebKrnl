@@ -1,13 +1,14 @@
 /// <reference types="node" />
 /**
  * @fileoverview
- * @summary The I/O of `@webkrnl/create`: the template folder, the version of the package, and the files of the new app.
- * @description Every file-system call of the scaffolder is in this file (conventions, C-09).
+ * @summary The I/O of `@webkrnl/create`: the template folder, the version of the package, the files of the new app, and the question in the terminal.
+ * @description Every file-system and terminal call of the scaffolder is in this file (conventions, C-09).
  * @author MathAid
  */
 import { existsSync, readFileSync } from 'node:fs';
 import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { createInterface } from 'node:readline/promises';
 import { fileURLToPath } from 'node:url';
 
 /**
@@ -83,4 +84,38 @@ export async function copyFile(
   const content = await readFile(source);
   const binary = content.includes(0);
   await writeFile(destination, binary ? content : transform(content.toString('utf8')));
+}
+
+/**
+ * @summary Asks the user for the URL of the reachability probe, when a terminal can answer.
+ * @description
+ * Without a terminal (CI, a script), it returns `undefined` at once, and the
+ * scaffolder uses `DEFAULT_PROBE_URL`. An empty answer also keeps the
+ * default. An answer that `check` refuses is asked again.
+ * @param {string} fallback The default, to show in the question.
+ * @param {(url: string) => string | null} check Finds what is wrong with an answer.
+ * @returns {Promise<string | undefined>} The URL, or `undefined` for the default.
+ * @internal
+ */
+export async function askProbeUrl(
+  fallback: string,
+  check: (url: string) => string | null,
+): Promise<string | undefined> {
+  if (!process.stdin.isTTY || !process.stdout.isTTY) return undefined;
+  const terminal = createInterface({ input: process.stdin, output: process.stdout });
+  try {
+    for (;;) {
+      const answer = (
+        await terminal.question(
+          `The URL that the reachability probe requests (the health endpoint of your server).\nPress Enter for ${fallback}: `,
+        )
+      ).trim();
+      if (!answer) return undefined;
+      const problem = check(answer);
+      if (!problem) return answer;
+      console.log(`Not valid: ${problem}`);
+    }
+  } finally {
+    terminal.close();
+  }
 }

@@ -17,7 +17,9 @@
  * @author MathAid
  */
 
-import { HELP } from '../create.const.ts';
+import { DEFAULT_PROBE_URL, HELP } from '../create.const.ts';
+import { askProbeUrl } from '../create.io.ts';
+import { probeUrlProblem } from '../create.schema.ts';
 import { parseArguments, scaffold, nextSteps } from '../create.ts';
 
 try {
@@ -25,7 +27,9 @@ try {
   if ('help' in options) {
     console.log(HELP);
   } else {
-    const result = await scaffold(options);
+    // Without --probe-url, ask in a terminal. Enter, or no terminal, keeps the default.
+    const probeUrl = options.probeUrl ?? (await askProbeUrl(DEFAULT_PROBE_URL, probeUrlProblem));
+    const result = await scaffold({ ...options, ...(probeUrl ? { probeUrl } : {}) });
     console.log(nextSteps(result, process.cwd(), options.local !== undefined));
   }
 } catch (error) {

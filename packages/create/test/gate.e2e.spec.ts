@@ -33,6 +33,7 @@ const REPO = fileURLToPath(new URL('../../../', import.meta.url));
 const ROOT = join(tmpdir(), `webkrnl-gate-${Date.now()}`);
 const TEMPLATES: readonly TTemplate[] = ['vue', 'vanilla'];
 const PORTS: Record<TTemplate, number> = { vue: 41730, vanilla: 41731 };
+const PROBE_URL = 'https://health.example.test/health';
 
 interface PreviewServer {
   close(): Promise<void>;
@@ -68,7 +69,9 @@ beforeAll(async () => {
   mkdirSync(ROOT, { recursive: true });
   for (const template of TEMPLATES) {
     const directory = join(ROOT, `gate-${template}`);
-    await scaffold({ directory, template, local: REPO });
+    // The probe refuses localhost, so the gate gives a public-looking URL and answers it with
+    // Playwright (context.route below).
+    await scaffold({ directory, template, local: REPO, probeUrl: PROBE_URL });
     const install = pnpm(directory, ['install']);
     if (install.code !== 0)
       throw new Error(`pnpm install failed for ${template}:\n${install.output}`);
@@ -128,6 +131,7 @@ for (const installation of selectInstallations()) {
     for (const template of TEMPLATES) {
       it(`${template}: boots, goes offline, keeps a change, and recovers`, async () => {
         const context = await browser.newContext(contextOptionsFor(installation));
+        await context.route(PROBE_URL, (route) => route.fulfill({ status: 204 }));
         const page = await context.newPage();
         const errors: string[] = [];
         page.on('pageerror', (error) => errors.push(error.message));

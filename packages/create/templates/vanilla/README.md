@@ -10,6 +10,7 @@ npm run build && npm run preview
 ```
 
 - `src/platform.ts` boots WebKrnl: one `createPlatform` call. Turn subsystems on and off there.
+- `PROBE_URL` in `src/platform.ts` is the URL of the reachability probe. Global State shows "offline" while it does not answer. Set it to the health endpoint of your server (not `localhost`). The default is a public connectivity check.
 - `mock-api.ts` is a small API for development (`/api/notes`). Replace it with your server.
 - `public/i18n` has the catalogs of Translation, in ICU MessageFormat.
 - `src/style.css` uses the design tokens (`--ds-*`) of the Design System.

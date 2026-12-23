@@ -7,9 +7,17 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { isProbeUrl } from '@webkrnl/global-state';
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { nextSteps, parseArguments, scaffold, TEMPLATES } from '../src/index.ts';
+import {
+  DEFAULT_PROBE_URL,
+  nextSteps,
+  parseArguments,
+  probeUrlProblem,
+  scaffold,
+  TEMPLATES,
+} from '../src/index.ts';
 
 const REPO = fileURLToPath(new URL('../../../', import.meta.url));
 const folders: string[] = [];
@@ -26,11 +34,21 @@ describe('parseArguments', () => {
   it('reads a folder and the options', () => {
     expect(parseArguments(['shop'])).toEqual({ directory: 'shop' });
     expect(
-      parseArguments(['shop', '--template', 'vanilla', '--name=my-shop', '--local', '..']),
+      parseArguments([
+        'shop',
+        '--template',
+        'vanilla',
+        '--name=my-shop',
+        '--probe-url',
+        'https://api.example.com/health',
+        '--local',
+        '..',
+      ]),
     ).toEqual({
       directory: 'shop',
       template: 'vanilla',
       name: 'my-shop',
+      probeUrl: 'https://api.example.com/health',
       local: '..',
     });
     expect(parseArguments(['--help'])).toEqual({ help: true });
@@ -59,11 +77,12 @@ describe('scaffold', () => {
       expect(pkg.dependencies['@webkrnl/platform']).toBe('^1.2.3');
       const config = readFileSync(join(directory, 'vite.config.ts'), 'utf8');
       expect(config).toContain("allow: ['.']");
-      expect(readFileSync(join(directory, 'src/platform.ts'), 'utf8')).toContain(
-        `appName: 'my-${template}'`,
-      );
+      const platform = readFileSync(join(directory, 'src/platform.ts'), 'utf8');
+      expect(platform).toContain(`appName: 'my-${template}'`);
+      expect(platform).toContain(`PROBE_URL = '${DEFAULT_PROBE_URL}'`);
+      expect(platform).toContain('createReachabilityProbe({ url: PROBE_URL })');
       const all = result.files.map((f) => readFileSync(join(directory, f), 'utf8')).join('\n');
-      expect(all).not.toMatch(/\{\{(name|template|version|dep:|localAllow|localPaths)/);
+      expect(all).not.toMatch(/\{\{(name|template|version|dep:|localAllow|localPaths|probeUrl)/);
     }
     expect((await scaffold({ directory: join(temp(), 'v') })).template).toBe('vue');
   });
@@ -90,6 +109,40 @@ describe('scaffold', () => {
     const plain = JSON.parse(readFileSync(join(registry, 'tsconfig.json'), 'utf8'));
     expect(plain.compilerOptions.paths).toBeUndefined();
     expect(nextSteps(result, join(directory, '..'), true)).toContain('pnpm install');
+  });
+
+  it('writes the probe URL that the user gives, and refuses a local one', async () => {
+    const directory = join(temp(), 'probed');
+    await scaffold({ directory, template: 'vanilla', probeUrl: 'https://api.example.com/health' });
+    expect(readFileSync(join(directory, 'src/platform.ts'), 'utf8')).toContain(
+      "PROBE_URL = 'https://api.example.com/health'",
+    );
+    await expect(
+      scaffold({ directory: join(temp(), 'local'), probeUrl: 'http://localhost:3000/health' }),
+    ).rejects.toThrow('The probe URL is not valid: localhost is a local host.');
+  });
+
+  it('keeps the same URL rule as @webkrnl/global-state', () => {
+    const values = [
+      DEFAULT_PROBE_URL,
+      'https://api.example.com/health',
+      'http://203.0.113.7:8080/ping',
+      'https://[2001:db8::1]/health',
+      'http://localhost/',
+      'http://localhost./',
+      'http://app.localhost/',
+      'http://127.0.0.1/',
+      'http://127.1/',
+      'http://[::1]/',
+      'http://[::ffff:127.0.0.1]/',
+      'http://0.0.0.0/',
+      'ftp://example.com/',
+      '/health',
+      'https://user:secret@example.com/',
+    ];
+    for (const value of values) {
+      expect(probeUrlProblem(value) === null, value).toBe(isProbeUrl(value));
+    }
   });
 
   it('refuses a folder that is not empty, a bad name, an unknown template and a wrong checkout', async () => {

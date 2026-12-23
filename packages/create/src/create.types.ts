@@ -43,6 +43,14 @@ export interface IScaffoldOptions {
    */
   readonly name?: string;
   /**
+   * @summary The URL that the reachability probe of the app requests.
+   * @description The default is {@linkcode DEFAULT_PROBE_URL}. Use the health
+   * endpoint of the server of the app. It must be an absolute `http:` or
+   * `https:` URL, without a user name or password, on a host that is not
+   * local (`localhost`, `*.localhost`, `127.0.0.0/8`, `[::1]`, `0.0.0.0`).
+   */
+  readonly probeUrl?: string;
+  /**
    * @summary A local checkout of the WebKrnl monorepo: the app links its packages (`link:`) instead of the registry.
    */
   readonly local?: string;

@@ -10,7 +10,7 @@
  *   @webkrnl/create
  *   +-- scaffold          writes an app from a template
  *   +-- parseArguments    reads the arguments of the command
- *   +-- nextSteps, HELP, TEMPLATES
+ *   +-- nextSteps, HELP, TEMPLATES, DEFAULT_PROBE_URL, probeUrlProblem
  *   ```
  *
  * @example
@@ -32,8 +32,8 @@
  * @author MathAid
  */
 
-export { HELP, TEMPLATES } from './create.const.ts';
-export { isTemplate } from './create.schema.ts';
+export { DEFAULT_PROBE_URL, HELP, TEMPLATES } from './create.const.ts';
+export { isTemplate, probeUrlProblem } from './create.schema.ts';
 export type { IScaffoldOptions, IScaffoldResult, TTemplate } from './create.types.ts';
 export { nextSteps, parseArguments, scaffold } from './create.ts';
 export { CreateUsageError, ScaffoldError } from './create.error.ts';

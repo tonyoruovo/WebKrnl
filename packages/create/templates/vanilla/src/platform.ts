@@ -2,12 +2,23 @@
  * The WebKrnl platform of {{name}}: one createPlatform call. Turn subsystems
  * on and off here; see the README of @webkrnl/platform for every option.
  */
+import { createReachabilityProbe } from '@webkrnl/global-state';
 import {
   assertControlInterface,
   createPlatform,
   type IPlatform,
   type IPlatformOptions,
 } from '@webkrnl/platform';
+
+/**
+ * The URL that the reachability probe requests. Global State shows "offline"
+ * while it does not answer, also when the browser still has a connection.
+ * Use the health endpoint of your server: any answer counts, also a 404, and
+ * the server needs no CORS headers. It must not be localhost. The default is
+ * a public connectivity check, so each user of the app sends it a request
+ * every 30 seconds (less with the data saver of Settings).
+ */
+export const PROBE_URL = '{{probeUrl}}';
 
 export interface Note {
   readonly text: string;
@@ -21,6 +32,7 @@ export function createAppPlatform(overrides: IPlatformOptions = {}): IPlatform {
       url: '/i18n/{locale}/{namespace}.json',
     },
     sync: { intervalMs: false },
+    globalState: { features: [createReachabilityProbe({ url: PROBE_URL })] },
     // hub: { hubUrl: 'https://example.com/__platform/hub.html' }, // a site on subdomains
     // auth: { handlers }, realtime: { url }, analytics: { endpoint } // on demand
     ...overrides,

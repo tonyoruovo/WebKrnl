@@ -12,6 +12,7 @@
  *     {{dep:<package>}}                       '^<version>', or 'link:<local>/packages/<package>' with --local
  *     /* {{localAllow}} *\/                   the local checkout, for Vite's server.fs.allow
  *     /* {{localPaths}} *\/                   one copy of vue and vue-router for TypeScript, with --local
+ *     {{probeUrl}}                            the URL of the reachability probe (--probe-url, or DEFAULT_PROBE_URL)
  *     _gitignore                              .gitignore (npm drops .gitignore files from packages)
  *   ```
  *
@@ -26,10 +27,10 @@
 
 import { basename, join, relative, resolve } from 'node:path';
 
-import { LOCAL_PATHS, TEMPLATES } from './create.const.ts';
+import { DEFAULT_PROBE_URL, LOCAL_PATHS, TEMPLATES } from './create.const.ts';
 import { CreateUsageError, ScaffoldError } from './create.error.ts';
 import { copyFile, exists, isNotEmpty, list, ownVersion, TEMPLATES_DIR } from './create.io.ts';
-import { isTemplate } from './create.schema.ts';
+import { isTemplate, probeUrlProblem } from './create.schema.ts';
 import type { IScaffoldOptions, IScaffoldResult, TTemplate } from './create.types.ts';
 
 /**
@@ -55,7 +56,7 @@ import type { IScaffoldOptions, IScaffoldResult, TTemplate } from './create.type
  *
  * @param {IScaffoldOptions} options The folder, the template, the name, and the source of the packages.
  * @returns {Promise<IScaffoldResult>} What was written.
- * @throws {ScaffoldError} When the folder is not empty, the template is unknown, the name is not valid, or `local` is not a checkout of the monorepo.
+ * @throws {ScaffoldError} When the folder is not empty, the template is unknown, the name is not valid, the probe URL is not valid, or `local` is not a checkout of the monorepo.
  *
  * @public
  */
@@ -71,6 +72,9 @@ export async function scaffold(options: IScaffoldOptions): Promise<IScaffoldResu
       `"${name}" is not a valid package name: use lower case, digits, ".", "_" and "-".`,
     );
   }
+  const probeUrl = options.probeUrl ?? DEFAULT_PROBE_URL;
+  const problem = probeUrlProblem(probeUrl);
+  if (problem) throw new ScaffoldError(`The probe URL is not valid: ${problem}`);
   if (await isNotEmpty(directory)) {
     throw new ScaffoldError(`The folder ${directory} is not empty.`);
   }
@@ -86,6 +90,7 @@ export async function scaffold(options: IScaffoldOptions): Promise<IScaffoldResu
       .replaceAll('{{name}}', name)
       .replaceAll('{{template}}', template)
       .replaceAll('{{version}}', version)
+      .replaceAll('{{probeUrl}}', probeUrl)
       .replace(/\{\{dep:([a-z-]+)\}\}/g, (_match, pkg: string) =>
         local ? `link:${local}/packages/${pkg}` : `^${version}`,
       )
@@ -131,7 +136,7 @@ export function parseArguments(argv: readonly string[]): IScaffoldOptions | { he
   for (let i = 0; i < argv.length; i++) {
     const argument = argv[i]!;
     if (argument === '--help' || argument === '-h') return { help: true };
-    const match = /^--(template|name|local)(?:=(.*))?$/.exec(argument);
+    const match = /^--(template|name|probe-url|local)(?:=(.*))?$/.exec(argument);
     if (match) {
       const value = match[2] ?? argv[++i];
       if (value === undefined || value.startsWith('--'))
@@ -148,6 +153,7 @@ export function parseArguments(argv: readonly string[]): IScaffoldOptions | { he
     directory: positional[0]!,
     ...(values.template ? { template: values.template as TTemplate } : {}),
     ...(values.name ? { name: values.name } : {}),
+    ...(values['probe-url'] ? { probeUrl: values['probe-url'] } : {}),
     ...(values.local ? { local: values.local } : {}),
   };
 }
