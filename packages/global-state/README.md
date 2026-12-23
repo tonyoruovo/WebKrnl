@@ -110,13 +110,13 @@ The tab id is kept in `sessionStorage`, so a reload keeps it. A duplicated tab c
 
 ## Options
 
-| Option          | Default                      | Purpose                                                                                               |
-| --------------- | ---------------------------- | ----------------------------------------------------------------------------------------------------- |
-| `busyThreshold` | `50`                         | Pending work above which the platform is `BUSY`.                                                      |
-| `environment`   | `createBrowserEnvironment()` | Where `online` and `visible` come from.                                                               |
-| `tabIdentity`   | browser defaults             | Storage, channel and probe timeout; `false` turns tab identity off (the id is `'tab'`).               |
-| `now`           | `Date.now`                   | Clock for `startedAt`.                                                                                |
-| `tabCount`      | browser defaults             | Locks, channel, page events and `intervalMs` of the tab count; `false` turns it off (`tabs` stays 1). |
+| Option          | Default                        | Purpose                                                                                               |
+| --------------- | ------------------------------ | ----------------------------------------------------------------------------------------------------- |
+| `busyThreshold` | `50`                           | Pending work above which the platform is `BUSY`.                                                      |
+| `environment`   | `createBrowserEnvironment()`   | Where `online` and `visible` come from.                                                               |
+| `tabIdentity`   | browser defaults               | Storage, channel and probe timeout; `false` turns tab identity off (the id is `'tab'`).               |
+| `now`           | the kernel clock (`ctx.now()`) | Clock for `startedAt`. Deprecated: give `now` to the kernel (CC-09).                                  |
+| `tabCount`      | browser defaults               | Locks, channel, page events and `intervalMs` of the tab count; `false` turns it off (`tabs` stays 1). |
 
 ## Testing
 

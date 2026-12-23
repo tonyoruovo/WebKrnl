@@ -86,7 +86,8 @@ export function createGlobalState(
   options: IGlobalStateOptions = {},
 ): ISubsystemDefinition<IGlobalStateData, IGlobalStateControl> {
   const busyThreshold = options.busyThreshold ?? 50;
-  const now = options.now ?? Date.now;
+  // The `now` option wins. Otherwise `init` binds the clock of the kernel (CC-09).
+  let now: () => number = options.now ?? Date.now;
   const environment = options.environment ?? createBrowserEnvironment();
   const readable = { readable: true } as const;
 
@@ -115,6 +116,7 @@ export function createGlobalState(
       },
     },
     async init(ctx) {
+      now = options.now ?? (() => ctx.now());
       const identity =
         options.tabIdentity === false
           ? { id: 'tab', close: () => {} }
