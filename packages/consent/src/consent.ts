@@ -160,7 +160,8 @@ export function mergeConsentRecords(
 export function createConsent(
   options: IConsentOptions = {},
 ): ISubsystemDefinition<IConsentData, IConsentControl> {
-  const now = options.now ?? Date.now;
+  // The `now` option wins. Otherwise `init` binds the clock of the kernel (CC-09).
+  let now: () => number = options.now ?? Date.now;
   const policyVersion = options.policyVersion ?? 1;
   const categories = [...(options.categories ?? DEFAULT_CATEGORIES)];
   if (!categories.includes(NECESSARY)) {
@@ -183,6 +184,7 @@ export function createConsent(
       version: 1,
     },
     init(ctx) {
+      now = options.now ?? (() => ctx.now());
       ctx.port
         .send({ eventId: CONSENT_SYNC, payload: null, importance: 'HIGH' })
         .catch((error: unknown) => ctx.report(error));

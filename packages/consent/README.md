@@ -85,11 +85,11 @@ receive: (packet) => {
 
 ## Options
 
-| Option          | Default                                                 | Purpose                                   |
-| --------------- | ------------------------------------------------------- | ----------------------------------------- |
-| `policyVersion` | `1`                                                     | Raise it to ask every category again.     |
-| `categories`    | `['necessary', 'functional', 'analytics', 'marketing']` | The categories; must include `necessary`. |
-| `now`           | `Date.now`                                              | Clock.                                    |
+| Option          | Default                                                 | Purpose                                              |
+| --------------- | ------------------------------------------------------- | ---------------------------------------------------- |
+| `policyVersion` | `1`                                                     | Raise it to ask every category again.                |
+| `categories`    | `['necessary', 'functional', 'analytics', 'marketing']` | The categories; must include `necessary`.            |
+| `now`           | the kernel clock (`ctx.now()`)                          | Clock. Deprecated: give `now` to the kernel (CC-09). |
 
 ## Testing
 
