@@ -28,6 +28,7 @@
  * @author MathAid
  */
 
+import { CHANGE_OP } from './sync.const';
 import type { TChangeOp, IChange, IOutboxStore, IOutboxEditor } from './sync.types';
 
 /**
@@ -48,9 +49,10 @@ import type { TChangeOp, IChange, IOutboxStore, IOutboxEditor } from './sync.typ
  * @public
  */
 export function mergeOps(previous: TChangeOp, next: TChangeOp): TChangeOp | null {
-  if (previous === 'create') return next === 'delete' ? null : 'create';
-  if (previous === 'update') return next === 'delete' ? 'delete' : 'update';
-  return next === 'delete' ? 'delete' : 'update';
+  if (previous === CHANGE_OP.CREATE) return next === CHANGE_OP.DELETE ? null : CHANGE_OP.CREATE;
+  if (previous === CHANGE_OP.UPDATE)
+    return next === CHANGE_OP.DELETE ? CHANGE_OP.DELETE : CHANGE_OP.UPDATE;
+  return next === CHANGE_OP.DELETE ? CHANGE_OP.DELETE : CHANGE_OP.UPDATE;
 }
 
 /**

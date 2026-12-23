@@ -1,3 +1,5 @@
+import { namedValues } from '@webkrnl/core';
+
 /**
  * @fileoverview
  * @summary The constants of `@webkrnl/sync`.
@@ -32,6 +34,15 @@ export const SYNC_FAILED = 'sync:failed';
 export const CHANGE_OPS = Object.freeze(['create', 'update', 'delete'] as const);
 
 /**
+ * @summary The values of `CHANGE_OPS`, by name (C-06).
+ * @description Code reads a value by its name, for example `CHANGE_OP.CREATE`,
+ * in place of the string. The object is frozen.
+ * @constant
+ * @internal
+ */
+export const CHANGE_OP = namedValues(CHANGE_OPS);
+
+/**
  * @summary Every change state.
  * @description The values of {@linkcode TChangeState}, in a fixed order. The tuple is frozen.
  * It is not exported from the package. Use {@linkcode isChangeState} to test a value.
@@ -39,6 +50,15 @@ export const CHANGE_OPS = Object.freeze(['create', 'update', 'delete'] as const)
  * @internal
  */
 export const CHANGE_STATES = Object.freeze(['waiting', 'failed', 'conflict'] as const);
+
+/**
+ * @summary The values of `CHANGE_STATES`, by name (C-06).
+ * @description Code reads a value by its name, for example `CHANGE_STATE.WAITING`,
+ * in place of the string. The object is frozen.
+ * @constant
+ * @internal
+ */
+export const CHANGE_STATE = namedValues(CHANGE_STATES);
 
 /**
  * @summary Every conflict strategy.

@@ -40,6 +40,7 @@ import {
   after,
   every,
 } from '@webkrnl/core';
+import { DEPENDENCY_KIND, IMPORTANCE, SCOPE, SUBSYSTEM_KIND } from '@webkrnl/core';
 import { NETWORK_ID } from '@webkrnl/network';
 
 import { Outbox, mergeOps } from './outbox';
@@ -52,6 +53,8 @@ import {
   AUTH_ID,
   DEFAULT_RETRY_BASE_MS,
   DEFAULT_RETRY_STRATEGY,
+  CHANGE_OP,
+  CHANGE_STATE,
 } from './sync.const';
 import { SyncNetworkUnavailableError } from './sync.error';
 import { browserOnline, documentVisible, watchBrowserOnline, withLock, soon } from './sync.io';
@@ -120,7 +123,7 @@ export function createSync(
   const showPending = () => {
     const ctx = context;
     if (!ctx) return;
-    const waiting = outbox.list().filter((c) => c.state === 'waiting');
+    const waiting = outbox.list().filter((c) => c.state === CHANGE_STATE.WAITING);
     const counts = new Map<string, number>();
     for (const change of waiting) counts.set(change.entity, (counts.get(change.entity) ?? 0) + 1);
     const globalState = ctx.dependency<IGlobalStateLike>(GLOBAL_STATE_ID);
@@ -134,7 +137,7 @@ export function createSync(
         globalState.commands.beginWork({
           id,
           subsystemId: SYNC_ID,
-          importance: 'CRITICAL',
+          importance: IMPORTANCE.CRITICAL,
           label: `${count} change${count === 1 ? '' : 's'} to ${entity} waiting`,
         });
         shown.set(entity, count);
@@ -143,8 +146,8 @@ export function createSync(
     const all = outbox.list();
     ctx.state.update((s) => {
       s.pending = waiting.length;
-      s.failed = all.filter((c) => c.state === 'failed').length;
-      s.conflicts = all.filter((c) => c.state === 'conflict').length;
+      s.failed = all.filter((c) => c.state === CHANGE_STATE.FAILED).length;
+      s.conflicts = all.filter((c) => c.state === CHANGE_STATE.CONFLICT).length;
       s.persistent = outbox.persistent;
       if (s.failed === 0) s.lastError = null;
       if (s.status !== 'SYNCING')
@@ -171,7 +174,9 @@ export function createSync(
     const result = await outbox.exclusive(async (edit) => {
       const waiting = edit
         .list()
-        .filter((c) => c.entity === entity && c.entityId === entityId && c.state === 'waiting');
+        .filter(
+          (c) => c.entity === entity && c.entityId === entityId && c.state === CHANGE_STATE.WAITING,
+        );
       const last = waiting.at(-1);
       // Merge only into a change that was never sent: a sent change may be applied already.
       if (last && last.attempts === 0) {
@@ -180,7 +185,11 @@ export function createSync(
           await edit.delete(last.id);
           return null;
         }
-        const change: IChange = { ...last, op: merged, data: merged === 'delete' ? null : data };
+        const change: IChange = {
+          ...last,
+          op: merged,
+          data: merged === CHANGE_OP.DELETE ? null : data,
+        };
         await edit.put(change);
         return change;
       }
@@ -189,11 +198,11 @@ export function createSync(
         entity,
         entityId,
         op,
-        data: op === 'delete' ? null : data,
+        data: op === CHANGE_OP.DELETE ? null : data,
         createdAt: now(),
         seq: seq++,
         attempts: 0,
-        state: 'waiting',
+        state: CHANGE_STATE.WAITING,
         force: false,
         error: null,
       };
@@ -224,9 +233,9 @@ export function createSync(
       error: message,
     };
     ctx?.port
-      .send({ eventId: SYNC_FAILED, payload, importance: 'HIGH' })
+      .send({ eventId: SYNC_FAILED, payload, importance: IMPORTANCE.HIGH })
       .catch((e: unknown) => ctx.report(e));
-    return outbox.put({ ...change, state: 'failed', error: message });
+    return outbox.put({ ...change, state: CHANGE_STATE.FAILED, error: message });
   }
 
   async function pushAll(): Promise<{ pushed: number; failed: number; transient: boolean }> {
@@ -240,7 +249,7 @@ export function createSync(
         break;
       }
       const current = outbox.get(listed.id);
-      if (!current || current.state !== 'waiting') continue;
+      if (!current || current.state !== CHANGE_STATE.WAITING) continue;
       const definition = entities.get(current.entity);
       const key = `${current.entity}/${current.entityId}`;
       if (!definition || blocked.has(key)) continue;
@@ -263,7 +272,7 @@ export function createSync(
             break;
           }
           if (strategy === 'manual' || (strategy === 'merge' && !definition.merge)) {
-            await outbox.put({ ...change, state: 'conflict', remote });
+            await outbox.put({ ...change, state: CHANGE_STATE.CONFLICT, remote });
             break;
           }
           const data =
@@ -304,7 +313,7 @@ export function createSync(
             (c) =>
               c.entity === definition.name &&
               c.entityId === change.entityId &&
-              c.state !== 'failed',
+              c.state !== CHANGE_STATE.FAILED,
           );
         if (local) continue;
         await definition.apply?.(change);
@@ -323,8 +332,8 @@ export function createSync(
         pushed,
         pulled,
         failed,
-        conflicts: all.filter((c) => c.state === 'conflict').length,
-        waiting: all.filter((c) => c.state === 'waiting').length,
+        conflicts: all.filter((c) => c.state === CHANGE_STATE.CONFLICT).length,
+        waiting: all.filter((c) => c.state === CHANGE_STATE.WAITING).length,
       };
     };
     if (!online || paused || !context) return Promise.resolve(report());
@@ -391,13 +400,13 @@ export function createSync(
   const readable = { readable: true } as const;
   return defineSubsystem({
     id: SYNC_ID,
-    scope: 'tab',
-    kind: 'featurized',
+    scope: SCOPE.TAB,
+    kind: SUBSYSTEM_KIND.FEATURIZED,
     requires: [
-      { target: NETWORK_ID, kind: 'required' },
-      { target: GLOBAL_STATE_ID, kind: 'optional' },
-      { target: STORAGE_ID, kind: 'optional' },
-      { target: AUTH_ID, kind: 'optional' },
+      { target: NETWORK_ID, kind: DEPENDENCY_KIND.REQUIRED },
+      { target: GLOBAL_STATE_ID, kind: DEPENDENCY_KIND.OPTIONAL },
+      { target: STORAGE_ID, kind: DEPENDENCY_KIND.OPTIONAL },
+      { target: AUTH_ID, kind: DEPENDENCY_KIND.OPTIONAL },
     ],
     state: {
       initial: {
@@ -527,11 +536,26 @@ export function createSync(
           return {
             name: definition.name,
             create: (entityId, data) =>
-              record(definition.name, entityId, 'create', data) as Promise<IChange<T> | null>,
+              record(
+                definition.name,
+                entityId,
+                CHANGE_OP.CREATE,
+                data,
+              ) as Promise<IChange<T> | null>,
             update: (entityId, data) =>
-              record(definition.name, entityId, 'update', data) as Promise<IChange<T> | null>,
+              record(
+                definition.name,
+                entityId,
+                CHANGE_OP.UPDATE,
+                data,
+              ) as Promise<IChange<T> | null>,
             remove: (entityId) =>
-              record(definition.name, entityId, 'delete', null) as Promise<IChange<T> | null>,
+              record(
+                definition.name,
+                entityId,
+                CHANGE_OP.DELETE,
+                null,
+              ) as Promise<IChange<T> | null>,
             pending: () =>
               outbox.list().filter((c) => c.entity === definition.name) as IChange<T>[],
           };
@@ -549,7 +573,7 @@ export function createSync(
         },
         async resolve(changeId, choice) {
           const change = outbox.get(changeId);
-          if (!change || change.state !== 'conflict') return false;
+          if (!change || change.state !== CHANGE_STATE.CONFLICT) return false;
           if (choice === 'remote') {
             await entities
               .get(change.entity)
@@ -558,14 +582,20 @@ export function createSync(
             return true;
           }
           const data = choice === 'local' ? change.data : choice.data;
-          await outbox.put({ ...change, data, state: 'waiting', force: true, error: null });
+          await outbox.put({
+            ...change,
+            data,
+            state: CHANGE_STATE.WAITING,
+            force: true,
+            error: null,
+          });
           kick();
           return true;
         },
         async retryFailed() {
-          const failed = outbox.list().filter((c) => c.state === 'failed');
+          const failed = outbox.list().filter((c) => c.state === CHANGE_STATE.FAILED);
           for (const change of failed)
-            await outbox.put({ ...change, state: 'waiting', error: null });
+            await outbox.put({ ...change, state: CHANGE_STATE.WAITING, error: null });
           ctx.state.update((s) => void (s.lastError = null));
           kick();
           return failed.length;
