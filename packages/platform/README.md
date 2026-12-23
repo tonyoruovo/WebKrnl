@@ -59,17 +59,17 @@ With Vue, give it to the adapter: `app.use(createWebKrnl(platform, { router }))`
 
 ## Options
 
-| Option                                                                                              | Default                  | Purpose                                                                     |
-| --------------------------------------------------------------------------------------------------- | ------------------------ | --------------------------------------------------------------------------- |
-| `appName`                                                                                           | `'app'`                  | Names the databases: `<appName>-state`, `<appName>-data`, `<appName>-keys`. |
-| `globalState`, `queue`, `notification`, `logger`                                                    | `{}`                     | The options of the subsystems that are always on.                           |
-| `hub`, `crypto`, `storage`, `consent`, `settings`, `network`, `sync`, `translation`, `designSystem` | on                       | `false`, `true`, or the options of the subsystem.                           |
-| `auth`, `realtime`, `analytics`                                                                     | off                      | The options of the subsystem turn it on.                                    |
-| `units`                                                                                             | none                     | The subsystems of the app.                                                  |
-| `persistence`                                                                                       | `createStatePersistence` | The kernel persistence, or `false`.                                         |
-| `routes`                                                                                            | the browser route source | The route source of Page scope, or `null`.                                  |
-| `onError(error, unitId)`                                                                            | console and Logger       | Errors without a caller.                                                    |
-| `kernel`                                                                                            | none                     | `ids`, `now`, `schedule`, `processors`, for tests.                          |
+| Option                                                                                              | Default                  | Purpose                                                                                                                   |
+| --------------------------------------------------------------------------------------------------- | ------------------------ | ------------------------------------------------------------------------------------------------------------------------- |
+| `appName`                                                                                           | `'app'`                  | Names the databases: `<appName>-state`, `<appName>-data`, `<appName>-keys`.                                               |
+| `globalState`, `queue`, `notification`, `logger`                                                    | `{}`                     | The options of the subsystems that are always on.                                                                         |
+| `hub`, `crypto`, `storage`, `consent`, `settings`, `network`, `sync`, `translation`, `designSystem` | on                       | `false`, `true`, or the options of the subsystem.                                                                         |
+| `auth`, `realtime`, `analytics`                                                                     | off                      | The options of the subsystem turn it on.                                                                                  |
+| `units`                                                                                             | none                     | The subsystems of the app.                                                                                                |
+| `persistence`                                                                                       | `createStatePersistence` | The kernel persistence, or `false`.                                                                                       |
+| `routes`                                                                                            | the browser route source | The route source of Page scope, or `null`.                                                                                |
+| `onError(error, unitId)`                                                                            | console and Logger       | Errors without a caller.                                                                                                  |
+| `kernel`                                                                                            | none                     | `ids`, `now`, `random`, `schedule`, `processors`, for tests. Every unit reads `ids`, `now` and `random` from the context. |
 
 ## Testing
 
