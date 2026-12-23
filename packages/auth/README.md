@@ -127,16 +127,16 @@ This is the flow that the platform is designed for. Your server does its part of
 
 ## Options
 
-| Option             | Default                                   | Purpose                                                |
-| ------------------ | ----------------------------------------- | ------------------------------------------------------ |
-| `handlers`         | (required)                                | `login`, `refresh`, `logout?`, `elevate?`, `restore?`. |
-| `restoreOnStart`   | `true`                                    | Call `restore` at start when no session is stored.     |
-| `protectedOrigins` | the page origin                           | The origins that get the token.                        |
-| `refreshBeforeMs`  | `60_000`                                  | How early to refresh.                                  |
-| `refreshRetries`   | `3`                                       | Retries of a failed refresh.                           |
-| `lockout`          | `{ maxAttempts: 5, durationMs: 300_000 }` | The login lockout, or `false`.                         |
-| `persist`          | `'encrypted'`                             | How the session is kept in Storage, or `false`.        |
-| `fetch`            | the global `fetch`                        | Given to handlers when Network does not run.           |
+| Option             | Default                                                       | Purpose                                                                                                   |
+| ------------------ | ------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `handlers`         | (required)                                                    | `login`, `refresh`, `logout?`, `elevate?`, `restore?`.                                                    |
+| `restoreOnStart`   | `true`                                                        | Call `restore` at start when no session is stored.                                                        |
+| `protectedOrigins` | the page origin                                               | The origins that get the token.                                                                           |
+| `refreshBeforeMs`  | `60_000`                                                      | How early to refresh.                                                                                     |
+| `retry`            | `{ retries: 3, baseMs: 500, strategy: 'exponential-jitter' }` | Retries of a failed refresh (`IRetryOptions` of `@webkrnl/core`). `refreshRetries` is deprecated (CC-09). |
+| `lockout`          | `{ maxAttempts: 5, durationMs: 300_000 }`                     | The login lockout, or `false`.                                                                            |
+| `persist`          | `'encrypted'`                                                 | How the session is kept in Storage, or `false`.                                                           |
+| `fetch`            | the global `fetch`                                            | Given to handlers when Network does not run.                                                              |
 
 ## Testing
 

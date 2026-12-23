@@ -45,6 +45,9 @@ import {
   STORAGE_ID,
   WINDOW_TRANSPORT_ID,
   REFRESH_LOCK_NAME,
+  DEFAULT_REFRESH_RETRIES,
+  DEFAULT_REFRESH_RETRY_BASE_MS,
+  DEFAULT_REFRESH_RETRY_STRATEGY,
 } from './auth.const';
 import { AuthElevationUnavailableError, AuthLockedError, AuthNotSignedInError } from './auth.error';
 import { defaultFetch, withLock, pageOrigin } from './auth.io';
@@ -257,7 +260,7 @@ export function createAuth<C = unknown>(
         }
         const current = session;
         if (!current) return false;
-        const retries = options.refreshRetries ?? 3;
+        const retries = options.retry?.retries ?? options.refreshRetries ?? DEFAULT_REFRESH_RETRIES;
         for (let attempt = 0; ; attempt++) {
           try {
             const tokens = await handlers.refresh(current, tools());
@@ -281,7 +284,11 @@ export function createAuth<C = unknown>(
               return false;
             }
             await sleep(
-              computeBackoff({ base: 500, attempts: attempt, strategy: 'exponential-jitter' }),
+              computeBackoff({
+                base: options.retry?.baseMs ?? DEFAULT_REFRESH_RETRY_BASE_MS,
+                attempts: attempt,
+                strategy: options.retry?.strategy ?? DEFAULT_REFRESH_RETRY_STRATEGY,
+              }),
             );
           }
         }

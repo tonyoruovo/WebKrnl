@@ -97,3 +97,24 @@ export const WINDOW_TRANSPORT_ID = 'window';
  * @internal
  */
 export const REFRESH_LOCK_NAME = 'platform-auth:refresh';
+
+/**
+ * @summary The default number of retries of a failed refresh.
+ * @constant
+ * @internal
+ */
+export const DEFAULT_REFRESH_RETRIES = 3;
+
+/**
+ * @summary The default wait before the first retry of a refresh, in milliseconds.
+ * @constant
+ * @internal
+ */
+export const DEFAULT_REFRESH_RETRY_BASE_MS = 500;
+
+/**
+ * @summary The default backoff formula of the retries of a refresh.
+ * @constant
+ * @internal
+ */
+export const DEFAULT_REFRESH_RETRY_STRATEGY = 'exponential-jitter' as const;

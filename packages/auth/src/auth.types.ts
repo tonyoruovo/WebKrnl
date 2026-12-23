@@ -4,7 +4,7 @@
  * @author MathAid
  */
 
-import type { IControlInterface, IView } from '@webkrnl/core';
+import type { IControlInterface, IRetryOptions, IView } from '@webkrnl/core';
 
 import type { AUTH_STATUSES, AUTH_CHANGE_REASONS, AUTH_PERSIST_MODES } from './auth.const';
 
@@ -461,7 +461,14 @@ export interface IAuthOptions<C> {
    */
   readonly refreshBeforeMs?: number;
   /**
+   * @summary The retries of a failed refresh (CC-09).
+   * @description The defaults are 3 retries, a first wait of 500 milliseconds
+   * and the `exponential-jitter` strategy. A 4xx answer stops the retries at once.
+   */
+  readonly retry?: IRetryOptions;
+  /**
    * @summary The retries of a failed refresh. The default is 3.
+   * @deprecated Use `retry: { retries }` (CC-09). When both are set, `retry.retries` wins. A later release removes it.
    */
   readonly refreshRetries?: number;
   /**

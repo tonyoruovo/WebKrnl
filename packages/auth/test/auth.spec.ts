@@ -115,7 +115,7 @@ async function tab(
     }) as ISubsystemDefinition,
     createNetwork({
       fetch: server.fetch,
-      retryBaseMs: 1,
+      retry: { baseMs: 1 },
       baseUrl: 'https://shop.test/',
     }) as ISubsystemDefinition,
     createAuth<Credentials>({
