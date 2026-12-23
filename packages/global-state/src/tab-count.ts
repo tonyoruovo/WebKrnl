@@ -27,7 +27,7 @@
  * @author MathAid
  */
 
-import { createStore } from '@webkrnl/core';
+import { createStore, every } from '@webkrnl/core';
 
 import {
   DEFAULT_TAB_COUNT_INTERVAL_MS,
@@ -37,7 +37,6 @@ import {
 import {
   defaultTabLocks,
   defaultTabPage,
-  every,
   isDocumentVisible,
   later,
   openChannel,
@@ -156,9 +155,13 @@ export function createTabCounter(tabId: string, options: ITabCountOptions = {}):
   page?.addEventListener('pageshow', show);
   page?.addEventListener('visibilitychange', onVisibility);
   const stopTimer = locks
-    ? every(options.intervalMs ?? DEFAULT_TAB_COUNT_INTERVAL_MS, () => {
-        if (visible()) void recount();
-      })
+    ? every(
+        options.intervalMs ?? DEFAULT_TAB_COUNT_INTERVAL_MS,
+        () => {
+          if (visible()) void recount();
+        },
+        { unref: true },
+      )
     : undefined;
 
   show();

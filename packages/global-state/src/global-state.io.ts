@@ -1,6 +1,6 @@
 /**
  * @fileoverview
- * @summary The I/O of `@webkrnl/global-state`: the browser environment, Web Locks, channels, page events, storage and timers.
+ * @summary The I/O of `@webkrnl/global-state`: the browser environment, Web Locks, channels, page events and storage.
  * @description Every effect outside the process is in this file (conventions, C-09).
  * A function that starts something returns the function that stops it.
  * @author MathAid
@@ -107,19 +107,6 @@ export function defaultSessionStorage(): Storage | undefined {
 }
 
 /**
- * @summary Calls a function at a fixed interval. A Node timer does not keep the process alive.
- * @param {number} ms The interval, in milliseconds.
- * @param {() => void} tick The function.
- * @returns {() => void} Stops the interval.
- * @internal
- */
-export function every(ms: number, tick: () => void): () => void {
-  const timer = setInterval(tick, ms);
-  (timer as { unref?: () => void }).unref?.();
-  return () => clearInterval(timer);
-}
-
-/**
  * @summary Calls a function after the current task.
  * @param {() => void} run The function.
  * @returns {void}
@@ -127,14 +114,4 @@ export function every(ms: number, tick: () => void): () => void {
  */
 export function later(run: () => void): void {
   setTimeout(run, 0);
-}
-
-/**
- * @summary Waits for a delay.
- * @param {number} ms The delay, in milliseconds.
- * @returns {Promise<void>} Resolves after the delay.
- * @internal
- */
-export function sleep(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms));
 }

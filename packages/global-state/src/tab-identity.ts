@@ -38,8 +38,10 @@
  * @author MathAid
  */
 
+import { sleep } from '@webkrnl/core';
+
 import { STORAGE_KEY, TAB_IDENTITY_CHANNEL } from './global-state.const';
-import { defaultSessionStorage, openChannel, sleep } from './global-state.io';
+import { defaultSessionStorage, openChannel } from './global-state.io';
 import type {
   TTabIdStorage,
   ITabIdentityOptions,
