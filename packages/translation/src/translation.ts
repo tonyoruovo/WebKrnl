@@ -249,6 +249,9 @@ export function createTranslation(
         }
       };
 
+      /**
+       * @throws {CatalogFetchError} When the catalog server answers with an error status.
+       */
       const fetchCatalog = async (
         locale: string,
         namespace: string,
@@ -498,12 +501,18 @@ export function createTranslation(
       };
     },
     control: (ctx) => {
+      /**
+       * @throws {TranslationNotRunningError} When a command needs the running subsystem and Translation does not run.
+       */
       const running = () => {
         if (!api) throw new TranslationNotRunningError();
         return api;
       };
       const locale = () => ctx.state.get().locale;
       const context = () => running().context(locale());
+      /**
+       * @throws {MissingTranslationError} When `t()` meets a missing key in strict mode.
+       */
       const t = (
         key: string,
         params: Readonly<Record<string, unknown>> = {},

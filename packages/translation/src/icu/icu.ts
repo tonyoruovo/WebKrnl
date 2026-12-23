@@ -46,13 +46,19 @@ class Parser {
 
   constructor(private readonly source: string) {}
 
+  /**
+   * @throws {MessageSyntaxError} When a message is not valid ICU MessageFormat.
+   */
   parse(): TMessageNode[] {
     const nodes = this.message(0, false);
     if (this.at < this.source.length) throw new MessageSyntaxError('Unmatched "}"', this.at);
     return nodes;
   }
 
-  /** Text and arguments, until the end or an unmatched `}` (when nested). */
+  /**
+   * Text and arguments, until the end or an unmatched `}` (when nested).
+   * @throws {MessageSyntaxError} When a message is not valid ICU MessageFormat.
+   */
   private message(depth: number, inPlural: boolean): TMessageNode[] {
     const nodes: TMessageNode[] = [];
     let text = '';
@@ -119,6 +125,9 @@ class Parser {
     while (this.at < this.source.length && WHITESPACE.test(this.source[this.at]!)) this.at++;
   }
 
+  /**
+   * @throws {MessageSyntaxError} When a message is not valid ICU MessageFormat.
+   */
   private expect(char: string): void {
     this.spaces();
     if (this.source[this.at] !== char) {
@@ -130,6 +139,9 @@ class Parser {
     this.at++;
   }
 
+  /**
+   * @throws {MessageSyntaxError} When a message is not valid ICU MessageFormat.
+   */
   private word(what: string): string {
     this.spaces();
     const start = this.at;
@@ -138,7 +150,10 @@ class Parser {
     return this.source.slice(start, this.at);
   }
 
-  /** `{name}`, `{name, type}` or `{name, type, style or options}`. */
+  /**
+   * `{name}`, `{name, type}` or `{name, type, style or options}`.
+   * @throws {MessageSyntaxError} When a message is not valid ICU MessageFormat.
+   */
   private argument(depth: number, inPlural: boolean): TMessageNode {
     this.at++; // {
     const name = this.word('an argument name');

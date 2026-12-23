@@ -581,6 +581,7 @@ export interface ITranslationControl {
      * ```
      * @param {IMessageCatalog} catalog The catalog.
      * @returns {Promise<void>} Resolves when it is compiled and in use.
+     * @throws {LocaleTagError} When the locale of the catalog is not a valid language tag.
      */
     addCatalog(catalog: IMessageCatalog): Promise<void>;
     /**
