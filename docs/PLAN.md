@@ -307,7 +307,7 @@ Items: CC-11, CC-22, CC-16, CC-02, CC-18.
 
 **Gate:** A Node test boots the kernel, loads a subsystem, switches a unit off and on, and unloads it, with the order of the dependents correct each time. A type test shows that a readable view has no optional field for an exposed key.
 
-**Status (2026-12-23): done, CI pending.** The gate tests are `packages/core/test/kernel-capabilities.spec.ts` (Node) and `packages/core/test/control-types.spec.ts` (types). The open point is the final name of the type parameter `TReadable` (CC-16).
+**Status (2026-12-23): done.** CI run 51310798701 is green on every job, browser tests and examples included. The gate tests are `packages/core/test/kernel-capabilities.spec.ts` (Node) and `packages/core/test/control-types.spec.ts` (types). The open point is the final name of the type parameter `TReadable` (CC-16).
 
 ### M17 — Reachability and storage
 

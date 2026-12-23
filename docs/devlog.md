@@ -19,7 +19,7 @@ An entry has a date, a title, and short paragraphs. State facts that you checked
 - A first draft of CC-22 failed a load with a missing required dependency. The constructor accepts one (the unit waits), so `load` does the same.
 - The templates of the scaffolder still used `Platform` and `PlatformOptions`, which the rename of M15 removed. No check type-checks the templates. We checked them with a temporary configuration that maps `@webkrnl/*` to the sources.
 
-**Open.** The owner chooses the name of the type parameter. CI must run on the new commits.
+**Open.** The owner chooses the name of the type parameter. CI run 51310798701 is green on every job.
 
 ---
 
