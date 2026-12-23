@@ -1,6 +1,6 @@
 /**
  * @fileoverview
- * @summary The I/O of `@webkrnl/hub`: the cookie of the Window scope, the iframe link, the channel link, timers and the IndexedDB factory of the page.
+ * @summary The I/O of `@webkrnl/hub`: the cookie of the Window scope, the iframe link, the channel link and the IndexedDB factory of the page.
  * @description
  * Every effect outside the process is in this file (conventions, C-09): `document.cookie`,
  * the hidden hub iframe and its `postMessage` link, `BroadcastChannel`, and the timers of
@@ -315,30 +315,6 @@ export function channelLink(options: IChannelLinkOptions = {}): IHubLink {
       channel = null;
     },
   };
-}
-
-/**
- * @summary Calls a function once after a delay.
- * @param {number} ms The delay, in milliseconds.
- * @param {() => void} run The function.
- * @returns {() => void} Cancels the call.
- * @internal
- */
-export function after(ms: number, run: () => void): () => void {
-  const timer = setTimeout(run, ms);
-  return () => clearTimeout(timer);
-}
-
-/**
- * @summary Calls a function at a fixed interval.
- * @param {number} ms The interval, in milliseconds.
- * @param {() => void} tick The function.
- * @returns {() => void} Stops the interval.
- * @internal
- */
-export function every(ms: number, tick: () => void): () => void {
-  const timer = setInterval(tick, ms);
-  return () => clearInterval(timer);
 }
 
 /**
