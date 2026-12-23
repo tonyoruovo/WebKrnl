@@ -1,4 +1,4 @@
-import type { CIRCUIT_STATUSES } from './const';
+import type { CIRCUIT_STATUSES, TEXT_DIRECTIONS } from './const';
 import type { t_backoffStrategyCtor, t_functionCtor, t_jsTypesCtor } from './utils';
 
 /**
@@ -1362,3 +1362,16 @@ export type TConstantName<S extends string> = Uppercase<
 export type TNamedValues<T extends readonly string[]> = {
   readonly [V in T[number] as TConstantName<V>]: V;
 };
+
+/**
+ * @summary The direction of text: `ltr` (left to right) or `rtl` (right to left).
+ * @description Translation derives it from the locale, and the Design System
+ * writes it to the page (CC-09 item 3.7).
+ * @example
+ * A direction
+ * ```ts
+ * const direction: TTextDirection = TEXT_DIRECTION.RTL;
+ * ```
+ * @public
+ */
+export type TTextDirection = (typeof TEXT_DIRECTIONS)[number];

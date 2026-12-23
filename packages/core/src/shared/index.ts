@@ -1,9 +1,10 @@
 export * from './kernel';
-export { CIRCUIT_STATUS } from './const';
+export { CIRCUIT_STATUS, TEXT_DIRECTION } from './const';
 export { after, every, sleep } from './io';
 export {
   equalsAllProps,
   isCircuitStatus,
+  isTextDirection,
   hasExtraneousFields,
   isConstructible,
   isIndexableRecord,

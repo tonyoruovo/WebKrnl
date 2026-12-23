@@ -1,7 +1,8 @@
-import { CIRCUIT_STATUSES } from './const';
+import { CIRCUIT_STATUSES, TEXT_DIRECTIONS } from './const';
 import type {
   TArray,
   TCircuitStatus,
+  TTextDirection,
   TConstructor,
   TItemOf,
   TNumberRecord,
@@ -650,4 +651,24 @@ export function isOneOf<const T extends readonly unknown[]>(
  */
 export function isCircuitStatus(value: unknown): value is TCircuitStatus {
   return isOneOf(CIRCUIT_STATUSES, value);
+}
+
+/**
+ * @summary Tells whether a value is a text direction ({@linkcode TTextDirection}).
+ * @example
+ * Example 1: A direction
+ * ```ts
+ * isTextDirection('rtl'); // true
+ * ```
+ * @example
+ * Example 2: The upper-case spelling is not a direction
+ * ```ts
+ * isTextDirection('LTR'); // false
+ * ```
+ * @param {unknown} value The value to test.
+ * @returns {boolean} `true` when `value` is a {@linkcode TTextDirection}.
+ * @public
+ */
+export function isTextDirection(value: unknown): value is TTextDirection {
+  return isOneOf(TEXT_DIRECTIONS, value);
 }

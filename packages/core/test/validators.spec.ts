@@ -15,6 +15,7 @@ import {
   isRunningStatus,
   isSchedulerKind,
   isSignOutReason,
+  isTextDirection,
   isTaskPriority,
 } from '../src';
 
@@ -86,5 +87,14 @@ describe('RUNNING_STATUSES, TRANSITIONS and isRunningStatus (C-06)', () => {
     for (const status of ['READY', 'BUSY', 'DEGRADED']) expect(isRunningStatus(status)).toBe(true);
     for (const status of ['SUSPENDED', 'FAILED', 'ready'])
       expect(isRunningStatus(status)).toBe(false);
+  });
+});
+
+describe('isTextDirection (CC-09 item 3.7)', () => {
+  it('accepts ltr and rtl only', () => {
+    expect(isTextDirection('ltr')).toBe(true);
+    expect(isTextDirection('rtl')).toBe(true);
+    for (const value of ['LTR', 'auto', 'not-a-value', 1])
+      expect(isTextDirection(value)).toBe(false);
   });
 });
