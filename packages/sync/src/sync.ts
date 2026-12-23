@@ -156,6 +156,9 @@ export function createSync(
   };
   const outbox = new Outbox(showPending);
 
+  /**
+   * @throws {SyncNetworkUnavailableError} When a push needs the Network subsystem and it does not run.
+   */
   const network = () => {
     const control = context?.dependency<{
       commands: ISyncNetwork['commands'];
