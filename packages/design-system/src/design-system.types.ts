@@ -4,7 +4,7 @@
  * @author MathAid
  */
 
-import type { IView, IControlInterface, TTextDirection } from '@webkrnl/core';
+import type { IControlInterface, IUnitDefinition, IView, TTextDirection } from '@webkrnl/core';
 
 import type {
   COLOR_SCHEME_PREFERENCES,
@@ -115,6 +115,13 @@ export interface IDesignSystemOptions {
    * @returns {void}
    */
   schedule?(write: () => void): void;
+  /**
+   * @summary Extra features of the subsystem (ARCHITECTURE §24.5).
+   * @description A feature brings its own state, processors and features. It
+   * cannot replace a built-in feature (`FeatureConflictError`). To switch a
+   * built-in feature off, use the kernel option `disabled`.
+   */
+  readonly features?: readonly IUnitDefinition[];
 }
 
 /**
@@ -233,7 +240,7 @@ export interface IDesignSystemControl {
     /**
      * @summary The state: the theme, the preferences, and the preview.
      */
-    readonly state: IView<Partial<IDesignSystemData>>;
+    readonly state: IView<IDesignSystemData>;
     /**
      * @summary The theme that applies now.
      */
