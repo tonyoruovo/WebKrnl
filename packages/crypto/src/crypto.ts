@@ -30,8 +30,15 @@
  */
 
 import { defineSubsystem, type ISubsystemDefinition, type IProcessorDef } from '@webkrnl/core';
+import { IMPORTANCE, SCOPE, HOST_KIND, SUBSYSTEM_KIND } from '@webkrnl/core';
 
-import { CRYPTO_ID, CRYPTO_KEYS_CHANGED, CRYPTO_PROCESSOR_ID } from './crypto.const';
+import {
+  CRYPTO_ID,
+  CRYPTO_KEYS_CHANGED,
+  CRYPTO_PROCESSOR_ID,
+  KEY_PURPOSE,
+  KEY_SOURCE_KIND,
+} from './crypto.const';
 import { startDedicatedCryptoWorker, startSharedCryptoWorker } from './crypto.io';
 import type {
   ICryptoOptions,
@@ -75,12 +82,12 @@ import { createCryptoProcessor } from './processor';
 export function createCrypto(
   options: ICryptoOptions = {},
 ): ISubsystemDefinition<ICryptoData, ICryptoControl> {
-  const source = options.keys ?? { kind: 'device' };
+  const source = options.keys ?? { kind: KEY_SOURCE_KIND.DEVICE };
   const config: ICryptoConfig = { source, database: options.database };
   const processor: IProcessorDef<TCryptoRequest, unknown> = {
     id: CRYPTO_PROCESSOR_ID,
     job: 'sink',
-    hosts: options.hosts ?? ['shared', 'dedicated', 'virtual'],
+    hosts: options.hosts ?? [HOST_KIND.SHARED, HOST_KIND.DEDICATED, HOST_KIND.VIRTUAL],
     config,
     load: async () => createCryptoProcessor({ indexedDB: options.indexedDB }),
     shared: () => startSharedCryptoWorker(options.database ?? '__platform_crypto'),
@@ -90,8 +97,8 @@ export function createCrypto(
 
   return defineSubsystem({
     id: CRYPTO_ID,
-    scope: 'tab',
-    kind: 'featurized',
+    scope: SCOPE.TAB,
+    kind: SUBSYSTEM_KIND.FEATURIZED,
     processors: [processor],
     state: {
       initial: {
@@ -128,7 +135,7 @@ export function createCrypto(
         ctx.processor<TCryptoRequest, unknown>(CRYPTO_PROCESSOR_ID).call(request) as Promise<T>;
       const announce = (payload: IKeysChanged) =>
         void ctx.port
-          .send({ eventId: CRYPTO_KEYS_CHANGED, payload, importance: 'HIGH' })
+          .send({ eventId: CRYPTO_KEYS_CHANGED, payload, importance: IMPORTANCE.HIGH })
           .catch((error: unknown) => ctx.report(error));
       const refresh = async () => {
         const status = await call<ICryptoStatus>({ op: 'status' });
@@ -139,12 +146,12 @@ export function createCrypto(
       };
       return {
         commands: {
-          encrypt: (data: string) => call<string>({ op: 'encrypt', data }),
+          encrypt: (data: string) => call<string>({ op: KEY_PURPOSE.ENCRYPT, data }),
           decrypt: (token: string) => call<string>({ op: 'decrypt', token }),
-          hmac: (data: string) => call<string>({ op: 'hmac', data }),
+          hmac: (data: string) => call<string>({ op: KEY_PURPOSE.HMAC, data }),
           verifyHmac: (data: string, tag: string) =>
             call<boolean>({ op: 'verify-hmac', data, tag }),
-          sign: (data: string) => call<string>({ op: 'sign', data }),
+          sign: (data: string) => call<string>({ op: KEY_PURPOSE.SIGN, data }),
           verify: (data: string, signature: string) =>
             call<boolean>({ op: 'verify', data, signature }),
           publicKey: () => call<JsonWebKey & { kid: string }>({ op: 'public-key' }),

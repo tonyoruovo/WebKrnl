@@ -34,7 +34,15 @@
  * @author MathAid
  */
 
-import { DEFAULT_DATABASE, ALGORITHMS } from './crypto.const';
+import {
+  DEFAULT_DATABASE,
+  ALGORITHMS,
+  KEY_PURPOSE,
+  KEY_USAGE,
+  KEY_STORE,
+  KEY_SOURCE_KIND,
+  HASH_ALGORITHM,
+} from './crypto.const';
 import { KeyMaterialError, KeyStoreClosedError } from './crypto.error';
 import { done, fetchMaterial, openDatabase } from './crypto.io';
 import type { TKeyPurpose, IKeyRecord, ICryptoConfig, IKeyMaterial } from './crypto.types';
@@ -49,7 +57,10 @@ async function materialId(
   material: Uint8Array<ArrayBuffer>,
 ): Promise<string> {
   const digest = new Uint8Array(
-    await crypto.subtle.digest('SHA-256', new Uint8Array([...utf8(purpose), ...material])),
+    await crypto.subtle.digest(
+      HASH_ALGORITHM.SHA_256,
+      new Uint8Array([...utf8(purpose), ...material]),
+    ),
   );
   return toHex(digest.subarray(0, 8));
 }
@@ -137,22 +148,24 @@ export class KeyStore {
       : null;
     const persisted = database
       ? await request(
-          database.transaction('keys').objectStore('keys').getAll() as IDBRequest<IKeyRecord[]>,
+          database.transaction(KEY_STORE).objectStore(KEY_STORE).getAll() as IDBRequest<
+            IKeyRecord[]
+          >,
         )
       : [];
     const store = new KeyStore(database, persisted);
     const source = config.source;
 
-    if (source.kind === 'device') {
-      await store.#ensure('encrypt');
-      await store.#ensure('hmac');
+    if (source.kind === KEY_SOURCE_KIND.DEVICE) {
+      await store.#ensure(KEY_PURPOSE.ENCRYPT);
+      await store.#ensure(KEY_PURPOSE.HMAC);
     } else {
       const material =
         source.kind === 'material' ? source : await fetchMaterial(source.url, source.headers);
       await store.#importMaterial(material);
-      if (!material.hmac) await store.#ensure('hmac');
+      if (!material.hmac) await store.#ensure(KEY_PURPOSE.HMAC);
     }
-    await store.#ensure('sign');
+    await store.#ensure(KEY_PURPOSE.SIGN);
     return store;
   }
 
@@ -224,8 +237,8 @@ export class KeyStore {
     for (const old of this.#records.values()) if (old.purpose === purpose) old.active = false;
     this.#records.set(record.id, record);
     if (this.#database) {
-      const tx = this.#database.transaction('keys', 'readwrite');
-      const keys = tx.objectStore('keys');
+      const tx = this.#database.transaction(KEY_STORE, 'readwrite');
+      const keys = tx.objectStore(KEY_STORE);
       for (const old of this.#records.values()) if (old.persisted) keys.put({ ...old });
       await done(tx);
     }
@@ -245,8 +258,8 @@ export class KeyStore {
    */
   async forget(): Promise<void> {
     if (this.#database) {
-      const tx = this.#database.transaction('keys', 'readwrite');
-      tx.objectStore('keys').clear();
+      const tx = this.#database.transaction(KEY_STORE, 'readwrite');
+      tx.objectStore(KEY_STORE).clear();
       await done(tx);
     }
     this.clear();
@@ -275,8 +288,8 @@ export class KeyStore {
       return;
     }
     // Another tab may have made one meanwhile: check and insert in one transaction.
-    const tx = this.#database.transaction('keys', 'readwrite');
-    const keys = tx.objectStore('keys');
+    const tx = this.#database.transaction(KEY_STORE, 'readwrite');
+    const keys = tx.objectStore(KEY_STORE);
     const all = await request(keys.getAll() as IDBRequest<IKeyRecord[]>);
     const existing = all.find((r) => r.purpose === purpose && r.active);
     if (!existing) keys.put({ ...candidate });
@@ -289,20 +302,22 @@ export class KeyStore {
   async #importMaterial(material: IKeyMaterial): Promise<void> {
     const add = async (purpose: 'encrypt' | 'hmac', text: string, active: boolean) => {
       const bytes = fromBase64Url(text);
-      if (purpose === 'encrypt' && bytes.length !== 32) {
+      if (purpose === KEY_PURPOSE.ENCRYPT && bytes.length !== 32) {
         throw new KeyMaterialError('The encryption key material must be 32 bytes (AES-256).');
       }
       const id = await materialId(purpose, bytes);
       const usages: KeyUsage[] =
-        purpose === 'encrypt' ? ['encrypt', 'decrypt'] : ['sign', 'verify'];
+        purpose === KEY_PURPOSE.ENCRYPT
+          ? [KEY_USAGE.ENCRYPT, KEY_USAGE.DECRYPT]
+          : [KEY_USAGE.SIGN, KEY_USAGE.VERIFY];
       const key = await crypto.subtle.importKey('raw', bytes, ALGORITHMS[purpose], false, usages);
       if (active)
         for (const old of this.#records.values()) if (old.purpose === purpose) old.active = false;
       this.#records.set(id, { id, purpose, key, createdAt: Date.now(), active, persisted: false });
     };
-    for (const old of material.previousEncrypt ?? []) await add('encrypt', old, false);
-    await add('encrypt', material.encrypt, true);
-    if (material.hmac) await add('hmac', material.hmac, true);
+    for (const old of material.previousEncrypt ?? []) await add(KEY_PURPOSE.ENCRYPT, old, false);
+    await add(KEY_PURPOSE.ENCRYPT, material.encrypt, true);
+    if (material.hmac) await add(KEY_PURPOSE.HMAC, material.hmac, true);
   }
 }
 
@@ -310,8 +325,11 @@ export class KeyStore {
 async function generate(purpose: TKeyPurpose, persisted: boolean): Promise<IKeyRecord> {
   const id = randomId();
   const createdAt = Date.now();
-  if (purpose === 'sign') {
-    const pair = await crypto.subtle.generateKey(ALGORITHMS.sign, false, ['sign', 'verify']);
+  if (purpose === KEY_PURPOSE.SIGN) {
+    const pair = await crypto.subtle.generateKey(ALGORITHMS.sign, false, [
+      KEY_USAGE.SIGN,
+      KEY_USAGE.VERIFY,
+    ]);
     return {
       id,
       purpose,
@@ -322,7 +340,10 @@ async function generate(purpose: TKeyPurpose, persisted: boolean): Promise<IKeyR
       persisted,
     };
   }
-  const usages: KeyUsage[] = purpose === 'encrypt' ? ['encrypt', 'decrypt'] : ['sign', 'verify'];
+  const usages: KeyUsage[] =
+    purpose === KEY_PURPOSE.ENCRYPT
+      ? [KEY_USAGE.ENCRYPT, KEY_USAGE.DECRYPT]
+      : [KEY_USAGE.SIGN, KEY_USAGE.VERIFY];
   const key = (await crypto.subtle.generateKey(ALGORITHMS[purpose], false, usages)) as CryptoKey;
   return { id, purpose, key, createdAt, active: true, persisted };
 }

@@ -39,6 +39,7 @@
 import { defineProcessor, type IProcessorModule } from '@webkrnl/core';
 
 import { encryptText, decryptText, hmacText, verifyHmacText } from './cipher';
+import { KEY_PURPOSE, KEY_SOURCE_KIND, HASH_ALGORITHM } from './crypto.const';
 import { CryptoFormatError, CryptoProcessorError } from './crypto.error';
 import { defaultIndexedDB } from './crypto.io';
 import type {
@@ -85,7 +86,7 @@ export function createCryptoProcessor(
   options: ICryptoProcessorOptions = {},
 ): IProcessorModule<TCryptoRequest, unknown> {
   let keys: KeyStore | null = null;
-  let config: ICryptoConfig = { source: { kind: 'device' } };
+  let config: ICryptoConfig = { source: { kind: KEY_SOURCE_KIND.DEVICE } };
   const factory =
     options.indexedDB === null ? undefined : (options.indexedDB ?? defaultIndexedDB());
 
@@ -95,7 +96,7 @@ export function createCryptoProcessor(
   };
   return defineProcessor<TCryptoRequest, unknown>({
     async setup(_scope, value) {
-      config = (value as ICryptoConfig | undefined) ?? { source: { kind: 'device' } };
+      config = (value as ICryptoConfig | undefined) ?? { source: { kind: KEY_SOURCE_KIND.DEVICE } };
       keys = await KeyStore.open(config, factory);
     },
 
@@ -110,9 +111,9 @@ export function createCryptoProcessor(
         case 'verify-hmac':
           return verifyHmacText(store(), request.data, request.tag);
         case 'sign': {
-          const { id, key } = store().active('sign');
+          const { id, key } = store().active(KEY_PURPOSE.SIGN);
           const signature = await crypto.subtle.sign(
-            { name: 'ECDSA', hash: 'SHA-256' },
+            { name: 'ECDSA', hash: HASH_ALGORITHM.SHA_256 },
             key,
             utf8(request.data),
           );
@@ -123,20 +124,20 @@ export function createCryptoProcessor(
           const record = store().get(id);
           if (!record?.publicKey) return false;
           return crypto.subtle.verify(
-            { name: 'ECDSA', hash: 'SHA-256' },
+            { name: 'ECDSA', hash: HASH_ALGORITHM.SHA_256 },
             record.publicKey,
             fromBase64Url(signature),
             utf8(request.data),
           );
         }
         case 'public-key': {
-          const { id, publicKey } = store().active('sign');
+          const { id, publicKey } = store().active(KEY_PURPOSE.SIGN);
           const jwk = await crypto.subtle.exportKey('jwk', publicKey!);
           return { ...jwk, kid: id };
         }
         case 'hash': {
           const digest = await crypto.subtle.digest(
-            request.algorithm ?? 'SHA-256',
+            request.algorithm ?? HASH_ALGORITHM.SHA_256,
             utf8(request.data),
           );
           return toHex(new Uint8Array(digest));
@@ -154,9 +155,9 @@ export function createCryptoProcessor(
             persistent: current.persistent,
             keys: current.records().length,
             active: {
-              encrypt: current.active('encrypt').id,
-              hmac: current.active('hmac').id,
-              sign: current.active('sign').id,
+              encrypt: current.active(KEY_PURPOSE.ENCRYPT).id,
+              hmac: current.active(KEY_PURPOSE.HMAC).id,
+              sign: current.active(KEY_PURPOSE.SIGN).id,
             },
           } satisfies ICryptoStatus;
         }

@@ -5,6 +5,7 @@
  * @author MathAid
  */
 
+import { KEY_STORE } from './crypto.const';
 import { KeyMaterialError } from './crypto.error';
 import type { IKeyMaterial } from './crypto.types';
 
@@ -12,7 +13,7 @@ import type { IKeyMaterial } from './crypto.types';
 export function openDatabase(factory: IDBFactory, name: string): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
     const open = factory.open(name, 1);
-    open.onupgradeneeded = () => open.result.createObjectStore('keys', { keyPath: 'id' });
+    open.onupgradeneeded = () => open.result.createObjectStore(KEY_STORE, { keyPath: 'id' });
     open.onsuccess = () => resolve(open.result);
     open.onerror = () => reject(open.error);
   });

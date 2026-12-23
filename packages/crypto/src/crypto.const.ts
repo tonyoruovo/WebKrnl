@@ -1,3 +1,5 @@
+import { namedValues } from '@webkrnl/core';
+
 /**
  * @fileoverview
  * @summary The constants of `@webkrnl/crypto`.
@@ -39,6 +41,15 @@ export const ALGORITHMS = Object.freeze({
 export const KEY_PURPOSES = Object.freeze(['encrypt', 'hmac', 'sign'] as const);
 
 /**
+ * @summary The values of `KEY_PURPOSES`, by name (C-06).
+ * @description Code reads a value by its name, for example `KEY_PURPOSE.ENCRYPT`,
+ * in place of the string. The object is frozen.
+ * @constant
+ * @internal
+ */
+export const KEY_PURPOSE = namedValues(KEY_PURPOSES);
+
+/**
  * @summary Every hash algorithm.
  * @description The values of {@linkcode THashAlgorithm}, in a fixed order. The tuple is frozen.
  * It is not exported from the package. Use {@linkcode isHashAlgorithm} to test a value.
@@ -46,6 +57,15 @@ export const KEY_PURPOSES = Object.freeze(['encrypt', 'hmac', 'sign'] as const);
  * @internal
  */
 export const HASH_ALGORITHMS = Object.freeze(['SHA-256', 'SHA-384', 'SHA-512'] as const);
+
+/**
+ * @summary The values of `HASH_ALGORITHMS`, by name (C-06).
+ * @description Code reads a value by its name, for example `HASH_ALGORITHM.SHA_256`,
+ * in place of the string. The object is frozen.
+ * @constant
+ * @internal
+ */
+export const HASH_ALGORITHM = namedValues(HASH_ALGORITHMS);
 
 /**
  * @summary Every key change.
@@ -62,3 +82,25 @@ export const KEY_CHANGES = Object.freeze(['rotated', 'forgotten'] as const);
  * @internal
  */
 export const CRYPTO_PROCESSOR_ID = 'crypto';
+
+/**
+ * @summary The kinds of key source, by name (C-06): the `kind` of a `TKeySource`.
+ * @constant
+ * @internal
+ */
+export const KEY_SOURCE_KIND = namedValues(['device', 'material', 'fetch'] as const);
+
+/**
+ * @summary The Web Crypto key usages that Crypto asks for, by name (C-06).
+ * @description The `keyUsages` argument of `crypto.subtle.generateKey` and `importKey`.
+ * @constant
+ * @internal
+ */
+export const KEY_USAGE = namedValues(['encrypt', 'decrypt', 'sign', 'verify'] as const);
+
+/**
+ * @summary The name of the IndexedDB object store that keeps the keys.
+ * @constant
+ * @internal
+ */
+export const KEY_STORE = 'keys';

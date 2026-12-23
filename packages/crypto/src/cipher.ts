@@ -24,6 +24,7 @@
  * @author MathAid
  */
 
+import { KEY_PURPOSE } from './crypto.const';
 import { CryptoFormatError, UnknownKeyError } from './crypto.error';
 import type { TKeyPurpose, IKeyRecord } from './crypto.types';
 import { utf8, toBase64Url, fromBase64Url, fromUtf8 } from './encoding';
@@ -50,7 +51,7 @@ function named(keys: KeyStore, id: string, purpose: TKeyPurpose): IKeyRecord {
  * @public
  */
 export async function encryptText(keys: KeyStore, text: string): Promise<string> {
-  const { id, key } = keys.active('encrypt');
+  const { id, key } = keys.active(KEY_PURPOSE.ENCRYPT);
   const iv = crypto.getRandomValues(new Uint8Array(12));
   const ciphertext = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, utf8(text));
   return `v1.${id}.${toBase64Url(iv)}.${toBase64Url(new Uint8Array(ciphertext))}`;
@@ -76,7 +77,7 @@ export async function decryptText(keys: KeyStore, token: string): Promise<string
   if (version !== 'v1' || !id || !iv || !ciphertext) {
     throw new CryptoFormatError('The token is not in the "v1.<keyId>.<iv>.<ciphertext>" format.');
   }
-  const { key } = named(keys, id, 'encrypt');
+  const { key } = named(keys, id, KEY_PURPOSE.ENCRYPT);
   const plain = await crypto.subtle.decrypt(
     { name: 'AES-GCM', iv: fromBase64Url(iv) },
     key,
@@ -98,7 +99,7 @@ export async function decryptText(keys: KeyStore, token: string): Promise<string
  * @public
  */
 export async function hmacText(keys: KeyStore, text: string): Promise<string> {
-  const { id, key } = keys.active('hmac');
+  const { id, key } = keys.active(KEY_PURPOSE.HMAC);
   const tag = await crypto.subtle.sign('HMAC', key, utf8(text));
   return `${id}.${toBase64Url(new Uint8Array(tag))}`;
 }
@@ -120,7 +121,7 @@ export async function verifyHmacText(keys: KeyStore, text: string, tag: string):
   const at = tag.indexOf('.');
   if (at <= 0) return false;
   const record = keys.get(tag.slice(0, at));
-  if (!record || record.purpose !== 'hmac') return false;
+  if (!record || record.purpose !== KEY_PURPOSE.HMAC) return false;
   try {
     return await crypto.subtle.verify(
       'HMAC',
