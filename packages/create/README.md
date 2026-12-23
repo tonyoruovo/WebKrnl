@@ -32,12 +32,12 @@ Each app has:
 
 ## Options
 
-| Option           | Default         | Purpose                                                                                                              |
-| ---------------- | --------------- | -------------------------------------------------------------------------------------------------------------------- |
-| `<folder>`       | (required)      | The folder of the app. It must not exist, or be empty.                                                               |
-| `--template`     | `vue`           | `vue` or `vanilla`.                                                                                                  |
-| `--name`         | the folder name | The package name of the app.                                                                                         |
-| `--local <path>` | none            | Link the packages of a local checkout of this monorepo (`link:`), before the first release. Use `pnpm install` then. |
+| Option           | Default         | Purpose                                                                                                                                                                                                       |
+| ---------------- | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `<folder>`       | (required)      | The folder of the app. It must not exist, or be empty.                                                                                                                                                        |
+| `--template`     | `vue`           | `vue` or `vanilla`.                                                                                                                                                                                           |
+| `--name`         | the folder name | The package name of the app.                                                                                                                                                                                  |
+| `--local <path>` | none            | Link the packages of a local checkout of this monorepo (`link:`), before the first release. Use `pnpm install` then. The Vue app also gets TypeScript `paths`, so it sees one copy of `vue` and `vue-router`. |
 
 ## In this monorepo
 
@@ -45,6 +45,8 @@ Each app has:
 node packages/create/src/cli/cli.ts ../try-webkrnl --template vanilla --local .
 cd ../try-webkrnl && pnpm install && pnpm dev
 ```
+
+`pnpm check:templates` (at the root of the monorepo) does this for each template, and runs the `typecheck` script of the app. CI runs it.
 
 Node 24 runs the TypeScript source. The published package runs the build in `dist/` (ARCHITECTURE §22.5).
 

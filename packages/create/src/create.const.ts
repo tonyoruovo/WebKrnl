@@ -25,3 +25,18 @@ Usage: npm init @webkrnl <folder> [--template vue|vanilla] [--name <name>] [--lo
   --name      the package name of the app. Default: the name of the folder.
   --local     a local checkout of the WebKrnl monorepo: link its packages instead of the registry.
   --help      this text.`;
+
+/**
+ * @summary The TypeScript `paths` of an app that links a local checkout.
+ * @description
+ * With `--local`, a package of the checkout resolves `vue` and `vue-router`
+ * from the checkout, so TypeScript sees two copies, and a `Ref` of one copy
+ * is not a `Ref` of the other. Vite removes the second copy at run time
+ * (`@vitejs/plugin-vue` sets `resolve.dedupe`). These paths do the same for
+ * TypeScript. The scaffolder writes them in place of the `{{localPaths}}`
+ * placeholder of a `tsconfig.json`.
+ * @constant
+ * @internal
+ */
+export const LOCAL_PATHS: string =
+  ',\n    "paths": {\n      "vue": ["./node_modules/vue"],\n      "vue-router": ["./node_modules/vue-router"]\n    }';

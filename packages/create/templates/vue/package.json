@@ -15,7 +15,7 @@
     "@webkrnl/global-state": "{{dep:global-state}}",
     "@webkrnl/vue": "{{dep:vue}}",
     "vue": "^3.5.0",
-    "vue-router": "^4.5.0"
+    "vue-router": "^5.4.0"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",

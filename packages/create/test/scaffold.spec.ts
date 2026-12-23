@@ -63,7 +63,7 @@ describe('scaffold', () => {
         `appName: 'my-${template}'`,
       );
       const all = result.files.map((f) => readFileSync(join(directory, f), 'utf8')).join('\n');
-      expect(all).not.toMatch(/\{\{(name|template|version|dep:|localAllow)/);
+      expect(all).not.toMatch(/\{\{(name|template|version|dep:|localAllow|localPaths)/);
     }
     expect((await scaffold({ directory: join(temp(), 'v') })).template).toBe('vue');
   });
@@ -77,6 +77,18 @@ describe('scaffold', () => {
       /allow: \['\.', ".*"\]/,
     );
     const result = { directory, name: 'linked', template: 'vanilla' as const, files: ['a'] };
+    // The Vue app: TypeScript sees one copy of vue and vue-router; the registry app has no paths.
+    const vue = join(temp(), 'linked-vue');
+    await scaffold({ directory: vue, template: 'vue', local: REPO });
+    const tsconfig = JSON.parse(readFileSync(join(vue, 'tsconfig.json'), 'utf8'));
+    expect(tsconfig.compilerOptions.paths).toEqual({
+      vue: ['./node_modules/vue'],
+      'vue-router': ['./node_modules/vue-router'],
+    });
+    const registry = join(temp(), 'registry-vue');
+    await scaffold({ directory: registry, template: 'vue', version: '1.2.3' });
+    const plain = JSON.parse(readFileSync(join(registry, 'tsconfig.json'), 'utf8'));
+    expect(plain.compilerOptions.paths).toBeUndefined();
     expect(nextSteps(result, join(directory, '..'), true)).toContain('pnpm install');
   });
 

@@ -11,6 +11,7 @@
  *     {{name}} {{template}} {{version}}       the app name, the template, the WebKrnl version
  *     {{dep:<package>}}                       '^<version>', or 'link:<local>/packages/<package>' with --local
  *     /* {{localAllow}} *\/                   the local checkout, for Vite's server.fs.allow
+ *     /* {{localPaths}} *\/                   one copy of vue and vue-router for TypeScript, with --local
  *     _gitignore                              .gitignore (npm drops .gitignore files from packages)
  *   ```
  *
@@ -25,7 +26,7 @@
 
 import { basename, join, relative, resolve } from 'node:path';
 
-import { TEMPLATES } from './create.const.ts';
+import { LOCAL_PATHS, TEMPLATES } from './create.const.ts';
 import { CreateUsageError, ScaffoldError } from './create.error.ts';
 import { copyFile, exists, isNotEmpty, list, ownVersion, TEMPLATES_DIR } from './create.io.ts';
 import { isTemplate } from './create.schema.ts';
@@ -88,7 +89,8 @@ export async function scaffold(options: IScaffoldOptions): Promise<IScaffoldResu
       .replace(/\{\{dep:([a-z-]+)\}\}/g, (_match, pkg: string) =>
         local ? `link:${local}/packages/${pkg}` : `^${version}`,
       )
-      .replaceAll(' /* {{localAllow}} */', local ? `, ${JSON.stringify(local)}` : '');
+      .replaceAll(' /* {{localAllow}} */', local ? `, ${JSON.stringify(local)}` : '')
+      .replaceAll(' /* {{localPaths}} */', local ? LOCAL_PATHS : '');
 
   const written: string[] = [];
   for (const source of ['shared', template]) {

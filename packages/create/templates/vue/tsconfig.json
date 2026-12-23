@@ -10,7 +10,7 @@
     "skipLibCheck": true,
     "isolatedModules": true,
     "types": ["vite/client", "node"],
-    "jsx": "preserve"
+    "jsx": "preserve" /* {{localPaths}} */
   },
   "include": ["src", "tests", "*.ts", "src/**/*.vue"]
 }
