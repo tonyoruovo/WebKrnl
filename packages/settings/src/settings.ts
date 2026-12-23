@@ -35,6 +35,7 @@ import {
   watchSignOut,
   deriveView,
   type ISubsystemDefinition,
+  deepFreeze,
 } from '@webkrnl/core';
 
 import { optimisticUpdate } from './optimistic';
@@ -78,22 +79,24 @@ import type {
  *
  * @public
  */
-export const BUILT_IN_SETTINGS: Readonly<Record<string, ISettingDefinition>> = {
-  syncInterval: {
-    default: 300_000,
-    validate: (value) => Number.isInteger(value) && (value as number) >= 1000,
+export const BUILT_IN_SETTINGS: Readonly<Record<string, Readonly<ISettingDefinition>>> = deepFreeze(
+  {
+    syncInterval: {
+      default: 300_000,
+      validate: (value) => Number.isInteger(value) && (value as number) >= 1000,
+    },
+    bandwidthMode: {
+      default: 'FULL' satisfies TBandwidthMode,
+      validate: (value) => value === 'FULL' || value === 'CONSERVATIVE' || value === 'MINIMAL',
+    },
+    dataSaver: { default: false },
+    locale: {
+      default: null,
+      kind: 'user',
+      validate: (value) => value === null || isLocale(value),
+    },
   },
-  bandwidthMode: {
-    default: 'FULL' satisfies TBandwidthMode,
-    validate: (value) => value === 'FULL' || value === 'CONSERVATIVE' || value === 'MINIMAL',
-  },
-  dataSaver: { default: false },
-  locale: {
-    default: null,
-    kind: 'user',
-    validate: (value) => value === null || isLocale(value),
-  },
-};
+);
 
 /**
  * @summary The JSON type of a value: `null`, `array`, or the `typeof` result.
