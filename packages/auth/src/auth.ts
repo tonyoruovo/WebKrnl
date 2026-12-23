@@ -35,6 +35,7 @@ import {
   after,
   sleep,
 } from '@webkrnl/core';
+import { UNIT_STATUS, DEPENDENCY_KIND, IMPORTANCE, SCOPE, SUBSYSTEM_KIND } from '@webkrnl/core';
 
 import {
   SKIP,
@@ -48,6 +49,8 @@ import {
   DEFAULT_REFRESH_RETRIES,
   DEFAULT_REFRESH_RETRY_BASE_MS,
   DEFAULT_REFRESH_RETRY_STRATEGY,
+  AUTH_STATUS,
+  SESSION_KEY,
 } from './auth.const';
 import { AuthElevationUnavailableError, AuthLockedError, AuthNotSignedInError } from './auth.error';
 import { defaultFetch, withLock, pageOrigin } from './auth.io';
@@ -148,7 +151,7 @@ export function createAuth<C = unknown>(
       reason,
     };
     ctx.port
-      .send({ eventId: AUTH_CHANGED, payload, importance: 'HIGH' })
+      .send({ eventId: AUTH_CHANGED, payload, importance: IMPORTANCE.HIGH })
       .catch((error: unknown) => ctx.report(error));
   };
 
@@ -181,7 +184,7 @@ export function createAuth<C = unknown>(
       schedule();
     }
     context?.state.update((s) => {
-      s.status = next ? 'AUTHENTICATED' : 'UNAUTHENTICATED';
+      s.status = next ? AUTH_STATUS.AUTHENTICATED : AUTH_STATUS.UNAUTHENTICATED;
       s.user = next
         ? { ...next.user, roles: [...next.user.roles], permissions: [...next.user.permissions] }
         : null;
@@ -193,8 +196,8 @@ export function createAuth<C = unknown>(
   async function save(next: IAuthSession | null) {
     if (!store) return;
     try {
-      if (next) await store.set('current', next);
-      else await store.delete('current');
+      if (next) await store.set(SESSION_KEY, next);
+      else await store.delete(SESSION_KEY);
     } catch (error) {
       context?.report(error);
     }
@@ -209,14 +212,14 @@ export function createAuth<C = unknown>(
       const ctx = context;
       const started = signOuts;
       const before = ctx?.state.get().status;
-      if (before === 'UNAUTHENTICATED')
-        ctx?.state.update((s) => void (s.status = 'AUTHENTICATING'));
+      if (before === AUTH_STATUS.UNAUTHENTICATED)
+        ctx?.state.update((s) => void (s.status = AUTH_STATUS.AUTHENTICATING));
       try {
         const restored = await restore(tools());
         if (session) return true; // a login or a stored session came first
         if (signOuts !== started) return false; // a sign-out came while the server answered
         // Another tab of this origin may have stored a session meanwhile: one origin shares one session.
-        const stored = await store?.get('current').catch(() => undefined);
+        const stored = await store?.get(SESSION_KEY).catch(() => undefined);
         if (session) return true;
         if (signOuts !== started) return false;
         if (stored) {
@@ -224,7 +227,7 @@ export function createAuth<C = unknown>(
           return true;
         }
         if (!restored) {
-          ctx?.state.update((s) => void (s.status = before ?? 'UNAUTHENTICATED'));
+          ctx?.state.update((s) => void (s.status = before ?? AUTH_STATUS.UNAUTHENTICATED));
           return false;
         }
         adopt(restored);
@@ -234,7 +237,8 @@ export function createAuth<C = unknown>(
       } catch (error) {
         // A failed restore is not a failed login: no lockout count.
         ctx?.report(error);
-        if (!session) ctx?.state.update((s) => void (s.status = before ?? 'UNAUTHENTICATED'));
+        if (!session)
+          ctx?.state.update((s) => void (s.status = before ?? AUTH_STATUS.UNAUTHENTICATED));
         return false;
       }
     })().finally(() => {
@@ -248,7 +252,7 @@ export function createAuth<C = unknown>(
     refreshing ??= (async () => {
       const work = async () => {
         // Another tab may have refreshed already: rotating refresh tokens allow one refresh.
-        const stored = await store?.get('current').catch(() => undefined);
+        const stored = await store?.get(SESSION_KEY).catch(() => undefined);
         if (
           stored &&
           session &&
@@ -279,7 +283,7 @@ export function createAuth<C = unknown>(
             const definitive = status !== null && status >= 400 && status < 500;
             if (definitive || attempt >= retries) {
               context?.report(error);
-              context?.state.update((s) => void (s.status = 'EXPIRED'));
+              context?.state.update((s) => void (s.status = AUTH_STATUS.EXPIRED));
               announce('expired');
               return false;
             }
@@ -303,17 +307,17 @@ export function createAuth<C = unknown>(
   const readable = { readable: true } as const;
   return defineSubsystem({
     id: AUTH_ID,
-    scope: 'window',
-    kind: 'featurized',
+    scope: SCOPE.WINDOW,
+    kind: SUBSYSTEM_KIND.FEATURIZED,
     requires: [
-      { target: NETWORK_ID, kind: 'optional' },
-      { target: STORAGE_ID, kind: 'optional' },
-      { target: WINDOW_TRANSPORT_ID, kind: 'optional' },
+      { target: NETWORK_ID, kind: DEPENDENCY_KIND.OPTIONAL },
+      { target: STORAGE_ID, kind: DEPENDENCY_KIND.OPTIONAL },
+      { target: WINDOW_TRANSPORT_ID, kind: DEPENDENCY_KIND.OPTIONAL },
     ],
     subscribes: [AUTH_CHANGED],
     state: {
       initial: {
-        status: 'UNAUTHENTICATED',
+        status: AUTH_STATUS.UNAUTHENTICATED,
         user: null,
         expiresAt: null,
         elevations: [],
@@ -340,7 +344,10 @@ export function createAuth<C = unknown>(
       const storageComing = () => {
         const status = ctx.statuses.getSnapshot()[STORAGE_ID]?.status;
         return (
-          persist !== false && status !== undefined && status !== 'FAILED' && status !== 'DESTROYED'
+          persist !== false &&
+          status !== undefined &&
+          status !== UNIT_STATUS.FAILED &&
+          status !== UNIT_STATUS.DESTROYED
         );
       };
       const stopWaiting = ctx.statuses.subscribe(() => {
@@ -370,7 +377,7 @@ export function createAuth<C = unknown>(
         }
         // A reload: take the stored session back, else ask the server.
         void store
-          .get('current')
+          .get(SESSION_KEY)
           .then(async (stored) => {
             if (session || signOuts !== at) return;
             if (!stored) {
@@ -431,7 +438,7 @@ export function createAuth<C = unknown>(
 
     receive(packet, ctx) {
       const change = packet.take() as IAuthChanged;
-      if (change.status === 'UNAUTHENTICATED') {
+      if (change.status === AUTH_STATUS.UNAUTHENTICATED) {
         signOuts++;
         if (session) {
           adopt(null);
@@ -439,10 +446,10 @@ export function createAuth<C = unknown>(
         }
         return;
       }
-      if (change.status !== 'AUTHENTICATED') return;
+      if (change.status !== AUTH_STATUS.AUTHENTICATED) return;
       // Same origin: the session is in Storage. Another subdomain: ask the server (the apex cookie).
       const at = signOuts;
-      void (store?.get('current') ?? Promise.resolve(undefined))
+      void (store?.get(SESSION_KEY) ?? Promise.resolve(undefined))
         .then(async (stored) => {
           if (signOuts !== at) return; // a sign-out came while Storage answered
           if (stored && stored.accessToken !== session?.accessToken) adopt(stored);
@@ -466,7 +473,7 @@ export function createAuth<C = unknown>(
           async login(credentials: C) {
             const lockedUntil = ctx.state.get().lockedUntil;
             if (lockedUntil !== null && lockedUntil > now()) throw new AuthLockedError(lockedUntil);
-            ctx.state.update((s) => void (s.status = 'AUTHENTICATING'));
+            ctx.state.update((s) => void (s.status = AUTH_STATUS.AUTHENTICATING));
             try {
               const next = await handlers.login(credentials, tools());
               ctx.state.update((s) => {
@@ -479,7 +486,7 @@ export function createAuth<C = unknown>(
               return next.user;
             } catch (error) {
               ctx.state.update((s) => {
-                s.status = session ? 'AUTHENTICATED' : 'UNAUTHENTICATED';
+                s.status = session ? AUTH_STATUS.AUTHENTICATED : AUTH_STATUS.UNAUTHENTICATED;
                 s.failedAttempts++;
                 if (lockout && s.failedAttempts >= lockout.maxAttempts)
                   s.lockedUntil = now() + lockout.durationMs;

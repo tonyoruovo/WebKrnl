@@ -1,3 +1,5 @@
+import { namedValues } from '@webkrnl/core';
+
 /**
  * @fileoverview
  * @summary The constants of `@webkrnl/auth`.
@@ -39,6 +41,15 @@ export const AUTH_STATUSES = Object.freeze([
   'EXPIRED',
   'ERROR',
 ] as const);
+
+/**
+ * @summary The values of `AUTH_STATUSES`, by name (C-06).
+ * @description Code reads a value by its name, for example `AUTH_STATUS.UNAUTHENTICATED`,
+ * in place of the string. The object is frozen.
+ * @constant
+ * @internal
+ */
+export const AUTH_STATUS = namedValues(AUTH_STATUSES);
 
 /**
  * @summary Every auth change reason.
@@ -118,3 +129,10 @@ export const DEFAULT_REFRESH_RETRY_BASE_MS = 500;
  * @internal
  */
 export const DEFAULT_REFRESH_RETRY_STRATEGY = 'exponential-jitter' as const;
+
+/**
+ * @summary The key of the session record in the session collection of Storage.
+ * @constant
+ * @internal
+ */
+export const SESSION_KEY = 'current';
