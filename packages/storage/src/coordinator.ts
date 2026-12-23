@@ -35,6 +35,7 @@ import {
   type IProcessorModule,
   type IProcessorScope,
 } from '@webkrnl/core';
+import { HOST_KIND } from '@webkrnl/core';
 import { KeyStore } from '@webkrnl/crypto';
 
 import { CacheBackend } from './backends/cache';
@@ -45,7 +46,14 @@ import { LocalStorageBackend, SessionStorageBackend } from './backends/webstorag
 import { indexModule, reverseKey, indexKeys, valueParts, entryOf } from './indexes';
 import { buildCanonicalKey } from './keys';
 import { encode, decode } from './pipeline';
-import { WORKER_CHAIN, PERSISTENT_BACKENDS } from './storage.const';
+import {
+  WORKER_CHAIN,
+  PERSISTENT_BACKENDS,
+  BACKEND_KIND,
+  STORAGE_CHANGE_OP,
+  STORAGE_REQUEST_OP,
+  PAYLOAD_FLAG,
+} from './storage.const';
 import { CorruptEntryError, StorageOperationError, StorageSetupError } from './storage.error';
 import { defaultIndexedDB, lockManager } from './storage.io';
 import type {
@@ -69,9 +77,9 @@ import type {
  */
 export const MAIN_CHAIN: readonly TBackendKind[] = Object.freeze([
   ...WORKER_CHAIN,
-  'localstorage',
-  'sessionstorage',
-  'memory',
+  BACKEND_KIND.LOCALSTORAGE,
+  BACKEND_KIND.SESSIONSTORAGE,
+  BACKEND_KIND.MEMORY,
 ]);
 
 /** The requests that do not change data. They take the Web Lock in `shared` mode. */
@@ -83,22 +91,28 @@ let readOnlyOps: ReadonlySet<TStorageRequest['op']> | undefined;
  * @returns {ReadonlySet<TStorageRequest['op']>} The value.
  */
 function readOnly(): ReadonlySet<TStorageRequest['op']> {
-  return (readOnlyOps ??= new Set(['status', 'list', 'lookup', 'count', 'estimate']));
+  return (readOnlyOps ??= new Set([
+    STORAGE_REQUEST_OP.STATUS,
+    STORAGE_REQUEST_OP.LIST,
+    STORAGE_REQUEST_OP.LOOKUP,
+    STORAGE_REQUEST_OP.COUNT,
+    STORAGE_REQUEST_OP.ESTIMATE,
+  ]));
 }
 
 function makeBackend(kind: TBackendKind, database: string): IStorageBackend<unknown> {
   switch (kind) {
-    case 'indexeddb':
+    case BACKEND_KIND.INDEXEDDB:
       return new IDBBackend({ dbName: database }) as IStorageBackend<unknown>;
-    case 'opfs':
+    case BACKEND_KIND.OPFS:
       return new OPFSBackend({ rootDirName: database }) as IStorageBackend<unknown>;
-    case 'cache':
+    case BACKEND_KIND.CACHE:
       return new CacheBackend({ cacheName: database }) as IStorageBackend<unknown>;
-    case 'localstorage':
+    case BACKEND_KIND.LOCALSTORAGE:
       return new LocalStorageBackend({ keyPrefix: `${database}:` }) as IStorageBackend<unknown>;
-    case 'sessionstorage':
+    case BACKEND_KIND.SESSIONSTORAGE:
       return new SessionStorageBackend({ keyPrefix: `${database}:` }) as IStorageBackend<unknown>;
-    case 'memory':
+    case BACKEND_KIND.MEMORY:
       return new MemoryBackend();
   }
 }
@@ -251,7 +265,7 @@ export function createCoordinator(
     envelope: IStorageEnvelope<unknown>,
   ) {
     const flags = typeof envelope.payload === 'string' ? envelope.payload.split(':', 1)[0] : '';
-    const store = await keyStore(flags.includes('e'));
+    const store = await keyStore(flags.includes(PAYLOAD_FLAG.ENCRYPTED));
     const decoded = await decode(envelope, spec, store);
     if (decoded.migrated) {
       const fresh = await encode(decoded.value, spec, await keyStore(spec.encrypt), {
@@ -267,7 +281,7 @@ export function createCoordinator(
 
   async function run(request: TStorageRequest): Promise<unknown> {
     switch (request.op) {
-      case 'status':
+      case STORAGE_REQUEST_OP.STATUS:
         return {
           backend: active().backend.kind,
           probes: { ...probes },
@@ -280,7 +294,7 @@ export function createCoordinator(
             .catch(() => null),
           locks: lockManager() !== null,
         } satisfies ICoordinatorStatus;
-      case 'get': {
+      case STORAGE_REQUEST_OP.GET: {
         const key = keyOf(request.spec, request.key);
         const envelope = await active().backend.read(key);
         if (!envelope) return { found: false } satisfies IReadResult;
@@ -295,14 +309,14 @@ export function createCoordinator(
           return { found: false, corrupt: error.message } satisfies IReadResult;
         }
       }
-      case 'set':
+      case STORAGE_REQUEST_OP.SET:
         await write(request.spec, request.key, request.value, request.ttl, request.weight);
         await trim(request.spec);
         return undefined;
-      case 'delete':
+      case STORAGE_REQUEST_OP.DELETE:
         await remove(request.spec, request.key);
         return undefined;
-      case 'list': {
+      case STORAGE_REQUEST_OP.LIST: {
         const prefix = prefixOf(request.spec);
         const rows = await active().backend.query({ prefix });
         rows.sort((a, b) => a.envelope.written_at - b.envelope.written_at);
@@ -332,7 +346,7 @@ export function createCoordinator(
           corrupt,
         } satisfies IListResult;
       }
-      case 'lookup': {
+      case STORAGE_REQUEST_OP.LOOKUP: {
         const index = indexSpec(request.spec);
         const parts = await valueParts(
           request.value,
@@ -387,7 +401,7 @@ export function createCoordinator(
           corrupt,
         } satisfies IListResult;
       }
-      case 'reindex': {
+      case STORAGE_REQUEST_OP.REINDEX: {
         await active().backend.clear(prefixOf(indexSpec(request.spec)));
         const prefix = prefixOf(request.spec);
         let indexed = 0;
@@ -404,19 +418,19 @@ export function createCoordinator(
         }
         return indexed;
       }
-      case 'count':
+      case STORAGE_REQUEST_OP.COUNT:
         return active().backend.count(prefixOf(request.spec));
-      case 'clear':
+      case STORAGE_REQUEST_OP.CLEAR:
         await active().backend.clear(prefixOf(request.spec));
         if (request.spec) await active().backend.clear(prefixOf(indexSpec(request.spec)));
         return undefined;
-      case 'batch': {
+      case STORAGE_REQUEST_OP.BATCH: {
         // Encode first, so a bad value fails before the transaction opens.
         const prepared: Op[] = [];
         const pending = new Map<TCanonicalKey, string[]>();
         for (const operation of request.operations) {
           const key = keyOf(operation.spec, operation.key);
-          if (operation.op === 'delete') {
+          if (operation.op === STORAGE_CHANGE_OP.DELETE) {
             prepared.push(
               { key },
               ...(await indexOps(operation.spec, operation.key, undefined, pending)),
@@ -447,7 +461,7 @@ export function createCoordinator(
         for (const spec of specs.values()) await trim(spec);
         return undefined;
       }
-      case 'migrate': {
+      case STORAGE_REQUEST_OP.MIGRATE: {
         const rows = await active().backend.query({ prefix: prefixOf(request.spec) });
         let migrated = 0;
         for (const row of rows) {
@@ -462,11 +476,11 @@ export function createCoordinator(
         }
         return migrated;
       }
-      case 'estimate':
+      case STORAGE_REQUEST_OP.ESTIMATE:
         return active().backend.estimateQuota() satisfies Promise<IQuotaEstimate>;
-      case 'evict':
+      case STORAGE_REQUEST_OP.EVICT:
         return active().backend.evict(request.bytes, request.policy, request.comparator);
-      case 'reload-keys':
+      case STORAGE_REQUEST_OP.RELOAD_KEYS:
         keys = null;
         await keyStore(false);
         return undefined;
@@ -480,7 +494,7 @@ export function createCoordinator(
   return defineProcessor<TStorageRequest, unknown>({
     async setup(scope: IProcessorScope, value) {
       config = value as ICoordinatorConfig;
-      const inWorker = scope.host !== 'virtual';
+      const inWorker = scope.host !== HOST_KIND.VIRTUAL;
       if (inWorker && !canEvaluate()) {
         throw new StorageSetupError(
           '[storage] This worker cannot evaluate portable functions (CSP).',

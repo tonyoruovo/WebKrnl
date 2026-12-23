@@ -101,6 +101,13 @@
  */
 
 import {
+  TRANSACTION_STRENGTH,
+  EVICTION_POLICY,
+  TRANSACTION_OP_KIND,
+  BYTES_PER_MIB,
+  PROBE,
+} from '../../storage.const';
+import {
   BackendNotReadyError,
   TransactionStrengthError,
   UnknownTransactionError,
@@ -184,7 +191,7 @@ export abstract class WebStorageBackend implements IStorageBackend<string> {
    * Snapshot-based compensating transactions: ops buffered, Storage restored
    * on rollback. No WAL, no crash recovery.
    */
-  readonly transactionStrength: TTransactionStrength = 'compensating';
+  readonly transactionStrength: TTransactionStrength = TRANSACTION_STRENGTH.COMPENSATING;
 
   /**
    * @summary Priority set by the concrete subclass.
@@ -251,11 +258,11 @@ export abstract class WebStorageBackend implements IStorageBackend<string> {
     const probeKey = `${this._prefix}__probe__`;
 
     try {
-      this._storage.setItem(probeKey, 'probe');
+      this._storage.setItem(probeKey, PROBE);
       const readBack = this._storage.getItem(probeKey);
       this._storage.removeItem(probeKey);
 
-      if (readBack !== 'probe') {
+      if (readBack !== PROBE) {
         return { available: false, reason: `${this.kind} probe: read-back value mismatch` };
       }
       return { available: true, latency: performance.now() - start };
@@ -585,7 +592,7 @@ export abstract class WebStorageBackend implements IStorageBackend<string> {
   async beginTransaction(strength?: TTransactionStrength): Promise<WebStorageTransaction> {
     this._assertInitialized();
 
-    if (strength === 'serializable') {
+    if (strength === TRANSACTION_STRENGTH.SERIALIZABLE) {
       throw new TransactionStrengthError(
         `[${this.kind}] "serializable" transactions are not supported. ` +
           'Web Storage provides "compensating" strength. Use IndexedDB for serializable transactions.',
@@ -646,7 +653,7 @@ export abstract class WebStorageBackend implements IStorageBackend<string> {
 
     // Conservative 5 MB cap. Browsers typically allow 5–10 MB total for
     // localStorage; we cannot query the true limit programmatically.
-    const softCap = 5 * 1024 * 1024;
+    const softCap = 5 * BYTES_PER_MIB;
     return {
       used,
       available: Math.max(0, softCap - used),
@@ -763,7 +770,7 @@ export abstract class WebStorageBackend implements IStorageBackend<string> {
     candidates.sort((a, b) => {
       const weightDiff = a.envelope.weight - b.envelope.weight;
       if (weightDiff !== 0) return weightDiff;
-      if (policy === 'user' && comparator) {
+      if (policy === EVICTION_POLICY.USER && comparator) {
         return comparator(
           { key: a.canonicalKey, envelope: a.envelope },
           { key: b.canonicalKey, envelope: b.envelope },
@@ -799,15 +806,15 @@ export abstract class WebStorageBackend implements IStorageBackend<string> {
     try {
       for (const op of ops) {
         switch (op.kind) {
-          case 'write':
+          case TRANSACTION_OP_KIND.WRITE:
             this._setItem(this._toStorageKey(op.key), op.json);
             this._readCount.delete(op.key);
             break;
-          case 'delete':
+          case TRANSACTION_OP_KIND.DELETE:
             this._storage.removeItem(this._toStorageKey(op.key));
             this._readCount.delete(op.key);
             break;
-          case 'clear':
+          case TRANSACTION_OP_KIND.CLEAR:
             for (const { canonicalKey, storageKey } of this._ownKeys(op.prefix)) {
               this._storage.removeItem(storageKey);
               this._readCount.delete(canonicalKey);
@@ -1025,10 +1032,10 @@ export abstract class WebStorageBackend implements IStorageBackend<string> {
     policy: TEvictionPolicy,
   ): number {
     switch (policy) {
-      case 'lru':
-      case 'fifo':
+      case EVICTION_POLICY.LRU:
+      case EVICTION_POLICY.FIFO:
         return aEnv.written_at - bEnv.written_at;
-      case 'lfu': {
+      case EVICTION_POLICY.LFU: {
         const aReads = this._readCount.get(aKey) ?? 0;
         const bReads = this._readCount.get(bKey) ?? 0;
         return aReads - bReads;

@@ -38,6 +38,7 @@ import {
   type KeyStore,
 } from '@webkrnl/crypto';
 
+import { BACKEND_KIND, PAYLOAD_FLAG } from './storage.const';
 import { CorruptEntryError, StorageSetupError, StorageValueError } from './storage.error';
 import type { ICollectionSpec, TBackendKind, IStorageEnvelope, IDecoded } from './storage.types';
 
@@ -85,7 +86,7 @@ export async function encode(
       throw new StorageSetupError(
         `[storage] "${spec.name}" is encrypted, but no keys are available.`,
       );
-    flags += 'e';
+    flags += PAYLOAD_FLAG.ENCRYPTED;
     data = await encryptText(keys, data);
   }
   const payload = `${flags}:${data}`;
@@ -97,7 +98,7 @@ export async function encode(
     written_at: now,
     expires_at: ttl === null ? null : now + ttl,
     weight: options.weight ?? spec.weight,
-    backend: options.backend ?? 'memory',
+    backend: options.backend ?? BACKEND_KIND.MEMORY,
     ...(spec.encrypt && keys ? { integrity: await hmacText(keys, payload) } : {}),
   };
 }
@@ -129,7 +130,7 @@ export async function decode(
   const flags = payload.slice(0, at);
   let data = payload.slice(at + 1);
 
-  if (flags.includes('e')) {
+  if (flags.includes(PAYLOAD_FLAG.ENCRYPTED)) {
     if (!keys)
       throw new StorageSetupError(
         `[storage] An entry of "${spec.name}" is encrypted, but no keys are available.`,
@@ -140,7 +141,7 @@ export async function decode(
   }
   let value: unknown;
   try {
-    if (flags.includes('e')) data = await decryptText(keys!, data);
+    if (flags.includes(PAYLOAD_FLAG.ENCRYPTED)) data = await decryptText(keys!, data);
     if (flags.includes('z')) {
       data = new TextDecoder().decode(
         await pipe(fromBase64Url(data), new DecompressionStream('gzip')),

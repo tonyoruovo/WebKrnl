@@ -48,3 +48,10 @@
  * @see {@link https://developer.mozilla.org/en-US/docs/Web/API/IDBFactory/open | MDN: IDBFactory.open}
  */
 export const DB_VERSION = 1;
+
+/**
+ * @summary The highest UTF-16 code unit. A key range from `prefix` to `prefix + KEY_RANGE_END` holds every key that starts with `prefix`.
+ * @constant
+ * @internal
+ */
+export const KEY_RANGE_END = '\uffff';

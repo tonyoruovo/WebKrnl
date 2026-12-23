@@ -5,6 +5,7 @@
  */
 
 import { buildCanonicalKey, buildModulePrefix, parseCanonicalKey } from '../../keys';
+import { TRANSACTION_STRENGTH, TRANSACTION_OP_KIND } from '../../storage.const';
 import { TransactionSettledError } from '../../storage.error';
 import type {
   ITransaction,
@@ -51,7 +52,7 @@ export class MemoryTransaction<TRaw> implements ITransaction {
   /**
    * @summary The atomicity of the transaction.
    */
-  readonly strength: TTransactionStrength = 'best-effort';
+  readonly strength: TTransactionStrength = TRANSACTION_STRENGTH.BEST_EFFORT;
 
   private readonly _ops: IBufferedOp<TRaw>[] = [];
   private _settled = false;
@@ -92,7 +93,7 @@ export class MemoryTransaction<TRaw> implements ITransaction {
    */
   bufferWrite(key: TCanonicalKey, envelope: IStorageEnvelope<TRaw>) {
     this._assertOpen();
-    this._ops.push({ kind: 'write', key, envelope });
+    this._ops.push({ kind: TRANSACTION_OP_KIND.WRITE, key, envelope });
   }
 
   /**
@@ -108,7 +109,7 @@ export class MemoryTransaction<TRaw> implements ITransaction {
    */
   bufferDelete(key: TCanonicalKey) {
     this._assertOpen();
-    this._ops.push({ kind: 'delete', key });
+    this._ops.push({ kind: TRANSACTION_OP_KIND.DELETE, key });
   }
 
   /**
@@ -124,7 +125,7 @@ export class MemoryTransaction<TRaw> implements ITransaction {
    */
   bufferClear(prefix?: string) {
     this._assertOpen();
-    this._ops.push({ kind: 'clear', prefix });
+    this._ops.push({ kind: TRANSACTION_OP_KIND.CLEAR, prefix });
   }
 
   // ── ITransaction ─────────────────────────────────────────────────────────
@@ -310,9 +311,7 @@ export class MemoryTransaction<TRaw> implements ITransaction {
 
   private _assertOpen() {
     if (this._settled) {
-      throw new TransactionSettledError(
-        `[MemoryTransaction:${this.id}] Transaction already settled.`,
-      );
+      throw new TransactionSettledError('MemoryTransaction', this.id);
     }
   }
 }

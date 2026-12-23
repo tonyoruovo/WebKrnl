@@ -26,6 +26,7 @@
 
 import { toPortable } from '@webkrnl/core';
 
+import { TRANSACTION_OP_KIND, STORAGE_CHANGE_OP, STORAGE_REQUEST_OP } from './storage.const';
 import { CollectionDefinitionError, StorageValidationError } from './storage.error';
 import type {
   ICollectionSpec,
@@ -168,7 +169,11 @@ export class Collection<T> {
    * @returns {Promise<T | undefined>} The value, or `undefined` when there is none.
    */
   async get(key: string): Promise<T | undefined> {
-    const result = await this.#call<IReadResult>({ op: 'get', spec: this.#spec, key });
+    const result = await this.#call<IReadResult>({
+      op: STORAGE_REQUEST_OP.GET,
+      spec: this.#spec,
+      key,
+    });
     if (result.corrupt) this.#host.corrupt(this.name, key, result.corrupt);
     if (!result.found) return undefined;
     try {
@@ -199,8 +204,14 @@ export class Collection<T> {
   ): Promise<void> {
     const valid = this.validate(key, value);
     this.#host.assertWritable(this.name, this.#spec.encrypt);
-    await this.#call({ op: 'set', spec: this.#spec, key, value: valid, ...options });
-    this.#host.changed({ collection: this.name, key, op: 'set' });
+    await this.#call({
+      op: STORAGE_CHANGE_OP.SET,
+      spec: this.#spec,
+      key,
+      value: valid,
+      ...options,
+    });
+    this.#host.changed({ collection: this.name, key, op: STORAGE_CHANGE_OP.SET });
   }
 
   /**
@@ -214,8 +225,8 @@ export class Collection<T> {
    * @returns {Promise<void>} Resolves when the value is deleted.
    */
   async delete(key: string): Promise<void> {
-    await this.#call({ op: 'delete', spec: this.#spec, key });
-    this.#host.changed({ collection: this.name, key, op: 'delete' });
+    await this.#call({ op: TRANSACTION_OP_KIND.DELETE, spec: this.#spec, key });
+    this.#host.changed({ collection: this.name, key, op: STORAGE_CHANGE_OP.DELETE });
   }
 
   /**
@@ -245,7 +256,7 @@ export class Collection<T> {
    */
   async entries(options: IEntriesOptions<T> = {}): Promise<Array<{ key: string; value: T }>> {
     const result = await this.#call<IListResult>({
-      op: 'list',
+      op: STORAGE_REQUEST_OP.LIST,
       spec: this.#spec,
       where: options.where as ((value: unknown, key: string) => boolean) | undefined,
       limit: options.limit,
@@ -279,7 +290,7 @@ export class Collection<T> {
       );
     }
     const result = await this.#call<IListResult>({
-      op: 'lookup',
+      op: STORAGE_REQUEST_OP.LOOKUP,
       spec: this.#spec,
       index,
       value,
@@ -300,7 +311,7 @@ export class Collection<T> {
    * @returns {Promise<number>} The number of entries indexed.
    */
   reindex(): Promise<number> {
-    return this.#call<number>({ op: 'reindex', spec: this.#spec });
+    return this.#call<number>({ op: STORAGE_REQUEST_OP.REINDEX, spec: this.#spec });
   }
 
   /** Validates the entries of a list result, and announces the corrupt ones. */
@@ -329,7 +340,11 @@ export class Collection<T> {
    * @returns {Promise<string[]>} The keys.
    */
   async keys(): Promise<string[]> {
-    const result = await this.#call<IListResult>({ op: 'list', spec: this.#spec, keysOnly: true });
+    const result = await this.#call<IListResult>({
+      op: STORAGE_REQUEST_OP.LIST,
+      spec: this.#spec,
+      keysOnly: true,
+    });
     return result.entries.map((entry) => entry.key);
   }
 
@@ -343,7 +358,7 @@ export class Collection<T> {
    * @returns {Promise<number>} The number of entries.
    */
   count(): Promise<number> {
-    return this.#call<number>({ op: 'count', spec: this.#spec });
+    return this.#call<number>({ op: STORAGE_REQUEST_OP.COUNT, spec: this.#spec });
   }
 
   /**
@@ -356,8 +371,8 @@ export class Collection<T> {
    * @returns {Promise<void>} Resolves when the entries are deleted.
    */
   async clear(): Promise<void> {
-    await this.#call({ op: 'clear', spec: this.#spec });
-    this.#host.changed({ collection: this.name, key: null, op: 'clear' });
+    await this.#call({ op: TRANSACTION_OP_KIND.CLEAR, spec: this.#spec });
+    this.#host.changed({ collection: this.name, key: null, op: STORAGE_CHANGE_OP.CLEAR });
   }
 
   /**
@@ -370,7 +385,7 @@ export class Collection<T> {
    * @returns {Promise<number>} The number of entries migrated.
    */
   migrate(): Promise<number> {
-    return this.#call<number>({ op: 'migrate', spec: this.#spec });
+    return this.#call<number>({ op: STORAGE_REQUEST_OP.MIGRATE, spec: this.#spec });
   }
 
   /**
@@ -432,7 +447,13 @@ export class Batch {
     options: { ttl?: number | null } = {},
   ): this {
     const valid = collection.validate(key, value);
-    this.operations.push({ op: 'set', spec: specOf(collection), key, value: valid, ...options });
+    this.operations.push({
+      op: STORAGE_CHANGE_OP.SET,
+      spec: specOf(collection),
+      key,
+      value: valid,
+      ...options,
+    });
     return this;
   }
 
@@ -448,7 +469,7 @@ export class Batch {
    * @returns {this} The batch, for chaining.
    */
   delete(collection: Collection<unknown>, key: string): this {
-    this.operations.push({ op: 'delete', spec: specOf(collection), key });
+    this.operations.push({ op: TRANSACTION_OP_KIND.DELETE, spec: specOf(collection), key });
     return this;
   }
 }

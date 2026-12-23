@@ -54,6 +54,7 @@
  */
 
 import { buildCanonicalKey, buildModulePrefix, parseCanonicalKey } from '../../keys';
+import { TRANSACTION_STRENGTH, TRANSACTION_OP_KIND } from '../../storage.const';
 import { TransactionSettledError } from '../../storage.error';
 import type {
   TTransactionStrength,
@@ -147,7 +148,8 @@ export class OPFSTransaction implements IOPFSTransaction {
   /**
    * @summary Fixed at `'compensating'` - OPFS cannot offer serializable transactions.
    */
-  readonly strength: Extract<TTransactionStrength, 'compensating'> = 'compensating';
+  readonly strength: Extract<TTransactionStrength, 'compensating'> =
+    TRANSACTION_STRENGTH.COMPENSATING;
 
   /**
    * Accumulated op buffer.
@@ -207,7 +209,7 @@ export class OPFSTransaction implements IOPFSTransaction {
     meta: IManifestEntry,
   ): void {
     this._assertOpen();
-    this._ops.push({ kind: 'write', key, filePath, payloadB64, meta });
+    this._ops.push({ kind: TRANSACTION_OP_KIND.WRITE, key, filePath, payloadB64, meta });
   }
 
   /**
@@ -217,7 +219,7 @@ export class OPFSTransaction implements IOPFSTransaction {
    */
   bufferDelete(key: TCanonicalKey, filePath: string): void {
     this._assertOpen();
-    this._ops.push({ kind: 'delete', key, filePath });
+    this._ops.push({ kind: TRANSACTION_OP_KIND.DELETE, key, filePath });
   }
 
   /**
@@ -227,7 +229,7 @@ export class OPFSTransaction implements IOPFSTransaction {
    */
   bufferClear(prefix?: string): void {
     this._assertOpen();
-    this._ops.push({ kind: 'clear', prefix });
+    this._ops.push({ kind: TRANSACTION_OP_KIND.CLEAR, prefix });
   }
 
   // ── ITransaction ──────────────────────────────────────────────────────────
@@ -409,10 +411,7 @@ export class OPFSTransaction implements IOPFSTransaction {
    */
   private _assertOpen(): void {
     if (this._settled) {
-      throw new TransactionSettledError(
-        `[OPFSTransaction:${this.id}] Transaction is already settled. ` +
-          'Create a new transaction for further operations.',
-      );
+      throw new TransactionSettledError('OPFSTransaction', this.id);
     }
   }
 }

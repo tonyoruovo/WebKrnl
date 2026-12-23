@@ -68,6 +68,7 @@
  */
 
 import { buildCanonicalKey, buildModulePrefix, parseCanonicalKey } from '../../keys';
+import { TRANSACTION_STRENGTH, TRANSACTION_OP_KIND } from '../../storage.const';
 import { TransactionSettledError } from '../../storage.error';
 import type {
   TTransactionStrength,
@@ -140,7 +141,8 @@ export class IDBTransaction implements IIDBTransaction {
    * @summary Always `'serializable'` — ops are applied inside a native IDB `readwrite` transaction at commit time.
    * @inheritDoc
    */
-  readonly strength: Extract<TTransactionStrength, 'serializable'> = 'serializable';
+  readonly strength: Extract<TTransactionStrength, 'serializable'> =
+    TRANSACTION_STRENGTH.SERIALIZABLE;
 
   /**
    * Accumulated op buffer. Populated by `buffer*` methods; read by
@@ -194,7 +196,7 @@ export class IDBTransaction implements IIDBTransaction {
    */
   bufferWrite(key: TCanonicalKey, record: IDBRecord): void {
     this._assertOpen();
-    this._ops.push({ kind: 'write', key, record });
+    this._ops.push({ kind: TRANSACTION_OP_KIND.WRITE, key, record });
   }
 
   /**
@@ -211,7 +213,7 @@ export class IDBTransaction implements IIDBTransaction {
    */
   bufferDelete(key: TCanonicalKey): void {
     this._assertOpen();
-    this._ops.push({ kind: 'delete', key });
+    this._ops.push({ kind: TRANSACTION_OP_KIND.DELETE, key });
   }
 
   /**
@@ -229,7 +231,7 @@ export class IDBTransaction implements IIDBTransaction {
    */
   bufferClear(prefix?: string): void {
     this._assertOpen();
-    this._ops.push({ kind: 'clear', prefix });
+    this._ops.push({ kind: TRANSACTION_OP_KIND.CLEAR, prefix });
   }
 
   // ── ITransaction ──────────────────────────────────────────────────────────
@@ -435,10 +437,7 @@ export class IDBTransaction implements IIDBTransaction {
    */
   private _assertOpen(): void {
     if (this._settled) {
-      throw new TransactionSettledError(
-        `[IDBTransaction:${this.id}] Transaction is already settled. ` +
-          'Create a new transaction for further operations.',
-      );
+      throw new TransactionSettledError('IDBTransaction', this.id);
     }
   }
 }

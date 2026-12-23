@@ -26,6 +26,7 @@
 
 import type { IPersistedState } from '@webkrnl/core';
 
+import { BACKEND_KIND } from './storage.const';
 import {
   defaultIndexedDB,
   defaultLocalStorage,
@@ -37,7 +38,7 @@ import type { IStore, IStatePersistenceOptions, IStorageStatePersistence } from 
 function memory(): IStore {
   const map = new Map<string, IPersistedState<object>>();
   return {
-    kind: 'memory',
+    kind: BACKEND_KIND.MEMORY,
     get: async (id) => map.get(id),
     put: async (id, state) => void map.set(id, structuredClone(state)),
   };

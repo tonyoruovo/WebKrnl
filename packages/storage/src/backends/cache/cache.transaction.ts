@@ -58,6 +58,7 @@
  */
 
 import { buildCanonicalKey, buildModulePrefix, parseCanonicalKey } from '../../keys';
+import { TRANSACTION_STRENGTH, TRANSACTION_OP_KIND } from '../../storage.const';
 import { TransactionSettledError } from '../../storage.error';
 import type {
   TTransactionStrength,
@@ -142,7 +143,8 @@ export class CacheTransaction implements ICacheTransaction {
    * @summary Fixed at `'best-effort'` — CacheStorage provides no native transaction primitive and this implementation performs no WAL or crash recovery.
    * @inheritDoc
    */
-  readonly strength: Extract<TTransactionStrength, 'best-effort'> = 'best-effort';
+  readonly strength: Extract<TTransactionStrength, 'best-effort'> =
+    TRANSACTION_STRENGTH.BEST_EFFORT;
 
   /**
    * Accumulated op buffer.
@@ -204,7 +206,7 @@ export class CacheTransaction implements ICacheTransaction {
    */
   bufferWrite(key: TCanonicalKey, envelopeJson: string): void {
     this._assertOpen();
-    this._ops.push({ kind: 'write', key, envelopeJson });
+    this._ops.push({ kind: TRANSACTION_OP_KIND.WRITE, key, envelopeJson });
   }
 
   /**
@@ -220,7 +222,7 @@ export class CacheTransaction implements ICacheTransaction {
    */
   bufferDelete(key: TCanonicalKey): void {
     this._assertOpen();
-    this._ops.push({ kind: 'delete', key });
+    this._ops.push({ kind: TRANSACTION_OP_KIND.DELETE, key });
   }
 
   /**
@@ -239,7 +241,7 @@ export class CacheTransaction implements ICacheTransaction {
    */
   bufferClear(prefix?: string): void {
     this._assertOpen();
-    this._ops.push({ kind: 'clear', prefix });
+    this._ops.push({ kind: TRANSACTION_OP_KIND.CLEAR, prefix });
   }
 
   // ── ITransaction ──────────────────────────────────────────────────────────
@@ -460,10 +462,7 @@ export class CacheTransaction implements ICacheTransaction {
    */
   private _assertOpen(): void {
     if (this._settled) {
-      throw new TransactionSettledError(
-        `[CacheTransaction:${this.id}] Transaction is already settled. ` +
-          'Create a new transaction for further operations.',
-      );
+      throw new TransactionSettledError('CacheTransaction', this.id);
     }
   }
 }

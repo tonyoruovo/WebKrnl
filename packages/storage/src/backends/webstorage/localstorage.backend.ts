@@ -27,6 +27,8 @@
  * @see {@link SessionStorageBackend} for the session-scoped sibling.
  */
 
+import { BACKEND_KIND } from '../../storage.const';
+
 import { WebStorageBackend } from './webstorage.backend';
 import { localStorageArea } from './webstorage.io';
 import type { IWebStorageConfig } from './webstorage.types';
@@ -87,6 +89,6 @@ export class LocalStorageBackend extends WebStorageBackend {
    *   mode, sandboxed iframe without `allow-same-origin`).
    */
   constructor(config: IWebStorageConfig = {}) {
-    super(localStorageArea(), 'localstorage', config);
+    super(localStorageArea(), BACKEND_KIND.LOCALSTORAGE, config);
   }
 }

@@ -129,6 +129,14 @@
  */
 
 import {
+  BACKEND_KIND,
+  TRANSACTION_STRENGTH,
+  EVICTION_POLICY,
+  TRANSACTION_OP_KIND,
+  BYTES_PER_MIB,
+  PROBE,
+} from '../../storage.const';
+import {
   BackendNotReadyError,
   TransactionStrengthError,
   UnknownTransactionError,
@@ -229,7 +237,7 @@ export class CacheBackend implements IStorageBackend<string> {
   /**
    * @summary The kind of the backend.
    */
-  readonly kind: TBackendKind = 'cache';
+  readonly kind: TBackendKind = BACKEND_KIND.CACHE;
 
   /**
    * @summary The strongest transaction that the backend can give.
@@ -237,7 +245,7 @@ export class CacheBackend implements IStorageBackend<string> {
    * CacheStorage has no native transaction primitive; ops are applied
    * sequentially with no atomic rollback on crash.
    */
-  readonly transactionStrength: TTransactionStrength = 'best-effort';
+  readonly transactionStrength: TTransactionStrength = TRANSACTION_STRENGTH.BEST_EFFORT;
 
   /**
    * @summary Priority 2 in the backend fallback chain — after IndexedDB (0) and OPFS (1), ahead of LocalStorage (3) and Memory (4).
@@ -319,7 +327,7 @@ export class CacheBackend implements IStorageBackend<string> {
       const probeURL = `${CACHE_KEY_NAMESPACE}/__probe__`;
       await probeCache.put(
         probeURL,
-        new Response('probe', { headers: { 'Content-Type': 'text/plain' } }),
+        new Response(PROBE, { headers: { 'Content-Type': 'text/plain' } }),
       );
       const response = await probeCache.match(probeURL);
       if (!response)
@@ -329,7 +337,7 @@ export class CacheBackend implements IStorageBackend<string> {
         };
 
       const body = await response.text();
-      if (body !== 'probe')
+      if (body !== PROBE)
         return { available: false, reason: 'CacheStorage probe: read-back body mismatch' };
 
       await probeCache.delete(probeURL);
@@ -714,7 +722,10 @@ export class CacheBackend implements IStorageBackend<string> {
   async beginTransaction(strength?: TTransactionStrength): Promise<CacheTransaction> {
     this._assertInitialized();
 
-    if (strength === 'serializable' || strength === 'compensating') {
+    if (
+      strength === TRANSACTION_STRENGTH.SERIALIZABLE ||
+      strength === TRANSACTION_STRENGTH.COMPENSATING
+    ) {
       throw new TransactionStrengthError(
         `[CacheBackend] Requested transaction strength "${strength}" is not supported. ` +
           'CacheStorage supports only "best-effort" transactions. ' +
@@ -786,7 +797,7 @@ export class CacheBackend implements IStorageBackend<string> {
         used += key.length * 2;
         used += JSON.stringify(entry).length * 2; // rough per-entry estimate
       }
-      const softCap = 500 * 1024 * 1024;
+      const softCap = 500 * BYTES_PER_MIB;
       return { used, available: Math.max(0, softCap - used), ratio: Math.min(1, used / softCap) };
     }
   }
@@ -855,7 +866,7 @@ export class CacheBackend implements IStorageBackend<string> {
       const weightDiff = a.entry.weight - b.entry.weight;
       if (weightDiff !== 0) return weightDiff;
 
-      if (policy === 'user' && comparator) {
+      if (policy === EVICTION_POLICY.USER && comparator) {
         const stub = (
           key: TCanonicalKey,
           entry: ICacheIndexEntry,
@@ -950,15 +961,15 @@ export class CacheBackend implements IStorageBackend<string> {
     try {
       for (const op of ops) {
         switch (op.kind) {
-          case 'write': {
+          case TRANSACTION_OP_KIND.WRITE: {
             const envelope = JSON.parse(op.envelopeJson) as IStorageEnvelope<string>;
             await this._putEntry(op.key, envelope, op.envelopeJson);
             break;
           }
-          case 'delete':
+          case TRANSACTION_OP_KIND.DELETE:
             await this._deleteEntry(op.key);
             break;
-          case 'clear':
+          case TRANSACTION_OP_KIND.CLEAR:
             await this._applyClear(op.prefix);
             break;
         }
@@ -1034,10 +1045,10 @@ export class CacheBackend implements IStorageBackend<string> {
     policy: TEvictionPolicy,
   ): number {
     switch (policy) {
-      case 'lru':
-      case 'fifo':
+      case EVICTION_POLICY.LRU:
+      case EVICTION_POLICY.FIFO:
         return aEntry.written_at - bEntry.written_at;
-      case 'lfu': {
+      case EVICTION_POLICY.LFU: {
         const aReads = this._readCount.get(aKey) ?? 0;
         const bReads = this._readCount.get(bKey) ?? 0;
         return aReads - bReads;

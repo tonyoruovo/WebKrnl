@@ -5,6 +5,13 @@
  */
 
 import {
+  BACKEND_KIND,
+  TRANSACTION_STRENGTH,
+  EVICTION_POLICY,
+  TRANSACTION_OP_KIND,
+  BYTES_PER_MIB,
+} from '../../storage.const';
+import {
   BackendNotReadyError,
   TransactionStrengthError,
   UnknownTransactionError,
@@ -120,7 +127,7 @@ export class MemoryBackend implements IStorageBackend<unknown> {
       written_at: Date.now(),
       expires_at: null,
       weight: 0,
-      backend: 'memory',
+      backend: BACKEND_KIND.MEMORY,
     });
     this.store._store.delete(testKey);
     return { available: true, latency: performance.now() - start };
@@ -374,7 +381,7 @@ export class MemoryBackend implements IStorageBackend<unknown> {
   async beginTransaction(strength?: TTransactionStrength): Promise<MemoryTransaction<any>> {
     this._assertInitialized();
 
-    if (strength && strength !== 'best-effort') {
+    if (strength && strength !== TRANSACTION_STRENGTH.BEST_EFFORT) {
       throw new TransactionStrengthError(
         `[MemoryBackend] Requested transaction strength "${strength}" but ` +
           `this backend only supports "${this.transactionStrength}". Use IndexedDB for stronger guarantees.`,
@@ -438,7 +445,7 @@ export class MemoryBackend implements IStorageBackend<unknown> {
     }
 
     // The heap size is not measurable in browsers, so a soft limit stands in for a quota.
-    const available = 50 * 1024 * 1024;
+    const available = 50 * BYTES_PER_MIB;
 
     return {
       used,
@@ -494,7 +501,7 @@ export class MemoryBackend implements IStorageBackend<unknown> {
     candidates.sort((a, b) => {
       const weightDiff = a.envelope.weight - b.envelope.weight;
       if (weightDiff !== 0) return weightDiff;
-      if (policy === 'user' && comparator) {
+      if (policy === EVICTION_POLICY.USER && comparator) {
         return comparator(a, b);
       }
       return this._defaultTieBreak(a, b, policy);
@@ -537,15 +544,15 @@ export class MemoryBackend implements IStorageBackend<unknown> {
   private _applyOps(txId: string, ops: IBufferedOp<unknown>[]): void {
     for (const op of ops) {
       switch (op.kind) {
-        case 'write':
+        case TRANSACTION_OP_KIND.WRITE:
           this.store._store.set(op.key!, op.envelope!);
           this.store._readCount.delete(op.key!);
           break;
-        case 'delete':
+        case TRANSACTION_OP_KIND.DELETE:
           this.store._store.delete(op.key!);
           this.store._readCount.delete(op.key!);
           break;
-        case 'clear':
+        case TRANSACTION_OP_KIND.CLEAR:
           if (!op.prefix) {
             this.store._store.clear();
             this.store._readCount.clear();
@@ -569,10 +576,10 @@ export class MemoryBackend implements IStorageBackend<unknown> {
     policy: TEvictionPolicy,
   ): number {
     switch (policy) {
-      case 'lru':
-      case 'fifo':
+      case EVICTION_POLICY.LRU:
+      case EVICTION_POLICY.FIFO:
         return a.envelope.written_at - b.envelope.written_at;
-      case 'lfu': {
+      case EVICTION_POLICY.LFU: {
         const aReads = this.store._readCount.get(a.key) ?? 0;
         const bReads = this.store._readCount.get(b.key) ?? 0;
         return aReads - bReads;

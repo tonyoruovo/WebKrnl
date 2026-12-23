@@ -117,6 +117,17 @@ export class TransactionSettledError extends Error {
    * @summary The name of the error class: `'TransactionSettledError'`.
    */
   override readonly name = 'TransactionSettledError';
+
+  /**
+   * @summary Creates the error for one transaction.
+   * @param {string} kind The class of the transaction, for example `IDBTransaction`.
+   * @param {string} id The id of the transaction.
+   */
+  constructor(kind: string, id: string) {
+    super(
+      `[${kind}:${id}] Transaction is already settled. Create a new transaction for further operations.`,
+    );
+  }
 }
 
 /**

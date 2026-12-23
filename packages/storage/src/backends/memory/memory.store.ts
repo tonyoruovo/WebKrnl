@@ -4,6 +4,8 @@
  * @author MathAid
  */
 
+import { BACKEND_KIND, TRANSACTION_STRENGTH } from '../../storage.const';
+
 import type { IMemoryStore } from './memory.types';
 
 /** @summary The one store of the module, created on first use (C-06). */
@@ -22,8 +24,8 @@ let store: IMemoryStore | undefined;
  */
 export function useMemoryStore(): IMemoryStore {
   return (store ??= {
-    kind: 'memory',
-    transactionStrength: 'best-effort',
+    kind: BACKEND_KIND.MEMORY,
+    transactionStrength: TRANSACTION_STRENGTH.BEST_EFFORT,
     priority: 3,
     _store: new Map(),
     _initialized: false,

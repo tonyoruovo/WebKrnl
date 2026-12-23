@@ -33,6 +33,8 @@
  * @see {@link LocalStorageBackend} for the persistent-across-sessions sibling.
  */
 
+import { BACKEND_KIND } from '../../storage.const';
+
 import { WebStorageBackend } from './webstorage.backend';
 import { sessionStorageArea } from './webstorage.io';
 import type { IWebStorageConfig } from './webstorage.types';
@@ -84,6 +86,6 @@ export class SessionStorageBackend extends WebStorageBackend {
    *   without `allow-same-origin`).
    */
   constructor(config: IWebStorageConfig = {}) {
-    super(sessionStorageArea(), 'sessionstorage', config);
+    super(sessionStorageArea(), BACKEND_KIND.SESSIONSTORAGE, config);
   }
 }

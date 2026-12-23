@@ -34,6 +34,7 @@ import {
   type IUnitContext,
   every,
 } from '@webkrnl/core';
+import { DEPENDENCY_KIND, IMPORTANCE, SCOPE, HOST_KIND, SUBSYSTEM_KIND } from '@webkrnl/core';
 import { CRYPTO_ID, CRYPTO_KEYS_CHANGED, type ICryptoControl } from '@webkrnl/crypto';
 
 import { Collection, Batch } from './collection';
@@ -44,6 +45,11 @@ import {
   STORAGE_QUOTA,
   STORAGE_CORRUPT,
   COORDINATOR_PROCESSOR_ID,
+  KEY_CHECK,
+  EVICTION_POLICY,
+  TRANSACTION_OP_KIND,
+  STORAGE_CHANGE_OP,
+  STORAGE_REQUEST_OP,
 } from './storage.const';
 import { KeyMismatchError } from './storage.error';
 import {
@@ -107,7 +113,7 @@ export function createStorage(
   const processor: IProcessorDef<TStorageRequest, unknown> = {
     id: COORDINATOR_PROCESSOR_ID,
     job: 'sink',
-    hosts: options.hosts ?? ['shared', 'virtual'],
+    hosts: options.hosts ?? [HOST_KIND.SHARED, HOST_KIND.VIRTUAL],
     config,
     load: async () => createCoordinator(),
     shared: () => startSharedCoordinator(database),
@@ -140,10 +146,10 @@ export function createStorage(
   const readable = { readable: true } as const;
   return defineSubsystem({
     id: STORAGE_ID,
-    scope: 'tab',
-    kind: 'featurized',
+    scope: SCOPE.TAB,
+    kind: SUBSYSTEM_KIND.FEATURIZED,
     processors: [processor],
-    requires: [{ target: CRYPTO_ID, kind: 'optional' }],
+    requires: [{ target: CRYPTO_ID, kind: DEPENDENCY_KIND.OPTIONAL }],
     subscribes: [CRYPTO_KEYS_CHANGED],
     state: {
       initial: {
@@ -153,7 +159,7 @@ export function createStorage(
         encryption: config.keys !== null,
         probes: {},
         quota: null,
-        keyCheck: 'unchecked',
+        keyCheck: KEY_CHECK.UNCHECKED,
       } as IStorageData,
       policy: {
         host: readable,
@@ -169,7 +175,7 @@ export function createStorage(
     async init(ctx) {
       const handle = ctx.processor<TStorageRequest, unknown>(COORDINATOR_PROCESSOR_ID);
       const syncStatus = async () => {
-        const status = (await handle.call({ op: 'status' })) as ICoordinatorStatus;
+        const status = (await handle.call({ op: STORAGE_REQUEST_OP.STATUS })) as ICoordinatorStatus;
         ctx.state.update((s) => {
           s.host = handle.status.getSnapshot().host;
           s.backend = status.backend;
@@ -189,18 +195,20 @@ export function createStorage(
       checkKeys = async () => {
         const crypto = ctx.dependency<ICryptoControl>(CRYPTO_ID);
         const active = crypto?.views.state.getSnapshot().active;
-        let result: TKeyCheck = 'unchecked';
+        let result: TKeyCheck = KEY_CHECK.UNCHECKED;
         if (config.keys !== null && active) {
-          const status = (await handle.call({ op: 'status' })) as ICoordinatorStatus;
+          const status = (await handle.call({
+            op: STORAGE_REQUEST_OP.STATUS,
+          })) as ICoordinatorStatus;
           const ids = status.keyIds;
           result =
             ids && ids.encrypt === active.encrypt && ids.hmac === active.hmac
-              ? 'match'
-              : 'mismatch';
+              ? KEY_CHECK.MATCH
+              : KEY_CHECK.MISMATCH;
         }
         const previous = ctx.state.get().keyCheck;
         ctx.state.update((s) => void (s.keyCheck = result));
-        if (result === 'mismatch' && previous !== 'mismatch') {
+        if (result === KEY_CHECK.MISMATCH && previous !== KEY_CHECK.MISMATCH) {
           ctx.report(
             new KeyMismatchError(
               '[storage] Storage and Crypto use different keys. Give createStorage the key source of createCrypto. Encrypted writes are refused.',
@@ -223,17 +231,27 @@ export function createStorage(
         const warning = quota.warning ?? 0.8;
         const critical = quota.critical ?? 0.95;
         const check = async () => {
-          const estimate = (await handle.call({ op: 'estimate' })) as IQuotaEstimate;
+          const estimate = (await handle.call({
+            op: STORAGE_REQUEST_OP.ESTIMATE,
+          })) as IQuotaEstimate;
           ctx.state.update((s) => void (s.quota = { ...estimate }));
           if (estimate.ratio < warning) return;
           let alert: IQuotaAlert = { ...estimate, level: 'warning' };
           if (estimate.ratio >= critical) {
             const total = estimate.used + estimate.available;
             const bytes = Math.ceil(estimate.used - warning * total);
-            const freed = (await handle.call({ op: 'evict', bytes, policy: 'lru' })) as number;
+            const freed = (await handle.call({
+              op: STORAGE_REQUEST_OP.EVICT,
+              bytes,
+              policy: EVICTION_POLICY.LRU,
+            })) as number;
             alert = { ...estimate, level: 'critical', freed };
           }
-          await ctx.port.send({ eventId: STORAGE_QUOTA, payload: alert, importance: 'HIGH' });
+          await ctx.port.send({
+            eventId: STORAGE_QUOTA,
+            payload: alert,
+            importance: IMPORTANCE.HIGH,
+          });
         };
         stopQuota = every(
           quota.intervalMs ?? 60_000,
@@ -258,7 +276,7 @@ export function createStorage(
       packet.take();
       return ctx
         .processor<TStorageRequest, unknown>(COORDINATOR_PROCESSOR_ID)
-        .call({ op: 'reload-keys' })
+        .call({ op: STORAGE_REQUEST_OP.RELOAD_KEYS })
         .then(() => checkKeys?.());
     },
 
@@ -275,11 +293,11 @@ export function createStorage(
           const payload: ICorruptEntry = { collection, key, reason };
           ctx.report(new Error(`[storage] "${collection}:${key}" is corrupt: ${reason}`));
           ctx.port
-            .send({ eventId: STORAGE_CORRUPT, payload, importance: 'HIGH' })
+            .send({ eventId: STORAGE_CORRUPT, payload, importance: IMPORTANCE.HIGH })
             .catch((error: unknown) => ctx.report(error));
         },
         assertWritable(collection, encrypted) {
-          if (encrypted && ctx.state.get().keyCheck === 'mismatch') {
+          if (encrypted && ctx.state.get().keyCheck === KEY_CHECK.MISMATCH) {
             throw new KeyMismatchError(
               `[storage] An encrypted write to "${collection}" is refused: Storage and Crypto use different keys.`,
             );
@@ -300,7 +318,7 @@ export function createStorage(
             const batch = new Batch();
             build(batch);
             for (const operation of batch.operations) {
-              if (operation.op === 'set')
+              if (operation.op === STORAGE_CHANGE_OP.SET)
                 host.assertWritable(operation.spec.name, operation.spec.encrypt);
             }
             if (batch.operations.length === 0) return;
@@ -311,12 +329,13 @@ export function createStorage(
               changed({ collection: operation.spec.name, key: operation.key, op: operation.op });
             }
           },
-          estimate: () => handle().call({ op: 'estimate' }) as Promise<IQuotaEstimate>,
-          evict: (bytes: number, policy: TEvictionPolicy = 'lru') =>
-            handle().call({ op: 'evict', bytes, policy }) as Promise<number>,
+          estimate: () =>
+            handle().call({ op: STORAGE_REQUEST_OP.ESTIMATE }) as Promise<IQuotaEstimate>,
+          evict: (bytes: number, policy: TEvictionPolicy = EVICTION_POLICY.LRU) =>
+            handle().call({ op: STORAGE_REQUEST_OP.EVICT, bytes, policy }) as Promise<number>,
           async clear() {
-            await handle().call({ op: 'clear' });
-            changed({ collection: null, key: null, op: 'clear' });
+            await handle().call({ op: TRANSACTION_OP_KIND.CLEAR });
+            changed({ collection: null, key: null, op: STORAGE_CHANGE_OP.CLEAR });
           },
         },
         views: { state: ctx.state.readable },

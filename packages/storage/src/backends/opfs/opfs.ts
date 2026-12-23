@@ -5,6 +5,14 @@
  */
 
 import {
+  BACKEND_KIND,
+  TRANSACTION_STRENGTH,
+  EVICTION_POLICY,
+  TRANSACTION_OP_KIND,
+  BYTES_PER_MIB,
+  PROBE,
+} from '../../storage.const';
+import {
   BackendNotReadyError,
   TransactionCommitError,
   TransactionStrengthError,
@@ -252,14 +260,14 @@ export class OPFSBackend implements IStorageBackend<string> {
   /**
    * @summary The kind of the backend.
    */
-  readonly kind: TBackendKind = 'opfs';
+  readonly kind: TBackendKind = BACKEND_KIND.OPFS;
   /**
    * @summary The strongest transaction that the backend can give.
    * @description
    * OPFS provides compensating-strength transactions via WAL.
    * Serializable transactions are not supported.
    */
-  readonly transactionStrength: TTransactionStrength = 'compensating';
+  readonly transactionStrength: TTransactionStrength = TRANSACTION_STRENGTH.COMPENSATING;
   /**
    * @summary Highest priority (0) in the backend fallback chain - preferred over LocalStorage, SessionStorage, and Memory when available.
    */
@@ -329,12 +337,12 @@ export class OPFSBackend implements IStorageBackend<string> {
       const testName = `__opfs_probe_${Date.now()}__`;
       const testHandle = await root.getFileHandle(testName, { create: true });
       const adapter = await this._factory.open(testHandle);
-      await adapter.writeAll(encodeString('probe'));
+      await adapter.writeAll(encodeString(PROBE));
       const readBack = await adapter.readAll();
       await adapter.close();
       await root.removeEntry(testName);
 
-      if (decodeBytes(readBack) !== 'probe') {
+      if (decodeBytes(readBack) !== PROBE) {
         return { available: false, reason: 'OPFS read/write smoke test failed' };
       }
 
@@ -678,7 +686,7 @@ export class OPFSBackend implements IStorageBackend<string> {
   async beginTransaction(strength?: TTransactionStrength): Promise<OPFSTransaction> {
     this._assertInitialized();
 
-    if (strength === 'serializable') {
+    if (strength === TRANSACTION_STRENGTH.SERIALIZABLE) {
       throw new TransactionStrengthError(
         '[OPFSBackend] "serializable" transactions are not supported. ' +
           'OPFS provides "compensating" strength. Use IndexedDB for serializable transactions.',
@@ -738,7 +746,7 @@ export class OPFSBackend implements IStorageBackend<string> {
         ratio: quota > 0 ? soFar / quota : 0,
       };
     } catch {
-      const softCap = 500 * 1024 * 1024;
+      const softCap = 500 * BYTES_PER_MIB;
       return {
         used: manifestUsed,
         available: Math.max(0, softCap - manifestUsed),
@@ -798,7 +806,7 @@ export class OPFSBackend implements IStorageBackend<string> {
     candidates.sort((a, b) => {
       const weightDiff = a.meta.weight - b.meta.weight;
       if (weightDiff !== 0) return weightDiff;
-      if (policy === 'user' && comparator) {
+      if (policy === EVICTION_POLICY.USER && comparator) {
         const stub = (
           key: TCanonicalKey,
           meta: IManifestEntry,
@@ -925,13 +933,13 @@ export class OPFSBackend implements IStorageBackend<string> {
   private async _applyWALOps(ops: TWALOp[]): Promise<void> {
     for (const op of ops) {
       switch (op.kind) {
-        case 'write':
+        case TRANSACTION_OP_KIND.WRITE:
           await this._applyWrite(op.key, op.filePath, op.payloadB64, op.meta);
           break;
-        case 'delete':
+        case TRANSACTION_OP_KIND.DELETE:
           await this._applyDelete(op.key, op.filePath);
           break;
-        case 'clear':
+        case TRANSACTION_OP_KIND.CLEAR:
           await this._applyClear(op.prefix);
           break;
       }
@@ -997,10 +1005,10 @@ export class OPFSBackend implements IStorageBackend<string> {
     policy: TEvictionPolicy,
   ): number {
     switch (policy) {
-      case 'lru':
-      case 'fifo':
+      case EVICTION_POLICY.LRU:
+      case EVICTION_POLICY.FIFO:
         return aMeta.written_at - bMeta.written_at;
-      case 'lfu': {
+      case EVICTION_POLICY.LFU: {
         const aReads = this._readCount.get(aKey) ?? 0;
         const bReads = this._readCount.get(bKey) ?? 0;
         return aReads - bReads;

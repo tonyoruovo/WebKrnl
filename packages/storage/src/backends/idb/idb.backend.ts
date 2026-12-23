@@ -96,6 +96,15 @@
  * @see `idb.io.ts` for IDB Promise wrappers and cursor helpers.
  */
 
+import {
+  BACKEND_KIND,
+  TRANSACTION_STRENGTH,
+  EVICTION_POLICY,
+  TRANSACTION_OP_KIND,
+  BYTES_PER_MIB,
+  PROBE,
+  IDB_MODE,
+} from '../../storage.const';
 import { BackendNotReadyError, UnknownTransactionError } from '../../storage.error';
 import { estimateStorage } from '../../storage.io';
 import type {
@@ -112,6 +121,7 @@ import type {
   TEvictionPolicy,
 } from '../../storage.types';
 
+import { KEY_RANGE_END } from './idb.const';
 import {
   openDatabase,
   hasIndexedDB,
@@ -199,7 +209,7 @@ export class IDBBackend implements IStorageBackend<string> {
   /**
    * @summary The kind of the backend.
    */
-  readonly kind: TBackendKind = 'indexeddb';
+  readonly kind: TBackendKind = BACKEND_KIND.INDEXEDDB;
 
   /**
    * @summary The strongest transaction that the backend can give.
@@ -207,7 +217,7 @@ export class IDBBackend implements IStorageBackend<string> {
    * Backed by native IDB `readwrite` transactions. All other backends sit
    * below this in the strength hierarchy.
    */
-  readonly transactionStrength: TTransactionStrength = 'serializable';
+  readonly transactionStrength: TTransactionStrength = TRANSACTION_STRENGTH.SERIALIZABLE;
 
   /**
    * @summary Priority 0 — highest in the fallback chain. IDB is always preferred when available.
@@ -269,16 +279,16 @@ export class IDBBackend implements IStorageBackend<string> {
         return { available: false, reason: 'indexedDB is not defined in this context' };
       }
 
-      probeDb = await openDatabase(probeName, 'probe');
+      probeDb = await openDatabase(probeName, PROBE);
 
-      const nativeTx = probeDb.transaction(['probe'], 'readwrite');
-      const store = nativeTx.objectStore('probe');
+      const nativeTx = probeDb.transaction([PROBE], IDB_MODE.READWRITE);
+      const store = nativeTx.objectStore(PROBE);
       const record = { key: '__probe__', value: 'ok' };
       store.put(record);
       await idbTransactionDone(nativeTx);
 
-      const readTx = probeDb.transaction(['probe'], 'readonly');
-      const readStore = readTx.objectStore('probe');
+      const readTx = probeDb.transaction([PROBE], IDB_MODE.READONLY);
+      const readStore = readTx.objectStore(PROBE);
       const result = await idbRequest<{ key: string; value: string }>(readStore.get('__probe__'));
 
       if (!result || result.value !== 'ok') {
@@ -389,7 +399,7 @@ export class IDBBackend implements IStorageBackend<string> {
       return;
     }
 
-    const nativeTx = this._db!.transaction([this._storeName], 'readwrite');
+    const nativeTx = this._db!.transaction([this._storeName], IDB_MODE.READWRITE);
     const store = nativeTx.objectStore(this._storeName);
     store.put(record);
     await idbTransactionDone(nativeTx);
@@ -417,7 +427,7 @@ export class IDBBackend implements IStorageBackend<string> {
   async read(key: TCanonicalKey, options?: IReadOptions): Promise<IStorageEnvelope<string> | null> {
     this._assertInitialized();
 
-    const tx = this._db!.transaction([this._storeName], 'readonly');
+    const tx = this._db!.transaction([this._storeName], IDB_MODE.READONLY);
     const store = tx.objectStore(this._storeName);
     const record = await idbRequest<IDBRecord | undefined>(store.get(key));
 
@@ -494,7 +504,7 @@ export class IDBBackend implements IStorageBackend<string> {
       return;
     }
 
-    const nativeTx = this._db!.transaction([this._storeName], 'readwrite');
+    const nativeTx = this._db!.transaction([this._storeName], IDB_MODE.READWRITE);
     const store = nativeTx.objectStore(this._storeName);
     await cursorDeleteMatching(store, prefix);
     await idbTransactionDone(nativeTx);
@@ -532,7 +542,7 @@ export class IDBBackend implements IStorageBackend<string> {
     this._assertInitialized();
 
     const excludeExpired = q.excludeExpired ?? true;
-    const tx = this._db!.transaction([this._storeName], 'readonly');
+    const tx = this._db!.transaction([this._storeName], IDB_MODE.READONLY);
     const store = tx.objectStore(this._storeName);
     const records = await cursorCollectPrefix(store, q.prefix);
 
@@ -575,7 +585,7 @@ export class IDBBackend implements IStorageBackend<string> {
    */
   async count(prefix?: string): Promise<number> {
     this._assertInitialized();
-    const tx = this._db!.transaction([this._storeName], 'readonly');
+    const tx = this._db!.transaction([this._storeName], IDB_MODE.READONLY);
     const store = tx.objectStore(this._storeName);
     return countPrefix(store, prefix);
   }
@@ -650,7 +660,7 @@ export class IDBBackend implements IStorageBackend<string> {
     } catch {
       // No StorageManager API: measure this store's own records instead of
       // reporting zero usage, which would make eviction targets meaningless.
-      const softCap = 250 * 1024 * 1024;
+      const softCap = 250 * BYTES_PER_MIB;
       const records = await collectByWeight(this._db!, this._storeName);
       const used = records.reduce((sum, rec) => sum + this._approximateBytes(rec), 0);
       return { used, available: Math.max(0, softCap - used), ratio: Math.min(1, used / softCap) };
@@ -709,7 +719,7 @@ export class IDBBackend implements IStorageBackend<string> {
     const expired = await collectExpired(this._db!, this._storeName);
 
     if (expired.length > 0) {
-      const nativeTx = this._db!.transaction([this._storeName], 'readwrite');
+      const nativeTx = this._db!.transaction([this._storeName], IDB_MODE.READWRITE);
       const store = nativeTx.objectStore(this._storeName);
       for (const rec of expired) {
         store.delete(rec.key);
@@ -729,7 +739,7 @@ export class IDBBackend implements IStorageBackend<string> {
       const weightDiff = a.weight - b.weight;
       if (weightDiff !== 0) return weightDiff;
 
-      if (policy === 'user' && comparator) {
+      if (policy === EVICTION_POLICY.USER && comparator) {
         return comparator(
           { key: a.key, envelope: this._recordToEnvelope(a) },
           { key: b.key, envelope: this._recordToEnvelope(b) },
@@ -746,7 +756,7 @@ export class IDBBackend implements IStorageBackend<string> {
     }
 
     if (toEvict.length > 0) {
-      const nativeTx = this._db!.transaction([this._storeName], 'readwrite');
+      const nativeTx = this._db!.transaction([this._storeName], IDB_MODE.READWRITE);
       const store = nativeTx.objectStore(this._storeName);
       for (const key of toEvict) {
         store.delete(key);
@@ -776,20 +786,20 @@ export class IDBBackend implements IStorageBackend<string> {
     try {
       if (ops.length === 0) return;
 
-      const nativeTx = this._db!.transaction([this._storeName], 'readwrite');
+      const nativeTx = this._db!.transaction([this._storeName], IDB_MODE.READWRITE);
       const store = nativeTx.objectStore(this._storeName);
 
       for (const op of ops) {
         switch (op.kind) {
-          case 'write':
+          case TRANSACTION_OP_KIND.WRITE:
             store.put(op.record);
             this._readCount.delete(op.key);
             break;
-          case 'delete':
+          case TRANSACTION_OP_KIND.DELETE:
             store.delete(op.key);
             this._readCount.delete(op.key);
             break;
-          case 'clear':
+          case TRANSACTION_OP_KIND.CLEAR:
             // cursorDeleteMatching must be called within the same transaction.
             // Because it uses its own IDB request internally we can't simply
             // call it here and mix it with the loop — instead we handle the
@@ -803,7 +813,7 @@ export class IDBBackend implements IStorageBackend<string> {
               // subsequent ops run. Instead, emit a synchronous key-range delete
               // request using the built-in IDBObjectStore.delete(keyRange) API,
               // which is synchronous and does not drain the request queue.
-              const range = IDBKeyRange.bound(op.prefix, op.prefix + '\uffff');
+              const range = IDBKeyRange.bound(op.prefix, op.prefix + KEY_RANGE_END);
               store.delete(range);
               for (const key of [...this._readCount.keys()]) {
                 if (key.startsWith(op.prefix)) this._readCount.delete(key);
@@ -823,7 +833,7 @@ export class IDBBackend implements IStorageBackend<string> {
 
   /** Delete one record by key. Idempotent. */
   private async _deleteRecord(key: TCanonicalKey): Promise<void> {
-    const nativeTx = this._db!.transaction([this._storeName], 'readwrite');
+    const nativeTx = this._db!.transaction([this._storeName], IDB_MODE.READWRITE);
     const store = nativeTx.objectStore(this._storeName);
     store.delete(key);
     await idbTransactionDone(nativeTx);
@@ -870,10 +880,10 @@ export class IDBBackend implements IStorageBackend<string> {
 
   private _defaultTieBreak(a: IDBRecord, b: IDBRecord, policy: TEvictionPolicy): number {
     switch (policy) {
-      case 'lru':
-      case 'fifo':
+      case EVICTION_POLICY.LRU:
+      case EVICTION_POLICY.FIFO:
         return a.written_at - b.written_at;
-      case 'lfu': {
+      case EVICTION_POLICY.LFU: {
         const aReads = this._readCount.get(a.key) ?? 0;
         const bReads = this._readCount.get(b.key) ?? 0;
         return aReads - bReads;

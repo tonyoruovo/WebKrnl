@@ -60,6 +60,7 @@
  */
 
 import { buildCanonicalKey, buildModulePrefix, parseCanonicalKey } from '../../keys';
+import { TRANSACTION_STRENGTH, TRANSACTION_OP_KIND } from '../../storage.const';
 import { TransactionSettledError } from '../../storage.error';
 import type {
   TTransactionStrength,
@@ -143,7 +144,8 @@ export class WebStorageTransaction implements IWebStorageTransaction {
    * @summary Fixed at `'compensating'` — snapshot + restore, no true ACID isolation.
    * @inheritDoc
    */
-  readonly strength: Extract<TTransactionStrength, 'compensating'> = 'compensating';
+  readonly strength: Extract<TTransactionStrength, 'compensating'> =
+    TRANSACTION_STRENGTH.COMPENSATING;
 
   /**
    * Accumulated op buffer. Populated by the `buffer*` methods; read by
@@ -238,7 +240,7 @@ export class WebStorageTransaction implements IWebStorageTransaction {
    */
   bufferWrite(key: TCanonicalKey, json: string): void {
     this._assertOpen();
-    this._ops.push({ kind: 'write', key, json });
+    this._ops.push({ kind: TRANSACTION_OP_KIND.WRITE, key, json });
   }
 
   /**
@@ -254,7 +256,7 @@ export class WebStorageTransaction implements IWebStorageTransaction {
    */
   bufferDelete(key: TCanonicalKey): void {
     this._assertOpen();
-    this._ops.push({ kind: 'delete', key });
+    this._ops.push({ kind: TRANSACTION_OP_KIND.DELETE, key });
   }
 
   /**
@@ -272,7 +274,7 @@ export class WebStorageTransaction implements IWebStorageTransaction {
    */
   bufferClear(prefix?: string): void {
     this._assertOpen();
-    this._ops.push({ kind: 'clear', prefix });
+    this._ops.push({ kind: TRANSACTION_OP_KIND.CLEAR, prefix });
   }
 
   // ── ITransaction ──────────────────────────────────────────────────────────
@@ -527,7 +529,7 @@ export class WebStorageTransaction implements IWebStorageTransaction {
     // We cannot map canonical keys back to storage keys here without the prefix —
     // so we only prune when there are no remaining clear ops (which could
     // affect any key). If any clear op remains, we keep all snapshot entries.
-    const hasAnyRemainingClear = this._ops.some((op) => op.kind === 'clear');
+    const hasAnyRemainingClear = this._ops.some((op) => op.kind === TRANSACTION_OP_KIND.CLEAR);
     if (hasAnyRemainingClear) return;
 
     const stillUsed = new Set<string>();
@@ -562,10 +564,7 @@ export class WebStorageTransaction implements IWebStorageTransaction {
    */
   private _assertOpen(): void {
     if (this._settled) {
-      throw new TransactionSettledError(
-        `[WebStorageTransaction:${this.id}] Transaction is already settled. ` +
-          'Create a new transaction for further operations.',
-      );
+      throw new TransactionSettledError('WebStorageTransaction', this.id);
     }
   }
 }

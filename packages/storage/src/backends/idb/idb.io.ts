@@ -27,7 +27,9 @@
  * gracefully (e.g., treating a missing record as `null`).
  */
 
-import { DB_VERSION } from './idb.const';
+import { IDB_MODE } from '../../storage.const';
+
+import { DB_VERSION, KEY_RANGE_END } from './idb.const';
 import type { IDBRecord } from './idb.types';
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -141,7 +143,7 @@ export function cursorCollectPrefix(
   prefix?: string,
 ): Promise<IDBRecord[]> {
   return new Promise<IDBRecord[]>((resolve, reject) => {
-    const range = prefix ? IDBKeyRange.bound(prefix, prefix + '\uffff') : undefined;
+    const range = prefix ? IDBKeyRange.bound(prefix, prefix + KEY_RANGE_END) : undefined;
     const request = store.openCursor(range);
     const results: IDBRecord[] = [];
 
@@ -193,7 +195,7 @@ export function cursorDeleteMatching(store: IDBObjectStore, prefix?: string): Pr
   }
 
   return new Promise<void>((resolve, reject) => {
-    const range = IDBKeyRange.bound(prefix, prefix + '\uffff');
+    const range = IDBKeyRange.bound(prefix, prefix + KEY_RANGE_END);
     const request = store.openCursor(range);
 
     request.onsuccess = () => {
@@ -230,7 +232,7 @@ export function cursorDeleteMatching(store: IDBObjectStore, prefix?: string): Pr
  * ```
  */
 export function countPrefix(store: IDBObjectStore | IDBIndex, prefix?: string): Promise<number> {
-  const range = prefix ? IDBKeyRange.bound(prefix, prefix + '\uffff') : undefined;
+  const range = prefix ? IDBKeyRange.bound(prefix, prefix + KEY_RANGE_END) : undefined;
   return idbRequest<number>(store.count(range));
 }
 
@@ -336,7 +338,7 @@ export function collectExpired(
   nowMs: number = Date.now(),
 ): Promise<IDBRecord[]> {
   return new Promise<IDBRecord[]>((resolve, reject) => {
-    const tx = db.transaction([storeName], 'readonly');
+    const tx = db.transaction([storeName], IDB_MODE.READONLY);
     const store = tx.objectStore(storeName);
     const index = store.index('by_expires_at');
     // upperBound is exclusive of null (IDB never stores null in index keys),
@@ -385,7 +387,7 @@ export function collectByWeight(
   prefix?: string,
 ): Promise<IDBRecord[]> {
   return new Promise<IDBRecord[]>((resolve, reject) => {
-    const tx = db.transaction([storeName], 'readonly');
+    const tx = db.transaction([storeName], IDB_MODE.READONLY);
     const store = tx.objectStore(storeName);
     const index = store.index('by_weight');
     const request = index.openCursor();

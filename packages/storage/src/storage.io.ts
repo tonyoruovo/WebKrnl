@@ -10,6 +10,7 @@
 
 import type { IPersistedState } from '@webkrnl/core';
 
+import { BACKEND_KIND, IDB_MODE } from './storage.const';
 import type { IChangeChannel, IStore } from './storage.types';
 
 /**
@@ -122,9 +123,10 @@ export async function openStateDatabase(factory: IDBFactory, name: string): Prom
   const db = await request(open);
   const store = (mode: IDBTransactionMode) => db.transaction('state', mode).objectStore('state');
   return {
-    kind: 'indexeddb',
-    get: (id) => request(store('readonly').get(id)) as Promise<IPersistedState<object> | undefined>,
-    put: async (id, state) => void (await request(store('readwrite').put(state, id))),
+    kind: BACKEND_KIND.INDEXEDDB,
+    get: (id) =>
+      request(store(IDB_MODE.READONLY).get(id)) as Promise<IPersistedState<object> | undefined>,
+    put: async (id, state) => void (await request(store(IDB_MODE.READWRITE).put(state, id))),
   };
 }
 
@@ -141,7 +143,7 @@ export function openStateWebStorage(storage: Storage, prefix: string): IStore {
   storage.setItem(probe, '1');
   storage.removeItem(probe);
   return {
-    kind: 'localstorage',
+    kind: BACKEND_KIND.LOCALSTORAGE,
     async get(id) {
       const text = storage.getItem(`${prefix}:${id}`);
       return text === null ? undefined : (JSON.parse(text) as IPersistedState<object>);
