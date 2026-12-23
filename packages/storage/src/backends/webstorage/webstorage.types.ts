@@ -16,7 +16,7 @@
  *
  * ## Dependency graph (within this module)
  * ```
- * webstorage.types  <==  webstorage.transaction
+ * webstorage.types  <==  transaction/transaction
  *                   <==  webstorage            (abstract)
  *                   <==  localstorage/localstorage
  *                   <==  sessionstorage/sessionstorage

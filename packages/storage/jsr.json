@@ -4,7 +4,7 @@
   "license": "ISC",
   "exports": {
     ".": "./src/index.ts",
-    "./worker": "./src/coordinator.worker.ts"
+    "./worker": "./src/coordinator/coordinator.worker.ts"
   },
   "publish": {
     "exclude": ["test", "**/*.spec.ts", "**/*.test.ts", "FIXES.md"]

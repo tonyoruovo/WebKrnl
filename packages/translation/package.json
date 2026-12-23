@@ -7,7 +7,7 @@
   "types": "./src/index.ts",
   "exports": {
     ".": "./src/index.ts",
-    "./worker": "./src/compile.worker.ts"
+    "./worker": "./src/compile/compile.worker.ts"
   },
   "files": [
     "dist"
@@ -35,8 +35,8 @@
         "import": "./dist/index.js"
       },
       "./worker": {
-        "types": "./dist/compile.worker.d.ts",
-        "import": "./dist/compile.worker.js"
+        "types": "./dist/compile/compile.worker.d.ts",
+        "import": "./dist/compile/compile.worker.js"
       }
     },
     "access": "public",

@@ -7,7 +7,7 @@
   "types": "./src/index.ts",
   "exports": {
     ".": "./src/index.ts",
-    "./worker": "./src/coordinator.worker.ts"
+    "./worker": "./src/coordinator/coordinator.worker.ts"
   },
   "files": [
     "dist"
@@ -34,8 +34,8 @@
         "import": "./dist/index.js"
       },
       "./worker": {
-        "types": "./dist/coordinator.worker.d.ts",
-        "import": "./dist/coordinator.worker.js"
+        "types": "./dist/coordinator/coordinator.worker.d.ts",
+        "import": "./dist/coordinator/coordinator.worker.js"
       }
     },
     "access": "public",
