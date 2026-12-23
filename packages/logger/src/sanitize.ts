@@ -34,16 +34,16 @@ import type { TAnyFunction, ISanitizeOptions } from './logger.types';
 /**
  * @summary Describes a function by its name, never by its source.
  * @description
- * JavaScript gives an anonymous function the name of the variable or of the
- * property key that holds it. A name that equals `key` came from the language,
- * not from the author, so it is left out.
+ * The text is `'[Function name]'` when the function has a name at run time,
+ * and `'[Function]'` when the name is empty. JavaScript also gives an arrow
+ * function the name of the variable or of the property key that holds it,
+ * so `{ retry: () => {} }` and `{ retry }` both print `'[Function retry]'`.
  * @param {TAnyFunction} fn The function to describe.
- * @param {string} [key] The key of the property that holds `fn`, if any.
  * @returns {string} `'[Function name]'`, or `'[Function]'`.
  */
-function describeFunction(fn: TAnyFunction, key?: string): string {
+function describeFunction(fn: TAnyFunction): string {
   const name = typeof fn.name === 'string' ? fn.name : '';
-  return name === '' || name === key ? '[Function]' : `[Function ${name}]`;
+  return name === '' ? '[Function]' : `[Function ${name}]`;
 }
 
 /**
@@ -56,8 +56,8 @@ function describeFunction(fn: TAnyFunction, key?: string): string {
  * - `Date`: its ISO string. `bigint`: its decimal string.
  * - A function: `'[Function name]'`, with the name only. The source of the
  *   function never appears, because it can hold secrets. The text is
- *   `'[Function]'` when the function has no name, or when the language took
- *   the name from the key of the property (`{ retry: () => {} }`).
+ *   `'[Function]'` when the function has no name (for example, an arrow
+ *   function in an array).
  * - A symbol: its description, or `'[Symbol]'`.
  * - Other class instances (`Map`, DOM nodes, ...): `'[ClassName]'`.
  * - A reference back to an enclosing object: `'[Circular]'`.
@@ -95,10 +95,10 @@ export function sanitize(
     return patterns.some((pattern) => lower.includes(pattern));
   };
 
-  const copy = (value: unknown, depth: number, key?: string): unknown => {
+  const copy = (value: unknown, depth: number): unknown => {
     switch (typeof value) {
       case 'function':
-        return describeFunction(value as TAnyFunction, key);
+        return describeFunction(value as TAnyFunction);
       case 'symbol':
         return value.description ?? '[Symbol]';
       case 'bigint':
@@ -125,7 +125,7 @@ export function sanitize(
     } else {
       const record: Record<string, unknown> = {};
       for (const [key, item] of Object.entries(value)) {
-        record[key] = sensitive(key) ? REDACTED : copy(item, depth + 1, key);
+        record[key] = sensitive(key) ? REDACTED : copy(item, depth + 1);
       }
       out = record;
     }

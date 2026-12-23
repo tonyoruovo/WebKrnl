@@ -152,7 +152,7 @@ The owner set the first priority: **the code on the remote compiles, with no err
 ### CC-01: Logger shows the name of a function, not its body
 
 - **Source:** Issue 2.
-- **Status:** Done on 2026-12-17 (not committed). `describeFunction` in `sanitize.ts` applies the rule below. A new test covers a named, an anonymous, a bound and a class function, and an array item. The README changed. The example output did not change.
+- **Status:** Done on 2026-12-17. Changed on 2026-12-23 after the second owner answer. `describeFunction` in `sanitize.ts` applies the rule below. A new test covers a named, an anonymous, a bound and a class function, and an array item. The README changed. On 2026-12-23 the example output changed to `"[Function retry]"`.
 - **Summary:** The logger turns a function in a context value into a placeholder text. The text must show the name of the function. It must not show the source code of the function.
 - **Context:**
   - `JSON.stringify(() => {})` returns `undefined`. It does not return `[Function]`. The text `'[Function]'` is the placeholder of the logger itself.
@@ -172,8 +172,9 @@ The owner set the first priority: **the code on the remote compiles, with no err
   - `function retry() {}` becomes `[Function retry]`.
   - `const retry = () => {};` gives the same result as `function retry() {}`: `[Function retry]`.
 - **Technical limit (checked with Node on 2026-12-17):** At run time, all three functions have the name `retry`. The language gives a name to an arrow function from the property key or the variable. The `name` property alone cannot tell the first case from the other two.
-- **Rule to implement:** The sanitizer knows the key of the property that holds the function. If the key is equal to the function name, the name came from the language, not from the author. Print `[Function]` in this case. In every other case, print `[Function name]`. A function with an empty name prints `[Function]`.
-- **Open questions:** The shorthand `{ retry }` with `const retry = () => {}` has the key `retry` and the name `retry`. The rule above prints `[Function]` for it, but the owner's third example suggests `[Function retry]`. The two cases are the same at run time, so one of them cannot be satisfied. Which result does the owner want for the shorthand? A top-level value and an array item have no key, so they always print the name.
+- **Owner answer (2026-12-23):** `[Function retry]` is correct for every function or method that has a name, and `[Function]` for a function without a name. This closes the question about the shorthand `{ retry }`.
+- **Rule (implemented on 2026-12-23):** The sanitizer prints `[Function name]` when the `name` of the function is not empty. It prints `[Function]` when the name is empty, for example for an arrow function in an array. The key of the property has no effect. So `{ retry: () => {} }`, `{ retry }` and `function retry() {}` all print `[Function retry]`.
+- **Open questions:** None.
 - **Files:** `packages/logger/src/sanitize.ts`, `packages/logger/src/EXAMPLES.md`, `packages/logger/README.md`, the logger tests.
 
 ### CC-02: A constructor for controls

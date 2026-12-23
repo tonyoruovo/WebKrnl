@@ -164,7 +164,7 @@ console.log(JSON.stringify(report, null, 2));
     "name": "TypeError",
     "message": "Cannot read properties of undefined"
   },
-  "retry": "[Function]"
+  "retry": "[Function retry]"
 }
 ```
 

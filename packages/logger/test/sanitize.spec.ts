@@ -40,7 +40,7 @@ describe('sanitize', () => {
       error: { name: 'TypeError', message: 'bad' },
       when: '1970-01-01T00:00:00.000Z',
       big: '10',
-      fn: '[Function]',
+      fn: '[Function fn]',
       sym: 'tag',
       anonymous: '[Symbol]',
       map: '[Map]',
@@ -62,6 +62,7 @@ describe('sanitize', () => {
     class Client {}
     const result = sanitize({
       retry: () => {},
+      shorthand: { backoff },
       onError: retry,
       wait: backoff,
       ctor: Client,
@@ -69,7 +70,8 @@ describe('sanitize', () => {
       list: [retry, () => 2],
     });
     expect(result).toEqual({
-      retry: '[Function]',
+      retry: '[Function retry]',
+      shorthand: { backoff: '[Function backoff]' },
       onError: '[Function retry]',
       wait: '[Function backoff]',
       ctor: '[Function Client]',
