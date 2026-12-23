@@ -49,6 +49,7 @@
 export { createMemoryRouteSource } from '../scope';
 export type { IMemoryRouteSource } from '../scope/scope.types';
 export { TEST_HANDSHAKE_TIMEOUT_MS } from './testing.const';
+export { TestUnitNotRunningError } from './testing.error';
 export {
   createMemoryPersistence,
   createTestAuth,

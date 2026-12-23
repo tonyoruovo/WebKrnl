@@ -110,3 +110,63 @@ export class ProcessorStartError extends Error {
    */
   override readonly name = 'ProcessorStartError';
 }
+
+/**
+ * @summary A processor definition is not valid.
+ * @description The hosts do not end with `virtual`, a host is listed twice, a physical host has no worker factory, or two processors of a unit have the same id. It extends `Error`, so code that catches an `Error` still works.
+ * @example
+ * Example 1
+ * ```ts
+ * validateProcessorDef({ id: 'p', job: 'sink', hosts: ['dedicated'], load }); // throws ProcessorDefinitionError
+ * ```
+ * @example
+ * Example 2: Telling it apart
+ * ```ts
+ * catch (error) { if (error instanceof ProcessorDefinitionError) fixTheDefinition(); }
+ * ```
+ * @public
+ */
+export class ProcessorDefinitionError extends Error {
+  /**
+   * @summary The name of the error class: `'ProcessorDefinitionError'`.
+   */
+  override readonly name = 'ProcessorDefinitionError';
+
+  /**
+   * @summary Creates the error.
+   * @param {string} message What went wrong, and what the caller can do.
+   */
+  constructor(message: string) {
+    super(message);
+  }
+}
+
+/**
+ * @summary A call reached a processor that does not run.
+ * @description The processor has no host now: it did not start, or it stopped. It extends `Error`, so code that catches an `Error` still works.
+ * @example
+ * Example 1
+ * ```ts
+ * await stoppedProcessor.call(job); // throws ProcessorNotRunningError
+ * ```
+ * @example
+ * Example 2: Telling it apart
+ * ```ts
+ * catch (error) { if (error instanceof ProcessorNotRunningError) retryLater(); }
+ * ```
+ * @public
+ */
+export class ProcessorNotRunningError extends Error {
+  /**
+   * @summary The name of the error class: `'ProcessorNotRunningError'`.
+   */
+  override readonly name = 'ProcessorNotRunningError';
+
+  /**
+   * @summary Creates the error.
+   * @param {string} message What went wrong, and what the caller can do.
+   */
+  constructor(message: string) {
+    super(message);
+  }
+}

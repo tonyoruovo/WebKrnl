@@ -62,3 +62,33 @@ export class PacketExpiredError extends Error {
    */
   override readonly name = 'PacketExpiredError';
 }
+
+/**
+ * @summary A correlation id is already waiting for its reply.
+ * @description The registry of pending requests holds each correlation id one time. It extends `Error`, so code that catches an `Error` still works.
+ * @example
+ * Example 1
+ * ```ts
+ * registry.register(id, callbacks); registry.register(id, callbacks); // throws DuplicateCorrelationError
+ * ```
+ * @example
+ * Example 2: Telling it apart
+ * ```ts
+ * catch (error) { if (error instanceof DuplicateCorrelationError) useANewId(); }
+ * ```
+ * @public
+ */
+export class DuplicateCorrelationError extends Error {
+  /**
+   * @summary The name of the error class: `'DuplicateCorrelationError'`.
+   */
+  override readonly name = 'DuplicateCorrelationError';
+
+  /**
+   * @summary Creates the error.
+   * @param {string} message What went wrong, and what the caller can do.
+   */
+  constructor(message: string) {
+    super(message);
+  }
+}

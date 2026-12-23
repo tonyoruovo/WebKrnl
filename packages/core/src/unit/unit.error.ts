@@ -159,3 +159,33 @@ export class UnitUnavailableError extends Error {
     super(`Subsystem "${unitId}" cannot receive packets (${status}).`);
   }
 }
+
+/**
+ * @summary A unit definition, or the set of units of a kernel, is not valid.
+ * @description The id is empty or holds a `/`, two units have the same id, or a centralized subsystem requires a subsystem that is not centralized. It extends `Error`, so code that catches an `Error` still works.
+ * @example
+ * Example 1
+ * ```ts
+ * new Kernel([auth, auth]); // throws UnitDefinitionError: registered twice
+ * ```
+ * @example
+ * Example 2: Telling it apart
+ * ```ts
+ * catch (error) { if (error instanceof UnitDefinitionError) fixTheConfig(); }
+ * ```
+ * @public
+ */
+export class UnitDefinitionError extends Error {
+  /**
+   * @summary The name of the error class: `'UnitDefinitionError'`.
+   */
+  override readonly name = 'UnitDefinitionError';
+
+  /**
+   * @summary Creates the error.
+   * @param {string} message What went wrong, and what the caller can do.
+   */
+  constructor(message: string) {
+    super(message);
+  }
+}

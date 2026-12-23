@@ -88,3 +88,33 @@ export class RpcClosedError extends Error {
    */
   override readonly name = 'RpcClosedError';
 }
+
+/**
+ * @summary A request reached an endpoint or a transport that has no handler for it.
+ * @description Register a handler with `handle` or `onEnvelope` before the other side sends. It extends `Error`, so code that catches an `Error` still works.
+ * @example
+ * Example 1
+ * ```ts
+ * await endpoint.request('unknown-op', data); // rejects with a RemoteError that wraps NoHandlerError
+ * ```
+ * @example
+ * Example 2: Telling it apart
+ * ```ts
+ * catch (error) { if (error instanceof NoHandlerError) registerTheHandler(); }
+ * ```
+ * @public
+ */
+export class NoHandlerError extends Error {
+  /**
+   * @summary The name of the error class: `'NoHandlerError'`.
+   */
+  override readonly name = 'NoHandlerError';
+
+  /**
+   * @summary Creates the error.
+   * @param {string} message What went wrong, and what the caller can do.
+   */
+  constructor(message: string) {
+    super(message);
+  }
+}

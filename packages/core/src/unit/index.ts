@@ -15,7 +15,12 @@ export {
   UNIT_STATUS,
   UNIT_STATUSES,
 } from './unit.const';
-export { DependencyCycleError, IllegalTransitionError, UnitUnavailableError } from './unit.error';
+export {
+  DependencyCycleError,
+  IllegalTransitionError,
+  UnitDefinitionError,
+  UnitUnavailableError,
+} from './unit.error';
 export {
   canTransition,
   isRequired,

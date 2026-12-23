@@ -60,6 +60,7 @@ import type {
   IPacketPort,
 } from '../../packet/packet.types';
 import { ProcessorRunner, validateProcessorDef } from '../../processor';
+import { ProcessorDefinitionError } from '../../processor/processor.error';
 import { assertSendAllowed, createBrowserRouteSource } from '../../scope';
 import { SCOPE } from '../../scope/scope.const';
 import type { IRouteSource, TScope } from '../../scope/scope.types';
@@ -73,6 +74,7 @@ import {
   UnitUnavailableError,
 } from '../../unit';
 import { UNIT_STATUS } from '../../unit/unit.const';
+import { UnitDefinitionError } from '../../unit/unit.error';
 import type {
   IDependencyNode,
   ILifecycleSnapshot,
@@ -86,6 +88,7 @@ import type { TIdFactory } from '../shared.types';
 import { secureRandom } from '../shared.utils';
 
 import { SUBSYSTEM_KIND } from './kernel.const';
+import { CentralizedDestroyError, UnitContextError, UnknownUnitError } from './kernel.error';
 import type {
   IControlInterface,
   IKernelOptions,
@@ -161,7 +164,8 @@ export class Kernel {
    * @param {readonly ISubsystemDefinition[]} subsystems Every subsystem of the platform.
    * @param {IKernelOptions} [options] Router, persistence, error handling, ids, clock and processor options.
    * @throws {DependencyCycleError} When required dependencies form a cycle.
-   * @throws {Error} For duplicate ids, invalid unit ids, or invalid processor definitions.
+   * @throws {UnitDefinitionError} For duplicate ids, invalid unit ids, or a centralized subsystem that requires a featurized one.
+   * @throws {ProcessorDefinitionError} For an invalid processor definition, or duplicate processor ids.
    */
   constructor(subsystems: readonly ISubsystemDefinition[], options: IKernelOptions = {}) {
     this.#ids = options.ids ?? (() => crypto.randomUUID());
@@ -187,9 +191,12 @@ export class Kernel {
     };
 
     const nodes: IDependencyNode[] = [];
+    /**
+     * @throws {UnitDefinitionError} When two units have the same id.
+     */
     const register = (runtime: UnitRuntime) => {
       if (this.#runtimes.has(runtime.id))
-        throw new Error(`Unit "${runtime.id}" is registered twice.`);
+        throw new UnitDefinitionError(`Unit "${runtime.id}" is registered twice.`);
       this.#runtimes.set(runtime.id, runtime);
       const implicitParent = runtime.parent
         ? [{ target: runtime.parent.id, when: 'INITIALIZING' as const }]
@@ -216,7 +223,7 @@ export class Kernel {
           target &&
           target.root.subsystem.kind !== SUBSYSTEM_KIND.CENTRALIZED
         ) {
-          throw new Error(
+          throw new UnitDefinitionError(
             `Centralized subsystem "${runtime.id}" cannot require "${dependency.target}": it is not centralized.`,
           );
         }
@@ -372,11 +379,11 @@ export class Kernel {
    * @template C The unit's control interface type.
    * @param {string} id A subsystem id or `subsystem/feature`.
    * @returns {IUnitHandle<C>} The handle.
-   * @throws {Error} For an unknown id.
+   * @throws {UnknownUnitError} For an unknown id.
    */
   unit<C extends IControlInterface = IControlInterface>(id: string): IUnitHandle<C> {
     const runtime = this.#runtimes.get(id);
-    if (!runtime) throw new Error(`Unknown unit "${id}".`);
+    if (!runtime) throw new UnknownUnitError(`Unknown unit "${id}".`);
     return {
       id,
       lifecycle: runtime.lifecycle.view,
@@ -397,7 +404,9 @@ export class Kernel {
       },
       destroy: async () => {
         if (!runtime.parent && runtime.subsystem.kind === SUBSYSTEM_KIND.CENTRALIZED) {
-          throw new Error(`"${id}" is centralized: only the platform can destroy it.`);
+          throw new CentralizedDestroyError(
+            `"${id}" is centralized: only the platform can destroy it.`,
+          );
         }
         await runtime.destroy();
         runtime.parent?.refresh();
@@ -512,6 +521,7 @@ export class Kernel {
   /**
    * @summary Rejects envelopes whose time to live has passed.
    * @internal
+   * @throws {PacketExpiredError} When a packet's time to live has passed before delivery.
    */
   #assertFresh(envelope: IPacketEnvelope): void {
     const { ttl, timestamp, messageId } = envelope.metadata;
@@ -675,7 +685,8 @@ export class UnitRuntime {
    * @param {IUnitDefinition} definition The unit's definition.
    * @param {UnitRuntime | null} parent The parent runtime, or `null` for a subsystem.
    * @param {IRuntimeHost} host The kernel.
-   * @throws {Error} For an empty id, an id containing `/`, an invalid processor definition, or duplicate processor ids.
+   * @throws {UnitDefinitionError} For an empty id, or an id containing `/`.
+   * @throws {ProcessorDefinitionError} For an invalid processor definition, or duplicate processor ids.
    */
   constructor(
     readonly definition: IUnitDefinition,
@@ -683,7 +694,7 @@ export class UnitRuntime {
     private readonly host: IRuntimeHost,
   ) {
     if (definition.id.includes('/') || definition.id === '') {
-      throw new Error(
+      throw new UnitDefinitionError(
         `Invalid unit id "${definition.id}": it must be non-empty and contain no "/".`,
       );
     }
@@ -696,7 +707,7 @@ export class UnitRuntime {
       return def.id;
     });
     if (new Set(processorIds).size !== processorIds.length) {
-      throw new Error(`[${this.id}] Processor ids must be unique.`);
+      throw new ProcessorDefinitionError(`[${this.id}] Processor ids must be unique.`);
     }
   }
 
@@ -1082,9 +1093,12 @@ export class UnitRuntime {
    */
   #createContext(signal: AbortSignal): IUnitContext<object> {
     const declared = new Set((this.definition.requires ?? []).map((d) => d.target));
+    /**
+     * @throws {UnitContextError} When `target` is not a declared dependency of the unit.
+     */
     const assertDeclared = (target: string) => {
       if (!declared.has(target)) {
-        throw new Error(`[${this.id}] "${target}" is not a declared dependency.`);
+        throw new UnitContextError(`[${this.id}] "${target}" is not a declared dependency.`);
       }
     };
     return {
@@ -1129,10 +1143,10 @@ export class UnitRuntime {
       ids: () => this.host.ids(),
       random: () => this.host.random(),
       sibling: <C extends IControlInterface>(featureId: string) => {
-        if (!this.parent) throw new Error(`[${this.id}] Only features have siblings.`);
+        if (!this.parent) throw new UnitContextError(`[${this.id}] Only features have siblings.`);
         const sibling = this.parent.features.find((f) => f.definition.id === featureId);
         if (!sibling || sibling === this) {
-          throw new Error(`[${this.id}] "${featureId}" is not a sibling feature.`);
+          throw new UnitContextError(`[${this.id}] "${featureId}" is not a sibling feature.`);
         }
         return sibling.control as C | undefined;
       },
@@ -1141,7 +1155,7 @@ export class UnitRuntime {
       statuses: this.host.statuses,
       processor: <In, Out>(processorId: string) => {
         const runner = this.#processors.get(processorId);
-        if (!runner) throw new Error(`[${this.id}] No processor "${processorId}".`);
+        if (!runner) throw new UnitContextError(`[${this.id}] No processor "${processorId}".`);
         return runner as unknown as ProcessorRunner<In, Out>;
       },
     };

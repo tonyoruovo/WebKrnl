@@ -8,7 +8,13 @@
  */
 export { ProcessorRunner, VirtualHost, WorkerBudget, WorkerHost } from './processor';
 export { DEFAULT_HEARTBEAT, HOST_KIND } from './processor.const';
-export { HostFailureError, PortableFunctionError, ProcessorStartError } from './processor.error';
+export {
+  HostFailureError,
+  PortableFunctionError,
+  ProcessorDefinitionError,
+  ProcessorNotRunningError,
+  ProcessorStartError,
+} from './processor.error';
 export {
   canEvaluate,
   isPortableFunction,

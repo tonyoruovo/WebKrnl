@@ -98,6 +98,9 @@ export function createStateCell<S extends object>(
   const readableKeys = keysWith(policy, 'readable');
   const persistedKeys = keysWith(policy, 'persisted');
 
+  /**
+   * @throws {StateSerializationError} When a unit's state would stop being structured-cloneable.
+   */
   const clone = (value: S): S => {
     try {
       return structuredClone(value);

@@ -51,7 +51,7 @@ import { DOM_EVENT } from '../shared/shared.const';
 import { after } from '../shared/shared.io';
 
 import { ENVELOPE_OPERATION } from './transport.const';
-import { RemoteError, RpcClosedError, RpcTimeoutError } from './transport.error';
+import { RemoteError, RpcClosedError, RpcTimeoutError, NoHandlerError } from './transport.error';
 import type { IPortLike, ITransport, TEnvelopeHandler, TRpcMessage } from './transport.types';
 import { serializeError } from './transport.utils';
 
@@ -220,11 +220,14 @@ export class RpcEndpoint {
     this.#port.postMessage(message);
   }
 
-  /** @summary Runs the handler for a request and posts the reply or failure. @internal */
+  /**
+   * @summary Runs the handler for a request and posts the reply or failure. @internal
+   * @throws {NoHandlerError} When no handler is registered for the operation.
+   */
   async #answer(id: number, op: string, data: unknown): Promise<void> {
     const handler = this.#handlers.get(op);
     try {
-      if (!handler) throw new Error(`No handler for "${op}".`);
+      if (!handler) throw new NoHandlerError(`No handler for "${op}".`);
       const value = await handler(data);
       if (!this.#closed) this.#post({ rpc: 1, k: 'res', id, ok: true, value });
     } catch (error) {
@@ -273,7 +276,7 @@ export function createPortTransport(port: IPortLike): ITransport {
   const endpoint = new RpcEndpoint(port);
   let handler: TEnvelopeHandler | null = null;
   endpoint.handle(ENVELOPE_OPERATION, (envelope) => {
-    if (!handler) throw new Error('No envelope handler on the receiving side.');
+    if (!handler) throw new NoHandlerError('No envelope handler on the receiving side.');
     return handler(envelope as IPacketEnvelope, true);
   });
   endpoint.onNote(
@@ -358,12 +361,16 @@ export function createInRealmTransportPair(): [ITransport, ITransport] {
   a.peer = b;
 
   const make = (side: Side): ITransport => {
+    /**
+     * @throws {RpcClosedError} For requests made on, or pending in, a closed endpoint.
+     * @throws {NoHandlerError} When the receiving side has no envelope handler.
+     */
     const deliver = async (envelope: IPacketEnvelope, expectsReply: boolean) => {
       if (side.closed || side.peer!.closed) throw new RpcClosedError('The transport is closed.');
       const copy = structuredClone(envelope);
       await Promise.resolve();
       const handler = side.peer!.handler;
-      if (!handler) throw new Error('No envelope handler on the receiving side.');
+      if (!handler) throw new NoHandlerError('No envelope handler on the receiving side.');
       return structuredClone(await handler(copy, expectsReply));
     };
     return {

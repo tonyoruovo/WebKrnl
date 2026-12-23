@@ -187,7 +187,7 @@ export interface IUnitHandle<C extends IControlInterface = IControlInterface> {
    * await kernel.unit('analytics/heatmap').destroy();
    * ```
    * @returns {Promise<void>} Resolves after the unit is `DESTROYED`.
-   * @throws {Error} For a centralized subsystem: only the platform destroys those.
+   * @throws {CentralizedDestroyError} For a centralized subsystem: only the platform destroys those.
    */
   destroy(): Promise<void>;
 }
@@ -479,7 +479,7 @@ export interface IUnitContext<S> {
    * @template C The dependency's control interface type.
    * @param {string} target A target listed in this unit's `requires`.
    * @returns {C | undefined} The control interface, or `undefined` while the dependency is not running.
-   * @throws {Error} When `target` is not one of this unit's declared dependencies.
+   * @throws {UnitContextError} When `target` is not one of this unit's declared dependencies.
    */
   dependency<C extends IControlInterface = IControlInterface>(target: string): C | undefined;
   /**
@@ -502,7 +502,7 @@ export interface IUnitContext<S> {
    * @param {string} target A target listed in this unit's `requires`.
    * @param {(control: C | undefined) => void} listener Called with each new control interface, or `undefined`.
    * @returns {() => void} Stops following earlier.
-   * @throws {Error} When `target` is not one of this unit's declared dependencies.
+   * @throws {UnitContextError} When `target` is not one of this unit's declared dependencies.
    */
   watch<C extends IControlInterface = IControlInterface>(
     target: string,
@@ -569,7 +569,7 @@ export interface IUnitContext<S> {
    * @template C The sibling's control interface type.
    * @param {string} featureId The sibling's id inside the parent.
    * @returns {C | undefined} The control interface, or `undefined` while the sibling is not running.
-   * @throws {Error} When called from a subsystem, or for an unknown sibling.
+   * @throws {UnitContextError} When called from a subsystem, or for an unknown sibling.
    */
   sibling<C extends IControlInterface = IControlInterface>(featureId: string): C | undefined;
   /**
@@ -609,7 +609,7 @@ export interface IUnitContext<S> {
    * @template Out The processor's result type.
    * @param {string} id The processor's id.
    * @returns {IProcessorHandle<In, Out>} The processor handle.
-   * @throws {Error} For an id the unit does not declare.
+   * @throws {UnitContextError} For an id the unit does not declare.
    */
   processor<In = unknown, Out = unknown>(id: string): IProcessorHandle<In, Out>;
   /**

@@ -61,7 +61,7 @@ import { createStore } from '../state';
 import type { IView } from '../state/state.types';
 
 import { UNIT_STATUS } from './unit.const';
-import { DependencyCycleError, IllegalTransitionError } from './unit.error';
+import { DependencyCycleError, IllegalTransitionError, UnitDefinitionError } from './unit.error';
 import { canTransition, isRequired } from './unit.schema';
 import type {
   IDependencyNode,
@@ -256,11 +256,12 @@ export class DependencyGraph {
   /**
    * @summary Builds the graph from all units.
    * @param {Iterable<IDependencyNode>} nodes Every unit, in registration order.
-   * @throws {Error} When two nodes share an id.
+   * @throws {UnitDefinitionError} When two nodes share an id.
    */
   constructor(nodes: Iterable<IDependencyNode>) {
     for (const node of nodes) {
-      if (this.#nodes.has(node.id)) throw new Error(`Unit "${node.id}" is registered twice.`);
+      if (this.#nodes.has(node.id))
+        throw new UnitDefinitionError(`Unit "${node.id}" is registered twice.`);
       this.#nodes.set(node.id, node);
     }
   }
@@ -295,6 +296,9 @@ export class DependencyGraph {
     const state = new Map<string, 'visiting' | 'done'>();
     const stack: string[] = [];
 
+    /**
+     * @throws {DependencyCycleError} When required dependencies form a cycle.
+     */
     const visit = (id: string): void => {
       state.set(id, 'visiting');
       stack.push(id);
@@ -455,6 +459,7 @@ export class LateBinding<T> {
    * the buffer, the binding is undone, and the error is rethrown.
    * @param {(item: T) => void | Promise<void>} sink Receives each item.
    * @returns {Promise<void>} Resolves once the buffer is drained.
+   * @throws {unknown} The error of a call in this function, passed on.
    */
   async bind(sink: (item: T) => void | Promise<void>): Promise<void> {
     this.#sink = sink;

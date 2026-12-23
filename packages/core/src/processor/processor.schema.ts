@@ -8,6 +8,7 @@ import {
   SCHEDULER_KINDS,
   HOST_KIND,
 } from './processor.const';
+import { ProcessorDefinitionError } from './processor.error';
 import type {
   IPortableFunction,
   IProcessorDef,
@@ -105,7 +106,7 @@ export function isPortableFunction(value: unknown): value is IPortableFunction {
  * ```
  *
  * @param {IProcessorDef<never, unknown>} def The definition.
- * @throws {Error} When the hosts are empty, repeated, do not end with `virtual`, or a physical host has no worker factory.
+ * @throws {ProcessorDefinitionError} When the hosts are empty, repeated, do not end with `virtual`, or a physical host has no worker factory.
  *
  * @public
  */
@@ -114,14 +115,16 @@ export function validateProcessorDef<T>(
 ): asserts def is IProcessorDef<T, unknown> {
   const where = `Processor "${def.id}"`;
   if (def.hosts.length === 0 || def.hosts.at(-1) !== HOST_KIND.VIRTUAL) {
-    throw new Error(`${where}: hosts must end with 'virtual' (the fallback).`);
+    throw new ProcessorDefinitionError(`${where}: hosts must end with 'virtual' (the fallback).`);
   }
   if (new Set(def.hosts).size !== def.hosts.length) {
-    throw new Error(`${where}: a host is listed twice.`);
+    throw new ProcessorDefinitionError(`${where}: a host is listed twice.`);
   }
   for (const kind of def.hosts) {
     if (kind !== HOST_KIND.VIRTUAL && !def[kind]) {
-      throw new Error(`${where}: the '${kind}' host needs a '${kind}' worker factory.`);
+      throw new ProcessorDefinitionError(
+        `${where}: the '${kind}' host needs a '${kind}' worker factory.`,
+      );
     }
   }
 }

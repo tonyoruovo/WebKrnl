@@ -28,7 +28,10 @@ const ids = new WeakMap<TAnyFunction, string>();
 const realm = Math.random().toString(36).slice(2, 10);
 let next = 0;
 
-/** @summary The source of a function as an expression that evaluates to it. @internal */
+/**
+ * @summary The source of a function as an expression that evaluates to it. @internal
+ * @throws {PortableFunctionError} When a function cannot be made portable, or rebuilt.
+ */
 function expression(fn: TAnyFunction): string {
   const source = Function.prototype.toString.call(fn).trim();
   if (/\{\s*\[native code\]\s*\}$/.test(source)) {

@@ -49,7 +49,7 @@
  * ],
  * ```
  *
- * @throws {Error} From {@linkcode validateProcessorDef} for an invalid definition.
+ * @throws {ProcessorDefinitionError} From {@linkcode validateProcessorDef} for an invalid definition.
  * @author MathAid
  */
 
@@ -61,7 +61,7 @@ import { RpcEndpoint, RpcTimeoutError } from '../transport';
 import type { IPortLike } from '../transport/transport.types';
 
 import { DEFAULT_HEARTBEAT, HOST_KIND } from './processor.const';
-import { HostFailureError, ProcessorStartError } from './processor.error';
+import { HostFailureError, ProcessorStartError, ProcessorNotRunningError } from './processor.error';
 import { deviceCores } from './processor.io';
 import { validateProcessorDef } from './processor.schema';
 import type {
@@ -574,7 +574,7 @@ export class ProcessorRunner<In = unknown, Out = unknown> implements IProcessorH
    * @summary Creates a runner for one processor. No host starts until `start`.
    * @param {IProcessorDef<In, Out>} def The processor definition.
    * @param {IProcessorRunnerOptions} [options] Scheduler, budget, slice budget, handshake timeout and host factory.
-   * @throws {Error} When the definition is invalid (see `validateProcessorDef`).
+   * @throws {ProcessorDefinitionError} When the definition is invalid (see `validateProcessorDef`).
    */
   constructor(
     /**
@@ -618,14 +618,15 @@ export class ProcessorRunner<In = unknown, Out = unknown> implements IProcessorH
    * @summary Runs one message, re-running it on the next host if the current one fails.
    * @param {In} message The message.
    * @returns {Promise<Out>} The result.
-   * @throws {Error} When the runner is not running, or with what the processor throws.
+   * @throws {ProcessorNotRunningError} When the runner is not running.
+   * @throws {unknown} What the processor throws.
    * @throws {ProcessorStartError} When every remaining host fails during the call.
    */
   async call(message: In): Promise<Out> {
     for (;;) {
       await this.#switching;
       const host = this.#host;
-      if (!host) throw new Error(`Processor "${this.id}" is not running.`);
+      if (!host) throw new ProcessorNotRunningError(`Processor "${this.id}" is not running.`);
       try {
         return await host.call(message);
       } catch (error) {

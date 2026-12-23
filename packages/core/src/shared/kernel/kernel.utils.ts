@@ -31,7 +31,7 @@ import type { IControlInterface, ISubsystemDefinition, IUnitContext } from './ke
  * @param {Function} listener Wipes the data. A rejected promise is reported.
  * @param {string} [target='auth'] The id of the Auth subsystem. The default is `auth`.
  * @returns {() => void} Stops watching.
- * @throws {Error} When the unit does not declare the target in `requires`.
+ * @throws {UnitContextError} When the unit does not declare the target in `requires`.
  * @public
  */
 export function watchSignOut(

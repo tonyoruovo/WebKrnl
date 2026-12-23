@@ -10,7 +10,7 @@ export {
   createPortTransport,
   RpcEndpoint,
 } from './transport';
-export { RemoteError, RpcClosedError, RpcTimeoutError } from './transport.error';
+export { NoHandlerError, RemoteError, RpcClosedError, RpcTimeoutError } from './transport.error';
 export type {
   IDeduplicator,
   IPortLike,

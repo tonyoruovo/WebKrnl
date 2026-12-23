@@ -48,7 +48,7 @@
 
 import { rethrowLater } from '../shared/shared.io';
 
-import { PayloadConsumedError } from './packet.error';
+import { PayloadConsumedError, DuplicateCorrelationError } from './packet.error';
 import type {
   IFingerprint,
   IFingerprintTrail,
@@ -273,10 +273,11 @@ export class CorrelationRegistry {
    * @template R The reply type.
    * @param {string} id The correlation id the reply will carry.
    * @param {IPendingCallbacks<R>} callbacks The callbacks to settle.
-   * @throws {Error} When `id` is already pending: ids must be unique.
+   * @throws {DuplicateCorrelationError} When `id` is already pending: ids must be unique.
    */
   register<R>(id: string, callbacks: IPendingCallbacks<R>): void {
-    if (this.#pending.has(id)) throw new Error(`Correlation id ${id} is already pending.`);
+    if (this.#pending.has(id))
+      throw new DuplicateCorrelationError(`Correlation id ${id} is already pending.`);
     this.#pending.set(id, callbacks as IPendingCallbacks<never>);
   }
 

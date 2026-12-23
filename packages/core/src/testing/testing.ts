@@ -13,6 +13,7 @@ import type { IKernelOptions, ISubsystemDefinition } from '../shared/kernel/kern
 import type { IPersistedState } from '../state/state.types';
 
 import { TEST_HANDSHAKE_TIMEOUT_MS } from './testing.const';
+import { TestUnitNotRunningError } from './testing.error';
 import type { IMemoryPersistence, ITestAuth, ITestClock, ITestPlatform } from './testing.types';
 
 /**
@@ -210,8 +211,11 @@ export function createTestAuth(): ITestAuth {
       views: { state: ctx.state.readable },
     }),
   };
+  /**
+   * @throws {TestUnitNotRunningError} When the test Auth unit does not run.
+   */
   const set = (next: Data) => {
-    if (!update) throw new Error('The test Auth unit does not run.');
+    if (!update) throw new TestUnitNotRunningError('The test Auth unit does not run.');
     update(next);
   };
   return {

@@ -1,5 +1,6 @@
 export { Kernel, UnitRuntime } from './kernel';
 export { NO_CONTROL, SUBSYSTEM_KIND } from './kernel.const';
+export { CentralizedDestroyError, UnitContextError, UnknownUnitError } from './kernel.error';
 export { isSubsystemKind } from './kernel.schema';
 export type {
   IControlInterface,

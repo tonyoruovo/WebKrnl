@@ -703,6 +703,9 @@ export async function toPromiseOutcome<T, TErrors extends unknown[] = []>(
   promise: Promise<T>,
   ...errorsToHandle: TErrors
 ): TPromiseOutcome<T, TErrors> {
+  /**
+   * @throws {unknown} The error of a call in this function, passed on.
+   */
   function thisError(error: unknown): readonly [TResolveInstance<TItemOf<TErrors>>] {
     if (errorsToHandle === null || errorsToHandle === undefined) {
       return Object.freeze([error as TResolveInstance<TItemOf<TErrors>>] as const);
