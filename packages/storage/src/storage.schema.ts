@@ -3,7 +3,7 @@
  * @summary The validators of `@webkrnl/storage`.
  * @author MathAid
  */
-import { isOneOf } from '@webkrnl/core';
+import { isOneOf, ValidationError, isPOJO } from '@webkrnl/core';
 
 import {
   KEY_CHECKS,
@@ -26,6 +26,12 @@ import type {
   TStorageChangeOp,
   TStateStoreKind,
   TQuotaLevel,
+  ICanonicalKeySegments,
+  ICorruptEntry,
+  IListResult,
+  IReadResult,
+  IStorageChange,
+  IStorageEnvelope,
 } from './storage.types';
 
 /**
@@ -248,4 +254,306 @@ export function isStateStoreKind(value: unknown): value is TStateStoreKind {
  */
 export function isQuotaLevel(value: unknown): value is TQuotaLevel {
   return isOneOf(QUOTA_LEVELS, value);
+}
+
+/**
+ * @summary Tells whether a value is an {@linkcode IStorageEnvelope}.
+ * @description Every value that Storage writes to a backend is wrapped in an envelope. Check a value that comes from outside the program before you use it.
+ * @example
+ * Example 1: A valid value
+ * ```ts
+ * isStorageEnvelope(createStorageEnvelope({ payload: '"dark"', written_at: 1, backend: 'memory' })); // true
+ * ```
+ * @example
+ * Example 2: A damaged value
+ * ```ts
+ * isStorageEnvelope({ payload: 'x', schema_version: 1, written_at: 1, expires_at: null, weight: 1, backend: 'disk' }); // false
+ * ```
+ * @param {unknown} value The value to test.
+ * @returns {boolean} `true` when `value` is a valid {@linkcode IStorageEnvelope}.
+ * @public
+ */
+export function isStorageEnvelope(value: unknown): value is IStorageEnvelope {
+  return (
+    isPOJO(value) &&
+    'payload' in value &&
+    Number.isInteger(value.schema_version) &&
+    (value.schema_version as number) >= 0 &&
+    typeof value.written_at === 'number' &&
+    Number.isFinite(value.written_at) &&
+    value.written_at >= 0 &&
+    (value.expires_at === null ||
+      (typeof value.expires_at === 'number' && Number.isFinite(value.expires_at))) &&
+    typeof value.weight === 'number' &&
+    Number.isFinite(value.weight) &&
+    isBackendKind(value.backend) &&
+    (value.integrity === undefined || typeof value.integrity === 'string')
+  );
+}
+
+/**
+ * @summary Throws when a value is not an {@linkcode IStorageEnvelope}.
+ * @example
+ * Example 1: Checking a value that comes from outside
+ * ```ts
+ * assertStorageEnvelope(value); // value is now typed as IStorageEnvelope
+ * ```
+ * @example
+ * Example 2: A damaged value
+ * ```ts
+ * assertStorageEnvelope({ payload: 'x', schema_version: 1, written_at: 1, expires_at: null, weight: 1, backend: 'disk' }); // throws ValidationError
+ * ```
+ * @param {unknown} value The value to check.
+ * @returns {void} Nothing. After the call, TypeScript treats `value` as an {@linkcode IStorageEnvelope}.
+ * @throws {ValidationError} When `value` is not a valid {@linkcode IStorageEnvelope}.
+ * @public
+ */
+export function assertStorageEnvelope(value: unknown): asserts value is IStorageEnvelope {
+  if (!isStorageEnvelope(value)) throw new ValidationError('IStorageEnvelope');
+}
+
+/**
+ * @summary Tells whether a value is an {@linkcode IStorageChange}.
+ * @description The coordinator sends each change to every tab through a channel. Check a value that comes from outside the program before you use it.
+ * @example
+ * Example 1: A valid value
+ * ```ts
+ * isStorageChange(createStorageChange({ collection: 'cart', key: 'items', op: 'set' })); // true
+ * ```
+ * @example
+ * Example 2: A damaged value
+ * ```ts
+ * isStorageChange({ collection: 'cart', key: 'items', op: 'put', remote: false }); // false
+ * ```
+ * @param {unknown} value The value to test.
+ * @returns {boolean} `true` when `value` is a valid {@linkcode IStorageChange}.
+ * @public
+ */
+export function isStorageChange(value: unknown): value is IStorageChange {
+  return (
+    isPOJO(value) &&
+    (value.collection === null || typeof value.collection === 'string') &&
+    (value.key === null || typeof value.key === 'string') &&
+    isStorageChangeOp(value.op) &&
+    typeof value.remote === 'boolean'
+  );
+}
+
+/**
+ * @summary Throws when a value is not an {@linkcode IStorageChange}.
+ * @example
+ * Example 1: Checking a value that comes from outside
+ * ```ts
+ * assertStorageChange(value); // value is now typed as IStorageChange
+ * ```
+ * @example
+ * Example 2: A damaged value
+ * ```ts
+ * assertStorageChange({ collection: 'cart', key: 'items', op: 'put', remote: false }); // throws ValidationError
+ * ```
+ * @param {unknown} value The value to check.
+ * @returns {void} Nothing. After the call, TypeScript treats `value` as an {@linkcode IStorageChange}.
+ * @throws {ValidationError} When `value` is not a valid {@linkcode IStorageChange}.
+ * @public
+ */
+export function assertStorageChange(value: unknown): asserts value is IStorageChange {
+  if (!isStorageChange(value)) throw new ValidationError('IStorageChange');
+}
+
+/**
+ * @summary Tells whether a value is an {@linkcode ICanonicalKeySegments}.
+ * @description The segments make the canonical key that every backend stores. Check a value that comes from outside the program before you use it.
+ * @example
+ * Example 1: A valid value
+ * ```ts
+ * isCanonicalKeySegments(createCanonicalKeySegments({ domain: 'shop', callingModule: 'cart', actualKey: 'items' })); // true
+ * ```
+ * @example
+ * Example 2: A damaged value
+ * ```ts
+ * isCanonicalKeySegments({ domain: 'shop', platform: 'tv', platformVersion: 1, callingModule: 'cart', actualKey: 'items' }); // false
+ * ```
+ * @param {unknown} value The value to test.
+ * @returns {boolean} `true` when `value` is a valid {@linkcode ICanonicalKeySegments}.
+ * @public
+ */
+export function isCanonicalKeySegments(value: unknown): value is ICanonicalKeySegments {
+  return (
+    isPOJO(value) &&
+    typeof value.domain === 'string' &&
+    value.domain.length > 0 &&
+    isUnderlyingPlatform(value.platform) &&
+    Number.isInteger(value.platformVersion) &&
+    (value.platformVersion as number) >= 0 &&
+    typeof value.callingModule === 'string' &&
+    value.callingModule.length > 0 &&
+    typeof value.actualKey === 'string' &&
+    value.actualKey.length > 0
+  );
+}
+
+/**
+ * @summary Throws when a value is not an {@linkcode ICanonicalKeySegments}.
+ * @example
+ * Example 1: Checking a value that comes from outside
+ * ```ts
+ * assertCanonicalKeySegments(value); // value is now typed as ICanonicalKeySegments
+ * ```
+ * @example
+ * Example 2: A damaged value
+ * ```ts
+ * assertCanonicalKeySegments({ domain: 'shop', platform: 'tv', platformVersion: 1, callingModule: 'cart', actualKey: 'items' }); // throws ValidationError
+ * ```
+ * @param {unknown} value The value to check.
+ * @returns {void} Nothing. After the call, TypeScript treats `value` as an {@linkcode ICanonicalKeySegments}.
+ * @throws {ValidationError} When `value` is not a valid {@linkcode ICanonicalKeySegments}.
+ * @public
+ */
+export function assertCanonicalKeySegments(value: unknown): asserts value is ICanonicalKeySegments {
+  if (!isCanonicalKeySegments(value)) throw new ValidationError('ICanonicalKeySegments');
+}
+
+/**
+ * @summary Tells whether a value is an {@linkcode IReadResult}.
+ * @description The coordinator answers a read with it, across the port of its worker. Check a value that comes from outside the program before you use it.
+ * @example
+ * Example 1: A valid value
+ * ```ts
+ * isReadResult(createReadResult({ found: true, value: 'dark' })); // true
+ * ```
+ * @example
+ * Example 2: A damaged value
+ * ```ts
+ * isReadResult({ value: 'dark' }); // false
+ * ```
+ * @param {unknown} value The value to test.
+ * @returns {boolean} `true` when `value` is a valid {@linkcode IReadResult}.
+ * @public
+ */
+export function isReadResult(value: unknown): value is IReadResult {
+  return (
+    isPOJO(value) &&
+    typeof value.found === 'boolean' &&
+    (value.value === undefined || true) &&
+    (value.corrupt === undefined || typeof value.corrupt === 'string')
+  );
+}
+
+/**
+ * @summary Throws when a value is not an {@linkcode IReadResult}.
+ * @example
+ * Example 1: Checking a value that comes from outside
+ * ```ts
+ * assertReadResult(value); // value is now typed as IReadResult
+ * ```
+ * @example
+ * Example 2: A damaged value
+ * ```ts
+ * assertReadResult({ value: 'dark' }); // throws ValidationError
+ * ```
+ * @param {unknown} value The value to check.
+ * @returns {void} Nothing. After the call, TypeScript treats `value` as an {@linkcode IReadResult}.
+ * @throws {ValidationError} When `value` is not a valid {@linkcode IReadResult}.
+ * @public
+ */
+export function assertReadResult(value: unknown): asserts value is IReadResult {
+  if (!isReadResult(value)) throw new ValidationError('IReadResult');
+}
+
+/**
+ * @summary Tells whether a value is an {@linkcode IListResult}.
+ * @description The coordinator answers a list request with it, across the port of its worker. Check a value that comes from outside the program before you use it.
+ * @example
+ * Example 1: A valid value
+ * ```ts
+ * isListResult(createListResult({ entries: [{ key: 'a', value: 1 }] })); // true
+ * ```
+ * @example
+ * Example 2: A damaged value
+ * ```ts
+ * isListResult({ entries: [{ value: 1 }], corrupt: [] }); // false
+ * ```
+ * @param {unknown} value The value to test.
+ * @returns {boolean} `true` when `value` is a valid {@linkcode IListResult}.
+ * @public
+ */
+export function isListResult(value: unknown): value is IListResult {
+  return (
+    isPOJO(value) &&
+    Array.isArray(value.entries) &&
+    value.entries.every((item) => isPOJO(item) && typeof item.key === 'string') &&
+    Array.isArray(value.corrupt) &&
+    value.corrupt.every((item) => typeof item === 'string')
+  );
+}
+
+/**
+ * @summary Throws when a value is not an {@linkcode IListResult}.
+ * @example
+ * Example 1: Checking a value that comes from outside
+ * ```ts
+ * assertListResult(value); // value is now typed as IListResult
+ * ```
+ * @example
+ * Example 2: A damaged value
+ * ```ts
+ * assertListResult({ entries: [{ value: 1 }], corrupt: [] }); // throws ValidationError
+ * ```
+ * @param {unknown} value The value to check.
+ * @returns {void} Nothing. After the call, TypeScript treats `value` as an {@linkcode IListResult}.
+ * @throws {ValidationError} When `value` is not a valid {@linkcode IListResult}.
+ * @public
+ */
+export function assertListResult(value: unknown): asserts value is IListResult {
+  if (!isListResult(value)) throw new ValidationError('IListResult');
+}
+
+/**
+ * @summary Tells whether a value is an {@linkcode ICorruptEntry}.
+ * @description Storage reports an entry that it cannot read back. Check a value that comes from outside the program before you use it.
+ * @example
+ * Example 1: A valid value
+ * ```ts
+ * isCorruptEntry(createCorruptEntry({ collection: 'cart', key: 'items', reason: 'The HMAC does not match.' })); // true
+ * ```
+ * @example
+ * Example 2: A damaged value
+ * ```ts
+ * isCorruptEntry({ collection: 'cart', key: 'items' }); // false
+ * ```
+ * @param {unknown} value The value to test.
+ * @returns {boolean} `true` when `value` is a valid {@linkcode ICorruptEntry}.
+ * @public
+ */
+export function isCorruptEntry(value: unknown): value is ICorruptEntry {
+  return (
+    isPOJO(value) &&
+    typeof value.collection === 'string' &&
+    value.collection.length > 0 &&
+    typeof value.key === 'string' &&
+    value.key.length > 0 &&
+    typeof value.reason === 'string' &&
+    value.reason.length > 0
+  );
+}
+
+/**
+ * @summary Throws when a value is not an {@linkcode ICorruptEntry}.
+ * @example
+ * Example 1: Checking a value that comes from outside
+ * ```ts
+ * assertCorruptEntry(value); // value is now typed as ICorruptEntry
+ * ```
+ * @example
+ * Example 2: A damaged value
+ * ```ts
+ * assertCorruptEntry({ collection: 'cart', key: 'items' }); // throws ValidationError
+ * ```
+ * @param {unknown} value The value to check.
+ * @returns {void} Nothing. After the call, TypeScript treats `value` as an {@linkcode ICorruptEntry}.
+ * @throws {ValidationError} When `value` is not a valid {@linkcode ICorruptEntry}.
+ * @public
+ */
+export function assertCorruptEntry(value: unknown): asserts value is ICorruptEntry {
+  if (!isCorruptEntry(value)) throw new ValidationError('ICorruptEntry');
 }

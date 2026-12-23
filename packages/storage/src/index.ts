@@ -84,6 +84,18 @@ export {
   isStorageChangeOp,
   isStateStoreKind,
   isQuotaLevel,
+  isStorageEnvelope,
+  assertStorageEnvelope,
+  isStorageChange,
+  assertStorageChange,
+  isCanonicalKeySegments,
+  assertCanonicalKeySegments,
+  isReadResult,
+  assertReadResult,
+  isListResult,
+  assertListResult,
+  isCorruptEntry,
+  assertCorruptEntry,
 } from './storage.schema';
 export { createStorage } from './storage';
 export type {
@@ -135,4 +147,13 @@ export type {
   TStateStoreKind,
   TQuotaLevel,
 } from './storage.types';
-export { anyNil, sizeOf } from './storage.utils';
+export {
+  anyNil,
+  sizeOf,
+  createStorageEnvelope,
+  createStorageChange,
+  createCanonicalKeySegments,
+  createReadResult,
+  createListResult,
+  createCorruptEntry,
+} from './storage.utils';

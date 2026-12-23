@@ -59,4 +59,6 @@ export {
   getContentLength,
   getExpiresAtFromHeaders,
   urlToCanonicalKey,
+  createCacheIndexEntry,
 } from './cache.utils';
+export { isCacheIndexEntry, assertCacheIndexEntry } from './cache.schema';

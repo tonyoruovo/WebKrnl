@@ -54,3 +54,5 @@ export {
   idbTransactionDone,
   openDatabase,
 } from './idb.io';
+export { isDBRecord, assertDBRecord } from './idb.schema';
+export { createDBRecord } from './idb.utils';

@@ -24,6 +24,9 @@
 import { CanonicalKeyError } from '../../storage.error';
 import type { TCanonicalKey } from '../../storage.types';
 
+import { assertManifestEntry } from './opfs.schema';
+import type { IManifestEntry } from './opfs.types';
+
 // ─────────────────────────────────────────────────────────────────────────────
 // Data file helpers
 // ─────────────────────────────────────────────────────────────────────────────
@@ -141,4 +144,31 @@ export function encodeString(s: string): Uint8Array {
  */
 export function decodeBytes(b: Uint8Array): string {
   return _decoder.decode(b);
+}
+
+/**
+ * @summary Creates an {@linkcode IManifestEntry} and checks it.
+ * @description The OPFS backend keeps one manifest entry for each file that it writes. The keys that are not given get their defaults (`schema_version` 1, `expires_at` null, `weight` 1, `backend` 'opfs'). The result is a new object.
+ * @example
+ * Example 1: A value with its defaults
+ * ```ts
+ * createManifestEntry({ written_at: 1, filePath: 'shop/cart/items', byteLength: 2 });
+ * ```
+ * @example
+ * Example 2: A wrong value
+ * ```ts
+ * createManifestEntry({ written_at: 1, filePath: '', byteLength: -1, schema_version: 1, expires_at: null, weight: 1, backend: 'opfs' } as never); // throws ValidationError
+ * ```
+ * @param {Omit<IManifestEntry, 'schema_version' | 'expires_at' | 'weight' | 'backend'> & Partial<Pick<IManifestEntry, 'schema_version' | 'expires_at' | 'weight' | 'backend'>>} fields The keys of the value.
+ * @returns {IManifestEntry} The new value.
+ * @throws {ValidationError} When a key has a wrong type or value.
+ * @public
+ */
+export function createManifestEntry(
+  fields: Omit<IManifestEntry, 'schema_version' | 'expires_at' | 'weight' | 'backend'> &
+    Partial<Pick<IManifestEntry, 'schema_version' | 'expires_at' | 'weight' | 'backend'>>,
+): IManifestEntry {
+  const value = { schema_version: 1, expires_at: null, weight: 1, backend: 'opfs', ...fields };
+  assertManifestEntry(value);
+  return value as IManifestEntry;
 }

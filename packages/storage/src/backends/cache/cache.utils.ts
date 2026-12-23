@@ -14,6 +14,8 @@ import {
   HDR_WEIGHT,
   HDR_BACKEND,
 } from './cache.const';
+import { assertCacheIndexEntry } from './cache.schema';
+import type { ICacheIndexEntry } from './cache.types';
 
 /**
  * @summary Convert a canonical storage key to a synthetic URL suitable for
@@ -105,4 +107,31 @@ export function getExpiresAtFromHeaders(headers: Headers): number | null {
 export function getContentLength(headers: Headers): number {
   const val = headers.get('Content-Length');
   return val ? Number(val) : 0;
+}
+
+/**
+ * @summary Creates an {@linkcode ICacheIndexEntry} and checks it.
+ * @description The Cache API backend keeps an index entry for each cached response. The keys that are not given get their defaults (`schema_version` 1, `expires_at` null, `weight` 1, `backend` 'cache'). The result is a new object.
+ * @example
+ * Example 1: A value with its defaults
+ * ```ts
+ * createCacheIndexEntry({ written_at: 1 });
+ * ```
+ * @example
+ * Example 2: A wrong value
+ * ```ts
+ * createCacheIndexEntry({ written_at: -1, schema_version: 1, expires_at: null, weight: 1, backend: 'cache' } as never); // throws ValidationError
+ * ```
+ * @param {Omit<ICacheIndexEntry, 'schema_version' | 'expires_at' | 'weight' | 'backend'> & Partial<Pick<ICacheIndexEntry, 'schema_version' | 'expires_at' | 'weight' | 'backend'>>} fields The keys of the value.
+ * @returns {ICacheIndexEntry} The new value.
+ * @throws {ValidationError} When a key has a wrong type or value.
+ * @public
+ */
+export function createCacheIndexEntry(
+  fields: Omit<ICacheIndexEntry, 'schema_version' | 'expires_at' | 'weight' | 'backend'> &
+    Partial<Pick<ICacheIndexEntry, 'schema_version' | 'expires_at' | 'weight' | 'backend'>>,
+): ICacheIndexEntry {
+  const value = { schema_version: 1, expires_at: null, weight: 1, backend: 'cache', ...fields };
+  assertCacheIndexEntry(value);
+  return value as ICacheIndexEntry;
 }
