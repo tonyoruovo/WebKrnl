@@ -67,15 +67,6 @@ export const RESPONSE_TYPES = Object.freeze([
 ] as const);
 
 /**
- * @summary Every breaker status.
- * @description The values of {@linkcode TBreakerStatus}, in a fixed order. The tuple is frozen.
- * It is not exported from the package. Use {@linkcode isBreakerStatus} to test a value.
- * @constant
- * @internal
- */
-export const BREAKER_STATUSES = Object.freeze(['closed', 'open', 'half-open'] as const);
-
-/**
  * @summary The id of the Auth subsystem (`@webkrnl/auth`).
  * @description `@webkrnl/network` does not depend on `@webkrnl/auth`, so it keeps its own copy.
  * It must equal `AUTH_ID` of `@webkrnl/auth`. A test in `@webkrnl/platform` checks this.
