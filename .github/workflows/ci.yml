@@ -105,7 +105,26 @@ jobs:
       - uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x
-      - name: Run the smoke tests under Deno
+      - name: Run the smoke tests and the M18 gate under Deno
         run: >-
           deno test --no-check --allow-all --unstable-sloppy-imports --unstable-byonm
-          --unstable-bare-node-builtins tests/deno/smoke.deno.ts
+          --unstable-bare-node-builtins tests/deno/smoke.deno.ts tests/deno/server.deno.ts
+
+  bun:
+    name: Bun smoke tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 11
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+      # The M18 gate on Bun: the conformance runner against @webkrnl/server-bun (ARCHITECTURE §25.5).
+      - run: bun run tests/bun/server.bun.ts
