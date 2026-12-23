@@ -111,7 +111,10 @@ export function createWindowTransport(
       },
     },
     init(ctx) {
-      const current = createWindowClient(options);
+      const current = createWindowClient({
+        ...options,
+        random: options.random ?? (() => ctx.random()),
+      });
       client = current;
       const sync = () =>
         ctx.state.update((s) => void Object.assign(s, current.status.getSnapshot()));
