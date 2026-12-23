@@ -10,7 +10,7 @@
  *
  * ```text
  *   ping           ping --> pong
- *   ack            publish on 'platform:global' --> { type: 'ack', data: <messageId> }
+ *   ack            publish on GLOBAL_TOPIC --> { type: 'ack', data: <messageId> }
  *   forward        the other subscribers of the topic get the envelope; the sender does not
  *   window         'platform:window:<id>' reaches only the subscribers of the same id
  *   refuse         an invalid envelope is not forwarded and not acknowledged
@@ -30,8 +30,9 @@
  * @author MathAid
  */
 
-import { WIRE_PROTOCOL_VERSION } from '@webkrnl/core';
+import { WIRE_PROTOCOL_VERSION, SCOPE } from '@webkrnl/core';
 
+import { FRAME_TYPE, GLOBAL_TOPIC, CLOSE_CODE } from './realtime.const';
 import type {
   IConformanceOptions,
   IConformanceResult,
@@ -100,7 +101,7 @@ class Client {
       );
       socket.onopen = () => {
         clearTimeout(timer);
-        if (options.token) client.send({ type: 'auth', data: options.token });
+        if (options.token) client.send({ type: FRAME_TYPE.AUTH, data: options.token });
         resolve(client);
       };
       socket.onclose = () => {
@@ -135,7 +136,7 @@ class Client {
   }
 
   close(): void {
-    this.socket.close(1000);
+    this.socket.close(CLOSE_CODE.NORMAL);
   }
 }
 
@@ -175,28 +176,32 @@ export async function runConformance(options: IConformanceOptions): Promise<ICon
   const [a, b, c] = clients as [Client, Client, Client];
   try {
     // ping
-    a.send({ type: 'ping' });
-    record('ping', (await a.wait((f) => f.type === 'pong', wait)) !== null, 'A ping gets a pong.');
+    a.send({ type: FRAME_TYPE.PING });
+    record(
+      'ping',
+      (await a.wait((f) => f.type === FRAME_TYPE.PONG, wait)) !== null,
+      'A ping gets a pong.',
+    );
 
     // ack and forward
-    b.send({ type: 'subscribe', topic: 'platform:global' });
-    a.send({ type: 'subscribe', topic: 'platform:global' });
+    b.send({ type: FRAME_TYPE.SUBSCRIBE, topic: GLOBAL_TOPIC });
+    a.send({ type: FRAME_TYPE.SUBSCRIBE, topic: GLOBAL_TOPIC });
     await pause(100);
-    const global = testEnvelope('global', 'conformance:global');
+    const global = testEnvelope(SCOPE.GLOBAL, 'conformance:global');
     const id = idOf(global)!;
-    a.send({ type: 'publish', topic: 'platform:global', data: global });
-    const ack = await a.wait((f) => f.type === 'ack' && f.data === id, wait);
+    a.send({ type: FRAME_TYPE.PUBLISH, topic: GLOBAL_TOPIC, data: global });
+    const ack = await a.wait((f) => f.type === FRAME_TYPE.ACK && f.data === id, wait);
     record(
       'ack',
       ack !== null,
       ack ? 'The server acknowledged the envelope.' : 'No ack with the messageId.',
     );
     const got = await b.wait(
-      (f) => f.type === 'message' && f.topic === 'platform:global' && idOf(f.data) === id,
+      (f) => f.type === FRAME_TYPE.MESSAGE && f.topic === GLOBAL_TOPIC && idOf(f.data) === id,
       wait,
     );
     await pause(quiet);
-    const echoed = a.frames.some((f) => f.type === 'message' && idOf(f.data) === id);
+    const echoed = a.frames.some((f) => f.type === FRAME_TYPE.MESSAGE && idOf(f.data) === id);
     record(
       'forward',
       got !== null && !echoed,
@@ -208,15 +213,15 @@ export async function runConformance(options: IConformanceOptions): Promise<ICon
     );
 
     // window
-    b.send({ type: 'subscribe', topic: 'platform:window:w-conformance-1' });
-    c.send({ type: 'subscribe', topic: 'platform:window:w-conformance-2' });
+    b.send({ type: FRAME_TYPE.SUBSCRIBE, topic: 'platform:window:w-conformance-1' });
+    c.send({ type: FRAME_TYPE.SUBSCRIBE, topic: 'platform:window:w-conformance-2' });
     await pause(100);
-    const win = testEnvelope('window', 'conformance:window');
+    const win = testEnvelope(SCOPE.WINDOW, 'conformance:window');
     const winId = idOf(win)!;
-    a.send({ type: 'publish', topic: 'platform:window:w-conformance-1', data: win });
-    const same = await b.wait((f) => f.type === 'message' && idOf(f.data) === winId, wait);
+    a.send({ type: FRAME_TYPE.PUBLISH, topic: 'platform:window:w-conformance-1', data: win });
+    const same = await b.wait((f) => f.type === FRAME_TYPE.MESSAGE && idOf(f.data) === winId, wait);
     await pause(quiet);
-    const leaked = c.frames.some((f) => f.type === 'message' && idOf(f.data) === winId);
+    const leaked = c.frames.some((f) => f.type === FRAME_TYPE.MESSAGE && idOf(f.data) === winId);
     record(
       'window',
       same !== null && !leaked,
@@ -228,12 +233,14 @@ export async function runConformance(options: IConformanceOptions): Promise<ICon
     );
 
     // refuse
-    const invalid = { ...testEnvelope('global', 'conformance:invalid'), eventId: '' };
+    const invalid = { ...testEnvelope(SCOPE.GLOBAL, 'conformance:invalid'), eventId: '' };
     const invalidId = idOf(invalid)!;
-    a.send({ type: 'publish', topic: 'platform:global', data: invalid });
+    a.send({ type: FRAME_TYPE.PUBLISH, topic: GLOBAL_TOPIC, data: invalid });
     await pause(quiet);
-    const forwarded = b.frames.some((f) => f.type === 'message' && idOf(f.data) === invalidId);
-    const acked = a.frames.some((f) => f.type === 'ack' && f.data === invalidId);
+    const forwarded = b.frames.some(
+      (f) => f.type === FRAME_TYPE.MESSAGE && idOf(f.data) === invalidId,
+    );
+    const acked = a.frames.some((f) => f.type === FRAME_TYPE.ACK && f.data === invalidId);
     record(
       'refuse',
       !forwarded && !acked,
@@ -247,7 +254,7 @@ export async function runConformance(options: IConformanceOptions): Promise<ICon
     if (options.http) {
       const http = options.fetch ?? globalThis.fetch;
       // http-publish
-      const viaHttp = testEnvelope('global', 'conformance:http');
+      const viaHttp = testEnvelope(SCOPE.GLOBAL, 'conformance:http');
       const httpId = idOf(viaHttp)!;
       try {
         const response = await http(`${options.http}/publish`, {
@@ -256,10 +263,13 @@ export async function runConformance(options: IConformanceOptions): Promise<ICon
             'content-type': 'application/json',
             ...(options.token ? { authorization: `Bearer ${options.token}` } : {}),
           },
-          body: JSON.stringify({ channel: 'platform:global', envelope: viaHttp }),
+          body: JSON.stringify({ channel: GLOBAL_TOPIC, envelope: viaHttp }),
         });
         const body = (await response.json()) as { ack?: string };
-        const arrived = await b.wait((f) => f.type === 'message' && idOf(f.data) === httpId, wait);
+        const arrived = await b.wait(
+          (f) => f.type === FRAME_TYPE.MESSAGE && idOf(f.data) === httpId,
+          wait,
+        );
         record(
           'http-publish',
           body.ack === httpId && arrived !== null,
@@ -279,8 +289,8 @@ export async function runConformance(options: IConformanceOptions): Promise<ICon
         const first = (await (
           await http(`${options.http}/poll?channels=platform:global`, { headers })
         ).json()) as { cursor?: string };
-        const polled = testEnvelope('global', 'conformance:poll');
-        a.send({ type: 'publish', topic: 'platform:global', data: polled });
+        const polled = testEnvelope(SCOPE.GLOBAL, 'conformance:poll');
+        a.send({ type: FRAME_TYPE.PUBLISH, topic: GLOBAL_TOPIC, data: polled });
         const next = (await (
           await http(
             `${options.http}/poll?channels=platform:global&cursor=${encodeURIComponent(first.cursor ?? '')}`,

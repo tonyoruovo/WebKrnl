@@ -1,3 +1,5 @@
+import { namedValues } from '@webkrnl/core';
+
 /**
  * @fileoverview
  * @summary The constants of `@webkrnl/realtime`.
@@ -50,6 +52,15 @@ export const REALTIME_STATUSES = Object.freeze([
 ] as const);
 
 /**
+ * @summary The values of `REALTIME_STATUSES`, by name (C-06).
+ * @description Code reads a value by its name, for example `REALTIME_STATUS.CONNECTING`,
+ * in place of the string. The object is frozen.
+ * @constant
+ * @internal
+ */
+export const REALTIME_STATUS = namedValues(REALTIME_STATUSES);
+
+/**
  * @summary Every realtime transport.
  * @description The values of {@linkcode TRealtimeTransport}, in a fixed order. The tuple is frozen.
  * It is not exported from the package. Use {@linkcode isRealtimeTransport} to test a value.
@@ -57,6 +68,15 @@ export const REALTIME_STATUSES = Object.freeze([
  * @internal
  */
 export const REALTIME_TRANSPORTS = Object.freeze(['socket', 'http', 'none'] as const);
+
+/**
+ * @summary The values of `REALTIME_TRANSPORTS`, by name (C-06).
+ * @description Code reads a value by its name, for example `REALTIME_TRANSPORT.SOCKET`,
+ * in place of the string. The object is frozen.
+ * @constant
+ * @internal
+ */
+export const REALTIME_TRANSPORT = namedValues(REALTIME_TRANSPORTS);
 
 /**
  * @summary Every frame type.
@@ -78,6 +98,15 @@ export const FRAME_TYPES = Object.freeze([
 ] as const);
 
 /**
+ * @summary The values of `FRAME_TYPES`, by name (C-06).
+ * @description Code reads a value by its name, for example `FRAME_TYPE.SUBSCRIBE`,
+ * in place of the string. The object is frozen.
+ * @constant
+ * @internal
+ */
+export const FRAME_TYPE = namedValues(FRAME_TYPES);
+
+/**
  * @summary Every presence status.
  * @description The values of {@linkcode TPresenceStatus}, in a fixed order. The tuple is frozen.
  * It is not exported from the package. Use {@linkcode isPresenceStatus} to test a value.
@@ -85,6 +114,15 @@ export const FRAME_TYPES = Object.freeze([
  * @internal
  */
 export const PRESENCE_STATUSES = Object.freeze(['online', 'away', 'offline'] as const);
+
+/**
+ * @summary The values of `PRESENCE_STATUSES`, by name (C-06).
+ * @description Code reads a value by its name, for example `PRESENCE_STATUS.OFFLINE`,
+ * in place of the string. The object is frozen.
+ * @constant
+ * @internal
+ */
+export const PRESENCE_STATUS = namedValues(PRESENCE_STATUSES);
 
 /**
  * @summary Every socket auth.
@@ -176,3 +214,11 @@ export const DEFAULT_RECONNECT_BASE_MS = 500;
  * @internal
  */
 export const DEFAULT_RECONNECT_STRATEGY = 'exponential-jitter' as const;
+
+/**
+ * @summary The WebSocket close codes that Realtime sends and reads (RFC 6455, section 7.4.1).
+ * @description `NORMAL` (1000) ends a socket on purpose. `GOING_AWAY` (1001) ends it because the platform went offline.
+ * @constant
+ * @internal
+ */
+export const CLOSE_CODE = Object.freeze({ NORMAL: 1000, GOING_AWAY: 1001 } as const);

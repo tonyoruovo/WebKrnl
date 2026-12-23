@@ -39,6 +39,7 @@ import {
   every,
   sleep,
 } from '@webkrnl/core';
+import { DEPENDENCY_KIND, SCOPE } from '@webkrnl/core';
 
 import {
   GLOBAL_TOPIC,
@@ -49,6 +50,8 @@ import {
   NETWORK_ID,
   AUTH_ID,
   GLOBAL_PROCESSOR_ID,
+  REALTIME_STATUS,
+  REALTIME_TRANSPORT,
 } from './realtime.const';
 import type {
   ISocketBridge,
@@ -190,14 +193,20 @@ export function createGlobalFeature(
   const unit = defineUnit<IGlobalData, IGlobalControl>({
     id: GLOBAL_PROCESSOR_ID,
     requires: [
-      { target: NOTIFICATION_ID, kind: 'optional' },
-      { target: QUEUE_ID, kind: 'optional' },
-      { target: STORAGE_ID, kind: 'optional' },
-      { target: NETWORK_ID, kind: 'optional' },
-      { target: AUTH_ID, kind: 'optional' },
+      { target: NOTIFICATION_ID, kind: DEPENDENCY_KIND.OPTIONAL },
+      { target: QUEUE_ID, kind: DEPENDENCY_KIND.OPTIONAL },
+      { target: STORAGE_ID, kind: DEPENDENCY_KIND.OPTIONAL },
+      { target: NETWORK_ID, kind: DEPENDENCY_KIND.OPTIONAL },
+      { target: AUTH_ID, kind: DEPENDENCY_KIND.OPTIONAL },
     ],
     state: {
-      initial: { transport: 'none', outbox: 0, sent: 0, received: 0, dropped: 0 } as IGlobalData,
+      initial: {
+        transport: REALTIME_TRANSPORT.NONE,
+        outbox: 0,
+        sent: 0,
+        received: 0,
+        dropped: 0,
+      } as IGlobalData,
       policy: {
         transport: readable,
         outbox: readable,
@@ -217,9 +226,9 @@ export function createGlobalFeature(
       const network = () => ctx.dependency<INetworkLike>(NETWORK_ID);
       const online = () => network()?.views.state.getSnapshot().online ?? true;
       const transport = (): IGlobalData['transport'] => {
-        if (bridge.status.getSnapshot() === 'open') return 'socket';
-        if (options.http && network() && online()) return 'http';
-        return 'none';
+        if (bridge.status.getSnapshot() === REALTIME_STATUS.OPEN) return REALTIME_TRANSPORT.SOCKET;
+        if (options.http && network() && online()) return REALTIME_TRANSPORT.HTTP;
+        return REALTIME_TRANSPORT.NONE;
       };
       const ingest = (envelope: IPacketEnvelope) => {
         ctx.state.update((s) => void s.received++);
@@ -238,7 +247,7 @@ export function createGlobalFeature(
 
       async function sendOne(entry: IOutboxEntry, via: IGlobalData['transport']): Promise<boolean> {
         const envelope = JSON.parse(entry.wire) as unknown;
-        if (via === 'socket') {
+        if (via === REALTIME_TRANSPORT.SOCKET) {
           const sent = await bridge.send(entry.channel, envelope);
           if (sent) sentAt.set(entry.id, Date.now());
           return sent;
@@ -263,7 +272,7 @@ export function createGlobalFeature(
           do {
             again = false;
             const via = transport();
-            if (via === 'none') break;
+            if (via === REALTIME_TRANSPORT.NONE) break;
             for (const entry of [...outbox.values()]) {
               if (!running) return;
               const { ttl, timestamp } = (JSON.parse(entry.wire) as IPacketEnvelope).metadata;
@@ -273,7 +282,11 @@ export function createGlobalFeature(
                 continue;
               }
               const last = sentAt.get(entry.id);
-              if (via === 'socket' && last !== undefined && Date.now() - last < ackTimeoutMs)
+              if (
+                via === REALTIME_TRANSPORT.SOCKET &&
+                last !== undefined &&
+                Date.now() - last < ackTimeoutMs
+              )
                 continue;
               try {
                 if (!(await sendOne(entry, via))) break;
@@ -320,16 +333,16 @@ export function createGlobalFeature(
         const via = transport();
         const before = ctx.state.get().transport;
         if (via !== before) ctx.state.update((s) => void (s.transport = via));
-        connected.set(via !== 'none');
-        if (via === 'http' && !poller) {
+        connected.set(via !== REALTIME_TRANSPORT.NONE);
+        if (via === REALTIME_TRANSPORT.HTTP && !poller) {
           poller = new AbortController();
           void poll(poller.signal);
-        } else if (via !== 'http' && poller) {
+        } else if (via !== REALTIME_TRANSPORT.HTTP && poller) {
           poller.abort();
           poller = null;
         }
         // A new connection: everything that waits for an ack goes out again.
-        if (via !== before && via !== 'none') {
+        if (via !== before && via !== REALTIME_TRANSPORT.NONE) {
           sentAt.clear();
           void flush();
         }
@@ -348,7 +361,7 @@ export function createGlobalFeature(
       const stopNotification = ctx.watch<INotificationLike>(NOTIFICATION_ID, (notification) => {
         detach?.();
         detach = notification?.commands.attachRelay({
-          scope: 'global',
+          scope: SCOPE.GLOBAL,
           publish: (envelope) => enqueue(GLOBAL_TOPIC, envelope),
         });
       });

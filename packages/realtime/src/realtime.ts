@@ -37,6 +37,7 @@ import {
   type IUnitContext,
   every,
 } from '@webkrnl/core';
+import { DEPENDENCY_KIND, IMPORTANCE, SCOPE, HOST_KIND, SUBSYSTEM_KIND } from '@webkrnl/core';
 
 import { createGlobalFeature } from './global';
 import {
@@ -48,6 +49,9 @@ import {
   SOCKET_PROCESSOR_ID,
   DEFAULT_RECONNECT_BASE_MS,
   DEFAULT_RECONNECT_STRATEGY,
+  REALTIME_STATUS,
+  FRAME_TYPE,
+  PRESENCE_STATUS,
 } from './realtime.const';
 import { startSocketWorker } from './realtime.io';
 import type {
@@ -67,6 +71,7 @@ import {
   type TSocketRequest,
   type TSocketNote,
 } from './socket';
+import { SOCKET_OP } from './socket/socket.const';
 
 /**
  * @summary Makes the Realtime subsystem.
@@ -106,7 +111,7 @@ export function createRealtime(
   const processor: IProcessorDef<TSocketRequest, unknown> = {
     id: SOCKET_PROCESSOR_ID,
     job: 'notifier',
-    hosts: options.hosts ?? ['dedicated', 'virtual'],
+    hosts: options.hosts ?? [HOST_KIND.DEDICATED, HOST_KIND.VIRTUAL],
     config,
     load: async () => createSocketProcessor(options.socket ? { socket: options.socket } : {}),
     dedicated: startSocketWorker,
@@ -118,7 +123,7 @@ export function createRealtime(
   // What the unit and its feature 'global' share: the socket, topics and acks.
   let unitCtx: IUnitContext<IRealtimeData> | null = null;
   let callSocket: ((request: TSocketRequest) => Promise<unknown>) | null = null;
-  const socketStatus = createStore<IRealtimeData['status']>('closed');
+  const socketStatus = createStore<IRealtimeData['status']>(REALTIME_STATUS.CLOSED);
   const acks = new Set<(messageId: string) => void>();
   const reportError = (error: unknown) => unitCtx?.report(error);
   const showTopics = () => unitCtx?.state.update((s) => void (s.topics = [...listeners.keys()]));
@@ -129,7 +134,7 @@ export function createRealtime(
     if (!set) {
       listeners.set(topic, (set = new Set()));
       showTopics();
-      callSocket?.({ op: 'subscribe', topic }).catch(reportError);
+      callSocket?.({ op: FRAME_TYPE.SUBSCRIBE, topic }).catch(reportError);
     }
     set.add(listener);
     if (broadcast) broadcastTopics.set(topic, (broadcastTopics.get(topic) ?? 0) + 1);
@@ -142,7 +147,7 @@ export function createRealtime(
       if (set.size > 0) return;
       listeners.delete(topic);
       showTopics();
-      callSocket?.({ op: 'unsubscribe', topic }).catch(reportError);
+      callSocket?.({ op: FRAME_TYPE.UNSUBSCRIBE, topic }).catch(reportError);
     };
   }
 
@@ -150,7 +155,7 @@ export function createRealtime(
     status: socketStatus.view,
     send: async (topic, data) =>
       callSocket
-        ? (await callSocket({ op: 'publish', topic, data, buffer: false })) === true
+        ? (await callSocket({ op: FRAME_TYPE.PUBLISH, topic, data, buffer: false })) === true
         : false,
     subscribe: (topic, listener) => addListener(topic, listener, false),
     onAck(listener) {
@@ -163,18 +168,18 @@ export function createRealtime(
   const readable = { readable: true } as const;
   return defineSubsystem({
     id: REALTIME_ID,
-    scope: 'tab',
-    kind: 'featurized',
+    scope: SCOPE.TAB,
+    kind: SUBSYSTEM_KIND.FEATURIZED,
     processors: [processor],
     features: global ? [global.unit] : [],
     requires: [
-      { target: GLOBAL_STATE_ID, kind: 'optional' },
-      { target: AUTH_ID, kind: 'optional' },
+      { target: GLOBAL_STATE_ID, kind: DEPENDENCY_KIND.OPTIONAL },
+      { target: AUTH_ID, kind: DEPENDENCY_KIND.OPTIONAL },
     ],
     state: {
       initial: {
         host: null,
-        status: 'closed',
+        status: REALTIME_STATUS.CLOSED,
         attempts: 0,
         lastError: null,
         topics: [],
@@ -208,9 +213,9 @@ export function createRealtime(
         ctx.state.update((s) => void (s.host = host));
         // A failover starts a new processor: give it the topics and the connection again.
         if (host) {
-          for (const topic of listeners.keys()) void call({ op: 'subscribe', topic });
-          if (ctx.state.get().status !== 'closed' || options.autoConnect !== false) {
-            void call({ op: 'connect', token: token() });
+          for (const topic of listeners.keys()) void call({ op: FRAME_TYPE.SUBSCRIBE, topic });
+          if (ctx.state.get().status !== REALTIME_STATUS.CLOSED || options.autoConnect !== false) {
+            void call({ op: SOCKET_OP.CONNECT, token: token() });
           }
         }
       });
@@ -232,10 +237,10 @@ export function createRealtime(
           if (from !== note.status) {
             const payload: IConnectionChanged = { from, to: note.status, attempts: note.attempts };
             ctx.port
-              .send({ eventId: REALTIME_CONNECTION_CHANGED, payload, importance: 'HIGH' })
+              .send({ eventId: REALTIME_CONNECTION_CHANGED, payload, importance: IMPORTANCE.HIGH })
               .catch((error: unknown) => ctx.report(error));
           }
-        } else if (note.note === 'message') {
+        } else if (note.note === FRAME_TYPE.MESSAGE) {
           for (const listener of listeners.get(note.topic) ?? []) {
             try {
               listener(note.data);
@@ -253,11 +258,13 @@ export function createRealtime(
               .send({ eventId: REALTIME_MESSAGE, payload })
               .catch((error: unknown) => ctx.report(error));
           }
-        } else if (note.note === 'presence') {
+        } else if (note.note === FRAME_TYPE.PRESENCE) {
           const data = note.data as { peer?: unknown; status?: unknown } | null;
           if (typeof data?.peer !== 'string') return;
           const status =
-            data.status === 'away' || data.status === 'offline' ? data.status : 'online';
+            data.status === PRESENCE_STATUS.AWAY || data.status === PRESENCE_STATUS.OFFLINE
+              ? data.status
+              : PRESENCE_STATUS.ONLINE;
           ctx.state.update(
             (s) => void (s.presence[data.peer as string] = { status, lastSeen: Date.now() }),
           );
@@ -270,11 +277,12 @@ export function createRealtime(
         () => {
           const limit = Date.now() - presenceTimeoutMs;
           const stale = Object.entries(ctx.state.get().presence).filter(
-            ([, p]) => p.status !== 'offline' && p.lastSeen < limit,
+            ([, p]) => p.status !== PRESENCE_STATUS.OFFLINE && p.lastSeen < limit,
           );
           if (stale.length === 0) return;
           ctx.state.update((s) => {
-            for (const [peer, p] of stale) s.presence[peer] = { ...p, status: 'offline' };
+            for (const [peer, p] of stale)
+              s.presence[peer] = { ...p, status: PRESENCE_STATUS.OFFLINE };
           });
         },
         { unref: true },
@@ -290,7 +298,7 @@ export function createRealtime(
           const online = globalState.views.state.getSnapshot().online ?? true;
           if (online === last) return;
           last = online;
-          void call({ op: 'online', online });
+          void call({ op: SOCKET_OP.ONLINE, online });
         };
         stopOnline = globalState.views.state.subscribe(read);
         read();
@@ -310,13 +318,16 @@ export function createRealtime(
                 const next = auth.commands.accessToken();
                 if (next === last) return;
                 last = next;
-                if (ctx.state.get().status !== 'closed' || options.autoConnect !== false) {
-                  void call({ op: 'connect', token: next });
+                if (
+                  ctx.state.get().status !== REALTIME_STATUS.CLOSED ||
+                  options.autoConnect !== false
+                ) {
+                  void call({ op: SOCKET_OP.CONNECT, token: next });
                 }
               });
             });
 
-      if (options.autoConnect !== false) void call({ op: 'connect', token: token() });
+      if (options.autoConnect !== false) void call({ op: SOCKET_OP.CONNECT, token: token() });
 
       // Sign-out (ARCHITECTURE §5.1): the buffered publishes and the presence belong to the user.
       // The listeners stay: they belong to the app. The token change reconnects the socket.
@@ -325,13 +336,13 @@ export function createRealtime(
           s.presence = {};
           s.dropped = 0;
         });
-        await handle.call({ op: 'reset' });
+        await handle.call({ op: SOCKET_OP.RESET });
       });
 
       return () => {
         unitCtx = null;
         callSocket = null;
-        socketStatus.set('closed');
+        socketStatus.set(REALTIME_STATUS.CLOSED);
         stopSignOut();
         stopHost();
         stopPosts();
@@ -351,15 +362,16 @@ export function createRealtime(
           : (ctx.dependency<IAuthLike>(AUTH_ID)?.commands.accessToken() ?? null);
       return {
         commands: {
-          connect: async () => void (await handle().call({ op: 'connect', token: token() })),
-          disconnect: async () => void (await handle().call({ op: 'disconnect' })),
+          connect: async () =>
+            void (await handle().call({ op: SOCKET_OP.CONNECT, token: token() })),
+          disconnect: async () => void (await handle().call({ op: SOCKET_OP.DISCONNECT })),
           subscribe: (
             topic: string,
             listener: (data: unknown) => void,
             subscribeOptions: { readonly broadcast?: boolean } = {},
           ) => addListener(topic, listener, subscribeOptions.broadcast === true),
           publish: async (topic: string, data: unknown) =>
-            void (await handle().call({ op: 'publish', topic, data })),
+            void (await handle().call({ op: FRAME_TYPE.PUBLISH, topic, data })),
           presence: (peer: string): IPresence | undefined => ctx.state.get().presence[peer],
           windowRelay: () => global?.relay ?? null,
         },

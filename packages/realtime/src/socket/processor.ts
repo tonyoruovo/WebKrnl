@@ -34,6 +34,7 @@ import {
   every,
 } from '@webkrnl/core';
 
+import { REALTIME_STATUS, FRAME_TYPE, CLOSE_CODE } from '../realtime.const';
 import type {
   IRealtimeProtocol,
   IFrame,
@@ -42,6 +43,7 @@ import type {
   TRealtimeStatus,
 } from '../realtime.types';
 
+import { SOCKET_OP } from './socket.const';
 import { SocketOperationError } from './socket.error';
 import { openWebSocket } from './socket.io';
 import type {
@@ -95,7 +97,7 @@ export function createSocketProcessor(
   let attempts = 0;
   let lastError: string | null = null;
   let dropped = 0;
-  let status: TRealtimeStatus = 'closed';
+  let status: TRealtimeStatus = REALTIME_STATUS.CLOSED;
   const topics = new Set<string>();
   const buffer: IFrame[] = [];
   let cancelReconnect: (() => void) | undefined;
@@ -104,7 +106,13 @@ export function createSocketProcessor(
 
   const setStatus = (next: TRealtimeStatus) => {
     status = next;
-    scope?.post({ note: 'status', status, attempts, lastError, dropped } satisfies TSocketNote);
+    scope?.post({
+      note: SOCKET_OP.STATUS,
+      status,
+      attempts,
+      lastError,
+      dropped,
+    } satisfies TSocketNote);
   };
   const send = (frame: IFrame) => {
     if (socket?.readyState !== 1) return false;
@@ -123,7 +131,7 @@ export function createSocketProcessor(
     stopPing = every(
       c.heartbeatMs,
       () => {
-        if (!send({ type: 'ping' }) || cancelPong) return;
+        if (!send({ type: FRAME_TYPE.PING }) || cancelPong) return;
         cancelPong = after(c.heartbeatTimeoutMs, () => {
           lastError = `No pong within ${c.heartbeatTimeoutMs} ms.`;
           socket?.close(4000, 'heartbeat timeout');
@@ -136,7 +144,7 @@ export function createSocketProcessor(
   function open() {
     const c = config;
     if (!c || !wanted || !online || socket) return;
-    setStatus(attempts === 0 ? 'connecting' : 'reconnecting');
+    setStatus(attempts === 0 ? REALTIME_STATUS.CONNECTING : REALTIME_STATUS.RECONNECTING);
     let url = c.url;
     if (c.auth === 'query' && token)
       url += `${url.includes('?') ? '&' : '?'}access_token=${encodeURIComponent(token)}`;
@@ -152,10 +160,10 @@ export function createSocketProcessor(
       if (socket !== current) return;
       attempts = 0;
       lastError = null;
-      if (c.auth === 'message' && token) send({ type: 'auth', data: token });
-      for (const topic of topics) send({ type: 'subscribe', topic });
+      if (c.auth === 'message' && token) send({ type: FRAME_TYPE.AUTH, data: token });
+      for (const topic of topics) send({ type: FRAME_TYPE.SUBSCRIBE, topic });
       while (buffer.length > 0 && send(buffer[0]!)) buffer.shift();
-      setStatus('open');
+      setStatus(REALTIME_STATUS.OPEN);
       startHeartbeat();
     };
     current.onmessage = (event) => {
@@ -164,17 +172,17 @@ export function createSocketProcessor(
       if (!frame) return;
       cancelPong?.();
       cancelPong = undefined;
-      if (frame.type === 'ping') send({ type: 'pong' });
-      else if (frame.type === 'message' && frame.topic !== undefined) {
+      if (frame.type === FRAME_TYPE.PING) send({ type: FRAME_TYPE.PONG });
+      else if (frame.type === FRAME_TYPE.MESSAGE && frame.topic !== undefined) {
         scope?.post({
-          note: 'message',
+          note: FRAME_TYPE.MESSAGE,
           topic: frame.topic,
           data: frame.data,
         } satisfies TSocketNote);
-      } else if (frame.type === 'presence') {
-        scope?.post({ note: 'presence', data: frame.data } satisfies TSocketNote);
-      } else if (frame.type === 'ack') {
-        scope?.post({ note: 'ack', data: frame.data } satisfies TSocketNote);
+      } else if (frame.type === FRAME_TYPE.PRESENCE) {
+        scope?.post({ note: FRAME_TYPE.PRESENCE, data: frame.data } satisfies TSocketNote);
+      } else if (frame.type === FRAME_TYPE.ACK) {
+        scope?.post({ note: FRAME_TYPE.ACK, data: frame.data } satisfies TSocketNote);
       }
     };
     current.onerror = () => {
@@ -184,7 +192,7 @@ export function createSocketProcessor(
       if (socket !== current) return;
       socket = null;
       stopHeartbeat();
-      if (!lastError && event.code !== 1000)
+      if (!lastError && event.code !== CLOSE_CODE.NORMAL)
         lastError = `The socket closed (${event.code ?? 'no code'}).`;
       retry();
     };
@@ -193,14 +201,14 @@ export function createSocketProcessor(
   function retry() {
     const c = config!;
     cancelReconnect?.();
-    if (!wanted || !online) return setStatus('closed');
+    if (!wanted || !online) return setStatus(REALTIME_STATUS.CLOSED);
     if (c.maxAttempts !== null && attempts >= c.maxAttempts) {
       lastError = `Gave up after ${attempts} attempts.`;
       wanted = false;
-      return setStatus('closed');
+      return setStatus(REALTIME_STATUS.CLOSED);
     }
     attempts++;
-    setStatus('reconnecting');
+    setStatus(REALTIME_STATUS.RECONNECTING);
     cancelReconnect = after(
       computeBackoff({
         base: c.retryBaseMs,
@@ -217,7 +225,7 @@ export function createSocketProcessor(
     const current = socket;
     socket = null;
     if (current) {
-      setStatus('closing');
+      setStatus(REALTIME_STATUS.CLOSING);
       current.close(code, reason);
     }
   }
@@ -231,31 +239,36 @@ export function createSocketProcessor(
 
     handle(request) {
       switch (request.op) {
-        case 'connect':
+        case SOCKET_OP.CONNECT:
           wanted = true;
-          if (request.token !== token || status === 'closed') {
+          if (request.token !== token || status === REALTIME_STATUS.CLOSED) {
             token = request.token;
             attempts = 0;
-            close(1000, 'reconnect');
+            close(CLOSE_CODE.NORMAL, 'reconnect');
             open();
           }
           return status;
-        case 'disconnect':
+        case SOCKET_OP.DISCONNECT:
           wanted = false;
-          close(1000, 'disconnect');
-          setStatus('closed');
+          close(CLOSE_CODE.NORMAL, 'disconnect');
+          setStatus(REALTIME_STATUS.CLOSED);
           return status;
-        case 'subscribe':
+        case SOCKET_OP.SUBSCRIBE:
           if (!topics.has(request.topic)) {
             topics.add(request.topic);
-            send({ type: 'subscribe', topic: request.topic });
+            send({ type: FRAME_TYPE.SUBSCRIBE, topic: request.topic });
           }
           return status;
-        case 'unsubscribe':
-          if (topics.delete(request.topic)) send({ type: 'unsubscribe', topic: request.topic });
+        case SOCKET_OP.UNSUBSCRIBE:
+          if (topics.delete(request.topic))
+            send({ type: FRAME_TYPE.UNSUBSCRIBE, topic: request.topic });
           return status;
-        case 'publish': {
-          const frame: IFrame = { type: 'publish', topic: request.topic, data: request.data };
+        case SOCKET_OP.PUBLISH: {
+          const frame: IFrame = {
+            type: FRAME_TYPE.PUBLISH,
+            topic: request.topic,
+            data: request.data,
+          };
           if (request.buffer === false) return send(frame);
           if (!send(frame)) {
             buffer.push(frame);
@@ -266,22 +279,22 @@ export function createSocketProcessor(
           }
           return status;
         }
-        case 'online':
+        case SOCKET_OP.ONLINE:
           online = request.online;
           if (online) {
             attempts = 0;
             cancelReconnect?.();
             open();
           } else {
-            close(1001, 'offline');
-            setStatus('closed');
+            close(CLOSE_CODE.GOING_AWAY, 'offline');
+            setStatus(REALTIME_STATUS.CLOSED);
           }
           return status;
-        case 'reset':
+        case SOCKET_OP.RESET:
           buffer.length = 0;
           dropped = 0;
           return status;
-        case 'status':
+        case SOCKET_OP.STATUS:
           return { status, attempts, lastError, dropped };
         default:
           throw new SocketOperationError((request as { op: string }).op);
@@ -290,7 +303,7 @@ export function createSocketProcessor(
 
     teardown() {
       wanted = false;
-      close(1000, 'teardown');
+      close(CLOSE_CODE.NORMAL, 'teardown');
       scope = null;
     },
   });
