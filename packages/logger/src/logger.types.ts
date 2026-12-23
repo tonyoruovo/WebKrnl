@@ -4,7 +4,13 @@
  * @author MathAid
  */
 
-import type { IControlInterface, TLogLevel, IFingerprintTrail, IView } from '@webkrnl/core';
+import type {
+  IControlInterface,
+  IFingerprintTrail,
+  IUnitDefinition,
+  IView,
+  TLogLevel,
+} from '@webkrnl/core';
 
 import type { EXPORT_FORMATS, TRACE_KINDS } from './logger.const';
 
@@ -517,6 +523,13 @@ export interface ILoggerOptions {
    * @deprecated Give `now` to the kernel (`IKernelOptions.now`). The unit reads it with `ctx.now()`. This option still wins when it is set. A later release removes it (CC-09).
    */
   readonly now?: () => number;
+  /**
+   * @summary Extra features of the subsystem (ARCHITECTURE §24.5).
+   * @description A feature brings its own state, processors and features. It
+   * cannot replace a built-in feature (`FeatureConflictError`). To switch a
+   * built-in feature off, use the kernel option `disabled`.
+   */
+  readonly features?: readonly IUnitDefinition[];
 }
 
 /**
@@ -764,7 +777,7 @@ export interface ILoggerControl {
     /**
      * @summary The state of the Logger: levels, session and counters.
      */
-    readonly state: IView<Partial<ILoggerData>>;
+    readonly state: IView<ILoggerData>;
     /**
      * @summary The entries in the ring, oldest first.
      */

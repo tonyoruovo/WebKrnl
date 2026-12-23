@@ -47,6 +47,7 @@ import {
   watchSignOut,
   type ISubsystemDefinition,
   type TLogLevel,
+  withFeatures,
 } from '@webkrnl/core';
 import { DEPENDENCY_KIND, LOG_LEVEL, SCOPE, SUBSYSTEM_KIND } from '@webkrnl/core';
 
@@ -135,7 +136,7 @@ export function formatEntry(entry: ILogEntry): string {
  */
 export function createLogger(
   options: ILoggerOptions = {},
-): ISubsystemDefinition<ILoggerData, ILoggerControl> {
+): ISubsystemDefinition<ILoggerData, ILoggerControl, keyof ILoggerData, typeof LOGGER_ID> {
   // The `now` option wins. Otherwise `init` binds the clock of the kernel (CC-09).
   let now: () => number = options.now ?? Date.now;
   const mirror = options.console ?? false;
@@ -156,236 +157,239 @@ export function createLogger(
   const readable = { readable: true } as const;
   const persisted = { readable: true, persisted: true } as const;
 
-  return defineSubsystem({
-    id: LOGGER_ID,
-    scope: SCOPE.TAB,
-    kind: SUBSYSTEM_KIND.FEATURIZED,
-    requires: [
-      { target: QUEUE_ID, kind: DEPENDENCY_KIND.OPTIONAL },
-      { target: NOTIFICATION_ID, kind: DEPENDENCY_KIND.OPTIONAL },
-      { target: STORAGE_ID, kind: DEPENDENCY_KIND.OPTIONAL },
-      { target: AUTH_ID, kind: DEPENDENCY_KIND.OPTIONAL },
-    ],
-    state: {
-      initial: {
-        minLevel: options.minLevel ?? LOG_LEVEL.INFO,
-        levels: {},
-        sessionId: options.sessionId ?? crypto.randomUUID(),
-        entries: 0,
-        traces: 0,
-        dropped: 0,
-        sinkBound: false,
-      } as ILoggerData,
-      policy: {
-        minLevel: persisted,
-        levels: persisted,
-        sessionId: readable,
-        entries: readable,
-        traces: readable,
-        dropped: readable,
-        sinkBound: readable,
+  return withFeatures(
+    defineSubsystem({
+      id: LOGGER_ID,
+      scope: SCOPE.TAB,
+      kind: SUBSYSTEM_KIND.FEATURIZED,
+      requires: [
+        { target: QUEUE_ID, kind: DEPENDENCY_KIND.OPTIONAL },
+        { target: NOTIFICATION_ID, kind: DEPENDENCY_KIND.OPTIONAL },
+        { target: STORAGE_ID, kind: DEPENDENCY_KIND.OPTIONAL },
+        { target: AUTH_ID, kind: DEPENDENCY_KIND.OPTIONAL },
+      ],
+      state: {
+        initial: {
+          minLevel: options.minLevel ?? LOG_LEVEL.INFO,
+          levels: {},
+          sessionId: options.sessionId ?? crypto.randomUUID(),
+          entries: 0,
+          traces: 0,
+          dropped: 0,
+          sinkBound: false,
+        } as ILoggerData,
+        policy: {
+          minLevel: persisted,
+          levels: persisted,
+          sessionId: readable,
+          entries: readable,
+          traces: readable,
+          dropped: readable,
+          sinkBound: readable,
+        },
+        version: 1,
       },
-      version: 1,
-    },
-    init(ctx) {
-      now = options.now ?? (() => ctx.now());
-      const record = (kind: ITraceRecord['kind'], packet: IObservedPacket) => {
-        traces.push({
-          kind,
-          messageId: packet.messageId,
-          traceId: packet.traceId,
-          eventId: packet.eventId,
-          source: packet.source,
-          outcome: packet.outcome,
-          reason: packet.reason,
-          trail: packet.trail,
-          timestamp: now(),
-        });
-        ctx.state.update((s) => void (s.traces = traces.size));
-      };
-      const follow = (target: string, kind: ITraceRecord['kind']) => {
-        let stop: (() => void) | undefined;
-        ctx.watch<ITrailSource>(target, (source) => {
-          stop?.();
-          stop = source?.commands.observe((packet) => {
-            record(kind, packet);
-            const level = OUTCOME_LEVEL[packet.outcome];
-            if (level) {
-              log(level, `${packet.eventId} ${packet.outcome}: ${packet.reason ?? 'no reason'}`, {
-                subsystemId: packet.source,
-                traceId: packet.traceId,
-                context: { messageId: packet.messageId, recordedBy: target },
-              });
-            }
-            for (const delivery of packet.deliveries ?? []) {
-              if (delivery.outcome !== 'failed') continue;
-              log(
-                LOG_LEVEL.WARN,
-                `${packet.eventId} delivery failed: ${delivery.reason ?? 'no reason'}`,
-                {
-                  subsystemId: delivery.subscriber,
-                  traceId: packet.traceId,
-                  context: { messageId: packet.messageId, source: packet.source },
-                },
-              );
-            }
+      init(ctx) {
+        now = options.now ?? (() => ctx.now());
+        const record = (kind: ITraceRecord['kind'], packet: IObservedPacket) => {
+          traces.push({
+            kind,
+            messageId: packet.messageId,
+            traceId: packet.traceId,
+            eventId: packet.eventId,
+            source: packet.source,
+            outcome: packet.outcome,
+            reason: packet.reason,
+            trail: packet.trail,
+            timestamp: now(),
           });
-        });
-        return () => stop?.();
-      };
-
-      const enabled = (level: TLogLevel, subsystemId: string) => {
-        const { minLevel, levels } = ctx.state.get();
-        return LEVEL_RANK[level] >= LEVEL_RANK[levels[subsystemId] ?? minLevel];
-      };
-
-      function log(level: TLogLevel, message: string, logOptions: ILogOptions = {}) {
-        const subsystemId = logOptions.subsystemId ?? 'app';
-        if (!enabled(level, subsystemId)) return null;
-        const entry: ILogEntry = {
-          id: `log-${++nextId}`,
-          level,
-          message,
-          subsystemId,
-          componentId: logOptions.componentId ?? null,
-          timestamp: now(),
-          sessionId: ctx.state.get().sessionId,
-          traceId: logOptions.traceId ?? null,
-          context: logOptions.context ? sanitize(logOptions.context, options.sanitize) : null,
+          ctx.state.update((s) => void (s.traces = traces.size));
         };
-        entries.push(entry);
-        ctx.state.update((s) => {
-          s.entries = entries.size;
-          s.dropped = entries.dropped;
-        });
-        if (mirror !== false && LEVEL_RANK[level] >= LEVEL_RANK[mirror]) {
-          console[CONSOLE_METHOD[level]](formatEntry(entry));
-        }
-        if (persist && LEVEL_RANK[level] >= LEVEL_RANK[persist.minLevel ?? LOG_LEVEL.INFO]) {
-          void Promise.resolve(storedSink.write(entry)).catch((error: unknown) =>
-            ctx.report(error),
-          );
-        }
-        try {
-          void Promise.resolve(sink.write(entry)).catch((error: unknown) => ctx.report(error));
-        } catch (error) {
-          ctx.report(error);
-        }
-        return entry;
-      }
-      api = { log, enabled };
-
-      const stops = [follow(QUEUE_ID, 'packet'), follow(NOTIFICATION_ID, 'broadcast')];
-      if (persist) {
-        stops.push(
-          ctx.watch<ILogStorage>(STORAGE_ID, (storage) => {
-            if (!storage) {
-              stored = null;
-              storedSink.unbind();
-              return;
-            }
-            const collection = storage.commands.collection({
-              name: LOG_COLLECTION,
-              maxEntries: persist.maxEntries ?? 1000,
+        const follow = (target: string, kind: ITraceRecord['kind']) => {
+          let stop: (() => void) | undefined;
+          ctx.watch<ITrailSource>(target, (source) => {
+            stop?.();
+            stop = source?.commands.observe((packet) => {
+              record(kind, packet);
+              const level = OUTCOME_LEVEL[packet.outcome];
+              if (level) {
+                log(level, `${packet.eventId} ${packet.outcome}: ${packet.reason ?? 'no reason'}`, {
+                  subsystemId: packet.source,
+                  traceId: packet.traceId,
+                  context: { messageId: packet.messageId, recordedBy: target },
+                });
+              }
+              for (const delivery of packet.deliveries ?? []) {
+                if (delivery.outcome !== 'failed') continue;
+                log(
+                  LOG_LEVEL.WARN,
+                  `${packet.eventId} delivery failed: ${delivery.reason ?? 'no reason'}`,
+                  {
+                    subsystemId: delivery.subscriber,
+                    traceId: packet.traceId,
+                    context: { messageId: packet.messageId, source: packet.source },
+                  },
+                );
+              }
             });
-            stored = collection;
-            storedSink
-              .bind((entry) => collection.set(`${entry.sessionId}:${entry.id}`, entry))
-              .catch((error: unknown) => ctx.report(error));
-          }),
-        );
-      }
-      // Sign-out (ARCHITECTURE §5.1): log entries and traces carry the context of the user.
-      stops.push(
-        watchSignOut(ctx, async () => {
-          entries.clear();
-          traces.clear();
-          storedSink.clear();
-          sink.clear();
-          ctx.state.update((s) => {
-            s.entries = 0;
-            s.traces = 0;
           });
-          await stored?.clear();
-        }),
-      );
-      return () => {
-        stored = null;
-        for (const stop of stops) stop();
-        api = null;
-      };
-    },
-    control: (ctx) => {
-      const query = (criteria: ILogQuery = {}): ILogEntry[] => {
-        const text = criteria.text?.toLowerCase();
-        const found = entries
-          .toArray()
-          .filter(
-            (e) =>
-              (!criteria.levels || criteria.levels.includes(e.level)) &&
-              (!criteria.subsystems || criteria.subsystems.includes(e.subsystemId)) &&
-              (criteria.since === undefined || e.timestamp >= criteria.since) &&
-              (criteria.until === undefined || e.timestamp <= criteria.until) &&
-              (criteria.traceId === undefined || e.traceId === criteria.traceId) &&
-              (text === undefined || e.message.toLowerCase().includes(text)),
+          return () => stop?.();
+        };
+
+        const enabled = (level: TLogLevel, subsystemId: string) => {
+          const { minLevel, levels } = ctx.state.get();
+          return LEVEL_RANK[level] >= LEVEL_RANK[levels[subsystemId] ?? minLevel];
+        };
+
+        function log(level: TLogLevel, message: string, logOptions: ILogOptions = {}) {
+          const subsystemId = logOptions.subsystemId ?? 'app';
+          if (!enabled(level, subsystemId)) return null;
+          const entry: ILogEntry = {
+            id: `log-${++nextId}`,
+            level,
+            message,
+            subsystemId,
+            componentId: logOptions.componentId ?? null,
+            timestamp: now(),
+            sessionId: ctx.state.get().sessionId,
+            traceId: logOptions.traceId ?? null,
+            context: logOptions.context ? sanitize(logOptions.context, options.sanitize) : null,
+          };
+          entries.push(entry);
+          ctx.state.update((s) => {
+            s.entries = entries.size;
+            s.dropped = entries.dropped;
+          });
+          if (mirror !== false && LEVEL_RANK[level] >= LEVEL_RANK[mirror]) {
+            console[CONSOLE_METHOD[level]](formatEntry(entry));
+          }
+          if (persist && LEVEL_RANK[level] >= LEVEL_RANK[persist.minLevel ?? LOG_LEVEL.INFO]) {
+            void Promise.resolve(storedSink.write(entry)).catch((error: unknown) =>
+              ctx.report(error),
+            );
+          }
+          try {
+            void Promise.resolve(sink.write(entry)).catch((error: unknown) => ctx.report(error));
+          } catch (error) {
+            ctx.report(error);
+          }
+          return entry;
+        }
+        api = { log, enabled };
+
+        const stops = [follow(QUEUE_ID, 'packet'), follow(NOTIFICATION_ID, 'broadcast')];
+        if (persist) {
+          stops.push(
+            ctx.watch<ILogStorage>(STORAGE_ID, (storage) => {
+              if (!storage) {
+                stored = null;
+                storedSink.unbind();
+                return;
+              }
+              const collection = storage.commands.collection({
+                name: LOG_COLLECTION,
+                maxEntries: persist.maxEntries ?? 1000,
+              });
+              stored = collection;
+              storedSink
+                .bind((entry) => collection.set(`${entry.sessionId}:${entry.id}`, entry))
+                .catch((error: unknown) => ctx.report(error));
+            }),
           );
-        return criteria.limit === undefined ? found : found.slice(-criteria.limit);
-      };
-      return {
-        commands: {
-          log: (level: TLogLevel, message: string, logOptions?: ILogOptions) =>
-            api!.log(level, message, logOptions),
-          isEnabled: (level: TLogLevel, subsystemId = 'app') => api!.enabled(level, subsystemId),
-          setLevel(level: TLogLevel, subsystemId?: string) {
-            ctx.state.update((s) => {
-              if (subsystemId === undefined) s.minLevel = level;
-              else s.levels[subsystemId] = level;
-            });
-          },
-          resetLevel(subsystemId: string) {
-            ctx.state.update((s) => void delete s.levels[subsystemId]);
-          },
-          query,
-          trace: (traceId: string): ITrace => ({
-            traceId,
-            records: traces.toArray().filter((r) => r.traceId === traceId),
-            entries: entries.toArray().filter((e) => e.traceId === traceId),
-          }),
-          export(format: TExportFormat, criteria?: ILogQuery) {
-            const found = query(criteria);
-            return format === 'json'
-              ? JSON.stringify(found, null, 2)
-              : found.map(formatEntry).join('\n');
-          },
-          recordTrail(record: Omit<ITraceRecord, 'timestamp'>) {
-            traces.push({ ...record, timestamp: now() });
-            ctx.state.update((s) => void (s.traces = traces.size));
-          },
-          clear() {
+        }
+        // Sign-out (ARCHITECTURE §5.1): log entries and traces carry the context of the user.
+        stops.push(
+          watchSignOut(ctx, async () => {
             entries.clear();
             traces.clear();
+            storedSink.clear();
+            sink.clear();
             ctx.state.update((s) => {
               s.entries = 0;
               s.traces = 0;
             });
+            await stored?.clear();
+          }),
+        );
+        return () => {
+          stored = null;
+          for (const stop of stops) stop();
+          api = null;
+        };
+      },
+      control: (ctx) => {
+        const query = (criteria: ILogQuery = {}): ILogEntry[] => {
+          const text = criteria.text?.toLowerCase();
+          const found = entries
+            .toArray()
+            .filter(
+              (e) =>
+                (!criteria.levels || criteria.levels.includes(e.level)) &&
+                (!criteria.subsystems || criteria.subsystems.includes(e.subsystemId)) &&
+                (criteria.since === undefined || e.timestamp >= criteria.since) &&
+                (criteria.until === undefined || e.timestamp <= criteria.until) &&
+                (criteria.traceId === undefined || e.traceId === criteria.traceId) &&
+                (text === undefined || e.message.toLowerCase().includes(text)),
+            );
+          return criteria.limit === undefined ? found : found.slice(-criteria.limit);
+        };
+        return {
+          commands: {
+            log: (level: TLogLevel, message: string, logOptions?: ILogOptions) =>
+              api!.log(level, message, logOptions),
+            isEnabled: (level: TLogLevel, subsystemId = 'app') => api!.enabled(level, subsystemId),
+            setLevel(level: TLogLevel, subsystemId?: string) {
+              ctx.state.update((s) => {
+                if (subsystemId === undefined) s.minLevel = level;
+                else s.levels[subsystemId] = level;
+              });
+            },
+            resetLevel(subsystemId: string) {
+              ctx.state.update((s) => void delete s.levels[subsystemId]);
+            },
+            query,
+            trace: (traceId: string): ITrace => ({
+              traceId,
+              records: traces.toArray().filter((r) => r.traceId === traceId),
+              entries: entries.toArray().filter((e) => e.traceId === traceId),
+            }),
+            export(format: TExportFormat, criteria?: ILogQuery) {
+              const found = query(criteria);
+              return format === 'json'
+                ? JSON.stringify(found, null, 2)
+                : found.map(formatEntry).join('\n');
+            },
+            recordTrail(record: Omit<ITraceRecord, 'timestamp'>) {
+              traces.push({ ...record, timestamp: now() });
+              ctx.state.update((s) => void (s.traces = traces.size));
+            },
+            clear() {
+              entries.clear();
+              traces.clear();
+              ctx.state.update((s) => {
+                s.entries = 0;
+                s.traces = 0;
+              });
+            },
+            async bindSink(entrySink: (entry: ILogEntry) => void | Promise<void>) {
+              await sink.bind(entrySink);
+              ctx.state.update((s) => void (s.sinkBound = true));
+            },
+            unbindSink() {
+              sink.unbind();
+              ctx.state.update((s) => void (s.sinkBound = false));
+            },
+            async history(limit?: number) {
+              const all = stored
+                ? (await stored.entries()).map((row) => row.value)
+                : entries.toArray();
+              return limit === undefined ? all : all.slice(-limit);
+            },
           },
-          async bindSink(entrySink: (entry: ILogEntry) => void | Promise<void>) {
-            await sink.bind(entrySink);
-            ctx.state.update((s) => void (s.sinkBound = true));
-          },
-          unbindSink() {
-            sink.unbind();
-            ctx.state.update((s) => void (s.sinkBound = false));
-          },
-          async history(limit?: number) {
-            const all = stored
-              ? (await stored.entries()).map((row) => row.value)
-              : entries.toArray();
-            return limit === undefined ? all : all.slice(-limit);
-          },
-        },
-        views: { state: ctx.state.readable, entries: entries.view, traces: traces.view },
-      };
-    },
-  });
+          views: { state: ctx.state.readable, entries: entries.view, traces: traces.view },
+        };
+      },
+    }),
+    options.features,
+  );
 }

@@ -62,7 +62,7 @@ defineSubsystem({
 Reading the log:
 
 ```ts
-const { commands, views } = kernel.unit<LoggerControl>('logger').control!;
+const { commands, views } = kernel.unit<ILoggerControl>('logger').control!;
 
 commands.query({ levels: ['ERROR', 'FATAL'], limit: 20 });
 commands.trace(traceId); // { records: [trails], entries: [log entries] }
