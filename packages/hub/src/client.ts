@@ -47,7 +47,11 @@ import {
   every,
 } from '@webkrnl/core';
 
-import { DEFAULT_CHANNEL } from './hub.const';
+import {
+  DEFAULT_CHANNEL,
+  DEFAULT_RECONNECT_BASE_MS,
+  DEFAULT_RECONNECT_STRATEGY,
+} from './hub.const';
 import { HubClientClosedError, HubScopeError } from './hub.error';
 import {
   channelLink,
@@ -100,7 +104,9 @@ export function createWindowClient(options: IWindowClientOptions = {}): IWindowC
       : 'iframe';
   const channel = options.channel ?? DEFAULT_CHANNEL;
   const heartbeatMs = options.heartbeatMs ?? 10_000;
-  const retryBaseMs = options.retryBaseMs ?? 500;
+  const retryBaseMs = options.retry?.baseMs ?? options.retryBaseMs ?? DEFAULT_RECONNECT_BASE_MS;
+  const retryStrategy = options.retry?.strategy ?? DEFAULT_RECONNECT_STRATEGY;
+  const retries = options.retry?.retries ?? Infinity;
   const bufferSize = options.bufferSize ?? 100;
   let relay = options.relay ?? null;
   const cookies = mode === 'single-origin' ? null : (options.cookies ?? documentCookies());
@@ -159,11 +165,12 @@ export function createWindowClient(options: IWindowClientOptions = {}): IWindowC
   const scheduleReconnect = () => {
     if (closed) return;
     cancelRetry?.();
+    if (attempts >= retries) return; // gave up: the connection stays `disconnected`
     attempts += 1;
     const wait = computeBackoff({
       base: retryBaseMs,
       attempts,
-      strategy: 'exponential-jitter',
+      strategy: retryStrategy,
       maxCapMs: 30_000,
       random: options.random,
     });

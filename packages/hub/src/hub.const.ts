@@ -118,3 +118,17 @@ export const QUEUE_ID = 'queue';
  * @internal
  */
 export const REALTIME_ID = 'realtime';
+
+/**
+ * @summary The default wait before the first reconnection of a Window client, in milliseconds.
+ * @constant
+ * @internal
+ */
+export const DEFAULT_RECONNECT_BASE_MS = 500;
+
+/**
+ * @summary The default backoff formula of the reconnections of a Window client.
+ * @constant
+ * @internal
+ */
+export const DEFAULT_RECONNECT_STRATEGY = 'exponential-jitter' as const;

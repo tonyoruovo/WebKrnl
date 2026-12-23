@@ -4,7 +4,13 @@
  * @author MathAid
  */
 
-import type { IPacketEnvelope, IView, IControlInterface, IScopeRelay } from '@webkrnl/core';
+import type {
+  IPacketEnvelope,
+  IView,
+  IControlInterface,
+  IRetryOptions,
+  IScopeRelay,
+} from '@webkrnl/core';
 
 import type {
   HUB_TAG,
@@ -205,8 +211,17 @@ export interface IWindowClientOptions {
    */
   readonly timeoutMs?: number;
   /**
+   * @summary The reconnections after a lost link (CC-09).
+   * @description The defaults are no limit (`Infinity`), a first wait of 500
+   * milliseconds and the `exponential-jitter` strategy. The wait grows with
+   * each failure, up to 30 seconds. After the last retry, the connection stays
+   * `disconnected`.
+   */
+  readonly retry?: IRetryOptions;
+  /**
    * @summary The first wait before a reconnection, in milliseconds.
    * @description The default is 500. The wait grows with each failure, up to 30 seconds.
+   * @deprecated Use `retry: { baseMs }` (CC-09). When both are set, `retry.baseMs` wins. A later release removes it.
    */
   readonly retryBaseMs?: number;
   /**

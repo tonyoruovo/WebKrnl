@@ -123,7 +123,7 @@ describe('createWindowClient', () => {
       cookies: memoryJar(),
       link,
       heartbeatMs: 100,
-      retryBaseMs: 10,
+      retry: { baseMs: 10 },
       random: () => 0.5,
     });
     link.failOpen = true;
