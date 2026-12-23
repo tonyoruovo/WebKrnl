@@ -37,6 +37,8 @@ import {
   type ISubsystemDefinition,
   type IUnitContext,
   type IView,
+  after,
+  every,
 } from '@webkrnl/core';
 import { NETWORK_ID } from '@webkrnl/network';
 
@@ -50,15 +52,7 @@ import {
   AUTH_ID,
 } from './sync.const';
 import { SyncNetworkUnavailableError } from './sync.error';
-import {
-  after,
-  browserOnline,
-  documentVisible,
-  every,
-  watchBrowserOnline,
-  withLock,
-  soon,
-} from './sync.io';
+import { browserOnline, documentVisible, watchBrowserOnline, withLock, soon } from './sync.io';
 import { isPermanent } from './sync.schema';
 import type {
   ISyncOptions,
@@ -364,6 +358,7 @@ export function createSync(
               strategy: 'exponential-jitter',
             }),
             () => void run({ pull: false }).catch((error: unknown) => ctx.report(error)),
+            { unref: true },
           );
         } else if (!result.transient) {
           retryRound = 0;
@@ -479,9 +474,13 @@ export function createSync(
       const stopTimer =
         interval === false
           ? undefined
-          : every(interval, () => {
-              if (visible) void run().catch((error: unknown) => ctx.report(error));
-            });
+          : every(
+              interval,
+              () => {
+                if (visible) void run().catch((error: unknown) => ctx.report(error));
+              },
+              { unref: true },
+            );
       kick();
 
       // Sign-out (ARCHITECTURE §5.1): the changes of a user never reach the next user.
