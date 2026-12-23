@@ -43,7 +43,16 @@ import {
 
 import { Breakers } from './breaker';
 import { ResponseCache } from './cache';
-import { NETWORK_ID, RANK, GLOBAL_STATE_ID, STORAGE_ID, AUTH_ID } from './network.const';
+import {
+  AUTH_ID,
+  DEFAULT_RETRIES,
+  DEFAULT_RETRY_BASE_MS,
+  DEFAULT_RETRY_STRATEGY,
+  GLOBAL_STATE_ID,
+  NETWORK_ID,
+  RANK,
+  STORAGE_ID,
+} from './network.const';
 import {
   OfflineError,
   RequestAbortedError,
@@ -105,7 +114,7 @@ function retryAfterMs(header: string | undefined, now: number): number | null {
  * @example
  * Example 2: A test with a fake server
  * ```ts
- * createNetwork({ fetch: async (url) => Response.json({ url: String(url) }), retryBaseMs: 1 });
+ * createNetwork({ fetch: async (url) => Response.json({ url: String(url) }), retry: { baseMs: 1 } });
  * ```
  *
  * @param {INetworkOptions} [options] The base URL, timeouts, retries, cache, breaker and `fetch`.
@@ -324,7 +333,12 @@ export function createNetwork(
         label: `${method} ${url}`,
       }) ??
         false);
-    const retries = config.retries ?? options.retries ?? 3;
+    const retries =
+      config.retry?.retries ??
+      config.retries ??
+      options.retry?.retries ??
+      options.retries ??
+      DEFAULT_RETRIES;
     const canRetry = IDEMPOTENT.has(method) || config.idempotencyKey !== undefined;
     const timeoutMs = config.timeoutMs ?? options.timeoutMs ?? 30_000;
     const stale = () =>
@@ -333,9 +347,13 @@ export function createNetwork(
         : null;
     const backoff = (attempt: number) =>
       computeBackoff({
-        base: options.retryBaseMs ?? 300,
+        base:
+          config.retry?.baseMs ??
+          options.retry?.baseMs ??
+          options.retryBaseMs ??
+          DEFAULT_RETRY_BASE_MS,
         attempts: attempt - 1,
-        strategy: 'exponential-jitter',
+        strategy: config.retry?.strategy ?? options.retry?.strategy ?? DEFAULT_RETRY_STRATEGY,
         random,
       });
     const fail = (error: unknown): never => {

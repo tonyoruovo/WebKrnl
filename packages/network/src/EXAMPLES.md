@@ -24,7 +24,7 @@ const fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
 };
 
 const kernel = new Kernel([
-  createNetwork({ baseUrl: 'https://api.shop.example/', fetch, retryBaseMs: 1 }),
+  createNetwork({ baseUrl: 'https://api.shop.example/', fetch, retry: { baseMs: 1 } }),
 ]);
 await kernel.start();
 const { commands } = kernel.unit<INetworkControl>(NETWORK_ID).control!;
@@ -161,7 +161,7 @@ const kernel = new Kernel([
   createNetwork({
     baseUrl: 'https://recs.example/',
     fetch,
-    retries: 0,
+    retry: { retries: 0 },
     now: () => clock,
     breaker: { threshold: 3, cooldownMs: 10_000 },
   }),

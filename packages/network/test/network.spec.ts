@@ -50,7 +50,7 @@ async function start(options: INetworkOptions, extra: ISubsystemDefinition[] = [
   const platform = createTestPlatform([
     createNetwork({
       baseUrl: 'https://api.test/',
-      retryBaseMs: 1,
+      retry: { baseMs: 1 },
       random: () => 0,
       ...options,
     }) as ISubsystemDefinition,
@@ -212,7 +212,7 @@ describe('cache', () => {
       up ? Response.json('fresh') : new Response('down', { status: 500 }),
     );
     const environment = createStaticEnvironment();
-    const { network, platform } = await start({ fetch, retries: 0 }, [
+    const { network, platform } = await start({ fetch, retry: { retries: 0 } }, [
       createGlobalState({ environment }) as ISubsystemDefinition,
     ]);
     await network.commands.get('/feed', { cache: 'network-first' });
@@ -328,7 +328,7 @@ describe('circuit breaker, interceptors and pending work', () => {
     let clock = 0;
     const { network } = await start({
       fetch,
-      retries: 0,
+      retry: { retries: 0 },
       now: () => clock,
       breaker: { threshold: 2, cooldownMs: 1000 },
     });
@@ -390,8 +390,23 @@ describe('circuit breaker, interceptors and pending work', () => {
     const { fetch } = server(() => {
       throw new TypeError('down');
     });
-    const { network } = await start({ fetch, retries: 0 });
+    const { network } = await start({ fetch, retry: { retries: 0 } });
     await expect(network.commands.get('/x')).rejects.toBeInstanceOf(NetworkError);
     expect(network.views.state.getSnapshot().failures).toBe(1);
+  });
+
+  it('reads the deprecated retries option when retry.retries is not set (CC-09)', async () => {
+    let calls = 0;
+    const { fetch } = server(() => {
+      calls += 1;
+      return new Response('down', { status: 503 });
+    });
+    const { network } = await start({ fetch, retries: 1 });
+    await expect(network.commands.get('/x')).rejects.toBeInstanceOf(HttpError);
+    expect(calls).toBe(2);
+    calls = 0;
+    const { network: newer } = await start({ fetch, retries: 5, retry: { retries: 0 } });
+    await expect(newer.commands.get('/x')).rejects.toBeInstanceOf(HttpError);
+    expect(calls).toBe(1);
   });
 });

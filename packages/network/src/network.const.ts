@@ -92,3 +92,24 @@ export const GLOBAL_STATE_ID = 'global-state';
  * @internal
  */
 export const STORAGE_ID = 'storage';
+
+/**
+ * @summary The default largest number of retries of a request.
+ * @constant
+ * @internal
+ */
+export const DEFAULT_RETRIES = 3;
+
+/**
+ * @summary The default wait before the first retry of a request, in milliseconds.
+ * @constant
+ * @internal
+ */
+export const DEFAULT_RETRY_BASE_MS = 300;
+
+/**
+ * @summary The default backoff formula of the retries of a request.
+ * @constant
+ * @internal
+ */
+export const DEFAULT_RETRY_STRATEGY = 'exponential-jitter' as const;

@@ -84,7 +84,7 @@ From another subsystem, declare `{ target: 'network' }` in `requires` and use `c
 | ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
 | Sign-out, or another user signs in (ARCHITECTURE §5.1)                       | The requests in flight are aborted, and every cached response is wiped, in memory and in Storage |
 | A status that is not 2xx                                                     | `HttpError` with the parsed response, or the response with `allowErrorStatus: true`              |
-| A retryable failure of an idempotent request                                 | Retried up to `retries` times with backoff                                                       |
+| A retryable failure of an idempotent request                                 | Retried up to `retry.retries` times with backoff                                                 |
 | A `POST` or `PATCH` without `idempotencyKey` fails                           | Not retried                                                                                      |
 | Offline, `network-only`                                                      | `OfflineError` at once                                                                           |
 | Offline, `network-first` or `cache-first`                                    | The cached answer, even when it is stale                                                         |
@@ -96,20 +96,21 @@ From another subsystem, declare `{ target: 'network' }` in `requires` and use `c
 | A cached response with `cachePersist: { encrypt: true }` and no Storage keys | Kept in memory only, never in plain text                                                         |
 | `cachePersist: false`                                                        | Kept in memory only                                                                              |
 
+`state.online` is a copy of the `online` field of Global State while Global State runs. Without Global State, Network reads the browser. An application reads `online` from Global State, which is the source (CC-09 item 1.4).
+
 ## Options
 
-| Option          | Default                                | Purpose                                                                                            |
-| --------------- | -------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| `baseUrl`       | `location.href`                        | The base of relative URLs.                                                                         |
-| `timeoutMs`     | `30_000`                               | The default timeout.                                                                               |
-| `retries`       | `3`                                    | The default number of retries.                                                                     |
-| `retryBaseMs`   | `300`                                  | The base wait of the backoff.                                                                      |
-| `maxConcurrent` | `6`                                    | Requests at the same time.                                                                         |
-| `cacheTtlMs`    | `300_000`                              | How long a cached response stays fresh.                                                            |
-| `cacheEntries`  | `200`                                  | Cached responses in memory.                                                                        |
-| `persistCache`  | `{ encrypt: true, compress: false }`   | How cached responses are kept in Storage, or `false`. A request can change it with `cachePersist`. |
-| `breaker`       | `{ threshold: 5, cooldownMs: 30_000 }` | The circuit breaker, or `false`.                                                                   |
-| `fetch`         | the global `fetch`                     | The fetch function (tests give a fake).                                                            |
+| Option          | Default                                                       | Purpose                                                                                                                                                                      |
+| --------------- | ------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `baseUrl`       | `location.href`                                               | The base of relative URLs.                                                                                                                                                   |
+| `timeoutMs`     | `30_000`                                                      | The default timeout.                                                                                                                                                         |
+| `retry`         | `{ retries: 3, baseMs: 300, strategy: 'exponential-jitter' }` | The retries of a failed request (`IRetryOptions` of `@webkrnl/core`). A request can set its own `retry`. The old options `retries` and `retryBaseMs` are deprecated (CC-09). |
+| `maxConcurrent` | `6`                                                           | Requests at the same time.                                                                                                                                                   |
+| `cacheTtlMs`    | `300_000`                                                     | How long a cached response stays fresh.                                                                                                                                      |
+| `cacheEntries`  | `200`                                                         | Cached responses in memory.                                                                                                                                                  |
+| `persistCache`  | `{ encrypt: true, compress: false }`                          | How cached responses are kept in Storage, or `false`. A request can change it with `cachePersist`.                                                                           |
+| `breaker`       | `{ threshold: 5, cooldownMs: 30_000 }`                        | The circuit breaker, or `false`.                                                                                                                                             |
+| `fetch`         | the global `fetch`                                            | The fetch function (tests give a fake).                                                                                                                                      |
 
 ## Testing
 

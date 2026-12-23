@@ -4,7 +4,13 @@
  * @author MathAid
  */
 
-import type { IControlInterface, IView, TCircuitStatus, TImportance } from '@webkrnl/core';
+import type {
+  IControlInterface,
+  IRetryOptions,
+  IView,
+  TCircuitStatus,
+  TImportance,
+} from '@webkrnl/core';
 
 import type { HTTP_METHODS, CACHE_STRATEGIES, RESPONSE_TYPES } from './network.const';
 
@@ -248,7 +254,12 @@ export interface IRequestConfig {
    */
   readonly timeoutMs?: number;
   /**
+   * @summary The retries of this request. Each key that is not set comes from the `retry` option.
+   */
+  readonly retry?: IRetryOptions;
+  /**
    * @summary The largest number of retries. The default is the `retries` option.
+   * @deprecated Use `retry: { retries }` (CC-09). When both are set, `retry.retries` wins. A later release removes it.
    */
   readonly retries?: number;
   /**
@@ -483,6 +494,11 @@ export interface IBreakerState {
 export interface INetworkData {
   /**
    * @summary Tells if the platform is online.
+   * @description
+   * A copy of `IGlobalStateData.online` while Global State runs. Without
+   * Global State, Network reads the browser. Global State is the source:
+   * an application reads `online` from Global State, and Network keeps its
+   * copy only because Global State is an optional dependency (CC-09 item 1.4).
    */
   online: boolean;
   /**
@@ -539,11 +555,20 @@ export interface INetworkOptions {
    */
   readonly timeoutMs?: number;
   /**
+   * @summary The retries of a failed request (CC-09).
+   * @description The defaults are 3 retries, a first wait of 300 milliseconds
+   * and the `exponential-jitter` strategy. Network retries only an idempotent
+   * request or a request with an `idempotencyKey`.
+   */
+  readonly retry?: IRetryOptions;
+  /**
    * @summary The default largest number of retries. The default is 3.
+   * @deprecated Use `retry: { retries }` (CC-09). When both are set, `retry.retries` wins. A later release removes it.
    */
   readonly retries?: number;
   /**
    * @summary The base wait of the backoff, in milliseconds. The default is 300.
+   * @deprecated Use `retry: { baseMs }` (CC-09). When both are set, `retry.baseMs` wins. A later release removes it.
    */
   readonly retryBaseMs?: number;
   /**
