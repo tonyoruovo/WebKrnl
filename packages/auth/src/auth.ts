@@ -89,7 +89,8 @@ function statusOf(error: unknown): number | null {
 export function createAuth<C = unknown>(
   options: IAuthOptions<C>,
 ): ISubsystemDefinition<IAuthData, IAuthControl<C>> {
-  const now = options.now ?? Date.now;
+  // The `now` option wins. Otherwise `init` binds the clock of the kernel (CC-09).
+  let now: () => number = options.now ?? Date.now;
   const handlers = options.handlers;
   const refreshBeforeMs = options.refreshBeforeMs ?? 60_000;
   const lockout =
@@ -323,6 +324,7 @@ export function createAuth<C = unknown>(
     },
 
     init(ctx) {
+      now = options.now ?? (() => ctx.now());
       context = ctx;
       // Storage is in the kernel and can still start: wait for it before a restore at start,
       // so a stored session of this origin wins over a new one from the server.
