@@ -32,8 +32,9 @@ adapters (vue, react, ...)  -->  platform  -->  subsystems  -->  core
 
 - `core` imports no other `@webkrnl` package.
 - A package imports another package only through its public barrel (its `exports` map).
-- A module imports a sibling module through the `index.ts` of that module.
-- No import cycle. A cycle between two modules is a defect.
+- A module imports the runtime values of a sibling module through the `index.ts` of that module. It imports types from the `*.types.ts` file that declares them.
+- Inside `core`, a module never imports the `shared` barrel (`shared/index.ts`), because that barrel re-exports the kernel, and the kernel imports every module. Import the file: `../shared/utils`, `../shared/schema`, `../shared/types`.
+- No import cycle between runtime files (C-14). See "Import cycles" below.
 - Framework imports (`vue`, `react`, ...) are allowed only in adapter packages and in templates.
 
 ## A package
@@ -82,13 +83,32 @@ Rules:
 | ------------- | --------------------------------------------------------- | ----------------------------------- |
 | `index.ts`    | The files of its own folder                               | Other modules' internals            |
 | `*.types.ts`  | `*.const.ts` (for derived types), other `*.types.ts`      | Runtime code (use `import type`)    |
-| `*.const.ts`  | `*.types.ts`, and `*.utils.ts` for a constant built by a helper (the code does this in `packet.const.ts`) | Anything with a side effect |
-| `*.utils.ts`  | `*.types.ts`, `*.const.ts`, `*.error.ts`, `*.schema.ts`   | I/O unless the module owns it       |
+| `*.const.ts`  | `*.types.ts`                                              | `*.utils.ts` and the main file (a cycle), anything with a side effect |
+| `*.utils.ts`  | `*.types.ts`, `*.const.ts`, `*.error.ts`, `*.schema.ts`   | The main file `<m>.ts` (a cycle), I/O globals |
 | `*.schema.ts` | `*.const.ts`, `*.types.ts`, `shared`                      | I/O, Node built-ins, frameworks     |
 | `*.error.ts`  | `*.types.ts`, `*.const.ts`                                | Other code                          |
 | `<m>.ts`      | All role files of the module, sibling modules             | Frameworks (outside adapter packages) |
 
-Sources: the imports in `packages/core/src/*/` and the file role table of `reinforced.md`. A cycle between `*.const.ts` and `*.utils.ts` exists in `packet/` today. Avoid it in new code.
+Sources: the imports in `packages/core/src/*/` and the file role table of `reinforced.md`.
+
+The main file imports the role files. A role file never imports the main file. A helper that must construct a class of the main file lives in the main file. For example, `createHost` and `defaultBudget` are in `processor.ts`, and `createPortTransport` is in `transport.ts`.
+
+## Import cycles (decided, checked by `check:structure`)
+
+The owner decided on 2026-12-23 (conflicts.md, C-14): a cycle of imports is allowed only when at least one file in the cycle has no runtime code. A file has no runtime code when TypeScript removes all of it: only `import type`, `export type`, interfaces and type aliases.
+
+So the roles split the code in two:
+
+- Compile-time code (exported interfaces and type aliases) goes in `<name>.types.ts`. A types file has no runtime code.
+- Runtime code goes in the runtime files: `<name>.ts`, `<name>.utils.ts`, `<name>.const.ts`, `<name>.schema.ts`, `<name>.error.ts` and `<name>.io.ts`. An unexported local helper can stay in the file that uses it.
+
+`pnpm check:structure` reports:
+
+1. A `*.types.ts` file (or `types.ts` in `core/src/shared`) with runtime code.
+2. An exported interface or type alias outside a types file.
+3. A cycle of relative imports (`import` and `export ... from`, type-only ones too) between runtime files. A barrel with value re-exports is a runtime file. So a type import through a barrel can close a cycle: import the type from its `*.types.ts` file.
+
+`import-x/no-cycle` is not used. It ignores type-only imports, and it does not know which files have no runtime code.
 
 ## I/O files (decided, enforced by lint)
 

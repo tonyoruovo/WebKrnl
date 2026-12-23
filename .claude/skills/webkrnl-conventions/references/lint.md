@@ -17,6 +17,8 @@ Rules that `eslint.config.js` enforces now:
   - `no-restricted-imports`: no Node built-in except `node:path` and `node:url`, and no JSON or `resources/` file, outside an I/O file (C-09).
   - The I/O rules exempt `hub/src/page.ts` and `realtime/src/conformance.ts`. The constants `IO_GLOBALS`, `IO_FILES` and `IO_EXCEPTIONS` at the top of `eslint.config.js` hold the lists.
 
+`pnpm check:structure` (`scripts/check-structure.ts`) checks what ESLint cannot: no empty file or folder, an `EXAMPLES.md` in each folder under `src` (CC-34), no runtime code in a types file, no exported type outside a types file, and no import cycle between runtime files (C-14, layout.md, "Import cycles").
+
 Prettier owns the layout: single quotes, trailing commas, print width 100, two spaces, LF. Prettier also formats Markdown.
 
 `.claude/**` and `packages/create/templates/**` are ignored by ESLint.
@@ -31,7 +33,7 @@ The three style documents of the owner contain an ESLint and an oxlint configura
 | Ban `throw` in packages                                   | **Do not enable.** The owner decided that all code throws (C-01). |
 | Ban framework imports outside adapter packages            | none (code agrees)    |
 | Ban imports of `*.io.ts` from logic files                 | **Do not enable as written.** A main file must call its I/O functions. The rule makes sense only with ports passed as parameters, which the owner did not decide. |
-| `import-x/no-cycle`                                       | none (but `packet.const` and `packet.utils` form a cycle today) |
+| `import-x/no-cycle`                                       | **Not needed.** `check:structure` checks the C-14 rule. `no-cycle` ignores type-only imports and does not know the files without runtime code. |
 | `jsdoc/require-*` rules (description, param, returns, example) | none. `check:docs` covers most of it. |
 | `typescript-eslint` `strictTypeChecked`                   | none, but large       |
 | `@typescript-eslint/consistent-type-definitions: type`  | **Do not enable.** It conflicts with the `I` interface convention (C-12). |

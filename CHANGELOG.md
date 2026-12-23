@@ -8,6 +8,10 @@ The same history, with the reasons for each change, is in [`docs/devlog.md`](doc
 
 ### Owner decisions of 2026-12-23 (C-06, C-14, CC-01, CC-09)
 
+- Changed (`@webkrnl/core`, C-14): no import cycle is left between runtime files. A module imports types from the `*.types.ts` file that declares them, and never imports the `shared` barrel, which re-exports the kernel. The helpers that construct a class of a main file moved into that file (`createHost`, `defaultBudget`, `createPortTransport`, `createChannelTransportPair`, `createInRealmTransportPair`, `directRouter`). The exports of the package did not change.
+- **Breaking (types, `@webkrnl/core`, C-14):** `SerializedError` is now `ISerializedError`, in `transport.types.ts`. The types of `@webkrnl/core/testing` are now `ITestClock`, `IMemoryPersistence`, `ITestPlatform` and `ITestAuth`. The testing entry is split into `testing.ts`, `testing.types.ts` and `testing.const.ts`.
+- Changed (`@webkrnl/realtime`, C-14): `IConformanceOptions` and `IConformanceResult` moved to `realtime.types.ts`. `@webkrnl/realtime/conformance` still exports them.
+- Added (C-14): `pnpm check:structure` reports runtime code in a types file, an exported type outside a types file, and an import cycle between runtime files. A cycle through a file without runtime code is allowed.
 - Changed (`@webkrnl/logger`, CC-01): `sanitize` prints `[Function name]` for every function that has a name, also when the language took the name from the property key. `{ retry: () => {} }` now prints `[Function retry]`, not `[Function]`. A function with an empty name prints `[Function]`.
 
 ### Conventions across the packages (2026-12-17, CC-21)
