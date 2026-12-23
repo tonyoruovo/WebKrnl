@@ -64,12 +64,12 @@ A status has one of these values. **Open**: nobody answered the open questions y
 | CC-15 | 3     | A reachability source for Global State (the online state)      | Decided    |
 | CC-16 | 3     | Precise control types, without `Partial` and nullable members  | Decided    |
 | CC-17 | 3     | Storage backends that the caller supplies, and server backends | Discretion |
-| CC-18 | 3     | Extra features for the pre-made subsystems                     | Open       |
+| CC-18 | 3     | Extra features for the pre-made subsystems                     | Decided    |
 | CC-19 | 3     | Regroup the subsystems                                         | Open       |
 | CC-20 | 3     | Measure the boot cost of each subsystem                        | Open       |
 | CC-21 | 4     | Refactor the repository to the `core` conventions              | Done       |
 | CC-34 | 3     | No empty files, and an `EXAMPLES.md` in every source directory | Done       |
-| CC-22 | 4     | Load a subsystem after the kernel starts                       | Open       |
+| CC-22 | 4     | Load a subsystem after the kernel starts                       | Decided    |
 | CC-23 | 4     | `@webkrnl/server-core`: a handler for the wire protocol        | Open       |
 | CC-24 | 4     | Runtime bindings: Node, Workers, Bun, Deno                     | Open       |
 | CC-25 | 4     | UI adapters: React, Svelte, Angular                            | Open       |
@@ -80,23 +80,25 @@ A status has one of these values. **Open**: nobody answered the open questions y
 | CC-30 | 5     | Framework wrappers: Express, Nest, Next                        | Open       |
 | CC-31 | 5     | The scaffolder gets `--server` and `--platform`                | Open       |
 | CC-32 | 5     | A reference application: federated, multi-tenant, on AWS       | Open       |
+| CC-35 | 4     | Conformance rules for `core` and the major subsystems          | Open       |
 
 ### Priority order (2026-12-17)
 
 The owner set the first priority: **the code on the remote compiles, with no errors from `tsc`, ESLint, Prettier or Vitest.** Work starts with the items that make this true. The levels above say how big an item is. This list says when it starts.
 
-| Priority | Items                               | Why                                                                           |
-| -------- | ----------------------------------- | ----------------------------------------------------------------------------- |
-| 1        | CC-33, CC-08 (`core`), CC-07, CC-01 | They make the build green, so the restructure of `core` can go to the remote. |
-| 2        | CC-13                               | CI keeps the build green after the first commit.                              |
-| 3        | CC-21, CC-08 (the rest), CC-09      | The conventions across every package.                                         |
-| 4        | CC-11, CC-22, CC-16, CC-02, CC-18   | Kernel capabilities.                                                          |
-| 5        | CC-15, CC-17                        | Reachability and storage.                                                     |
-| 6        | CC-23, CC-24, CC-30, CC-20          | Server runtimes.                                                              |
-| 7        | CC-25, CC-31, CC-26, CC-19          | UI adapters, scaffolder and documentation.                                    |
-| 8        | CC-29, CC-32                        | Research and the reference application.                                       |
-| None     | CC-04, CC-10, CC-12, CC-14          | Waiting, on watch, suspended or deferred.                                     |
-| Done     | CC-01, CC-03, CC-05, CC-06          | No work remains.                                                              |
+| Priority   | Items                               | Why                                                                           |
+| ---------- | ----------------------------------- | ----------------------------------------------------------------------------- |
+| 1          | CC-33, CC-08 (`core`), CC-07, CC-01 | They make the build green, so the restructure of `core` can go to the remote. |
+| 2          | CC-13                               | CI keeps the build green after the first commit.                              |
+| 3          | CC-21, CC-08 (the rest), CC-09      | The conventions across every package.                                         |
+| 4          | CC-11, CC-22, CC-16, CC-02, CC-18   | Kernel capabilities.                                                          |
+| 5          | CC-15, CC-17                        | Reachability and storage.                                                     |
+| 6          | CC-23, CC-24, CC-30, CC-20          | Server runtimes.                                                              |
+| 7          | CC-25, CC-31, CC-26, CC-19          | UI adapters, scaffolder and documentation.                                    |
+| 8          | CC-29, CC-32                        | Research and the reference application.                                       |
+| Before 1.0 | CC-35                               | Conformance rules, just before the 1.0 release (owner, 2026-12-23).           |
+| None       | CC-04, CC-10, CC-12, CC-14          | Waiting, on watch, suspended or deferred.                                     |
+| Done       | CC-01, CC-03, CC-05, CC-06          | No work remains.                                                              |
 
 ### Decisions of the owner that apply to many items
 
@@ -195,8 +197,10 @@ The owner set the first priority: **the code on the remote compiles, with no err
   - The TSDoc of `IControlInterface` has a `@see` tag that points to the constructor. The examples and the templates use the constructor.
 - **Constraints:** A subsystem that returns a plain object still works.
 - **Depends on:** CC-16. The type parameter for the state keys belongs in the signature of the constructor, so design both together.
-- **Open questions:** What is the final name? Which other defaults must the constructor add (for example an empty `commands` object)? We suggest that it lives in `kernel.utils.ts`, next to `defineSubsystem`.
-- **Files:** `packages/core/src/shared/kernel/kernel.utils.ts`, `kernel.types.ts`, `packages/core/src/EXAMPLES.md`, `packages/create/templates/*`, `docs/ARCHITECTURE.md` §6.
+- **Owner answer (2026-12-23):** "Use the surrounding context and the requirements for the implementation to infer this. Use your own recommendations. It can always be amended later."
+- **Design (ARCHITECTURE §24.4):** The name is `createControlInterface(ctx, parts?)`. It follows the rule of the boundary types: `isControlInterface`, `assertControlInterface` and `createControlInterface`. It lives in `kernel.utils.ts`. The defaults: `commands` and `views` are `{}` when they are not given, and `views.state` is `ctx.state.readable` when the author gives none and the policy has a readable key. An invalid command or view throws `ValidationError`.
+- **Open questions:** None. The owner can amend the name and the defaults later.
+- **Files:** `packages/core/src/shared/kernel/kernel.utils.ts`, `kernel.types.ts`, `kernel.schema.ts`, `packages/core/src/EXAMPLES.md`, `packages/create/templates/*`, `docs/ARCHITECTURE.md` §6 and §24.4.
 
 ### CC-03: CI runs on pushes to the real branches
 
@@ -365,7 +369,8 @@ The owner set the first priority: **the code on the remote compiles, with no err
 - **Depends on:** CC-22 (load after boot) is a related change of the same file.
 - **Owner answer (2026-12-17):** Yes, our assumption is right. The application keeps its own record of the units that it turned off, turned on or suspended. The library does not persist this. The documentation says this clearly: the README of `@webkrnl/core`, `@webkrnl/platform` and the TSDoc of the option and of the handle methods.
 - **Open questions:** None.
-- **Files:** `packages/core/src/shared/kernel/*`, `packages/platform/src/platform.ts`, `docs/ARCHITECTURE.md` §3 and §7.
+- **Design (ARCHITECTURE §24.1):** A new status `DISABLED`, the kernel option `disabled`, and `disable` and `enable` on the handle. A centralized subsystem cannot be switched off (`CentralizedDisableError`). Its features can.
+- **Files:** `packages/core/src/shared/kernel/*`, `packages/platform/src/platform.ts`, `docs/ARCHITECTURE.md` §3, §4, §7 and §24.1.
 
 ### CC-12: `Symbol.dispose` and `Symbol.asyncDispose`
 
@@ -476,8 +481,17 @@ The owner set the first priority: **the code on the remote compiles, with no err
 - **Constraints:** The change touches the public types. Follow the rule of `contr.md`: public types have optional keys. A private type can use `T | undefined`.
 - **Depends on:** CC-02 (same code).
 - **Owner answer (2026-12-17):** A type parameter. The state keys that the policy exposes become a type parameter of the control (and of the constructor from CC-02). The runtime policy object stays, and the type parameter must agree with it. A helper or an `as const` literal can infer the type.
-- **Open questions:** What is the name and the shape of the parameter (a union of the key names, or the policy type itself)? How does the type check that the runtime policy and the type parameter agree?
-- **Files:** `packages/core/src/state/state.types.ts`, `packages/core/src/unit/unit.types.ts`, `packages/core/src/shared/kernel/kernel.types.ts`, `packages/platform/src/platform.ts`.
+- **Owner answer (2026-12-23):**
+  - Use a placeholder name for now. Make a list of names from coding conventions, related concepts of computer science and design or architecture patterns, and recommend one from the list. The list is [`CC-16-NAMES.md`](CC-16-NAMES.md). The placeholder is `TReadable`, which is also the recommendation.
+  - The shape is a union of key names.
+  - A unit that the kernel knows at construction (a feature `<unit>/<feature>` included) is value nullable: `C | undefined`. An unknown unit is property nullable: `property?: C`. A runtime check returns `value is <the control without undefined>`.
+- **Design (ARCHITECTURE §24.3):**
+  - The keys with `readable: true` are the type parameter `TReadable` of the state types. `ctx.state.readable` is `IView<Pick<S, TReadable>>`. `defineUnit` and `defineSubsystem` infer it from the policy.
+  - When an author gives the keys by hand, the type of the policy requires `readable: true` for each of them, or the code does not compile. A readable key that the parameter leaves out is only hidden from the type: a check in both directions made the parameter invariant, so a definition no longer fitted the general type that the kernel takes. `defineSubsystem` infers the exact keys. The default is `never`.
+  - `kernel.controls` has one property for each unit. A known unit (from the constructor, with its literal id) has `C | undefined`. A unit that the application declares for a later load has `?: C`.
+  - `isControlInterface(value)` returns `value is C`.
+- **Open questions:** The final name of the type parameter (see [`CC-16-NAMES.md`](CC-16-NAMES.md)).
+- **Files:** `packages/core/src/state/state.types.ts`, `packages/core/src/unit/unit.types.ts`, `packages/core/src/shared/kernel/kernel.types.ts`, `packages/platform/src/platform.ts`, the control types of every subsystem.
 
 ### CC-17: Storage backends that the caller supplies, and server backends
 
@@ -506,7 +520,7 @@ The owner set the first priority: **the code on the remote compiles, with no err
 ### CC-18: Extra features for the pre-made subsystems
 
 - **Source:** Issue 8.
-- **Status:** Open.
+- **Status:** Decided on 2026-12-23. The work is in M16.
 - **Summary:** The pre-made subsystems do not accept extra features. The owner wants to add a custom online feature inside Global State.
 - **Context:** `defineSubsystem` accepts `features?: readonly IUnitDefinition[]` (`packages/core/src/unit/unit.types.ts`, about line 305). `createGlobalState(options)` has no `features` option, and the other pre-made subsystems do not have one either. The notes app had to write a separate subsystem (`online-probe`) with its own scope, processor and worker.
 - **Required result:**
@@ -515,8 +529,10 @@ The owner set the first priority: **the code on the remote compiles, with no err
   - One documented example: the reachability probe of CC-15 as a feature of Global State.
 - **Constraints:** A custom feature must not break the dependency graph. The kernel checks cycles as before.
 - **Depends on:** Nothing. CC-15 uses it.
-- **Open questions:** Can a feature replace a built-in feature, or only add one? We recommend "add only" at first.
-- **Files:** `packages/*/src/<subsystem>.ts`, `packages/platform/src/platform.ts`, `docs/ARCHITECTURE.md` §3.1.
+- **Owner answer (2026-12-23):** "No, this is an error. It can extend it with additional processors, states or features or turn it off completely." (The owner wrote "CC-10". The answer belongs to this question, because CC-10 has no open question of this kind.) So a feature cannot replace a built-in feature. The application can add features, which bring their own processors and state, and it can switch a built-in feature off with CC-11.
+- **Design (ARCHITECTURE §24.5):** `withFeatures(definition, features)` in `@webkrnl/core`, and a `features` option in each `createX`. A feature with the id of a built-in feature throws `FeatureConflictError`. A feature reaches its parent through an optional dependency and `ctx.watch`.
+- **Open questions:** None.
+- **Files:** `packages/*/src/<subsystem>.ts`, `packages/core/src/shared/kernel/kernel.utils.ts`, `packages/platform/src/platform.ts`, `docs/ARCHITECTURE.md` §3.1 and §24.5.
 
 ### CC-19: Regroup the subsystems
 
@@ -648,7 +664,7 @@ The owner set the first priority: **the code on the remote compiles, with no err
 ### CC-22: Load a subsystem after the kernel starts
 
 - **Source:** Issue 7.
-- **Status:** Open.
+- **Status:** Decided on 2026-12-23. The work is in M16.
 - **Summary:** The kernel loads subsystems only in its constructor. The owner needs to load a subsystem later.
 - **Context:** `new Kernel(subsystems, options)` (`packages/core/src/shared/kernel/kernel.ts`) builds the `DependencyGraph`, the runtimes and the start order once. The public methods are `start`, `stop`, `changePage`, `settled`, `unit`, `scopeOf`, `subscribers` and `broadcast`. There is no method to add a subsystem. `createPlatform` accepts `units` in its options, but only at creation.
 - **Required result:**
@@ -658,8 +674,10 @@ The owner set the first priority: **the code on the remote compiles, with no err
   - `platform.load(unit)` on top of it. A test loads a subsystem after boot and proves the ordering.
 - **Constraints:** None from the owner.
 - **Depends on:** CC-11 (same code), CC-21 if it moves the kernel files.
-- **Open questions:** Can a loaded unit replace a running unit with the same id? We recommend no.
-- **Files:** `packages/core/src/shared/kernel/*`, `packages/core/src/unit/dependency.ts`, `packages/platform/src/platform.ts`, `docs/ARCHITECTURE.md` §3.3 and §7.
+- **Owner answer (2026-12-23):** No. A loaded unit cannot replace a running unit with the same id.
+- **Design (ARCHITECTURE §24.2):** The load throws `DuplicateUnitError` for an id that the kernel has, whatever its status. Unload first to replace a subsystem. One change from the required result above: a missing required dependency does not fail the load. The unit waits for it, as at construction, because the constructor and `load` must behave the same.
+- **Open questions:** None.
+- **Files:** `packages/core/src/shared/kernel/*`, `packages/core/src/unit/unit.ts`, `packages/platform/src/platform.ts`, `docs/ARCHITECTURE.md` §3.3, §7 and §24.2.
 
 ### CC-23: `@webkrnl/server-core`: a handler for the wire protocol
 
@@ -798,6 +816,31 @@ The owner set the first priority: **the code on the remote compiles, with no err
 - **Depends on:** CC-23, CC-24, CC-30, CC-31, CC-17.
 - **Open questions:** Which AWS tool (CDK, SST, Terraform)? Is the app part of this repository?
 - **Files:** a new folder.
+
+### CC-35: Conformance rules for `core` and the major subsystems
+
+- **Source:** Request (2026-12-23): "We need general conformance rules (like testing procedures and design patterns) for `core` and the major subsystems just before release of 1.0. These will help with independent verification and strengthen external testing."
+- **Status:** Open. The work is in M21, just before the 1.0 release.
+- **Summary:** Written rules, with a test procedure for each rule, that say what a conforming kernel, unit and subsystem does. A team that did not write the code can then check a build, a fork or its own subsystem against the rules. Suites that a third party can run carry out the procedures.
+- **Context:**
+  - The project has conformance tests only for the wire: the fixtures of the envelope schema (`packages/core/test/wire-fixtures.spec.ts`), and the runner `@webkrnl/realtime/conformance`, which a server team runs against its own server (ARCHITECTURE §20.3).
+  - The rules for units are prose in ARCHITECTURE §3 to §11 and §24. Each package tests its own behavior in `test/`. No document lists the rules with an id, and no suite runs them against any unit.
+  - The milestone gates (M1 to M16) prove each capability once. They do not give a third party a way to repeat the proof.
+  - The skill of the conventions and `pnpm check:*` check the structure of the source, not the behavior.
+- **Required result:**
+  1. `docs/CONFORMANCE.md`. Each rule has an id (for example `KRN-01`), a level (must or should), the text of the rule, the ARCHITECTURE section that it comes from, and a test procedure: the setup, the steps and the expected result.
+  2. Rule groups for `core`: the lifecycle and its statuses, state and views (the identity of a snapshot, batches, serialization), the control interface, dependencies and late binding, load, unload and switch-off (§24), packets and scopes (the send rule, the trail), processors and hosts (failover, budgets), persistence (versions, restore) and the sign-out wipe (§5.1).
+  3. Rule groups for the major subsystems. We propose the centralized ones (Global State, Queue, Notification Center), and Storage, Crypto, Network, Auth, Sync and Realtime.
+  4. Design patterns: a short catalogue of the patterns that a conforming subsystem uses. Examples: the definition with `defineSubsystem`, `createControlInterface`, late binding with `ctx.watch`, `watchSignOut`, the I/O in `*.io.ts`, typed errors and the boundary validators. Each pattern says when to use it, and it shows one anti-pattern.
+  5. Suites that a third party can run: `runUnitConformance(definition, options)` for any unit, and one suite for each major subsystem. They use `@webkrnl/core/testing`. They report each rule id with pass, fail or skip.
+  6. Traceability: each rule has at least one test. A script fails when a rule id has no test.
+- **Constraints:** A rule that does not need a browser runs in Node. A rule that needs a browser says so. Follow the conventions of the skill.
+- **Depends on:** M16 (the kernel API is final for 1.0), CC-17 (the contract of the storage backends), CC-13 (CI runs the suites).
+- **Open questions:**
+  - Which subsystems are "major"? We propose the list in item 3.
+  - Where do the suites ship: one entry point in each package (`@webkrnl/<name>/conformance`, as Realtime does now), or one package (`@webkrnl/conformance`)? We recommend one entry point in each package, so that a suite has the same version as its package.
+  - Which words give the level of a rule? We propose "must" and "should" in lower case, with the meaning of RFC 2119, so that the text stays in plain English.
+- **Files:** a new `docs/CONFORMANCE.md`, `packages/core/src/conformance/` (new), `packages/<major>/src/conformance/` (new), `scripts/` (the traceability check), `.github/workflows/ci.yml`.
 
 ---
 

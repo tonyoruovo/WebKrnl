@@ -111,6 +111,7 @@ The kernel (`@webkrnl/core`) registers subsystem definitions, validates the depe
 - A unit whose required dependency is not met stays `UNINITIALIZED` and reports what it is `waitingFor`. It starts as soon as the dependency is met (§7.1).
 - A unit with `features` reports `DEGRADED` while any feature is not running.
 - `@webkrnl/core/testing` provides an in-memory platform with an in-memory router, for tests that boot real units without browser APIs.
+- After the start, the kernel can load and unload a subsystem, and switch a unit off and on (M16, §24.1 and §24.2).
 
 ---
 
@@ -135,6 +136,7 @@ One state machine applies to every unit. It replaces `PlatformManagerExecutionSt
 ```
 
 - **DEGRADED** means "serving, with some features off". It is the normal result of a feature failure.
+- **DISABLED** (M16, §24.1) means "off on purpose". `disable` moves a unit to it from any status except `DESTROYING` and `DESTROYED`. `enable` moves it back to `UNINITIALIZED`. A disabled feature does not make its parent `DEGRADED`.
 - **SUSPENDED** covers bfcache (`pagehide` with `persisted`), hidden tabs, and platform back-pressure. Processors stop taking work. State is kept.
 - **Renew** (M10, §22.1): a running or suspended Page-scope unit goes back to `INITIALIZING` when the path changes. It is torn down first, and its state starts again from the initial value.
 - Centralized subsystems never enter `DESTROYING` on request. Only platform shutdown destroys them.
@@ -148,6 +150,7 @@ One state machine applies to every unit. It replaces `PlatformManagerExecutionSt
 - **Serializable:** state must survive `structuredClone`. No functions, symbols, DOM nodes, or class instances that lose their prototype.
 - **Exposure policy:** each state key is declared `private`, `readable` (through the control interface), or `persisted` (the kernel saves the persisted keys after each change of them, once for the changes of one task, and again at destroy). A key can be both `readable` and `persisted`.
 - **Restoration:** initializers fill state from defaults, then from persisted state when a compatible schema version exists. Volatile keys (pending work, status, timestamps) are never restored.
+- **Types:** the readable keys are a type parameter of the cell, so the readable view has no optional key for a readable key (M16, §24.3).
 
 ```ts
 interface StateCell<S> {
@@ -203,6 +206,8 @@ The control interface has two parts:
 - **Views:** read-only projections of `readable` state.
 
 Callers never receive a mutable reference to state.
+
+The constructor `createControlInterface(ctx, parts)` builds a control interface. It adds the defaults, for example `views.state` when the policy has a readable key (M16, §24.4).
 
 ### 6.1 Observable views
 
@@ -1132,3 +1137,90 @@ A module can have these files. Create a file only when the module needs it. Do n
 ### 23.4 Open points
 
 The decisions and their state are in [`proposals/CHANGE-CATEGORIES.md`](proposals/CHANGE-CATEGORIES.md) and in the `conflicts.md` file of the skill. The owner decided on 2026-12-23 that a runtime file with a descriptive name becomes a module folder with role files: `storage/src/coordinator.ts` is now `storage/src/coordinator/coordinator.ts`. `pnpm check:structure` checks the names.
+
+---
+
+## 24. Kernel capabilities (M16)
+
+This section is the amendment for M16: CC-11, CC-22, CC-16, CC-02 and CC-18 of [`proposals/CHANGE-CATEGORIES.md`](proposals/CHANGE-CATEGORIES.md). It was written before the code. It changes §3.3, §4, §5, §6 and §7.
+
+### 24.1 Switch a unit off and on (CC-11)
+
+- **Status.** A new lifecycle status, `DISABLED`, means "off on purpose". It is not a failure. A unit leaves it only with `enable`.
+- **By option.** The kernel option `disabled` lists full ids (`'sync'`, `'realtime/global'`). The kernel does not start these units. An id that no unit has yet applies to a unit that loads later (§24.2).
+- **At run time.** `kernel.unit(id).disable(reason?)` tears the unit down, saves its persisted state, and moves it to `DISABLED`. `enable()` moves it to `UNINITIALIZED` and starts it, when the kernel runs. `restart` has no effect on a disabled unit.
+- **Dependents.** The existing rules of §7.1 apply, because a disabled unit does not run:
+  - A running unit that requires it is suspended with the reason `Waiting for <id>.`, and it resumes when the unit runs again.
+  - A unit that needs it optionally keeps running. `ctx.watch` gives it `undefined`, so it goes to late binding (§7.2).
+- **Features.** A disabled feature does not make its parent `DEGRADED`, and it is not in `offFeatures`. When a parent is disabled, its features stop with the parent, as in a teardown (§3.2). A feature that is disabled by itself stays disabled when its parent starts again.
+- **Centralized subsystems.** Global State, the Queue and the Notification Center carry the platform state and the packets. `disable` on a centralized subsystem throws `CentralizedDisableError`, and so does the option. Their features can be disabled.
+- **No record in the library.** The application keeps its own record of the units that it switched off, switched on or suspended. The kernel does not persist it. On the next boot, the application gives the list again in `disabled`.
+
+### 24.2 Load and unload a subsystem after the start (CC-22)
+
+- **Load.** `kernel.load(definition)` registers a subsystem and its features. It returns the handle of the subsystem. When the kernel runs, the subsystem starts at once. Before `start`, it starts with the boot.
+- **Checks before any change.** The kernel checks the new units with the same rules as the constructor: the ids, the processors, the rule of the centralized subsystems, and the cycles of the graph. If a check fails, the load throws and the kernel stays unchanged.
+- **No replacement.** A loaded unit cannot replace a unit with the same id, whatever the status of that unit (owner decision, 2026-12-23). The load throws `DuplicateUnitError`. To replace a subsystem, unload it first.
+- **Missing dependencies.** A loaded unit with a required dependency that the kernel does not have waits (`waitingFor`), as at construction. It starts when the dependency loads. This differs from the first draft of CC-22, which failed the load: the constructor already accepts a missing dependency, and the two must behave the same.
+- **Late binding.** A unit that waits for, or watches, a loaded subsystem binds when it starts (§7.2). The scope rules (§11) and the sign-out wipe (§5.1) apply to a loaded unit as to any other.
+- **Unload.** `kernel.unload(id)` destroys a subsystem and its features and removes them from the kernel. The id is then free for a new load. A running unit that required it is suspended with `Waiting for <id>.` Only a subsystem can be unloaded: disable a feature instead. A centralized subsystem cannot be unloaded (`CentralizedDestroyError`).
+- **After stop.** `load` throws `KernelStoppedError` after `stop`.
+
+### 24.3 Precise control types (CC-16)
+
+**Readable keys.** A type parameter holds the union of the names of the keys that the policy marks `readable: true`. Its name is `TReadable`, a placeholder until the owner chooses from [`proposals/CC-16-NAMES.md`](proposals/CC-16-NAMES.md).
+
+- `ctx.state.readable` has the type `IView<Pick<S, TReadable>>`. A readable key is never optional, and a private key is not in the type.
+- `defineUnit` and `defineSubsystem` infer `TReadable` from the policy literal. A policy that is a separate constant needs `as const`, or the helper type `TReadableKeys<typeof policy>`.
+- An author who writes the types by hand gives the keys: `ISubsystemDefinition<IData, IControl, 'records' | 'categories'>`. The type of the policy then checks that the runtime policy agrees: each key in `TReadable` must have `readable: true`, or the code does not compile. So the type never shows a key that the view does not have.
+- A readable key that `TReadable` leaves out is only hidden from the type. The check is one-way on purpose. A check in both directions makes `TReadable` invariant, and then a definition with readable keys no longer fits the general `ISubsystemDefinition` that the kernel takes (found on 2026-12-23 with `tsc`). `defineSubsystem` infers the exact keys, so the two agree in both directions there.
+- A subsystem package declares the type of its control with the precise view, for example `IView<IConsentData>`. The compiler checks it against the view that `defineSubsystem` infers. This check found one unit (the Global feature of Realtime) whose view had no readable key in its type.
+- The default of `TReadable` is `never`: without it, no key is readable. This matches §5, where a key is private when the policy does not mark it.
+- The cell also has `readableKeys`, the list of the readable keys at run time.
+
+**Known and unknown units.** The type of a control interface depends on what the kernel knows when it is constructed (owner decision, 2026-12-23):
+
+- A **known** unit is in the list that the constructor receives, or it is a feature of such a unit (`'storage/idb'`). Its control is **value nullable**: the property always exists, and its value is `C | undefined`. The value is `undefined` while the unit does not run.
+- An **unknown** unit is one that the kernel did not get at construction, for example a subsystem that `load` adds later. Its control is **property nullable**: `cart?: ICartControl`. The property exists only while the unit is loaded.
+- `kernel.controls` is an object with one property for each unit. Its type is `TKernelControls<TKnown, TOptional>`. The kernel infers `TKnown` from the definitions, with their literal ids. The application declares `TOptional`, the units that it can load later, as the second type parameter of the kernel.
+- `IUnitDefinition` and `ISubsystemDefinition` have a fourth type parameter, `TId`, the literal id. Each `createX` of a pre-made subsystem returns its literal id, so `new Kernel([createConsent()])` knows `consent`. `platform.controls` knows every subsystem of the catalogue and the units of `options.units`.
+- `kernel.unit(id)` has the precise type of the control for a known id. For any other id, the caller gives the type, as before.
+- The runtime check is `isControlInterface(value)`. It returns `value is C`, so it removes `undefined` from a known control and from an optional one. `assertControlInterface` throws `ValidationError`.
+
+```ts
+const kernel = new Kernel([counter, storage]);
+const control = kernel.controls.counter; // TCounterControl | undefined
+if (isControlInterface(control)) control.commands.increment();
+```
+
+### 24.4 The constructor for control interfaces (CC-02)
+
+- **Name.** `createControlInterface(ctx, parts?)`, in `kernel.utils.ts` next to `defineSubsystem`. The name follows the rule of the boundary types (§23.2): `isControlInterface`, `assertControlInterface` and `createControlInterface`.
+- **Defaults.**
+  1. `commands` is `{}` when it is not given.
+  2. `views` is `{}` when it is not given.
+  3. When the author gives no `views.state` and the policy has at least one readable key, `views.state` is `ctx.state.readable`.
+  4. When the author gives `views.state`, the constructor keeps it.
+  5. When the policy has no readable key, the constructor adds no `state` view.
+- **Checks.** The constructor calls `assertControlInterface`: each command is a function, and each view has `getSnapshot` and `subscribe`. An invalid part throws `ValidationError`.
+- **Types.** The result has the precise types of the commands and the views, and `views.state` has the type `IView<Pick<S, TReadable>>` (§24.3).
+- **The kernel does not change.** A unit that returns a plain object from `control(ctx)` still works. The TSDoc of `IControlInterface` points to the constructor with `@see`. The examples and the templates use it.
+
+```ts
+control: (ctx) => createControlInterface(ctx, {
+  commands: { increment: () => ctx.state.update((s) => void s.count++) },
+}), // views.state is ctx.state.readable
+```
+
+### 24.5 Extra features for the pre-made subsystems (CC-18)
+
+- **Add only.** The application can add features to a pre-made subsystem. A feature with the id of a built-in feature is an error (owner decision, 2026-12-23): `FeatureConflictError`. To remove a built-in feature, disable it (§24.1).
+- **What a feature can bring.** A feature is a unit, so it brings its own state, its own processors and its own features (§3). This is how an application extends a subsystem with processors and state.
+- **How.** Each `createX` function of a subsystem takes a `features` option. `withFeatures(definition, features)` of `@webkrnl/core` adds features to any subsystem definition, and the `createX` functions use it.
+- **The parent.** A feature reads the state of its parent through the views of the parent, and it changes that state only through the commands of the parent (§5: only the owner changes its state). To get the control of the parent, the feature declares the parent as an optional dependency and uses `ctx.watch`. The parent builds its control after its features start, so the control is there when the parent runs.
+- **The graph.** The kernel checks the cycles as before (§7.1). A custom feature cannot break the dependency graph.
+- **The example.** The reachability probe of CC-15 is a feature of Global State (M17). M16 ships a smaller example of the same pattern.
+
+### 24.6 The gate
+
+A Node test boots the kernel, loads a subsystem, switches a unit off and on, and unloads it. The order of the dependents is correct each time. A type test shows that a readable view has no optional field for an exposed key, and that a known control is `C | undefined`.
