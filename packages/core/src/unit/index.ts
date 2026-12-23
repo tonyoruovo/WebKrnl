@@ -8,7 +8,13 @@
  */
 
 export { defineUnit, DependencyGraph, LateBinding, Lifecycle } from './unit';
-export { RUNNING_STATUSES, TRANSITIONS, UNIT_STATUSES } from './unit.const';
+export {
+  DEPENDENCY_KIND,
+  RUNNING_STATUSES,
+  TRANSITIONS,
+  UNIT_STATUS,
+  UNIT_STATUSES,
+} from './unit.const';
 export { DependencyCycleError, IllegalTransitionError, UnitUnavailableError } from './unit.error';
 export {
   canTransition,

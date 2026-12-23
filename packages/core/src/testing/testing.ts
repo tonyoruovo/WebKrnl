@@ -6,7 +6,9 @@
  */
 
 import type { IPacketEnvelope } from '../packet/packet.types';
+import { SCOPE } from '../scope/scope.const';
 import { Kernel, directRouter } from '../shared/kernel/kernel';
+import { SUBSYSTEM_KIND } from '../shared/kernel/kernel.const';
 import type { IKernelOptions, ISubsystemDefinition } from '../shared/kernel/kernel.types';
 import type { IPersistedState } from '../state/state.types';
 
@@ -190,8 +192,8 @@ export function createTestAuth(): ITestAuth {
   let update: ((next: Data) => void) | null = null;
   const unit: ISubsystemDefinition = {
     id: 'auth',
-    scope: 'tab',
-    kind: 'featurized',
+    scope: SCOPE.TAB,
+    kind: SUBSYSTEM_KIND.FEATURIZED,
     state: {
       initial: { status: 'UNAUTHENTICATED', user: null } as Data,
       policy: { status: { readable: true }, user: { readable: true } },

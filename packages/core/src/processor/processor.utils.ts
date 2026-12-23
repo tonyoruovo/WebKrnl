@@ -1,7 +1,9 @@
+import { DOM_EVENT } from '../shared/const';
 import type { TFunction } from '../shared/types';
 import { RpcEndpoint } from '../transport';
 import type { IPortLike } from '../transport/transport.types';
 
+import { HOST_KIND, ANONYMOUS_FUNCTION_NAME } from './processor.const';
 import { PortableFunctionError } from './processor.error';
 import { canEvaluate, isPortableFunction } from './processor.schema';
 import type {
@@ -31,7 +33,7 @@ function expression(fn: TAnyFunction): string {
   const source = Function.prototype.toString.call(fn).trim();
   if (/\{\s*\[native code\]\s*\}$/.test(source)) {
     throw new PortableFunctionError(
-      `"${fn.name || 'anonymous'}" is a native or bound function and cannot be made portable.`,
+      `"${fn.name || ANONYMOUS_FUNCTION_NAME}" is a native or bound function and cannot be made portable.`,
     );
   }
   if (/^class\b/.test(source)) {
@@ -50,7 +52,7 @@ function expression(fn: TAnyFunction): string {
     return `${isAsync}function${star ? '*' : ''} ${rest}`;
   }
   throw new PortableFunctionError(
-    `The source of "${fn.name || 'anonymous'}" is not a function expression.`,
+    `The source of "${fn.name || ANONYMOUS_FUNCTION_NAME}" is not a function expression.`,
   );
 }
 
@@ -138,14 +140,14 @@ export function fromPortable<T = unknown>(value: unknown): T {
     if (original) return original as T;
     if (!canEvaluate()) {
       throw new PortableFunctionError(
-        `Cannot rebuild "${value.name || 'anonymous'}": this realm does not allow eval (Content Security Policy).`,
+        `Cannot rebuild "${value.name || ANONYMOUS_FUNCTION_NAME}": this realm does not allow eval (Content Security Policy).`,
       );
     }
     try {
       return new Function(`"use strict"; return (${value.source});`)() as T;
     } catch (error) {
       throw new PortableFunctionError(
-        `Cannot rebuild "${value.name || 'anonymous'}": ${(error as Error).message}`,
+        `Cannot rebuild "${value.name || ANONYMOUS_FUNCTION_NAME}": ${(error as Error).message}`,
       );
     }
   }
@@ -380,7 +382,7 @@ export function serveProcessor<In, Out>(
   const scope = options.scope ?? (globalThis as unknown as TWorkerScopeLike);
   const scheduler = createScheduler();
   const isShared = 'onconnect' in scope;
-  const kind: THostKind = isShared ? 'shared' : 'dedicated';
+  const kind: THostKind = isShared ? HOST_KIND.SHARED : HOST_KIND.DEDICATED;
   const endpoints = new Set<RpcEndpoint>();
 
   // One processor scope per worker; posts go to every connected tab.
@@ -418,6 +420,8 @@ export function serveProcessor<In, Out>(
   };
 
   if (isShared)
-    scope.addEventListener('connect', (event) => serve(event.ports[0] as unknown as IPortLike));
+    scope.addEventListener(DOM_EVENT.CONNECT, (event) =>
+      serve(event.ports[0] as unknown as IPortLike),
+    );
   else serve(scope);
 }

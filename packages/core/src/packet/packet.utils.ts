@@ -1,7 +1,7 @@
 import type { TScope } from '../scope/scope.types';
 import type { TArray, TIdFactory } from '../shared/types';
 
-import { DEFAULT_TRAIL_LIMITS, EMPTY_TRAIL } from './packet.const';
+import { DEFAULT_TRAIL_LIMITS, EMPTY_TRAIL, IMPORTANCE, LOG_LEVEL } from './packet.const';
 import type {
   IFingerprint,
   IFingerprintTrail,
@@ -105,7 +105,7 @@ export function makeFingerprint(
     subsystemId,
     componentId: options.componentId ?? null,
     counter: options.counter ?? null,
-    level: options.level ?? 'INFO',
+    level: options.level ?? LOG_LEVEL.INFO,
     message: options.message ?? null,
   };
 }
@@ -175,7 +175,7 @@ export function createEnvelope<P>(
     eventId: draft.eventId,
     actionName: draft.actionName ?? draft.eventId,
     payload: draft.payload,
-    importance: draft.importance ?? 'MEDIUM',
+    importance: draft.importance ?? IMPORTANCE.MEDIUM,
     metadata,
     fingerprints: EMPTY_TRAIL,
   };

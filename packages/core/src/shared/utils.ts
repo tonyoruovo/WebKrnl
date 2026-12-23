@@ -3,6 +3,7 @@
 import type {
   IBackoffOptions,
   TArray,
+  TNamedValues,
   TFunction,
   TItemOf,
   TRequireProps,
@@ -722,6 +723,50 @@ export async function toPromiseOutcome<T, TErrors extends unknown[] = []>(
     throw error;
   }
   return await promise.then((data) => Object.freeze([undefined, data] as const)).catch(thisError);
+}
+
+/**
+ * @summary Makes a frozen object that names each value of a list (C-06).
+ * @description
+ * A value list is a frozen `as const` tuple (CC-08). When code uses one value
+ * of the list in many places, it reads the value by name from this object:
+ * `CIRCUIT_STATUS.HALF_OPEN` in place of `'half-open'`. The name is the value
+ * in upper case, with `_` in place of `-`, `.`, `:`, `/` and spaces
+ * ({@linkcode TConstantName}). The object is frozen, and its type is read-only.
+ * @example
+ * Example 1: The statuses of a breaker
+ * ```ts
+ * const CIRCUIT_STATUS = namedValues(['closed', 'open', 'half-open'] as const);
+ * CIRCUIT_STATUS.HALF_OPEN; // 'half-open'
+ * ```
+ * @example
+ * Example 2: A comparison that TypeScript narrows
+ * ```ts
+ * if (state.status === CIRCUIT_STATUS.OPEN) return false;
+ * ```
+ * @template T The tuple of values.
+ * @param {T} values The values, each with letters, digits, `_`, `-`, `.`, `:`, `/` or spaces.
+ * @returns {TNamedValues<T>} The frozen object, from name to value.
+ * @throws {TypeError} When a value has another character, or two values get the same name.
+ * @public
+ */
+export function namedValues<const T extends readonly string[]>(values: T): TNamedValues<T> {
+  const named: Record<string, string> = {};
+  for (const value of values) {
+    if (!/^[A-Za-z0-9_\-.:/ ]+$/.test(value)) {
+      throw new TypeError(
+        `namedValues: "${value}" has a character that a constant name cannot hold.`,
+      );
+    }
+    const name = value.replace(/[-.:/ ]/g, '_').toUpperCase();
+    if (name in named) {
+      throw new TypeError(
+        `namedValues: "${value}" and "${named[name]}" both get the name ${name}.`,
+      );
+    }
+    named[name] = value;
+  }
+  return Object.freeze(named) as TNamedValues<T>;
 }
 
 /**

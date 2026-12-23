@@ -1,4 +1,5 @@
 export * from './kernel';
+export { CIRCUIT_STATUS } from './const';
 export { after, every, sleep } from './io';
 export {
   equalsAllProps,
@@ -28,6 +29,7 @@ export {
   deepFreeze,
   defaultSorter,
   defaultValue,
+  namedValues,
   omit,
   pick,
   requireProps,

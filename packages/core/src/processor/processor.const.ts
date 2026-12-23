@@ -1,3 +1,5 @@
+import { namedValues } from '../shared/utils';
+
 import type { IHeartbeatOptions } from './processor.types';
 
 /**
@@ -34,6 +36,20 @@ export const PROCESSOR_JOBS = Object.freeze(['sink', 'scheduler', 'notifier'] as
 export const HOST_KINDS = Object.freeze(['shared', 'dedicated', 'virtual'] as const);
 
 /**
+ * @summary The values of `HOST_KINDS`, by name (C-06).
+ * @description Code reads a value by its name, for example `HOST_KIND.SHARED`,
+ * in place of the string. The object is frozen.
+ * @example
+ * Reading a value by name
+ * ```ts
+ * hosts: [HOST_KIND.DEDICATED, HOST_KIND.VIRTUAL],
+ * ```
+ * @constant
+ * @public
+ */
+export const HOST_KIND = namedValues(HOST_KINDS);
+
+/**
  * @summary The default shared-host heartbeat: a ping every 5 s, answered within 2 s.
  * @constant
  * @public
@@ -64,3 +80,10 @@ export const TASK_PRIORITIES = Object.freeze([
  * @internal
  */
 export const SCHEDULER_KINDS = Object.freeze(['postTask', 'message-channel', 'timeout'] as const);
+
+/**
+ * @summary The name that an error message shows for a function without a name.
+ * @constant
+ * @internal
+ */
+export const ANONYMOUS_FUNCTION_NAME = 'anonymous';

@@ -1,4 +1,5 @@
 import type { IPacketEnvelope } from '../packet/packet.types';
+import { DOM_EVENT } from '../shared/const';
 
 import { WIRE_PROTOCOL_VERSION } from './scope.const';
 import { WireProtocolError } from './scope.error';
@@ -90,8 +91,8 @@ export function createBrowserRouteSource(
   const attach = (): (() => void) => {
     if (win.navigation) {
       const navigation = win.navigation;
-      navigation.addEventListener('navigatesuccess', check);
-      return () => navigation.removeEventListener('navigatesuccess', check);
+      navigation.addEventListener(DOM_EVENT.NAVIGATESUCCESS, check);
+      return () => navigation.removeEventListener(DOM_EVENT.NAVIGATESUCCESS, check);
     }
     const history = win.history;
     const { pushState, replaceState } = history;
@@ -103,11 +104,11 @@ export function createBrowserRouteSource(
       replaceState.apply(this, args);
       check();
     };
-    win.addEventListener('popstate', check);
+    win.addEventListener(DOM_EVENT.POPSTATE, check);
     return () => {
       history.pushState = pushState;
       history.replaceState = replaceState;
-      win.removeEventListener('popstate', check);
+      win.removeEventListener(DOM_EVENT.POPSTATE, check);
     };
   };
 

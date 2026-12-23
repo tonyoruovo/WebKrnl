@@ -53,13 +53,14 @@
  * @author MathAid
  */
 
+import { DOM_EVENT } from '../shared/const';
 import { every } from '../shared/io';
 import { createStore } from '../state';
 import type { IView } from '../state/state.types';
 import { RpcEndpoint, RpcTimeoutError } from '../transport';
 import type { IPortLike } from '../transport/transport.types';
 
-import { DEFAULT_HEARTBEAT } from './processor.const';
+import { DEFAULT_HEARTBEAT, HOST_KIND } from './processor.const';
 import { HostFailureError, ProcessorStartError } from './processor.error';
 import { deviceCores } from './processor.io';
 import { validateProcessorDef } from './processor.schema';
@@ -159,11 +160,11 @@ export class WorkerBudget {
    * @returns {(() => void) | null} A function that releases the slot (safe to call twice), or `null` when the budget is used up.
    */
   tryAcquire(kind: Exclude<THostKind, 'virtual'>, key: string): (() => void) | null {
-    if (kind === 'shared' && this.#shared.has(key)) {
+    if (kind === HOST_KIND.SHARED && this.#shared.has(key)) {
       this.#shared.set(key, this.#shared.get(key)! + 1);
     } else if (this.used >= this.limit) {
       return null;
-    } else if (kind === 'shared') {
+    } else if (kind === HOST_KIND.SHARED) {
       this.#shared.set(key, 1);
     } else {
       this.#dedicated += 1;
@@ -173,7 +174,7 @@ export class WorkerBudget {
     return () => {
       if (released) return;
       released = true;
-      if (kind === 'dedicated') {
+      if (kind === HOST_KIND.DEDICATED) {
         this.#dedicated -= 1;
         return;
       }
@@ -251,7 +252,9 @@ export class VirtualHost<In, Out> implements IHost<In, Out> {
     sliceBudgetMs: number,
     private readonly config?: unknown,
   ) {
-    this.#scope = createSliceScope('virtual', scheduler, sliceBudgetMs, (m) => this.#posts.emit(m));
+    this.#scope = createSliceScope(HOST_KIND.VIRTUAL, scheduler, sliceBudgetMs, (m) =>
+      this.#posts.emit(m),
+    );
   }
 
   /**
@@ -371,7 +374,7 @@ export class WorkerHost<In, Out> implements IHost<In, Out> {
    * @throws {HostFailureError} `unavailable`, `error` or `handshake-timeout`.
    */
   async start(): Promise<void> {
-    const constructorName = this.kind === 'dedicated' ? 'Worker' : 'SharedWorker';
+    const constructorName = this.kind === HOST_KIND.DEDICATED ? 'Worker' : 'SharedWorker';
     if (typeof (globalThis as Record<string, unknown>)[constructorName] !== 'function') {
       throw new HostFailureError(
         this.kind,
@@ -388,16 +391,16 @@ export class WorkerHost<In, Out> implements IHost<In, Out> {
       });
     }
     this.#worker = worker;
-    const port = (this.kind === 'dedicated'
+    const port = (this.kind === HOST_KIND.DEDICATED
       ? worker
       : (worker as SharedWorker).port) as unknown as IPortLike;
 
-    worker.addEventListener('error', (event) => {
+    worker.addEventListener(DOM_EVENT.ERROR, (event) => {
       // The host handles it by failing over, so the page does not report it as uncaught.
       event.preventDefault();
       this.#fail('error', (event as ErrorEvent).message || 'The worker reported an error.');
     });
-    port.addEventListener('messageerror', () =>
+    port.addEventListener(DOM_EVENT.MESSAGEERROR, () =>
       this.#fail('error', 'A message could not be deserialized.'),
     );
 
@@ -430,7 +433,7 @@ export class WorkerHost<In, Out> implements IHost<In, Out> {
 
     const heartbeat =
       this.options.heartbeat === undefined
-        ? this.kind === 'shared'
+        ? this.kind === HOST_KIND.SHARED
           ? DEFAULT_HEARTBEAT
           : false
         : this.options.heartbeat;
@@ -680,7 +683,7 @@ export class ProcessorRunner<In = unknown, Out = unknown> implements IProcessorH
     for (let index = first; index < hosts.length; index++) {
       const kind = hosts[index];
       let release: (() => void) | null = null;
-      if (kind !== 'virtual') {
+      if (kind !== HOST_KIND.VIRTUAL) {
         release = this.#budget.tryAcquire(kind, `${kind}:${this.id}`);
         if (!release) {
           this.#record(new HostFailureError(kind, 'budget', 'The worker budget is used up.'));
@@ -791,7 +794,7 @@ export function createHost<In, Out>(
     readonly handshakeTimeoutMs?: number;
   },
 ): IHost<In, Out> {
-  if (kind === 'virtual')
+  if (kind === HOST_KIND.VIRTUAL)
     return new VirtualHost(def.load, context.scheduler, context.sliceBudgetMs, def.config);
   return new WorkerHost(kind, def[kind]!, {
     processorId: def.id,

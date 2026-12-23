@@ -5,7 +5,7 @@
  */
 
 export { CorrelationRegistry, Packet } from './packet';
-export { DEFAULT_TRAIL_LIMITS, EMPTY_TRAIL } from './packet.const';
+export { DEFAULT_TRAIL_LIMITS, EMPTY_TRAIL, IMPORTANCE, LOG_LEVEL } from './packet.const';
 export { PacketExpiredError, PayloadConsumedError } from './packet.error';
 export type {
   IFingerprint,

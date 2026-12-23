@@ -8,6 +8,7 @@
  * @author MathAid
  */
 
+import { DOM_EVENT } from './const';
 import type { ITimerOptions } from './types';
 
 /**
@@ -100,10 +101,10 @@ export function sleep(ms: number, signal?: AbortSignal): Promise<void> {
       reject(signal?.reason);
     };
     const timer = setTimeout(() => {
-      signal?.removeEventListener('abort', onAbort);
+      signal?.removeEventListener(DOM_EVENT.ABORT, onAbort);
       resolve();
     }, ms);
-    signal?.addEventListener('abort', onAbort, { once: true });
+    signal?.addEventListener(DOM_EVENT.ABORT, onAbort, { once: true });
   });
 }
 

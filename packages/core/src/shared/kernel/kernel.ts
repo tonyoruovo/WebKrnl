@@ -61,6 +61,7 @@ import type {
 } from '../../packet/packet.types';
 import { ProcessorRunner, validateProcessorDef } from '../../processor';
 import { assertSendAllowed, createBrowserRouteSource } from '../../scope';
+import { SCOPE } from '../../scope/scope.const';
 import type { IRouteSource, TScope } from '../../scope/scope.types';
 import { createStateCell, createStore } from '../../state';
 import type { IStateCell, IView } from '../../state/state.types';
@@ -71,6 +72,7 @@ import {
   isRunningStatus,
   UnitUnavailableError,
 } from '../../unit';
+import { UNIT_STATUS } from '../../unit/unit.const';
 import type {
   IDependencyNode,
   ILifecycleSnapshot,
@@ -78,16 +80,19 @@ import type {
   TDisposer,
   TUnitStatus,
 } from '../../unit/unit.types';
+import { DOM_EVENT } from '../const';
 import { after, hasBrowserHistory } from '../io';
 import type { TIdFactory } from '../types';
 import { secureRandom } from '../utils';
 
+import { SUBSYSTEM_KIND } from './kernel.const';
 import type {
   IControlInterface,
   IKernelOptions,
   IPacketRouter,
   IRuntimeHost,
   ISubsystemDefinition,
+  TSubsystemKind,
   IUnitContext,
   IUnitHandle,
 } from './kernel.types';
@@ -203,10 +208,14 @@ export class Kernel {
 
     // Centralized subsystems are infrastructure: they may only require each other.
     for (const runtime of this.#roots) {
-      if (runtime.subsystem.kind !== 'centralized') continue;
+      if (runtime.subsystem.kind !== SUBSYSTEM_KIND.CENTRALIZED) continue;
       for (const dependency of runtime.definition.requires ?? []) {
         const target = this.#runtimes.get(dependency.target);
-        if (isRequired(dependency) && target && target.root.subsystem.kind !== 'centralized') {
+        if (
+          isRequired(dependency) &&
+          target &&
+          target.root.subsystem.kind !== SUBSYSTEM_KIND.CENTRALIZED
+        ) {
           throw new Error(
             `Centralized subsystem "${runtime.id}" cannot require "${dependency.target}": it is not centralized.`,
           );
@@ -250,7 +259,7 @@ export class Kernel {
      * @param kind the kind of the runtime ('centralized' or 'featurized')
      * @returns The index (0 for centralized, 1 for featurized)
      */
-    const runtimePtr = (kind: 'centralized' | 'featurized') => (kind === 'centralized' ? 0 : 1);
+    const runtimePtr = (kind: TSubsystemKind) => (kind === SUBSYSTEM_KIND.CENTRALIZED ? 0 : 1);
 
     /**
      * Groups a runtime by its root, by pushing it to the destination array if it has no parent.
@@ -311,7 +320,8 @@ export class Kernel {
       if (this.#stopping || path === this.#path) return;
       this.#path = path;
       for (const runtime of this.#order) {
-        if (!runtime.parent && runtime.subsystem.scope === 'page') await runtime.changePage(path);
+        if (!runtime.parent && runtime.subsystem.scope === SCOPE.PAGE)
+          await runtime.changePage(path);
       }
       await this.settled();
     });
@@ -332,7 +342,7 @@ export class Kernel {
     // delivered what they sent) the centralized ones, each group in reverse order.
     const roots = [...this.#order].reverse().filter((runtime) => !runtime.parent);
     for (const runtime of roots)
-      if (runtime.subsystem.kind !== 'centralized') await runtime.destroy();
+      if (runtime.subsystem.kind !== SUBSYSTEM_KIND.CENTRALIZED) await runtime.destroy();
     // A delivery that never ends (a request without a reply) must not hold the stop.
     let cancel = () => {};
     await Promise.race([
@@ -342,7 +352,7 @@ export class Kernel {
     cancel();
     await this.settled();
     for (const runtime of roots)
-      if (runtime.subsystem.kind === 'centralized') await runtime.destroy();
+      if (runtime.subsystem.kind === SUBSYSTEM_KIND.CENTRALIZED) await runtime.destroy();
   }
 
   /**
@@ -386,7 +396,7 @@ export class Kernel {
         await this.settled();
       },
       destroy: async () => {
-        if (!runtime.parent && runtime.subsystem.kind === 'centralized') {
+        if (!runtime.parent && runtime.subsystem.kind === SUBSYSTEM_KIND.CENTRALIZED) {
           throw new Error(`"${id}" is centralized: only the platform can destroy it.`);
         }
         await runtime.destroy();
@@ -517,14 +527,16 @@ export class Kernel {
   #unmet(runtime: UnitRuntime): string[] {
     const unmet: string[] = [];
     const parent = runtime.parent;
-    if (parent && !(parent.status === 'INITIALIZING' || parent.running)) unmet.push(parent.id);
+    if (parent && !(parent.status === UNIT_STATUS.INITIALIZING || parent.running))
+      unmet.push(parent.id);
     for (const dependency of runtime.definition.requires ?? []) {
       if (!isRequired(dependency)) continue;
       const target = this.#runtimes.get(dependency.target);
       const met =
         target !== undefined &&
         (target.running ||
-          (dependency.when === 'INITIALIZING' && target.status === 'INITIALIZING'));
+          (dependency.when === UNIT_STATUS.INITIALIZING &&
+            target.status === UNIT_STATUS.INITIALIZING));
       if (!met) unmet.push(dependency.target);
     }
     return unmet;
@@ -553,12 +565,12 @@ export class Kernel {
     for (const runtime of this.#order) {
       const unmet = this.#unmet(runtime);
       // Only units already asked to start (waiting ones): the boot loop owns the rest.
-      if (runtime.status === 'UNINITIALIZED' && runtime.startRequested) {
+      if (runtime.status === UNIT_STATUS.UNINITIALIZED && runtime.startRequested) {
         await runtime.start();
       } else if (runtime.running && unmet.length > 0) {
         await runtime.suspend(`Waiting for ${unmet.join(', ')}.`, true);
       } else if (
-        runtime.status === 'SUSPENDED' &&
+        runtime.status === UNIT_STATUS.SUSPENDED &&
         runtime.suspendedForDependencies &&
         unmet.length === 0
       ) {
@@ -768,12 +780,12 @@ export class UnitRuntime {
    * @returns {Promise<void>} Resolves when the start attempt is over.
    */
   async start(): Promise<void> {
-    if (this.status !== 'UNINITIALIZED' && this.status !== 'FAILED') return;
+    if (this.status !== UNIT_STATUS.UNINITIALIZED && this.status !== UNIT_STATUS.FAILED) return;
     this.#startRequested = true;
 
     const unmet = this.host.unmet(this);
     if (unmet.length > 0) {
-      if (this.status === 'UNINITIALIZED') {
+      if (this.status === UNIT_STATUS.UNINITIALIZED) {
         const current = this.snapshot.waitingFor;
         if (current.join() !== unmet.join()) {
           this.lifecycle.wait(unmet);
@@ -795,7 +807,7 @@ export class UnitRuntime {
    * @returns {Promise<void>} Resolves when the new start attempt is over.
    */
   async renew(reason: string): Promise<void> {
-    if (!this.running && this.status !== 'SUSPENDED') return;
+    if (!this.running && this.status !== UNIT_STATUS.SUSPENDED) return;
     await this.#teardown();
     this.state.reset();
     this.#initialized = false;
@@ -808,7 +820,7 @@ export class UnitRuntime {
    * @returns {Promise<void>} Resolves when the change is handled.
    */
   async changePage(path: string): Promise<void> {
-    if (!this.running && this.status !== 'SUSPENDED') return;
+    if (!this.running && this.status !== UNIT_STATUS.SUSPENDED) return;
     const handler = this.definition.pageChange;
     if (handler && this.#context) {
       try {
@@ -827,7 +839,7 @@ export class UnitRuntime {
    * @returns {Promise<void>} Resolves when the attempt is over.
    */
   async #initialize(reason?: string): Promise<void> {
-    this.#transition('INITIALIZING', reason ? { reason } : undefined);
+    this.#transition(UNIT_STATUS.INITIALIZING, reason ? { reason } : undefined);
     this.#abort = new AbortController();
     const context = this.#createContext(this.#abort.signal);
     this.#context = context;
@@ -850,7 +862,7 @@ export class UnitRuntime {
       this.#settle();
     } catch (error) {
       await this.#teardown();
-      this.#transition('FAILED', { reason: describeError(error) });
+      this.#transition(UNIT_STATUS.FAILED, { reason: describeError(error) });
       this.host.reportError(error, this.id);
     }
     // A feature that starts (or fails) after its parent is running changes the parent's status.
@@ -866,9 +878,9 @@ export class UnitRuntime {
    * @returns {Promise<void>} Resolves after teardown.
    */
   async fail(error: unknown): Promise<void> {
-    if (!this.running && this.status !== 'SUSPENDED') return;
+    if (!this.running && this.status !== UNIT_STATUS.SUSPENDED) return;
     await this.#teardown();
-    this.#transition('FAILED', { reason: describeError(error) });
+    this.#transition(UNIT_STATUS.FAILED, { reason: describeError(error) });
     this.host.reportError(error, this.id);
     this.parent?.refresh();
   }
@@ -879,9 +891,9 @@ export class UnitRuntime {
    * @returns {Promise<void>} Resolves after teardown.
    */
   async halt(reason: string): Promise<void> {
-    if (!this.running && this.status !== 'SUSPENDED') return;
+    if (!this.running && this.status !== UNIT_STATUS.SUSPENDED) return;
     await this.#teardown();
-    this.#transition('FAILED', { reason });
+    this.#transition(UNIT_STATUS.FAILED, { reason });
   }
 
   /**
@@ -889,8 +901,8 @@ export class UnitRuntime {
    * @param {boolean} isBusy `true` for `BUSY`.
    */
   busy(isBusy: boolean): void {
-    if (isBusy && this.status === 'READY') this.#transition('BUSY');
-    else if (!isBusy && this.status === 'BUSY') this.#settle(true);
+    if (isBusy && this.status === UNIT_STATUS.READY) this.#transition(UNIT_STATUS.BUSY);
+    else if (!isBusy && this.status === UNIT_STATUS.BUSY) this.#settle(true);
   }
 
   /**
@@ -909,7 +921,7 @@ export class UnitRuntime {
       this.host.reportError(error, this.id);
     }
     this.#suspendedForDependencies = byDependency;
-    this.#transition('SUSPENDED', { reason });
+    this.#transition(UNIT_STATUS.SUSPENDED, { reason });
   }
 
   /**
@@ -918,7 +930,7 @@ export class UnitRuntime {
    * @returns {Promise<void>} Resolves once resumed (or failed).
    */
   async resume(): Promise<void> {
-    if (this.status !== 'SUSPENDED') return;
+    if (this.status !== UNIT_STATUS.SUSPENDED) return;
     try {
       await this.definition.resume?.(this.#context!);
     } catch (error) {
@@ -941,8 +953,8 @@ export class UnitRuntime {
    * @returns {Promise<void>} Resolves once `DESTROYED`.
    */
   async destroy(): Promise<void> {
-    if (this.status === 'DESTROYING' || this.status === 'DESTROYED') return;
-    this.#transition('DESTROYING');
+    if (this.status === UNIT_STATUS.DESTROYING || this.status === UNIT_STATUS.DESTROYED) return;
+    this.#transition(UNIT_STATUS.DESTROYING);
     for (const feature of [...this.features].reverse()) await feature.destroy();
     await this.#teardown();
     if (this.#initialized && this.host.persistence) {
@@ -952,7 +964,7 @@ export class UnitRuntime {
         this.host.reportError(error, this.id);
       }
     }
-    this.#transition('DESTROYED');
+    this.#transition(UNIT_STATUS.DESTROYED);
   }
 
   /**
@@ -963,8 +975,8 @@ export class UnitRuntime {
   #settle(leaveBusy = false): void {
     const off = this.features.filter((f) => !f.running).map((f) => f.definition.id);
     const status = this.status;
-    if (status === 'BUSY' && off.length === 0 && !leaveBusy) return;
-    const target: TUnitStatus = off.length > 0 ? 'DEGRADED' : 'READY';
+    if (status === UNIT_STATUS.BUSY && off.length === 0 && !leaveBusy) return;
+    const target: TUnitStatus = off.length > 0 ? UNIT_STATUS.DEGRADED : UNIT_STATUS.READY;
     const reason = off.length > 0 ? `Features not running: ${off.join(', ')}.` : null;
     if (status === target) {
       this.lifecycle.describe({ reason, offFeatures: off });
@@ -1106,9 +1118,9 @@ export class UnitRuntime {
         const unsubscribe = this.host.statuses.subscribe(check);
         const stop = () => {
           unsubscribe();
-          signal.removeEventListener('abort', stop);
+          signal.removeEventListener(DOM_EVENT.ABORT, stop);
         };
-        signal.addEventListener('abort', stop, { once: true });
+        signal.addEventListener(DOM_EVENT.ABORT, stop, { once: true });
         check();
         return stop;
       },

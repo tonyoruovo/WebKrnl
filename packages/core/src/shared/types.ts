@@ -1314,3 +1314,51 @@ export interface IRetryOptions {
    */
   readonly strategy?: TBackoffStrategy;
 }
+
+/**
+ * @summary Replaces every `From` in the string type `S` with `To`.
+ * @example
+ * Replacing hyphens
+ * ```ts
+ * type T = TReplaceAll<'half-open', '-', '_'>; // 'half_open'
+ * ```
+ * @public
+ */
+export type TReplaceAll<
+  S extends string,
+  From extends string,
+  To extends string,
+> = S extends `${infer Head}${From}${infer Tail}`
+  ? `${Head}${To}${TReplaceAll<Tail, From, To>}`
+  : S;
+
+/**
+ * @summary The constant name of a value: upper case, with `_` in place of `-`, `.`, `:`, `/` and spaces.
+ * @example
+ * Two names
+ * ```ts
+ * type A = TConstantName<'half-open'>; // 'HALF_OPEN'
+ * type B = TConstantName<'SHA-256'>; // 'SHA_256'
+ * ```
+ * @public
+ */
+export type TConstantName<S extends string> = Uppercase<
+  TReplaceAll<
+    TReplaceAll<TReplaceAll<TReplaceAll<TReplaceAll<S, '-', '_'>, '.', '_'>, ':', '_'>, '/', '_'>,
+    ' ',
+    '_'
+  >
+>;
+
+/**
+ * @summary An object that maps the constant name of each value of a list to the value.
+ * @example
+ * The circuit statuses by name
+ * ```ts
+ * type T = TNamedValues<readonly ['closed', 'half-open']>; // { readonly CLOSED: 'closed'; readonly HALF_OPEN: 'half-open' }
+ * ```
+ * @public
+ */
+export type TNamedValues<T extends readonly string[]> = {
+  readonly [V in T[number] as TConstantName<V>]: V;
+};

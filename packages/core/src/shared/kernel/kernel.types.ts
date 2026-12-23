@@ -7,6 +7,7 @@ import type { ILifecycleSnapshot, IUnitDefinition } from '../../unit/unit.types'
 import type { TIdFactory } from '../types';
 
 import type { Kernel, UnitRuntime } from './kernel';
+import type { SUBSYSTEM_KINDS } from './kernel.const';
 
 /**
  * @summary Options for a {@linkcode Kernel}.
@@ -677,7 +678,7 @@ export interface ISubsystemDefinition<
    * @description The kernel boots `centralized` subsystems first, and only the
    * platform destroys them (ARCHITECTURE §2). All other subsystems are `featurized`.
    */
-  readonly kind: 'centralized' | 'featurized';
+  readonly kind: TSubsystemKind;
   /**
    * @summary The event ids of the broadcasts that this subsystem receives.
    * @description The subsystem must also have a `receive` handler.
@@ -702,3 +703,16 @@ export interface ISubsystemDefinition<
    */
   receive?(packet: Packet, ctx: IUnitContext<S>): unknown;
 }
+
+/**
+ * @summary The kind of a subsystem: `centralized` or `featurized`.
+ * @description The kernel boots `centralized` subsystems first, and only the
+ * platform destroys them (ARCHITECTURE §2). All other subsystems are `featurized`.
+ * @example
+ * A kind
+ * ```ts
+ * const kind: TSubsystemKind = SUBSYSTEM_KIND.FEATURIZED;
+ * ```
+ * @public
+ */
+export type TSubsystemKind = (typeof SUBSYSTEM_KINDS)[number];

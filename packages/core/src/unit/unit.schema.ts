@@ -1,6 +1,12 @@
 import { isOneOf } from '../shared/schema';
 
-import { DEPENDENCY_KINDS, RUNNING_STATUSES, SIGN_OUT_REASONS, TRANSITIONS } from './unit.const';
+import {
+  DEPENDENCY_KINDS,
+  RUNNING_STATUSES,
+  SIGN_OUT_REASONS,
+  TRANSITIONS,
+  DEPENDENCY_KIND,
+} from './unit.const';
 import type {
   IDependency,
   TDependencyKind,
@@ -30,7 +36,7 @@ import type {
  * @public
  */
 export function isRequired(dependency: IDependency): boolean {
-  return (dependency.kind ?? 'required') === 'required';
+  return (dependency.kind ?? DEPENDENCY_KIND.REQUIRED) === DEPENDENCY_KIND.REQUIRED;
 }
 
 /**

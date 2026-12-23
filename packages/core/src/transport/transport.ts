@@ -47,8 +47,10 @@
  */
 
 import type { IPacketEnvelope } from '../packet/packet.types';
+import { DOM_EVENT } from '../shared/const';
 import { after } from '../shared/io';
 
+import { ENVELOPE_OPERATION } from './transport.const';
 import { RemoteError, RpcClosedError, RpcTimeoutError } from './transport.error';
 import type { IPortLike, ITransport, TEnvelopeHandler, TRpcMessage } from './transport.types';
 import { serializeError } from './transport.utils';
@@ -113,7 +115,7 @@ export class RpcEndpoint {
    */
   constructor(port: IPortLike) {
     this.#port = port;
-    port.addEventListener('message', this.#onMessage);
+    port.addEventListener(DOM_EVENT.MESSAGE, this.#onMessage);
     port.start?.();
   }
 
@@ -204,7 +206,7 @@ export class RpcEndpoint {
   close(reason: Error = new RpcClosedError('The endpoint was closed.')): void {
     if (this.#closed) return;
     this.#closed = reason;
-    this.#port.removeEventListener('message', this.#onMessage);
+    this.#port.removeEventListener(DOM_EVENT.MESSAGE, this.#onMessage);
     for (const [id, entry] of this.#pending) {
       entry.cancel?.();
       entry.reject(reason);
@@ -270,14 +272,17 @@ export class RpcEndpoint {
 export function createPortTransport(port: IPortLike): ITransport {
   const endpoint = new RpcEndpoint(port);
   let handler: TEnvelopeHandler | null = null;
-  endpoint.handle('envelope', (envelope) => {
+  endpoint.handle(ENVELOPE_OPERATION, (envelope) => {
     if (!handler) throw new Error('No envelope handler on the receiving side.');
     return handler(envelope as IPacketEnvelope, true);
   });
-  endpoint.onNote('envelope', (envelope) => void handler?.(envelope as IPacketEnvelope, false));
+  endpoint.onNote(
+    ENVELOPE_OPERATION,
+    (envelope) => void handler?.(envelope as IPacketEnvelope, false),
+  );
   return {
-    send: (envelope) => endpoint.notify('envelope', envelope),
-    request: (envelope, options) => endpoint.request('envelope', envelope, options),
+    send: (envelope) => endpoint.notify(ENVELOPE_OPERATION, envelope),
+    request: (envelope, options) => endpoint.request(ENVELOPE_OPERATION, envelope, options),
     onEnvelope(next) {
       handler = next;
       return () => {

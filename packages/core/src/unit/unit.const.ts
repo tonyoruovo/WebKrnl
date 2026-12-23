@@ -1,3 +1,5 @@
+import { namedValues } from '../shared/utils';
+
 import type { TUnitStatus } from './unit.types';
 
 /**
@@ -8,6 +10,20 @@ import type { TUnitStatus } from './unit.types';
  * @internal
  */
 export const DEPENDENCY_KINDS = Object.freeze(['required', 'optional'] as const);
+
+/**
+ * @summary The values of `DEPENDENCY_KINDS`, by name (C-06).
+ * @description Code reads a value by its name, for example `DEPENDENCY_KIND.REQUIRED`,
+ * in place of the string. The object is frozen.
+ * @example
+ * Reading a value by name
+ * ```ts
+ * requires: [{ target: 'storage', kind: DEPENDENCY_KIND.OPTIONAL }],
+ * ```
+ * @constant
+ * @public
+ */
+export const DEPENDENCY_KIND = namedValues(DEPENDENCY_KINDS);
 
 /**
  * @summary Every status a unit can be in.
@@ -36,6 +52,20 @@ export const UNIT_STATUSES = Object.freeze([
   'DESTROYING',
   'DESTROYED',
 ] as const);
+
+/**
+ * @summary The values of `UNIT_STATUSES`, by name (C-06).
+ * @description Code reads a value by its name, for example `UNIT_STATUS.UNINITIALIZED`,
+ * in place of the string. The object is frozen.
+ * @example
+ * Reading a value by name
+ * ```ts
+ * if (status === UNIT_STATUS.SUSPENDED) await resume();
+ * ```
+ * @constant
+ * @public
+ */
+export const UNIT_STATUS = namedValues(UNIT_STATUSES);
 
 /**
  * @summary The allowed transitions, from each status.

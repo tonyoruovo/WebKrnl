@@ -60,6 +60,7 @@ import type { IControlInterface } from '../shared/kernel/kernel.types';
 import { createStore } from '../state';
 import type { IView } from '../state/state.types';
 
+import { UNIT_STATUS } from './unit.const';
 import { DependencyCycleError, IllegalTransitionError } from './unit.error';
 import { canTransition, isRequired } from './unit.schema';
 import type {
@@ -143,7 +144,7 @@ export function defineUnit<S extends object, C extends IControlInterface>(
  */
 export class Lifecycle {
   readonly #store = createStore<ILifecycleSnapshot>({
-    status: 'UNINITIALIZED',
+    status: UNIT_STATUS.UNINITIALIZED,
     reason: null,
     waitingFor: [],
     offFeatures: [],

@@ -1,5 +1,6 @@
 export { Kernel, UnitRuntime } from './kernel';
-export { NO_CONTROL } from './kernel.const';
+export { NO_CONTROL, SUBSYSTEM_KIND } from './kernel.const';
+export { isSubsystemKind } from './kernel.schema';
 export type {
   IControlInterface,
   IKernelOptions,
@@ -9,6 +10,7 @@ export type {
   ISubsystemDefinition,
   IUnitContext,
   IUnitHandle,
+  TSubsystemKind,
 } from './kernel.types';
 export { defineSubsystem, watchSignOut } from './kernel.utils';
 export { directRouter } from './kernel';

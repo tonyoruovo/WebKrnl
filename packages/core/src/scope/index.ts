@@ -4,7 +4,7 @@
  * @author MathAid
  */
 
-export { SCOPES, WIRE_PROTOCOL_VERSION } from './scope.const';
+export { SCOPE, SCOPES, WIRE_PROTOCOL_VERSION } from './scope.const';
 export { ScopeViolationError, WireProtocolError } from './scope.error';
 export { assertSendAllowed, reaches, WireEnvelopeSchema, isRelation } from './scope.schema';
 export type {

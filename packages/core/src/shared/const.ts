@@ -1,8 +1,10 @@
 /**
  * @fileoverview
- * @summary The constants of `@webkrnl/core` that more than one package uses: the statuses of a circuit breaker.
+ * @summary The constants of `@webkrnl/core` that more than one module uses: the statuses of a circuit breaker and the DOM event names.
  * @author MathAid
  */
+
+import { namedValues } from './utils';
 
 /**
  * @summary Every status of a circuit breaker.
@@ -13,3 +15,33 @@
  * @internal
  */
 export const CIRCUIT_STATUSES = Object.freeze(['closed', 'open', 'half-open'] as const);
+
+/**
+ * @summary The values of `CIRCUIT_STATUSES`, by name (C-06).
+ * @description Code reads a value by its name, for example `CIRCUIT_STATUS.CLOSED`,
+ * in place of the string. The object is frozen.
+ * @example
+ * Reading a value by name
+ * ```ts
+ * if (breaker.status === CIRCUIT_STATUS.OPEN) return false;
+ * ```
+ * @constant
+ * @public
+ */
+export const CIRCUIT_STATUS = namedValues(CIRCUIT_STATUSES);
+
+/**
+ * @summary The DOM events that `core` listens to, by name (C-06).
+ * @description The first argument of `addEventListener` and `removeEventListener`.
+ * @constant
+ * @internal
+ */
+export const DOM_EVENT = namedValues([
+  'abort',
+  'connect',
+  'error',
+  'message',
+  'messageerror',
+  'navigatesuccess',
+  'popstate',
+] as const);

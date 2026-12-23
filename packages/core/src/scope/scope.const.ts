@@ -1,3 +1,5 @@
+import { namedValues } from '../shared/utils';
+
 import type { TRelation } from './scope.types';
 
 /**
@@ -15,6 +17,20 @@ import type { TRelation } from './scope.types';
  * @public
  */
 export const SCOPES = Object.freeze(['page', 'tab', 'window', 'global'] as const);
+
+/**
+ * @summary The values of `SCOPES`, by name (C-06).
+ * @description Code reads a value by its name, for example `SCOPE.PAGE`,
+ * in place of the string. The object is frozen.
+ * @example
+ * Reading a value by name
+ * ```ts
+ * defineSubsystem({ id: 'prefs', scope: SCOPE.TAB, kind: SUBSYSTEM_KIND.FEATURIZED, ... });
+ * ```
+ * @constant
+ * @public
+ */
+export const SCOPE = namedValues(SCOPES);
 
 /**
  * @summary Every relation between a sender and a receiver, nearest first.

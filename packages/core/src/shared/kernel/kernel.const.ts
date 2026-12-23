@@ -1,3 +1,5 @@
+import { namedValues } from '../utils';
+
 import type { IControlInterface } from './kernel.types';
 
 /**
@@ -16,3 +18,26 @@ export const NO_CONTROL: Readonly<IControlInterface> = Object.freeze({
   commands: Object.freeze({}),
   views: Object.freeze({}),
 });
+
+/**
+ * @summary Every kind of subsystem.
+ * @description The values of {@linkcode TSubsystemKind}, in a fixed order. The tuple is frozen.
+ * It is not exported from the package. Use {@linkcode isSubsystemKind} to test a value.
+ * @constant
+ * @internal
+ */
+export const SUBSYSTEM_KINDS = Object.freeze(['centralized', 'featurized'] as const);
+
+/**
+ * @summary The values of `SUBSYSTEM_KINDS`, by name (C-06).
+ * @description Code reads a value by its name, for example `SUBSYSTEM_KIND.FEATURIZED`,
+ * in place of the string. The object is frozen.
+ * @example
+ * Reading a value by name
+ * ```ts
+ * defineSubsystem({ id: 'prefs', scope: SCOPE.TAB, kind: SUBSYSTEM_KIND.FEATURIZED, ... });
+ * ```
+ * @constant
+ * @public
+ */
+export const SUBSYSTEM_KIND = namedValues(SUBSYSTEM_KINDS);
