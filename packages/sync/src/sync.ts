@@ -50,6 +50,8 @@ import {
   GLOBAL_STATE_ID,
   STORAGE_ID,
   AUTH_ID,
+  DEFAULT_RETRY_BASE_MS,
+  DEFAULT_RETRY_STRATEGY,
 } from './sync.const';
 import { SyncNetworkUnavailableError } from './sync.error';
 import { browserOnline, documentVisible, watchBrowserOnline, withLock, soon } from './sync.io';
@@ -83,7 +85,7 @@ import type {
  * @example
  * Example 2: A test
  * ```ts
- * createSync({ intervalMs: false, retryBaseMs: 1 });
+ * createSync({ intervalMs: false, retry: { baseMs: 1 } });
  * ```
  *
  * @param {ISyncOptions} [options] The interval, the backoff, the name of the outbox, the clock and the ids.
@@ -108,6 +110,9 @@ export function createSync(
   let again: Promise<ISyncReport> | null = null;
   let cancelRetry: (() => void) | undefined;
   let retryRound = 0;
+  const retries = options.retry?.retries ?? Infinity;
+  const retryBaseMs = options.retry?.baseMs ?? options.retryBaseMs ?? DEFAULT_RETRY_BASE_MS;
+  const retryStrategy = options.retry?.strategy ?? DEFAULT_RETRY_STRATEGY;
   let seq = 0;
   const shown = new Map<string, number>();
 
@@ -349,13 +354,13 @@ export function createSync(
       try {
         const result = await withLock(`platform-sync:${name}`, work);
         cancelRetry?.();
-        if (result.transient && online && !paused) {
+        if (result.transient && online && !paused && retryRound < retries) {
           // Retry with backoff; the round count grows until a run sends everything.
           cancelRetry = after(
             computeBackoff({
-              base: options.retryBaseMs ?? 1_000,
+              base: retryBaseMs,
               attempts: retryRound++,
-              strategy: 'exponential-jitter',
+              strategy: retryStrategy,
             }),
             () => void run({ pull: false }).catch((error: unknown) => ctx.report(error)),
             { unref: true },

@@ -19,7 +19,7 @@ describe('Sync sign-out (ARCHITECTURE §5.1)', () => {
     const platform = createTestPlatform([
       auth.unit,
       createGlobalState({ environment }) as ISubsystemDefinition,
-      createNetwork({ fetch: server.fetch, retryBaseMs: 1 }) as ISubsystemDefinition,
+      createNetwork({ fetch: server.fetch, retry: { baseMs: 1 } }) as ISubsystemDefinition,
       createStorage({
         domain: 'app',
         database: `sync-out-${Date.now()}`,
@@ -27,7 +27,7 @@ describe('Sync sign-out (ARCHITECTURE §5.1)', () => {
         keys: null,
         quota: false,
       }) as ISubsystemDefinition,
-      createSync({ intervalMs: false, retryBaseMs: 1 }) as ISubsystemDefinition,
+      createSync({ intervalMs: false, retry: { baseMs: 1 } }) as ISubsystemDefinition,
     ]);
     await platform.start();
     await platform.settle();

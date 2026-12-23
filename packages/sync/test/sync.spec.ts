@@ -51,8 +51,11 @@ async function tab(
     createGlobalState({
       environment: options.environment ?? createStaticEnvironment(),
     }) as ISubsystemDefinition,
-    createNetwork({ fetch: server.fetch, retryBaseMs: 1, retries: 0 }) as ISubsystemDefinition,
-    createSync({ intervalMs: false, retryBaseMs: 1 }) as ISubsystemDefinition,
+    createNetwork({
+      fetch: server.fetch,
+      retry: { baseMs: 1, retries: 0 },
+    }) as ISubsystemDefinition,
+    createSync({ intervalMs: false, retry: { baseMs: 1 } }) as ISubsystemDefinition,
     listener,
   ];
   if (options.database) {

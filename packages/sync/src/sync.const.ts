@@ -113,3 +113,17 @@ export const GLOBAL_STATE_ID = 'global-state';
  * @internal
  */
 export const STORAGE_ID = 'storage';
+
+/**
+ * @summary The default wait before the first retry after a transient failure, in milliseconds.
+ * @constant
+ * @internal
+ */
+export const DEFAULT_RETRY_BASE_MS = 1_000;
+
+/**
+ * @summary The default backoff formula of the retries after a transient failure.
+ * @constant
+ * @internal
+ */
+export const DEFAULT_RETRY_STRATEGY = 'exponential-jitter' as const;

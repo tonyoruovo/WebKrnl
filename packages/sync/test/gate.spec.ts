@@ -49,8 +49,8 @@ describe('M7 gate: offline to online', () => {
           keys: null,
           quota: false,
         }),
-        createNetwork({ fetch: server.fetch, retryBaseMs: 1, retries: 3 }),
-        createSync({ intervalMs: false, retryBaseMs: 1 }),
+        createNetwork({ fetch: server.fetch, retry: { baseMs: 1, retries: 3 } }),
+        createSync({ intervalMs: false, retry: { baseMs: 1 } }),
       ] as ISubsystemDefinition[],
       { router: queue.router },
     );

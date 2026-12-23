@@ -36,8 +36,8 @@ const fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
 const environment = createStaticEnvironment({ online: false });
 const kernel = new Kernel([
   createGlobalState({ environment }),
-  createNetwork({ baseUrl: 'https://api.todo.example/', fetch, retryBaseMs: 1 }),
-  createSync({ intervalMs: false, retryBaseMs: 1 }),
+  createNetwork({ baseUrl: 'https://api.todo.example/', fetch, retry: { baseMs: 1 } }),
+  createSync({ intervalMs: false, retry: { baseMs: 1 } }),
 ]);
 await kernel.start();
 const sync = kernel.unit<ISyncControl>(SYNC_ID).control!;

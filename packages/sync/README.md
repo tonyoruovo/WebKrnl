@@ -95,11 +95,11 @@ The push handler decides how a change reaches your API. Throw an error with a `s
 
 ## Options
 
-| Option        | Default   | Purpose                                     |
-| ------------- | --------- | ------------------------------------------- |
-| `intervalMs`  | `300_000` | Automatic runs while visible, or `false`.   |
-| `retryBaseMs` | `1_000`   | The base wait after a transient failure.    |
-| `name`        | `default` | The name of the outbox and of the Web Lock. |
+| Option       | Default                                                                | Purpose                                                                                                          |
+| ------------ | ---------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `intervalMs` | `300_000`                                                              | Automatic runs while visible, or `false`.                                                                        |
+| `retry`      | `{ retries: Infinity, baseMs: 1_000, strategy: 'exponential-jitter' }` | The retries after a transient failure (`IRetryOptions` of `@webkrnl/core`). `retryBaseMs` is deprecated (CC-09). |
+| `name`       | `default`                                                              | The name of the outbox and of the Web Lock.                                                                      |
 
 ## Testing
 

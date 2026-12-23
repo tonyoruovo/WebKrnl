@@ -4,7 +4,7 @@
  * @author MathAid
  */
 
-import type { IControlInterface, TImportance, IView } from '@webkrnl/core';
+import type { IControlInterface, IRetryOptions, TImportance, IView } from '@webkrnl/core';
 
 import type {
   CHANGE_OPS,
@@ -609,7 +609,15 @@ export interface ISyncOptions {
    */
   readonly intervalMs?: number | false;
   /**
+   * @summary The automatic runs after a transient failure (CC-09).
+   * @description The defaults are no limit (`Infinity`), a first wait of
+   * 1 000 milliseconds and the `exponential-jitter` strategy. After the last
+   * retry, the next run starts at the interval, or when the app calls `run()`.
+   */
+  readonly retry?: IRetryOptions;
+  /**
    * @summary The base wait of the backoff after a transient failure, in milliseconds. The default is 1 000.
+   * @deprecated Use `retry: { baseMs }` (CC-09). When both are set, `retry.baseMs` wins. A later release removes it.
    */
   readonly retryBaseMs?: number;
   /**
