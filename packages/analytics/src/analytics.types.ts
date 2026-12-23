@@ -210,6 +210,8 @@ export interface IAnalyticsOptions {
 export interface IAnalyticsData {
   /**
    * @summary Tells if Analytics collects now: consent is granted, and the session is sampled.
+   * @description Derived from the consent for `analytics` and `sampled`. Only
+   * the consent watch of Analytics writes it (CC-09 item 2.5).
    */
   collecting: boolean;
   /**
