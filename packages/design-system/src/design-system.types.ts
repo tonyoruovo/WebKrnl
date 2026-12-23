@@ -4,10 +4,9 @@
  * @author MathAid
  */
 
-import type { IView, IControlInterface } from '@webkrnl/core';
+import type { IView, IControlInterface, TTextDirection } from '@webkrnl/core';
 
 import type {
-  TEXT_DIRECTIONS,
   COLOR_SCHEME_PREFERENCES,
   CONTRAST_PREFERENCES,
   DENSITIES,
@@ -254,12 +253,6 @@ export interface ISettingsLike extends IControlInterface {
   };
   readonly views: { readonly values: IView<Readonly<Record<string, unknown>>> };
 }
-
-/**
- * @summary The direction of the text: left to right, or right to left.
- * @public
- */
-export type TTextDirection = (typeof TEXT_DIRECTIONS)[number];
 
 /** @internal */
 export interface ITranslationLike extends IControlInterface {

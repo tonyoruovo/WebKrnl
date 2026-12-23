@@ -7,13 +7,11 @@ import {
   isContrastPreference,
   isDensity,
   isReducedMotionPreference,
-  isTextDirection,
   isTokenDensity,
 } from '../src';
 
 describe('the validators of the value lists', () => {
   const cases: [string, (value: unknown) => boolean, readonly string[], string][] = [
-    ['isTextDirection', isTextDirection, ['ltr', 'rtl'], 'LTR'],
     ['isColorSchemePreference', isColorSchemePreference, ['system', 'light', 'dark'], 'SYSTEM'],
     ['isContrastPreference', isContrastPreference, ['system', 'normal', 'more'], 'SYSTEM'],
     ['isDensity', isDensity, ['compact', 'comfortable', 'spacious'], 'COMPACT'],

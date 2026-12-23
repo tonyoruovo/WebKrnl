@@ -45,7 +45,6 @@ export {
 } from './design-system.const';
 export {
   isAppearanceValue,
-  isTextDirection,
   isColorSchemePreference,
   isContrastPreference,
   isDensity,
@@ -66,7 +65,6 @@ export type {
   IThemeRoot,
   ITokenModes,
   ITokenSet,
-  TTextDirection,
   TColorSchemePreference,
   TContrastPreference,
   TDensity,

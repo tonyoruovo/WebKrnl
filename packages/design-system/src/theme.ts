@@ -26,6 +26,7 @@
  * @author MathAid
  */
 
+import type { TTextDirection } from '@webkrnl/core';
 import type { ISettingDefinition } from '@webkrnl/settings';
 
 import { APPEARANCE_KEYS, DEFAULT_APPEARANCE, THEME_STORAGE_KEY } from './design-system.const';
@@ -35,7 +36,6 @@ import type {
   IDevicePreferences,
   IResolvedTheme,
   ITokenSet,
-  TTextDirection,
 } from './design-system.types';
 import { cssVar } from './tokens';
 

@@ -206,15 +206,6 @@ export const DEFAULT_TOKENS: ITokenSet = deepFreeze({
 });
 
 /**
- * @summary Every text direction.
- * @description The values of {@linkcode TTextDirection}, in a fixed order. The tuple is frozen.
- * It is not exported from the package. Use {@linkcode isTextDirection} to test a value.
- * @constant
- * @internal
- */
-export const TEXT_DIRECTIONS = Object.freeze(['ltr', 'rtl'] as const);
-
-/**
  * @summary Every color scheme preference.
  * @description The values of {@linkcode TColorSchemePreference}, in a fixed order. The tuple is frozen.
  * It is not exported from the package. Use {@linkcode isColorSchemePreference} to test a value.

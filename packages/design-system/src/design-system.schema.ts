@@ -7,7 +7,6 @@
 import { isOneOf } from '@webkrnl/core';
 
 import {
-  TEXT_DIRECTIONS,
   COLOR_SCHEME_PREFERENCES,
   CONTRAST_PREFERENCES,
   DENSITIES,
@@ -18,7 +17,6 @@ import {
   FONT_SCALE_RANGE,
 } from './design-system.const';
 import type {
-  TTextDirection,
   TColorSchemePreference,
   TContrastPreference,
   TDensity,
@@ -73,28 +71,6 @@ function appearanceChecks(): Readonly<
       typeof value === 'number' && value >= FONT_SCALE_RANGE.min && value <= FONT_SCALE_RANGE.max,
     reducedMotion: isReducedMotionPreference,
   }));
-}
-
-/**
- * @summary Tells whether a value is a text direction ({@linkcode TTextDirection}).
- * @description Use it to check a value that comes from outside the program,
- * for example from a configuration file or a message.
- * @example
- * Example 1: A valid value
- * ```ts
- * isTextDirection('ltr'); // true
- * ```
- * @example
- * Example 2: An invalid value
- * ```ts
- * isTextDirection('LTR'); // false
- * ```
- * @param {unknown} value The value to test.
- * @returns {boolean} `true` when `value` is a {@linkcode TTextDirection}.
- * @public
- */
-export function isTextDirection(value: unknown): value is TTextDirection {
-  return isOneOf(TEXT_DIRECTIONS, value);
 }
 
 /**
