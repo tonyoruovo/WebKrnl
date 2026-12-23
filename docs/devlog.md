@@ -6,6 +6,23 @@ An entry has a date, a title, and short paragraphs. State facts that you checked
 
 ---
 
+## 2026-12-23: M16, the kernel capabilities
+
+**What happened.** The owner answered the open questions of M16. A loaded unit cannot replace a unit with the same id (CC-22). The readable keys are a union with a placeholder name, a known unit is value nullable and an unknown unit is property nullable (CC-16). The team chooses the control constructor (CC-02). A feature cannot replace a built-in feature, but it can add processors, state and features, or switch the built-in feature off (CC-18; the owner wrote "CC-10", and we read it as CC-18). The owner also asked for conformance rules before 1.0, which became CC-35 and M21.
+
+**Decisions.** ARCHITECTURE §24 records the design. It was written before the code. The new status `DISABLED` means "off on purpose", and the existing rules of §7.1 move the dependents. The constructor is `createControlInterface`, which follows the names of the boundary types. The list of names for the type parameter is in `proposals/CC-16-NAMES.md`. We recommend `TReadable`, and the code uses it as the placeholder.
+
+**Findings.**
+
+- A check of the policy in both directions (each key in the parameter is readable, and no other key is) makes the parameter invariant. A definition with readable keys then does not fit the general `ISubsystemDefinition` that the kernel takes. `tsc` showed it on the first build. The check is now one-way: the type never shows a key that the view does not have. `defineSubsystem` infers the exact keys.
+- The precise control types found a real mismatch: the Global feature of Realtime gave explicit type arguments to `defineUnit`, so the type of its view had no readable key.
+- A first draft of CC-22 failed a load with a missing required dependency. The constructor accepts one (the unit waits), so `load` does the same.
+- The templates of the scaffolder still used `Platform` and `PlatformOptions`, which the rename of M15 removed. No check type-checks the templates. We checked them with a temporary configuration that maps `@webkrnl/*` to the sources.
+
+**Open.** The owner chooses the name of the type parameter. CI must run on the new commits.
+
+---
+
 ## 2026-12-23: the owner's answers close M15
 
 **What happened.** The owner answered the open points of M15 in two rounds: the literal rule (C-06), the cycles between files (C-14), the shorthand `{ retry }` of the Logger (CC-01), and the CC-09 audit. In the second round the owner chose module folders for the files with a descriptive name, the 4-places rule for every number, the rule for derived fields, the move of `TTextDirection` to `core`, and validators and constructors for the boundary types only.

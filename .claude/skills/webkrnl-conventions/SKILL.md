@@ -44,6 +44,7 @@ Where two sources disagree, the higher one wins, and the difference is in [`refe
 - A **public** type has optional **keys** (`fn(optional?: string)`). A **private** type can have optional **values** (`string | undefined`).
 - A type that is not only cosmetic gets a **constructor** (`createX`, `makeX`) and a **validator** (`isX`, `canX`) that works like `instanceof`.
 - Every string, number or table that has a meaning is a named constant in `<m>.const.ts`. Derive the type from the constant.
+- A subsystem (ARCHITECTURE §24): define it with `defineSubsystem` and let it infer the types (no explicit type arguments, or the readable keys are lost). Build the control with `createControlInterface`. Give its `createX` a `features` option, and wrap the definition in `withFeatures(..., options.features)`. Its return type is `ISubsystemDefinition<IXData, IXControl, <readable keys>, typeof X_ID>`, and `views.state` in the control type has the precise readable keys, never `Partial`.
 
 ### Files and roles
 
