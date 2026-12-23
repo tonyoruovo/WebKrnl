@@ -63,4 +63,12 @@ export type {
   TTraceKind,
 } from './logger.types';
 export { sanitize } from './sanitize';
-export { isExportFormat, isTraceKind } from './logger.schema';
+export {
+  isExportFormat,
+  isTraceKind,
+  isLogEntry,
+  assertLogEntry,
+  isTraceRecord,
+  assertTraceRecord,
+} from './logger.schema';
+export { createLogEntry, createTraceRecord } from './logger.utils';
