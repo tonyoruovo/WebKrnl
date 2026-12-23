@@ -1,3 +1,4 @@
+import type { CIRCUIT_STATUSES } from './const';
 import type { t_backoffStrategyCtor, t_functionCtor, t_jsTypesCtor } from './utils';
 
 /**
@@ -1258,3 +1259,20 @@ export interface ITimerOptions {
    */
   readonly unref?: boolean;
 }
+
+/**
+ * @summary The status of a circuit breaker.
+ * @description
+ * - `'closed'`: calls go through, and failures are counted.
+ * - `'open'`: calls are refused until the cool-down ends.
+ * - `'half-open'`: one trial call goes through. Its result closes or opens the breaker again.
+ *
+ * Network and the Notification Center use it (CC-09 item 1.3).
+ * @example
+ * Checking a breaker
+ * ```ts
+ * const status: TCircuitStatus = network.views.breakers.getSnapshot()[origin]?.state ?? 'closed';
+ * ```
+ * @public
+ */
+export type TCircuitStatus = (typeof CIRCUIT_STATUSES)[number];

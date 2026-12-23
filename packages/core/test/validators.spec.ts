@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  isCircuitStatus,
   isDependencyKind,
   isFailoverTrigger,
   isHostKind,
@@ -60,4 +61,13 @@ describe('the validators of the former enums', () => {
       expect(validate(null)).toBe(false);
     },
   );
+});
+
+describe('isCircuitStatus (CC-09 item 1.3)', () => {
+  it('accepts the three lower-case statuses and refuses the old upper-case values', () => {
+    for (const status of ['closed', 'open', 'half-open'])
+      expect(isCircuitStatus(status)).toBe(true);
+    for (const status of ['CLOSED', 'OPEN', 'HALF_OPEN', 'not-a-value'])
+      expect(isCircuitStatus(status)).toBe(false);
+  });
 });

@@ -2,6 +2,7 @@ export * from './kernel';
 export { after, every, sleep } from './io';
 export {
   equalsAllProps,
+  isCircuitStatus,
   hasExtraneousFields,
   isConstructible,
   isIndexableRecord,

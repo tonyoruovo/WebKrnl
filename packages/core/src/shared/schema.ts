@@ -1,5 +1,7 @@
+import { CIRCUIT_STATUSES } from './const';
 import type {
   TArray,
+  TCircuitStatus,
   TConstructor,
   TItemOf,
   TNumberRecord,
@@ -628,4 +630,24 @@ export function isOneOf<const T extends readonly unknown[]>(
   value: unknown,
 ): value is T[number] {
   return values.includes(value);
+}
+
+/**
+ * @summary Tells whether a value is a circuit status ({@linkcode TCircuitStatus}).
+ * @example
+ * Example 1: A status
+ * ```ts
+ * isCircuitStatus('half-open'); // true
+ * ```
+ * @example
+ * Example 2: The upper-case spelling is not a status
+ * ```ts
+ * isCircuitStatus('OPEN'); // false
+ * ```
+ * @param {unknown} value The value to test.
+ * @returns {boolean} `true` when `value` is a {@linkcode TCircuitStatus}.
+ * @public
+ */
+export function isCircuitStatus(value: unknown): value is TCircuitStatus {
+  return isOneOf(CIRCUIT_STATUSES, value);
 }
