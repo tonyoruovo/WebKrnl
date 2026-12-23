@@ -64,7 +64,10 @@ import type {
 import { themeValues, resolveTheme } from './theme/theme';
 import { checkTokens, token, cssVar } from './tokens/tokens';
 
-/** Throws for a preference value that is not allowed. */
+/**
+ * Throws for a preference value that is not allowed.
+ * @throws {AppearanceValueError} When a value is not allowed for an appearance preference.
+ */
 function check(changes: Partial<IAppearancePreferences>): void {
   for (const [key, value] of Object.entries(changes)) {
     if (
@@ -292,10 +295,16 @@ export function createDesignSystem(
       };
     },
     control: (ctx) => {
+      /**
+       * @throws {DesignSystemNotRunningError} When a command that needs the running subsystem was called while it does not run.
+       */
       const running = () => {
         if (!api) throw new DesignSystemNotRunningError();
         return api;
       };
+      /**
+       * @throws {DesignTokenError} When a token name, a token value or a color is not valid, or a token is not in the set.
+       */
       const known = (name: string) => {
         if (!(name in tokens.base)) throw new DesignTokenError(`Unknown token "${name}".`);
       };

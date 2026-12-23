@@ -145,6 +145,9 @@ export function checkTokens(tokens: ITokenSet): void {
  * @public
  */
 export function contrastRatio(a: string, b: string): number {
+  /**
+   * @throws {DesignTokenError} When a token name, a token value or a color is not valid, or a token is not in the set.
+   */
   const luminance = (hex: string) => {
     const match = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(hex.trim());
     if (!match) throw new DesignTokenError(`"${hex}" is not a hex color.`);
