@@ -46,7 +46,15 @@ export {
   EMPTY_HISTOGRAM_SUMMARY,
 } from './analytics.const';
 export { AnalyticsOptionsError, AnalyticsSendError } from './analytics.error';
-export { assertAnalyticsOptions, isAnalyticsBatch, isAnalyticsEvent } from './analytics.schema';
+export {
+  assertAnalyticsOptions,
+  isAnalyticsBatch,
+  isAnalyticsEvent,
+  isHistogramSummary,
+  assertHistogramSummary,
+  assertAnalyticsEvent,
+  assertAnalyticsBatch,
+} from './analytics.schema';
 export type {
   IAnalyticsBatch,
   IAnalyticsControl,
@@ -55,4 +63,9 @@ export type {
   IAnalyticsOptions,
   IHistogramSummary,
 } from './analytics.types';
-export { createBatch, summarize } from './analytics.utils';
+export {
+  createBatch,
+  summarize,
+  createHistogramSummary,
+  createAnalyticsEvent,
+} from './analytics.utils';

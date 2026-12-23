@@ -5,6 +5,7 @@
  */
 
 import { EMPTY_HISTOGRAM_SUMMARY } from './analytics.const';
+import { assertAnalyticsEvent, assertHistogramSummary } from './analytics.schema';
 import type { IAnalyticsBatch, IAnalyticsEvent, IHistogramSummary } from './analytics.types';
 
 /**
@@ -80,4 +81,57 @@ export function createBatch(parts: {
     ),
     events: [...(parts.events ?? [])],
   };
+}
+
+/**
+ * @summary Creates an {@linkcode IHistogramSummary} and checks it.
+ * @description A batch carries one summary for each histogram. It crosses the network and Storage. The keys that are not given get their defaults (`count` 0, `sum` 0, `min` 0, `max` 0, `p50` 0, `p90` 0, `p99` 0). The result is a new object.
+ * @example
+ * Example 1: A value with its defaults
+ * ```ts
+ * createHistogramSummary({ count: 2, sum: 30, min: 10, max: 20, p50: 10, p90: 20, p99: 20 });
+ * ```
+ * @example
+ * Example 2: A wrong value
+ * ```ts
+ * createHistogramSummary({ count: -1 } as never); // throws ValidationError
+ * ```
+ * @param {Omit<IHistogramSummary, 'count' | 'sum' | 'min' | 'max' | 'p50' | 'p90' | 'p99'> & Partial<Pick<IHistogramSummary, 'count' | 'sum' | 'min' | 'max' | 'p50' | 'p90' | 'p99'>>} fields The keys of the value.
+ * @returns {IHistogramSummary} The new value.
+ * @throws {ValidationError} When a key has a wrong type or value.
+ * @public
+ */
+export function createHistogramSummary(
+  fields: Omit<IHistogramSummary, 'count' | 'sum' | 'min' | 'max' | 'p50' | 'p90' | 'p99'> &
+    Partial<Pick<IHistogramSummary, 'count' | 'sum' | 'min' | 'max' | 'p50' | 'p90' | 'p99'>>,
+): IHistogramSummary {
+  const value = { count: 0, sum: 0, min: 0, max: 0, p50: 0, p90: 0, p99: 0, ...fields };
+  assertHistogramSummary(value);
+  return value as IHistogramSummary;
+}
+
+/**
+ * @summary Creates an {@linkcode IAnalyticsEvent} and checks it.
+ * @description An event goes into a batch, which crosses the network and Storage. The keys that are not given get their defaults (`properties` {}). The result is a new object.
+ * @example
+ * Example 1: A value with its defaults
+ * ```ts
+ * createAnalyticsEvent({ name: 'purchase', timestamp: 1 });
+ * ```
+ * @example
+ * Example 2: A wrong value
+ * ```ts
+ * createAnalyticsEvent({ properties: {}, timestamp: 0 } as never); // throws ValidationError
+ * ```
+ * @param {Omit<IAnalyticsEvent, 'properties'> & Partial<Pick<IAnalyticsEvent, 'properties'>>} fields The keys of the value.
+ * @returns {IAnalyticsEvent} The new value.
+ * @throws {ValidationError} When a key has a wrong type or value.
+ * @public
+ */
+export function createAnalyticsEvent(
+  fields: Omit<IAnalyticsEvent, 'properties'> & Partial<Pick<IAnalyticsEvent, 'properties'>>,
+): IAnalyticsEvent {
+  const value = { properties: {}, ...fields };
+  assertAnalyticsEvent(value);
+  return value as IAnalyticsEvent;
 }
