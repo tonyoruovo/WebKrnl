@@ -103,11 +103,11 @@ init: (ctx) =>
 
 ## Options
 
-| Option        | Default    | Purpose                                                         |
-| ------------- | ---------- | --------------------------------------------------------------- |
-| `definitions` | none       | More settings, and changes to the built-in ones (same key).     |
-| `handlers`    | none       | `load()` and `save(changes)` for the user settings on a server. |
-| `now`         | `Date.now` | The clock.                                                      |
+| Option        | Default                        | Purpose                                                         |
+| ------------- | ------------------------------ | --------------------------------------------------------------- |
+| `definitions` | none                           | More settings, and changes to the built-in ones (same key).     |
+| `handlers`    | none                           | `load()` and `save(changes)` for the user settings on a server. |
+| `now`         | the kernel clock (`ctx.now()`) | The clock. Deprecated: give `now` to the kernel (CC-09).        |
 
 The built-in settings:
 

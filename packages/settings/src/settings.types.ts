@@ -174,7 +174,8 @@ export interface ISettingsOptions {
    */
   readonly handlers?: ISettingsHandlers;
   /**
-   * @summary The clock, in Unix milliseconds. The default is `Date.now`.
+   * @summary The clock, in Unix milliseconds. The default is the clock of the kernel (`ctx.now()`).
+   * @deprecated Give `now` to the kernel (`IKernelOptions.now`). The unit reads it with `ctx.now()`. This option still wins when it is set. A later release removes it (CC-09).
    */
   readonly now?: () => number;
 }

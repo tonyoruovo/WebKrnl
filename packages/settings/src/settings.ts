@@ -209,7 +209,8 @@ export function mergeSettingRecords(
 export function createSettings(
   options: ISettingsOptions = {},
 ): ISubsystemDefinition<ISettingsData, ISettingsControl> {
-  const now = options.now ?? Date.now;
+  // The `now` option wins. Otherwise `init` binds the clock of the kernel (CC-09).
+  let now: () => number = options.now ?? Date.now;
   const definitions: Readonly<Record<string, ISettingDefinition>> = {
     ...BUILT_IN_SETTINGS,
     ...options.definitions,
@@ -251,6 +252,7 @@ export function createSettings(
       version: 1,
     },
     init(ctx) {
+      now = options.now ?? (() => ctx.now());
       ctx.port
         .send({ eventId: SETTINGS_SYNC, payload: null, importance: 'MEDIUM' })
         .catch((error: unknown) => ctx.report(error));
