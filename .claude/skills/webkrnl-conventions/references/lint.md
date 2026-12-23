@@ -17,7 +17,7 @@ Rules that `eslint.config.js` enforces now:
   - `no-restricted-imports`: no Node built-in except `node:path` and `node:url`, and no JSON or `resources/` file, outside an I/O file (C-09).
   - The I/O rules exempt `hub/src/page.ts` and `realtime/src/conformance.ts`. The constants `IO_GLOBALS`, `IO_FILES` and `IO_EXCEPTIONS` at the top of `eslint.config.js` hold the lists.
 
-`pnpm check:structure` (`scripts/check-structure.ts`) checks what ESLint cannot: no empty file or folder, an `EXAMPLES.md` in each folder under `src` (CC-34), no runtime code in a types file, no exported type outside a types file, and no import cycle between runtime files (C-14, layout.md, "Import cycles").
+`pnpm check:structure` (`scripts/check-structure.ts`) checks what ESLint cannot: no empty file or folder, an `EXAMPLES.md` in each folder under `src` (CC-34), no runtime code in a types file, no exported type outside a types file, and no import cycle between runtime files (C-14, layout.md, "Import cycles"). It also reports an exported array or object that is not frozen, an exported `Set` or `Map`, and a module-level array or object that is built at load time (C-06).
 
 Prettier owns the layout: single quotes, trailing commas, print width 100, two spaces, LF. Prettier also formats Markdown.
 
@@ -29,7 +29,7 @@ The three style documents of the owner contain an ESLint and an oxlint configura
 
 | Rule                                                      | Needs the decision    |
 | --------------------------------------------------------- | --------------------- |
-| Ban literals outside `*.const.ts`                         | C-06                  |
+| Ban literals outside `*.const.ts`                         | **Do not enable.** The owner chose the 4-places rule (C-06). A person checks it. `check:structure` checks frozen exports and lazy module values. |
 | Ban `throw` in packages                                   | **Do not enable.** The owner decided that all code throws (C-01). |
 | Ban framework imports outside adapter packages            | none (code agrees)    |
 | Ban imports of `*.io.ts` from logic files                 | **Do not enable as written.** A main file must call its I/O functions. The rule makes sense only with ports passed as parameters, which the owner did not decide. |

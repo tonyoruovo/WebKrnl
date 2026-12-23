@@ -61,6 +61,8 @@ Where two sources disagree, the higher one wins, and the difference is in [`refe
 - **All code throws.** Use typed error classes that extend `Error`, in `*.error.ts`. A function or method that can throw, including an assertion, has a `@throws <Error>` tag.
 - Do not return `Result` objects. The application or the client chooses that style (decision of the owner, 2026-12-17). Ignore the `Result` rules in the style documents.
 - Constants are `as const` tuples, not `const enum`. Do not export a tuple to the global scope. If it must be public, freeze it. The run-time checks are in `*.schema.ts`.
+- A literal that has one meaning and is used in 4 or more places goes in a constant that groups the related values. Read a value list by name with `namedValues` (C-06). An exported array or object is frozen. A module-level value that is not exported is built on first use.
+- A cycle of imports must go through a file with no runtime code (C-14). Types go in `*.types.ts`. A role file never imports the main file of its folder.
 - Tests are in `test/` or `tests/` of the package, not next to the source.
 
 ### Documentation (detail: [`references/docs-and-jsdoc.md`](references/docs-and-jsdoc.md))

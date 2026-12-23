@@ -51,15 +51,38 @@ The style documents of the owner (written for another repository) want a package
 
 ## Literals
 
-### What to do now
+### The rule (decided by the owner, 2026-12-23, conflicts.md C-06)
 
-- Give a name to every literal that has a meaning, or that appears more than once: a status, a kind, a scope, an event id, a limit, a timeout, a default. Put the name in `<module>.const.ts`.
-- Use a tuple `as const` for a closed set. Derive the type from it (naming-and-types.md). Do not use `const enum` or `enum` (C-02).
-- Do not export the tuple to the global scope. If it must be public, make it read-only at run time with `Object.freeze`.
-- Put the run-time checks of the values in `<module>.schema.ts` (`isX`, `canX`), so that a user can test a value.
-- A user-facing message stays in the error class that uses it.
-- A one-time `0`, `1`, `''` or an obvious value in an expression can stay in the code.
-- `packages/core/src` still has `const enum` declarations (`Importance`, `LogLevel`, `DependencyKind`, the processor and transport constants). They are a step of the restructure that CC-08 replaces with tuples. `UNIT_STATUSES` is the model to copy.
+The owner's words: "Single digit (or string) literals are allowed only if they are unrelated to anything else when they are reused in 4 or more different places (not just files), then they need to be in some constant that logically groups their value(s). Boolean literals are allowed and must have a reason to be grouped. Array values [...] should prefer lazy instantiations via factory functions backed by an unexported file-wide local variable. Whenever there is a direct instantiation (i.e exported constants), then it should be immutable at compile time & runtime. The array rule applied to objects. The number and string rule applies to symbols & bigints."
+
+How we apply it:
+
+1. **Strings, single-digit numbers, symbols and bigints.** A literal can stay in the code. When a value with one meaning is used in 4 or more places (count places, not files), put it in a constant that groups the related values, in `<module>.const.ts`. Examples: the statuses of a unit (`UNIT_STATUS.SUSPENDED`), the operations of a processor (`SOCKET_OP.CONNECT`), the DOM events of a package (`DOM_EVENT.MESSAGE`), the characters of the ICU syntax (`ICU_SYNTAX.CLOSE`). When a list gets a named constant, every literal of that list in the package uses the constant.
+2. **A value list by name.** A value list is a frozen `as const` tuple (CC-08). To read its values by name, use `namedValues` of `@webkrnl/core`: `export const UNIT_STATUS = namedValues(UNIT_STATUSES)`. The object is frozen and read-only, and TypeScript narrows a comparison or a `switch` with it.
+3. **Booleans.** `true` and `false` stay in the code. Group them only for a reason.
+4. **Arrays and objects at module level.** An exported array or object is frozen at run time (`Object.freeze`, or `deepFreeze` for nested values) and read-only in its type. Export no `Set` or `Map`, because `Object.freeze` cannot stop `add`: export a frozen tuple and a validator (`RUNNING_STATUSES` and `isRunningStatus`). A module-level array or object that is not exported is built on first use, by a factory over an unexported variable:
+
+   ```ts
+   let rtlLanguages: ReadonlySet<string> | undefined;
+
+   function rtlLanguageSet(): ReadonlySet<string> {
+     return (rtlLanguages ??= new Set(['ar', 'he', 'fa']));
+   }
+   ```
+
+   An empty registry (`new Map()`, `new WeakMap()`) holds state, not a value, and can stay.
+
+**Exceptions (they keep their literal):**
+
+- A `typeof` result: `typeof x === 'string'`, `switch (typeof x)`, and a variable that holds a `typeof` result. TypeScript narrows only with a literal there (checked with TypeScript 6 on 2026-12-23).
+- A property name: an object key, an `in` check (`'key' in op`), a `keyPath`.
+- The discriminant of a discriminated union when the value repeats fewer than 4 times.
+- An error message. A message that repeats goes into its error class (`TransactionSettledError`).
+- `0`, `1`, `2` and `''` as an index, a count, a start value or an empty text. These have no shared meaning.
+
+`pnpm check:structure` checks rule 4. Rule 1 needs a person: a value can repeat with two meanings (`'shared'` is a host kind and a lock mode). To find the candidates, count the literals of each package. To replace them, use the type checker: replace a literal only where its contextual type is the value list of the constant.
+
+**Open question for the owner:** "Single digit" can mean that a number with two or more digits (`30_000`, `500`) must always be a constant. We applied the 4-places rule to every number (no number with two or more digits repeats 4 times now). The existing guidance also names limits, timeouts and defaults. Confirm which reading is right.
 
 ### Examples of magic strings to remove
 
@@ -71,4 +94,4 @@ The style documents of the owner (written for another repository) want a package
 
 ### What the style documents say
 
-Literals (strings, numbers including `0` and `1`, regular expressions, template literals, literal types) are allowed only in `*.const.ts`. A lint rule enforces it. `typeof x === 'string'` becomes `typeof x === JS_TYPE.String`, with a shared table. Test titles come from const files. `true`, `false`, `null`, import paths and directives are exempt. This is a target for new modules. It is not enforced (conflicts.md, C-06).
+Literals (strings, numbers including `0` and `1`, regular expressions, template literals, literal types) are allowed only in `*.const.ts`. A lint rule enforces it. `typeof x === 'string'` becomes `typeof x === JS_TYPE.String`, with a shared table. Test titles come from const files. `true`, `false`, `null`, import paths and directives are exempt. The owner replaced this rule with the 4-places rule above (C-06, 2026-12-23).

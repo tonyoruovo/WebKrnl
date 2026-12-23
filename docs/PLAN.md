@@ -267,7 +267,7 @@ Items: CC-21, CC-34, CC-08, CC-09. CC-12 is suspended.
 - Remove the files that have only comments, and give every directory under `src` an `EXAMPLES.md` that uses the current names (CC-34).
 
 - Make `check:docs`, `check:examples` and the browser tests pass again, if M13 left them red.
-- The owner decides the open points of `conflicts.md`: the literal rule (C-06) and the cycles between files (C-14).
+- The owner decided the open points of `conflicts.md` on 2026-12-23: the literal rule (C-06) and the cycles between files (C-14).
 
 - Apply the skill to one package at a time, `core` first. For each package: the module folders, the role files, the `I` and `T` prefixes, a constructor and a validator for each type that is not only cosmetic.
 - Replace the magic strings with constants (CC-08). Use `as const` tuples that are not exported to the global scope. A public tuple is frozen. The run-time checks go in `*.schema.ts`. Replace every `const enum`.

@@ -252,7 +252,7 @@ The owner set the first priority: **the code on the remote compiles, with no err
 - **Constraints:** Where the style documents and the code disagree, the skill follows the code, and it lists the difference.
 - **Depends on:** Nothing.
 - **Owner answers (2026-12-17):** All code throws (no `Result`). Constants are `as const` tuples with checks in a `*.schema.ts` file. Tests stay in `test/` or `tests/`. The skill records these answers.
-- **Open questions:** Of `references/conflicts.md`, only the literal rule (C-06) and the cycles (C-14) still wait for the owner.
+- **Open questions:** None in `references/conflicts.md`. The owner decided C-06 (literals) and C-14 (cycles) on 2026-12-23. One reading of C-06 waits for a confirmation: whether a number with two or more digits must always be a constant.
 - **Files:** `.claude/skills/webkrnl-conventions/**`.
 
 ### CC-07: Naming differences in `@webkrnl/core`
@@ -281,14 +281,14 @@ The owner set the first priority: **the code on the remote compiles, with no err
 ### CC-08: Magic strings become constants
 
 - **Source:** Issue 9. The owner wrote "magic numbers". The examples show that the owner means magic strings.
-- **Status:** Done on 2026-12-17 (M15), except the rule for the other literals, which waits for C-06.
+- **Status:** Done on 2026-12-17 (M15). The rule for the other literals (C-06) was applied on 2026-12-23.
 - **What we did:**
   - 61 value lists in 15 packages are now frozen `as const` tuples in `*.const.ts`. Each type comes from its tuple (`type TX = (typeof X)[number]`), and each has a public validator in `*.schema.ts` (`isAuthStatus`, `isHttpMethod`, `isBackendKind`, `isTextDirection`, ...), built on `isOneOf` of `@webkrnl/core`. Tests: `test/validators.spec.ts` in each package.
   - 34 of these lists were inline unions without a name (for example `direction: 'ltr' | 'rtl'`). They now have public type names (`TTextDirection`, `TDensity`, `TWindowConnection`, `TDeliveryOutcome`, `TSocketAuth`, ...).
   - The tuples are internal. Only `TEMPLATES` of `@webkrnl/create` was already public, so it is now frozen.
   - The four op kinds of the storage backends (`TCacheOpKind`, `TIDBOpKind`, `TWALOpKind`, `TWebStorageOpKind`) are now aliases of `TTransactionOpKind`, because they had the same values.
   - 88 bare subsystem ids (`target: 'storage'`, `ctx.dependency('settings')`, `ctx.watch('network')`) are now constants. A package that depends on the owner package imports its constant. The other packages keep an internal copy, and `packages/platform/test/peer-ids.spec.ts` checks that each copy equals the original. The processor ids (`CRYPTO_PROCESSOR_ID`, `COORDINATOR_PROCESSOR_ID`, ...) and the refresh lock name of `auth` are constants too.
-- **Kept as literals on purpose:** the key lists of `Pick` and `Omit`, DOM event and `console` method names, the internal tab messages of `global-state`, the structural views of a type of another package (the HTTP methods of `INetworkLike` in `realtime` and of `ISyncNetwork` in `sync`), and the exempt `realtime/src/conformance.ts`. A comparison with a typed value (`status === 'open'`) stays, because the type checks it. Whether such literals must also become constants is the open rule C-06.
+- **Kept as literals on purpose:** the key lists of `Pick` and `Omit`, DOM event and `console` method names, the internal tab messages of `global-state`, the structural views of a type of another package (the HTTP methods of `INetworkLike` in `realtime` and of `ISyncNetwork` in `sync`), and the exempt `realtime/src/conformance.ts`. A comparison with a typed value (`status === 'open'`) stayed, because the type checks it. On 2026-12-23 the owner decided C-06: a value with one meaning that is used in 4 or more places goes in a constant that groups the related values. So the value lists that repeat are now read by name (`UNIT_STATUS.SUSPENDED`, `namedValues` of `core`), and so are the DOM event names that repeat.
 - **Summary:** A string that has a meaning must have a name in a `*.const.ts` file. The type comes from that name. The caller uses a frozen array or an enum, not a bare string.
 - **Context:**
   - `packages/core/src/unit/unit.const.ts` is the model: `UNIT_STATUSES` is a tuple `as const`, and `TUnitStatus` comes from it. `packet.const.ts` uses `const enum` (`Importance`, `LogLevel`) and a union type that accepts both the enum and the string.
@@ -619,7 +619,7 @@ The owner set the first priority: **the code on the remote compiles, with no err
   - `packages/storage/src/backends/opfs/opfs.io.ts` is the only `*.io.ts` file in the repository. Use it as the model for C-09. The I/O in `core` (`host.ts`, `worker.ts`, the transports) and in the other packages moves into `*.io.ts` files. (Done on 2026-12-17. ESLint now enforces C-09.)
 - **Decided:** All code throws. Constants are `as const` tuples. Tests are in `test/` or `tests/`.
 - **Decided (2026-12-17):** `export *` only in the root barrel and one level below `src` (C-03). All I/O code is in `*.io.ts`, and it returns cleanup functions where possible (C-09). A module-level `let` is allowed, but never exported. A getter and a setter give access (C-13). Region markers are not added yet (C-11). Validators are `isX` and `assertX` in `*.schema.ts` (C-05).
-- **Open questions:** Only the literal rule (C-06): strict, or only for named constants? And C-14 (cycles between files).
+- **Open questions:** The owner decided C-06 and C-14 on 2026-12-23. Two points wait for the owner: whether a number with two or more digits must always be a constant (C-06), and how the files with a descriptive name (`coordinator.ts`, `idb.backend.ts`) follow the role-file names of C-14.
 - **Files:** `packages/*`.
 
 ### CC-34: No empty files, and an `EXAMPLES.md` in every source directory

@@ -32,7 +32,7 @@ adapters (vue, react, ...)  -->  platform  -->  subsystems  -->  core
 
 - `core` imports no other `@webkrnl` package.
 - A package imports another package only through its public barrel (its `exports` map).
-- A module imports the runtime values of a sibling module through the `index.ts` of that module. It imports types from the `*.types.ts` file that declares them.
+- A module imports the runtime values of a sibling module through the `index.ts` of that module, or from the file that declares them when the barrel would close a cycle. It imports types from the `*.types.ts` file that declares them.
 - Inside `core`, a module never imports the `shared` barrel (`shared/index.ts`), because that barrel re-exports the kernel, and the kernel imports every module. Import the file: `../shared/utils`, `../shared/schema`, `../shared/types`.
 - No import cycle between runtime files (C-14). See "Import cycles" below.
 - Framework imports (`vue`, `react`, ...) are allowed only in adapter packages and in templates.
@@ -83,7 +83,7 @@ Rules:
 | ------------- | --------------------------------------------------------- | ----------------------------------- |
 | `index.ts`    | The files of its own folder                               | Other modules' internals            |
 | `*.types.ts`  | `*.const.ts` (for derived types), other `*.types.ts`      | Runtime code (use `import type`)    |
-| `*.const.ts`  | `*.types.ts`                                              | `*.utils.ts` and the main file (a cycle), anything with a side effect |
+| `*.const.ts`  | `*.types.ts`, `namedValues` (from `@webkrnl/core`, or `shared/utils` inside `core`) | The `*.utils.ts` and the main file of its folder (a cycle), anything with a side effect |
 | `*.utils.ts`  | `*.types.ts`, `*.const.ts`, `*.error.ts`, `*.schema.ts`   | The main file `<m>.ts` (a cycle), I/O globals |
 | `*.schema.ts` | `*.const.ts`, `*.types.ts`, `shared`                      | I/O, Node built-ins, frameworks     |
 | `*.error.ts`  | `*.types.ts`, `*.const.ts`                                | Other code                          |
