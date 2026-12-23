@@ -35,7 +35,7 @@
 import { defineSubsystem, type ISubsystemDefinition } from '@webkrnl/core';
 import { DEPENDENCY_KIND, SCOPE, SUBSYSTEM_KIND } from '@webkrnl/core';
 
-import { createWindowClient } from './client';
+import { createWindowClient } from '../client/client';
 import {
   WINDOW_TRANSPORT_ID,
   QUEUE_ID,
@@ -45,7 +45,7 @@ import {
   HUB_PARTITION,
   WINDOW_CONNECTION,
   RELAY_STATUS,
-} from './hub.const';
+} from '../hub.const';
 import type {
   IWindowClientOptions,
   IWindowTransportData,
@@ -54,7 +54,7 @@ import type {
   IIngestTarget,
   IRelayHost,
   IRelaySource,
-} from './hub.types';
+} from '../hub.types';
 
 /**
  * @summary Creates the Window transport subsystem.

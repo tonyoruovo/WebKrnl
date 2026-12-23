@@ -55,8 +55,8 @@ import {
   HUB_PARTITION,
   WINDOW_CONNECTION,
   RELAY_STATUS,
-} from './hub.const';
-import { HubClientClosedError, HubScopeError } from './hub.error';
+} from '../hub.const';
+import { HubClientClosedError, HubScopeError } from '../hub.error';
 import {
   channelLink,
   documentCookies,
@@ -65,8 +65,8 @@ import {
   readWindowCookie,
   recordConnection,
   defaultIndexedDB,
-} from './hub.io';
-import { isWindowBroadcast } from './hub.schema';
+} from '../hub.io';
+import { isWindowBroadcast } from '../hub.schema';
 import type {
   IWindowClientOptions,
   IWindowClient,
@@ -75,8 +75,8 @@ import type {
   IWindowStatus,
   TWindowReach,
   THubPartition,
-} from './hub.types';
-import { readPartitionId } from './shared';
+} from '../hub.types';
+import { readPartitionId } from '../shared/shared';
 
 /**
  * @summary Creates a {@linkcode IWindowClient}.

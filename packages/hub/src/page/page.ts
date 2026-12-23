@@ -39,11 +39,11 @@
  * @author MathAid
  */
 
-import { DEFAULT_CHANNEL } from './hub.const';
-import { HubConfigError } from './hub.error';
-import { isWindowBroadcast } from './hub.schema';
-import type { IHubConfig, IHubPageOptions, IHubPage } from './hub.types';
-import { originAllowed, readPartitionId } from './shared';
+import { DEFAULT_CHANNEL } from '../hub.const';
+import { HubConfigError } from '../hub.error';
+import { isWindowBroadcast } from '../hub.schema';
+import type { IHubConfig, IHubPageOptions, IHubPage } from '../hub.types';
+import { originAllowed, readPartitionId } from '../shared/shared';
 
 /**
  * @summary The hub page's script. Self-contained: rendered into the page with its helpers as arguments.
