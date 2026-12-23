@@ -7,7 +7,7 @@ The **Global State** subsystem: the platform's view of itself. It is a centraliz
 - **derives the platform status** from every unit's lifecycle and from pending work: `INITIALIZING`, `IDLE`, `BUSY`, `DEGRADED`, then `STOPPED` after shutdown;
 - **decides admission**: `CRITICAL` work is always accepted, nothing else while `BUSY`, no `LOW` work while `DEGRADED`;
 - **tracks pending work**, so the user can always see what is in progress (the Queue registers every packet in flight);
-- **observes the environment**: online and page visibility;
+- **observes the environment**: online and page visibility. Its `online` field is the source for the platform: Network copies it, and an application reads it here (CC-09 item 1.4);
 - **identifies the tab**, with an id that survives reloads and is unique for duplicated tabs;
 - **counts the tabs** of this origin that have the platform open and shown (`tabs`).
 

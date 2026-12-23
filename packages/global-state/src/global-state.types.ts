@@ -176,6 +176,10 @@ export interface IGlobalStateData {
   tabId: string;
   /**
    * @summary Tells if the device has a network connection.
+   * @description
+   * The source of the online state of the platform. Network copies it into
+   * `INetworkData.online` while Global State runs. An application reads
+   * `online` here (CC-09 item 1.4).
    */
   online: boolean;
   /**
