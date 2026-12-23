@@ -55,7 +55,7 @@ import type {
  * @summary The default protocol: one JSON object for each frame.
  * @public
  */
-export const JSON_PROTOCOL: IRealtimeProtocol = {
+export const JSON_PROTOCOL: Readonly<IRealtimeProtocol> = Object.freeze<IRealtimeProtocol>({
   encode: (frame) => JSON.stringify(frame),
   decode: (raw) => {
     try {
@@ -67,7 +67,7 @@ export const JSON_PROTOCOL: IRealtimeProtocol = {
       return null;
     }
   },
-};
+});
 
 /**
  * @summary Makes the socket processor of Realtime.
