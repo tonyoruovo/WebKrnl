@@ -51,24 +51,33 @@ import { hasIndexedDB, hasPageLocation } from './platform.io';
 import type { IPlatformOptions, IPlatform } from './platform.types';
 
 /** The ids of the catalogue, which the units of the app must not use. */
-const CATALOG_IDS: readonly string[] = [
-  GLOBAL_STATE_ID,
-  QUEUE_ID,
-  NOTIFICATION_ID,
-  LOGGER_ID,
-  WINDOW_TRANSPORT_ID,
-  CRYPTO_ID,
-  STORAGE_ID,
-  CONSENT_ID,
-  SETTINGS_ID,
-  NETWORK_ID,
-  AUTH_ID,
-  SYNC_ID,
-  REALTIME_ID,
-  TRANSLATION_ID,
-  ANALYTICS_ID,
-  DESIGN_SYSTEM_ID,
-];
+let catalogIds: readonly string[] | undefined;
+
+/**
+ * @summary Returns the ids of the catalogue, which the units of the app must not use.
+ * @description Created on first use, then kept (C-06).
+ * @returns {readonly string[]} The value.
+ */
+function catalogIdList(): readonly string[] {
+  return (catalogIds ??= [
+    GLOBAL_STATE_ID,
+    QUEUE_ID,
+    NOTIFICATION_ID,
+    LOGGER_ID,
+    WINDOW_TRANSPORT_ID,
+    CRYPTO_ID,
+    STORAGE_ID,
+    CONSENT_ID,
+    SETTINGS_ID,
+    NETWORK_ID,
+    AUTH_ID,
+    SYNC_ID,
+    REALTIME_ID,
+    TRANSLATION_ID,
+    ANALYTICS_ID,
+    DESIGN_SYSTEM_ID,
+  ]);
+}
 
 /** The options of a subsystem that is on by default: `undefined` and `true` mean the defaults. */
 function on<T extends object>(value: boolean | T | undefined): T | null {
@@ -106,7 +115,7 @@ function on<T extends object>(value: boolean | T | undefined): T | null {
 export function createPlatform(options: IPlatformOptions = {}): IPlatform {
   const appName = options.appName ?? 'app';
   for (const unit of options.units ?? []) {
-    if (CATALOG_IDS.includes(unit.id)) {
+    if (catalogIdList().includes(unit.id)) {
       throw new PlatformUnitIdError(unit.id);
     }
   }
