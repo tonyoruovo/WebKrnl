@@ -5,7 +5,7 @@
  */
 
 import type { IPacketEnvelope } from '@webkrnl/core';
-import { isOneOf } from '@webkrnl/core';
+import { isOneOf, ValidationError, isPOJO } from '@webkrnl/core';
 
 import {
   HUB_TAG,
@@ -22,6 +22,7 @@ import type {
   THubPartition,
   TWindowConnection,
   TRelayStatus,
+  IWindowCookie,
 } from './hub.types';
 
 /**
@@ -51,6 +52,28 @@ export function isHubMessage(value: unknown): value is THubMessage {
     (value as Record<string, unknown>)[HUB_TAG] === 1 &&
     typeof (value as { type?: unknown }).type === 'string'
   );
+}
+
+/**
+ * @summary Throws when a value is not a {@linkcode THubMessage}.
+ * @description The hub page and the clients talk through `postMessage`, so a message can come from any frame.
+ * @example
+ * Example 1: A message from the hub frame
+ * ```ts
+ * assertHubMessage(event.data); // event.data is now typed as THubMessage
+ * ```
+ * @example
+ * Example 2: Foreign traffic
+ * ```ts
+ * assertHubMessage({ type: 'hello' }); // throws ValidationError
+ * ```
+ * @param {unknown} value The value to check.
+ * @returns {void} Nothing. After the call, TypeScript treats `value` as a {@linkcode THubMessage}.
+ * @throws {ValidationError} When `value` is not a message of the hub.
+ * @public
+ */
+export function assertHubMessage(value: unknown): asserts value is THubMessage {
+  if (!isHubMessage(value)) throw new ValidationError('THubMessage');
 }
 
 /**
@@ -200,4 +223,55 @@ export function isWindowConnection(value: unknown): value is TWindowConnection {
  */
 export function isRelayStatus(value: unknown): value is TRelayStatus {
   return isOneOf(RELAY_STATUSES, value);
+}
+
+/**
+ * @summary Tells whether a value is an {@linkcode IWindowCookie}.
+ * @description The Window client keeps it in a cookie of the site, so the tabs of every subdomain read the same window id. Check a value that comes from outside the program before you use it.
+ * @example
+ * Example 1: A valid value
+ * ```ts
+ * isWindowCookie(createWindowCookie({ windowId: 'w1', partitionId: 'p1', origin: 'https://shop.example' })); // true
+ * ```
+ * @example
+ * Example 2: A damaged value
+ * ```ts
+ * isWindowCookie({ windowId: 'w1', partitionId: 'p1', origin: 'https://shop.example', hub: 'open' }); // false
+ * ```
+ * @param {unknown} value The value to test.
+ * @returns {boolean} `true` when `value` is a valid {@linkcode IWindowCookie}.
+ * @public
+ */
+export function isWindowCookie(value: unknown): value is IWindowCookie {
+  return (
+    isPOJO(value) &&
+    typeof value.windowId === 'string' &&
+    value.windowId.length > 0 &&
+    typeof value.partitionId === 'string' &&
+    value.partitionId.length > 0 &&
+    typeof value.origin === 'string' &&
+    value.origin.length > 0 &&
+    isHubPartition(value.hub)
+  );
+}
+
+/**
+ * @summary Throws when a value is not an {@linkcode IWindowCookie}.
+ * @example
+ * Example 1: Checking a value that comes from outside
+ * ```ts
+ * assertWindowCookie(value); // value is now typed as IWindowCookie
+ * ```
+ * @example
+ * Example 2: A damaged value
+ * ```ts
+ * assertWindowCookie({ windowId: 'w1', partitionId: 'p1', origin: 'https://shop.example', hub: 'open' }); // throws ValidationError
+ * ```
+ * @param {unknown} value The value to check.
+ * @returns {void} Nothing. After the call, TypeScript treats `value` as an {@linkcode IWindowCookie}.
+ * @throws {ValidationError} When `value` is not a valid {@linkcode IWindowCookie}.
+ * @public
+ */
+export function assertWindowCookie(value: unknown): asserts value is IWindowCookie {
+  if (!isWindowCookie(value)) throw new ValidationError('IWindowCookie');
 }

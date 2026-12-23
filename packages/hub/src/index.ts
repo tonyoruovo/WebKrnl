@@ -64,6 +64,9 @@ export {
   isHubPartition,
   isWindowConnection,
   isRelayStatus,
+  isWindowCookie,
+  assertWindowCookie,
+  assertHubMessage,
 } from './hub.schema';
 export type {
   IChannelLinkOptions,
@@ -93,3 +96,4 @@ export type {
 export { hubMain, renderHubPage } from './page';
 export { originAllowed, readPartitionId } from './shared';
 export { createWindowTransport } from './transport';
+export { createWindowCookie } from './hub.utils';
