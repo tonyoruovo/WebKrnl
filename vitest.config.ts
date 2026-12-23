@@ -62,8 +62,9 @@ export default defineConfig({
         test: {
           name: 'browser',
           include: BROWSER_TESTS,
-          // A WebSocket server for the Realtime browser tests (port: inject('wsPort')).
-          globalSetup: ['./scripts/test-ws-server.ts'],
+          // A WebSocket server for the Realtime browser tests (port: inject('wsPort')), and the
+          // health servers of the reachability probe (port: inject('probeControlPort')).
+          globalSetup: ['./scripts/test-ws-server.ts', './scripts/test-probe-server.ts'],
           exclude: ['**/node_modules/**', '**/dist/**'],
           // Windows can reserve the default port (63315) for Hyper-V; BROWSER_PORT moves it.
           api: { port: Number(process.env.BROWSER_PORT ?? 63315) },
