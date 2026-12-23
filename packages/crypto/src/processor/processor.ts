@@ -51,7 +51,10 @@ import type {
 import { utf8, toBase64Url, fromBase64Url, toHex } from '../encoding/encoding';
 import { KeyStore } from '../keys/keys';
 
-/** @summary Splits `<keyId>.<value>` and returns both parts. @internal */
+/**
+ * @summary Splits `<keyId>.<value>` and returns both parts. @internal
+ * @throws {CryptoFormatError} When a token, a tag or a signed value is not in the expected format.
+ */
 function split(text: string, what: string): [string, string] {
   const at = text.indexOf('.');
   if (at <= 0) throw new CryptoFormatError(`The ${what} is not in the "<keyId>.<value>" format.`);
@@ -90,6 +93,9 @@ export function createCryptoProcessor(
   const factory =
     options.indexedDB === null ? undefined : (options.indexedDB ?? defaultIndexedDB());
 
+  /**
+   * @throws {CryptoProcessorError} When the Crypto processor got a request that it cannot run: it is not set up, or the operation is unknown.
+   */
   const store = () => {
     if (!keys) throw new CryptoProcessorError('The Crypto processor is not set up.');
     return keys;

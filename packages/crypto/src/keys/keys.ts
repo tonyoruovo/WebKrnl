@@ -300,6 +300,9 @@ export class KeyStore {
 
   /** @summary Imports injected or fetched material as the active encryption and HMAC keys. */
   async #importMaterial(material: IKeyMaterial): Promise<void> {
+    /**
+     * @throws {KeyMaterialError} When key material from the app or from the key URL is not valid, or the key request failed.
+     */
     const add = async (purpose: 'encrypt' | 'hmac', text: string, active: boolean) => {
       const bytes = fromBase64Url(text);
       if (purpose === KEY_PURPOSE.ENCRYPT && bytes.length !== 32) {

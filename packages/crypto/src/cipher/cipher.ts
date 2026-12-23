@@ -30,6 +30,9 @@ import type { TKeyPurpose, IKeyRecord } from '../crypto.types';
 import { utf8, toBase64Url, fromBase64Url, fromUtf8 } from '../encoding/encoding';
 import type { KeyStore } from '../keys/keys';
 
+/**
+ * @throws {UnknownKeyError} When a token or tag names a key that the key store does not have.
+ */
 function named(keys: KeyStore, id: string, purpose: TKeyPurpose): IKeyRecord {
   const record = keys.get(id);
   if (!record || record.purpose !== purpose) {
