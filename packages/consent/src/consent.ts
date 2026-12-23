@@ -46,7 +46,12 @@
  * @author MathAid
  */
 
-import { defineSubsystem, deriveView, type ISubsystemDefinition } from '@webkrnl/core';
+import {
+  defineSubsystem,
+  deriveView,
+  type ISubsystemDefinition,
+  withFeatures,
+} from '@webkrnl/core';
 import { DEPENDENCY_KIND, IMPORTANCE, SCOPE, SUBSYSTEM_KIND } from '@webkrnl/core';
 
 import {
@@ -160,7 +165,7 @@ export function mergeConsentRecords(
  */
 export function createConsent(
   options: IConsentOptions = {},
-): ISubsystemDefinition<IConsentData, IConsentControl> {
+): ISubsystemDefinition<IConsentData, IConsentControl, keyof IConsentData, typeof CONSENT_ID> {
   // The `now` option wins. Otherwise `init` binds the clock of the kernel (CC-09).
   let now: () => number = options.now ?? Date.now;
   const policyVersion = options.policyVersion ?? 1;
@@ -169,114 +174,117 @@ export function createConsent(
     throw new ConsentCategoryError(`Consent categories must include "${NECESSARY}".`);
   }
 
-  return defineSubsystem({
-    id: CONSENT_ID,
-    scope: SCOPE.WINDOW,
-    kind: SUBSYSTEM_KIND.FEATURIZED,
-    requires: [{ target: WINDOW_TRANSPORT_ID, kind: DEPENDENCY_KIND.OPTIONAL }],
-    subscribes: [CONSENT_CHANGED, CONSENT_SYNC, CONSENT_STATE],
-    state: {
-      initial: { policyVersion, categories, records: {} } as IConsentData,
-      policy: {
-        policyVersion: { readable: true },
-        categories: { readable: true },
-        records: { readable: true, persisted: true },
+  return withFeatures(
+    defineSubsystem({
+      id: CONSENT_ID,
+      scope: SCOPE.WINDOW,
+      kind: SUBSYSTEM_KIND.FEATURIZED,
+      requires: [{ target: WINDOW_TRANSPORT_ID, kind: DEPENDENCY_KIND.OPTIONAL }],
+      subscribes: [CONSENT_CHANGED, CONSENT_SYNC, CONSENT_STATE],
+      state: {
+        initial: { policyVersion, categories, records: {} } as IConsentData,
+        policy: {
+          policyVersion: { readable: true },
+          categories: { readable: true },
+          records: { readable: true, persisted: true },
+        },
+        version: 1,
       },
-      version: 1,
-    },
-    init(ctx) {
-      now = options.now ?? (() => ctx.now());
-      ctx.port
-        .send({ eventId: CONSENT_SYNC, payload: null, importance: IMPORTANCE.HIGH })
-        .catch((error: unknown) => ctx.report(error));
-    },
-    receive(packet, ctx) {
-      const { eventId } = packet.header;
-      if (eventId === CONSENT_SYNC) {
-        const mine = Object.values(ctx.state.get().records);
-        if (mine.length === 0) return;
+      init(ctx) {
+        now = options.now ?? (() => ctx.now());
         ctx.port
-          .send({ eventId: CONSENT_STATE, payload: mine, importance: IMPORTANCE.HIGH })
+          .send({ eventId: CONSENT_SYNC, payload: null, importance: IMPORTANCE.HIGH })
           .catch((error: unknown) => ctx.report(error));
-        return;
-      }
-      // consent:changed or consent:state from another tab (a tab never hears its own).
-      const incoming = packet.take();
-      if (!Array.isArray(incoming)) return;
-      const { records, applied } = mergeConsentRecords(
-        ctx.state.get().records,
-        incoming as IConsentRecord[],
-        categories,
-      );
-      if (applied.length > 0) ctx.state.update((s) => void (s.records = records));
-    },
-    control: (ctx) => {
-      const records = () => ctx.state.get().records;
-      const granted = (category: string) => isConsentGranted(records(), category, policyVersion);
-
-      /**
-       * Applies decisions, broadcasts the changes, and returns them.
-       * @throws {ConsentCategoryError} For a consent category that the configuration does not allow.
-       */
-      const decide = (decisions: Readonly<Record<string, boolean>>): TConsentChange[] => {
-        for (const category of Object.keys(decisions)) {
-          if (!categories.includes(category)) {
-            throw new ConsentCategoryError(`Unknown consent category "${category}".`);
-          }
-        }
-        const timestamp = now();
-        // Record every decision that is new, different, or made under an older policy:
-        // an explicit "no" clears `pending` even though nothing effective changes.
-        const recorded: IConsentRecord[] = Object.entries(decisions)
-          .filter(([category, value]) => {
-            const record = records()[category];
-            return (
-              category !== NECESSARY &&
-              (record?.granted !== value || record?.policyVersion !== policyVersion)
-            );
-          })
-          .map(([category, value]) => ({ category, granted: value, timestamp, policyVersion }));
-        // Broadcast only what changes the gate.
-        const changes = recorded.filter((r) => granted(r.category) !== r.granted);
-        if (recorded.length > 0) {
-          ctx.state.update((s) => {
-            for (const record of recorded) s.records[record.category] = record;
-          });
-        }
-        if (changes.length > 0) {
+      },
+      receive(packet, ctx) {
+        const { eventId } = packet.header;
+        if (eventId === CONSENT_SYNC) {
+          const mine = Object.values(ctx.state.get().records);
+          if (mine.length === 0) return;
           ctx.port
-            .send({ eventId: CONSENT_CHANGED, payload: changes, importance: IMPORTANCE.HIGH })
+            .send({ eventId: CONSENT_STATE, payload: mine, importance: IMPORTANCE.HIGH })
             .catch((error: unknown) => ctx.report(error));
+          return;
         }
-        return changes;
-      };
-      const every = (value: boolean) =>
-        Object.fromEntries(categories.map((category) => [category, value]));
+        // consent:changed or consent:state from another tab (a tab never hears its own).
+        const incoming = packet.take();
+        if (!Array.isArray(incoming)) return;
+        const { records, applied } = mergeConsentRecords(
+          ctx.state.get().records,
+          incoming as IConsentRecord[],
+          categories,
+        );
+        if (applied.length > 0) ctx.state.update((s) => void (s.records = records));
+      },
+      control: (ctx) => {
+        const records = () => ctx.state.get().records;
+        const granted = (category: string) => isConsentGranted(records(), category, policyVersion);
 
-      const records$ = deriveView(ctx.state.readable, (s) => s.records ?? {});
-      return {
-        commands: {
-          isGranted: granted,
-          grant: (category: string) => decide({ [category]: true }).length > 0,
-          revoke: (category: string) => decide({ [category]: false }).length > 0,
-          set: decide,
-          grantAll: () => decide(every(true)),
-          revokeAll: () => decide(every(false)),
-        },
-        views: {
-          state: ctx.state.readable,
-          grants: deriveView(records$, (current) =>
-            Object.fromEntries(
-              categories.map((c) => [c, isConsentGranted(current, c, policyVersion)]),
+        /**
+         * Applies decisions, broadcasts the changes, and returns them.
+         * @throws {ConsentCategoryError} For a consent category that the configuration does not allow.
+         */
+        const decide = (decisions: Readonly<Record<string, boolean>>): TConsentChange[] => {
+          for (const category of Object.keys(decisions)) {
+            if (!categories.includes(category)) {
+              throw new ConsentCategoryError(`Unknown consent category "${category}".`);
+            }
+          }
+          const timestamp = now();
+          // Record every decision that is new, different, or made under an older policy:
+          // an explicit "no" clears `pending` even though nothing effective changes.
+          const recorded: IConsentRecord[] = Object.entries(decisions)
+            .filter(([category, value]) => {
+              const record = records()[category];
+              return (
+                category !== NECESSARY &&
+                (record?.granted !== value || record?.policyVersion !== policyVersion)
+              );
+            })
+            .map(([category, value]) => ({ category, granted: value, timestamp, policyVersion }));
+          // Broadcast only what changes the gate.
+          const changes = recorded.filter((r) => granted(r.category) !== r.granted);
+          if (recorded.length > 0) {
+            ctx.state.update((s) => {
+              for (const record of recorded) s.records[record.category] = record;
+            });
+          }
+          if (changes.length > 0) {
+            ctx.port
+              .send({ eventId: CONSENT_CHANGED, payload: changes, importance: IMPORTANCE.HIGH })
+              .catch((error: unknown) => ctx.report(error));
+          }
+          return changes;
+        };
+        const every = (value: boolean) =>
+          Object.fromEntries(categories.map((category) => [category, value]));
+
+        const records$ = deriveView(ctx.state.readable, (s) => s.records ?? {});
+        return {
+          commands: {
+            isGranted: granted,
+            grant: (category: string) => decide({ [category]: true }).length > 0,
+            revoke: (category: string) => decide({ [category]: false }).length > 0,
+            set: decide,
+            grantAll: () => decide(every(true)),
+            revokeAll: () => decide(every(false)),
+          },
+          views: {
+            state: ctx.state.readable,
+            grants: deriveView(records$, (current) =>
+              Object.fromEntries(
+                categories.map((c) => [c, isConsentGranted(current, c, policyVersion)]),
+              ),
             ),
-          ),
-          pending: deriveView(records$, (current) =>
-            categories.filter(
-              (c) => c !== NECESSARY && current[c]?.policyVersion !== policyVersion,
+            pending: deriveView(records$, (current) =>
+              categories.filter(
+                (c) => c !== NECESSARY && current[c]?.policyVersion !== policyVersion,
+              ),
             ),
-          ),
-        },
-      };
-    },
-  });
+          },
+        };
+      },
+    }),
+    options.features,
+  );
 }
