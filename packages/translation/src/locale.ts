@@ -25,22 +25,31 @@
 import type { TTextDirection } from './translation.types';
 
 /** Languages that are written right to left, when `Intl.Locale` cannot say. */
-const RTL_LANGUAGES = new Set([
-  'ar',
-  'arc',
-  'ckb',
-  'dv',
-  'fa',
-  'he',
-  'ks',
-  'ku',
-  'ps',
-  'sd',
-  'syr',
-  'ug',
-  'ur',
-  'yi',
-]);
+let rtlLanguages: ReadonlySet<string> | undefined;
+
+/**
+ * @summary Returns the languages that are written right to left, when `Intl.Locale` cannot say.
+ * @description Created on first use, then kept (C-06).
+ * @returns {ReadonlySet<string>} The value.
+ */
+function rtlLanguageSet(): ReadonlySet<string> {
+  return (rtlLanguages ??= new Set([
+    'ar',
+    'arc',
+    'ckb',
+    'dv',
+    'fa',
+    'he',
+    'ks',
+    'ku',
+    'ps',
+    'sd',
+    'syr',
+    'ug',
+    'ur',
+    'yi',
+  ]));
+}
 
 /**
  * @summary Returns the canonical form of a BCP 47 tag, or `null` when it is not valid.
@@ -174,5 +183,5 @@ export function textDirection(locale: string): TTextDirection {
   } catch {
     // Not a valid tag: use the list.
   }
-  return RTL_LANGUAGES.has(locale.split('-')[0]!.toLowerCase()) ? 'rtl' : 'ltr';
+  return rtlLanguageSet().has(locale.split('-')[0]!.toLowerCase()) ? 'rtl' : 'ltr';
 }
