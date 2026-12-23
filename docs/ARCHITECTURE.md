@@ -609,7 +609,7 @@ Global scope is **server-backed**. Its transport is a feature of Realtime, with 
 - **Offline:** the Queue persists outgoing Global packets (through Storage) and replays them on reconnect.
 - **Delivery:** at least once. Receivers deduplicate by `messageId`.
 - **Window relay:** a Window-scope envelope carries the sender's `window` id. The server forwards it to every other connection that presented the same window id, and nowhere else (§11.3).
-- **Wire protocol:** a versioned JSON envelope schema, published in `@webkrnl/core`, which servers implement. This project ships **only the wire protocol**: the schema, its documentation, and conformance fixtures. Servers are built by the app's own backend. The test suite uses a minimal in-memory test double that is never published.
+- **Wire protocol:** a versioned JSON envelope schema, published in `@webkrnl/core`, which servers implement. This project ships **only the wire protocol**: the schema, its documentation, and conformance fixtures. Servers are built by the app's own backend. The test suite uses a minimal in-memory test double that is never published. **Changed in M18 (2026-12-23, §25):** the project also publishes a runtime-neutral server handler, `@webkrnl/server-core`, and bindings for Node, Deno, Bun and Cloudflare Workers. The wire protocol stays the contract for every server.
 
 ---
 
@@ -668,12 +668,15 @@ packages/
                         so that `npm init @webkrnl` runs it
   vue/                  optional adapter (§14.1)
   react/                optional adapter (§14.1), considered later
+  server-core/          server handler of the wire protocol, runtime neutral (§25.1, M18)
+  server-node/  server-deno/  server-bun/  server-workers/
+                        runtime bindings of server-core (§25.2, M18)
 ```
 
 - Scope name: `@webkrnl/*` (the project is **WebKrnl**, decided 2026-10-06). The version stays `0.0.2` until all milestones and the alpha validation are done (docs/PLAN.md §4.1).
 - Each package exports `.` (factory, packet types, state types). Worker entries are separate exports (`./worker`, `./shared-worker`). The package spawns them with `new Worker(new URL('./x.worker.js', import.meta.url), { type: 'module' })`, so bundlers can find them.
 - All packages share one version (fixed versioning).
-- `platform` is the only package with hard `dependencies` on other subsystems. Every other package uses peer dependencies (§7.3).
+- `platform` is the only package with hard `dependencies` on other subsystems. Every other package uses peer dependencies (§7.3). `server-node` has one outside dependency, `ws`, because Node has no WebSocket server (§25.2).
 
 ### 14.1 Framework adapters
 
@@ -1259,3 +1262,82 @@ control: (ctx) => createControlInterface(ctx, {
 ### 24.6 The gate
 
 A Node test boots the kernel, loads a subsystem, switches a unit off and on, and unloads it. The order of the dependents is correct each time. A type test shows that a readable view has no optional field for an exposed key, and that a known control is `C | undefined`.
+
+## 25. Server runtimes (M18)
+
+This section is the design of milestone M18 (CC-23, CC-24, CC-30, CC-20). It was written before the code. It changes §11.4: on 2026-12-23 the owner changed question Q3 of the PLAN, so the project publishes a server handler as well as the wire protocol. `docs/WIRE-PROTOCOL.md` stays the contract for every server, also for a server that the project does not ship.
+
+```text
+  browser (Realtime, feature 'global')                server process
+    socket  ---- frames ---->  binding (server-node | server-deno | server-bun | server-workers)
+    HTTP    ---- Request --->      |  connect(socket, request) / receive(text) / closed()
+                                   |  handleHttp(request) -> Response | null
+                                   v
+                              @webkrnl/server-core   (runtime neutral: Request, Response, timers)
+                                   |  authenticate({ token, request }) -> { userId } | null   (the app)
+                                   |  audience: the same user; no echo to the sender; ack
+                                   v
+                              bus (memory by default; Redis, Durable Objects... for many processes)
+                                   |
+                                   v
+                              every core delivers to its own connections, and keeps a poll log
+```
+
+### 25.1 `@webkrnl/server-core` (CC-23)
+
+- **Runtime neutral.** It uses `Request`, `Response`, `URL`, `crypto.randomUUID`, the timer helpers of the core, and `decodeWire` of `@webkrnl/core`. It imports no `node:*` module and no runtime global. A binding (§25.2) gives it the sockets.
+- **The handler.** `createServerCore(options)` returns an `IServerCore`:
+  - `connect(socket, request)`: a binding calls it when a WebSocket opens. `socket` has `send(text)` and `close(code, reason)`. `request` is the upgrade request. It returns an `IServerConnection` with `receive(text)` (each text frame) and `closed()` (once, when the socket closes).
+  - `handleHttp(request)`: answers `POST <httpPath>/publish` and `GET <httpPath>/poll` (the HTTP fallback of the protocol, §3 of `WIRE-PROTOCOL.md`). It returns `null` for another path, so a framework can pass the request on.
+  - `socketPath` and `httpPath`: the paths that the bindings use (defaults `/socket` and `/global`).
+  - `close()`: closes every connection and answers every waiting poll.
+  - `size`: the number of open connections.
+- **Authentication (owner decision).** The handler has no fixed scheme. The application gives `authenticate({ token, request })`, which returns `{ userId }` or `null`, at once or as a promise. The handler finds the token in this order: the `Authorization: Bearer` header, the `access_token` query parameter of the upgrade request (`auth: 'query'` of Realtime), and the first `auth` frame (`auth: 'message'`, the default of Realtime). Without a token, `authenticate` gets `token: null` and the request, so the application can use a cookie or allow an anonymous session.
+  - A socket without an identity can only send `ping` and `auth`. The handler keeps its other frames in order, and runs them when the identity is known (up to 100 frames). It closes the socket with code `4401` when `authenticate` refuses a token or throws, and with `4408` when no identity is known after `authTimeoutMs` (default 5 s).
+  - A second `auth` frame (a new token) authenticates again. A different user closes the socket with `4401`: a client opens a new socket for a new user (§20.4).
+  - An HTTP request without an identity gets `401`.
+- **The audience.** Every connection belongs to one user (`userId`).
+  - `platform:global`: the other connections of the same user that subscribed to it.
+  - `platform:window:<id>`: the other connections of the same user that subscribed to the same window id. A window id never crosses users (the rule of the protocol).
+  - Another topic (an application topic): the option `audience({ topic, identity })` returns a key, and the message goes to the other subscribers with the same key. The default key is the `userId`. `null` refuses the topic: a `subscribe` is ignored, and a `publish` is dropped. This keeps a message of one user away from another user, unless the application decides otherwise (for example a room).
+  - The handler never sends a message back to the connection that published it.
+- **A publish on a reserved topic**, in the order of the protocol: check the envelope with `decodeWire`, and check that `metadata.scope` fits the topic (`global` or `window`). Refuse an envelope that fails: no forward, no ack. Then forward the `data` exactly as it came (the handler does not change `messageId` or `fingerprints`, §9.4), and send `{ "type": "ack", "data": "<messageId>" }` to the sender. A repeat is forwarded and acknowledged again: receivers drop repeats.
+- **Other frames.** `ping` gets `pong`. A frame that is not JSON, or has an unknown type, is dropped. A frame larger than `maxFrameBytes` (default 1 MiB) closes the socket with code `1009`. A binding also passes this limit to its WebSocket server.
+- **HTTP fallback.**
+  - `POST <httpPath>/publish` with `{ "channel", "envelope" }`: the same checks as a socket publish, then `200` with `{ "ack": "<messageId>" }`, `400` for an invalid envelope or channel, `401` without an identity.
+  - `GET <httpPath>/poll?channels=…&cursor=…`: only reserved channels, and only envelopes of the same user. Without a cursor, the answer is at once: no envelopes and the current cursor. With a cursor, the answer has the envelopes after it. When there are none, the request waits up to `pollTimeoutMs` (default 25 s), and stops early when the request is aborted.
+  - The poll log is in memory: the last `maxLog` envelopes (default 1 000), for `logTtlMs` (default 60 s). A cursor is a sequence number of this process. A client that polls another process starts again from the current cursor, so use sticky sessions for the HTTP fallback with many processes. The socket path has no such limit.
+- **Many processes: the bus.** The option `bus` is a port: `publish(message)` and `subscribe(listener)`. Each core sends each accepted message to the bus, and delivers to its own connections only the messages that the bus gives back. So one process and many processes take the same path. The default is a bus in memory for one core. `createMemoryBus()` shares one bus between cores of one process (tests, or one core for each port). An adapter for Redis, NATS or Durable Objects implements the same two methods. A bus message has the topic, the audience key, the data and the id of the sending connection, so no core sends it back to the sender.
+- **Errors.** A failure of the application code (`authenticate`, `audience`, the bus) goes to `onError(error)` and closes or refuses only the request that caused it. `ServerCoreOptionsError` reports an option that is not valid when the core is made.
+
+### 25.2 The runtime bindings (CC-24)
+
+Each binding connects the sockets and the HTTP requests of one runtime to a core. A binding has no rule of the protocol.
+
+| Package                   | Runtime            | Socket                                                                                         | HTTP                                                           |
+| ------------------------- | ------------------ | ---------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| `@webkrnl/server-node`    | Node 20+           | `ws` (`WebSocketServer` with `noServer`) on the `upgrade` event of an `http` or `https` server | `IncomingMessage` to `Request`, `Response` to `ServerResponse` |
+| `@webkrnl/server-deno`    | Deno 2             | `Deno.upgradeWebSocket(request)`                                                               | `Request` and `Response` as they are                           |
+| `@webkrnl/server-bun`     | Bun 1              | `server.upgrade(request)` and the `websocket` handlers of `Bun.serve`                          | `Request` and `Response` as they are                           |
+| `@webkrnl/server-workers` | Cloudflare Workers | `WebSocketPair` in a Durable Object                                                            | `Request` and `Response`, sent to the object                   |
+
+- **Node.** `attachWebKrnl(server, core)` listens to `upgrade` on `core.socketPath`, and returns the function that stops. `createNodeHttpHandler(core)` returns `(req, res) => Promise<boolean>`: `true` when it answered, `false` when the path is not of WebKrnl, so a framework can call the next handler. `ws` is a dependency of this package only: Node has no WebSocket server.
+- **Deno and Bun.** `createDenoHandler(core)` returns a `(request) => Promise<Response>` for `Deno.serve`. `createBunHandlers(core)` returns `{ fetch, websocket }` for `Bun.serve`. Both answer `404` for a path that is not of WebKrnl, and both take an optional `fallback(request)` for the other paths of the application. They declare the few runtime types that they use, so the packages do not need the types of the runtime to build.
+- **Workers.** An isolate does not share memory with another isolate, so the sockets of one audience must meet in one Durable Object. `createWorkersHandler({ binding })` returns the `fetch` of the Worker: it sends `socketPath` and `httpPath` to the Durable Object of the namespace `binding`. `createHubObject(options)` returns the class of the Durable Object, which runs one core. The default shard is one object for every connection. The option `shard(request)` picks the object by a value that the request carries (for example a user id in a cookie), so the load spreads.
+- **Names (owner decision).** `server-` groups the bindings with `server-core`.
+
+### 25.3 The framework wrappers (CC-30)
+
+Each wrapper uses the binding of its runtime and adds only what the framework needs. The design of each wrapper is written when its work starts, after the bindings pass the gate:
+
+- `@webkrnl/express`: middleware for the HTTP fallback (`createNodeHttpHandler`) and the attach of the socket to the server of `app.listen`.
+- `@webkrnl/nest`: a module that gives the core as a provider, and attaches the socket to the HTTP adapter of Nest.
+- `@webkrnl/next`: route handlers for the HTTP fallback (App Router). A Next route handler cannot accept a WebSocket, so the socket needs a custom server with `@webkrnl/server-node`, or the HTTP fallback alone.
+
+### 25.4 Boot cost (CC-20)
+
+A script boots one subsystem alone, and then the whole catalogue, 30 times on each target. It records the time from the first call to `READY`, the time in each unit status, the number of workers and the heap size. The gate metric is the 95th percentile of the 30 runs (owner decision). The targets are Chromium, Firefox and WebKit (desktop and mobile profiles), Node, Bun and Deno. The table in the documentation states the date, the runtime version and the machine. CI checks a budget later, on CI machines only.
+
+### 25.5 The gate
+
+The conformance runner (`@webkrnl/realtime/conformance`) passes against each binding on its own runtime: all seven rules, with the HTTP endpoints. A broadcast reaches the other connections of the same user, and no connection of another user.

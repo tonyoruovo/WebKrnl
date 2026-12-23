@@ -6,6 +6,14 @@ The same history, with the reasons for each change, is in [`docs/devlog.md`](doc
 
 ## Unreleased (after 0.1.0-rc.2)
 
+### Server runtimes (M18, 2026-12-23: CC-23, CC-24)
+
+- Added: `@webkrnl/server-core`, the server handler of the Global wire protocol (ARCHITECTURE §25.1). `createServerCore({ authenticate, audience?, bus?, ... })` returns a handler with `connect(socket, request)`, `handleHttp(request)` and `close()`. The application finds the user with `authenticate({ token, request })`. A Global broadcast goes to the other connections of the same user, a window envelope to the same user on the same window id, and the handler never sends a message back to its sender. `createMemoryBus()` shares messages between cores. Also `tokenOf`, `isReservedTopic`, `isKnownReservedTopic`, `GLOBAL_TOPIC`, `WINDOW_TOPIC_PREFIX`, `SERVER_CLOSE_CODE`, `SERVER_CORE_DEFAULTS` and `ServerCoreOptionsError`.
+- Added: the runtime bindings (ARCHITECTURE §25.2). `@webkrnl/server-node` (`attachWebKrnl`, `createNodeHttpHandler`, `createNodeServer`, with `ws`), `@webkrnl/server-deno` (`createDenoHandler`), `@webkrnl/server-bun` (`createBunHandlers`) and `@webkrnl/server-workers` (`createWorkersHandler`, `createHubObject`, a Durable Object).
+- Changed: question Q3 of the PLAN. The project publishes a server handler as well as the wire protocol (owner decision, 2026-12-23).
+- Changed (lint): a type-only import of a Node module is allowed outside an I/O file. It has no effect at run time.
+- Added (CI): the Deno job also runs the M18 gate on Deno, and a new job "Bun smoke tests" runs it on Bun.
+
 ### The reachability probe (M17, 2026-12-23: CC-15)
 
 - Added (`@webkrnl/global-state`): `createReachabilityProbe({ url, intervalMs?, timeoutMs?, fetch?, environment? })`, a feature of Global State (`global-state/reachability`, ARCHITECTURE §10.1.1). It sends a `no-cors` GET to the URL. Any answer counts as reached, and a failure of the network, of DNS or of TLS, or a timeout, counts as not reached. The interval depends on Settings: 30 s (`FULL`), 2 min (`CONSERVATIVE`), 5 min (`MINIMAL` or the data saver). It doubles after each failure, up to 8 times, and the probe pauses while the browser is offline or the page is hidden. New constants: `REACHABILITY_ID`, `DEFAULT_PROBE_INTERVALS`, `DEFAULT_PROBE_TIMEOUT_MS`, `PROBE_MAX_BACKOFF_FACTOR`. New types: `IReachabilityOptions`, `IReachabilityData`, `IReachabilityControl`, `TProbeBandwidthMode`.

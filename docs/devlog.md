@@ -6,6 +6,30 @@ An entry has a date, a title, and short paragraphs. State facts that you checked
 
 ---
 
+## 2026-12-23: M18 starts: the server handler and the four runtime bindings
+
+**What happened.** The owner kept the Logger out of Transport: a fifth group, Diagnostics, has the Logger and Analytics (CC-19). Then M18 started. ARCHITECTURE §25 records the design, written before the code. `@webkrnl/server-core` and four bindings (`server-node`, `server-deno`, `server-bun`, `server-workers`) exist, so the repository has 25 packages.
+
+**Decisions.**
+
+- The owner approved `authenticate(request)`. The protocol also carries the token in the first `auth` frame and in the `access_token` query parameter, so the function gets `{ token, request }`: the handler finds the token, and the request stays available for a cookie.
+- Every connection has a user. The audience of a reserved topic is the user, and the audience of an application topic is a key that the `audience` option gives (the user by default). So a window id or an application message never crosses users unless the application decides it (a room).
+- Each core sends each accepted message to a bus, and delivers only what the bus gives back. One process and many processes take the same path, and an adapter for a broker implements two methods.
+- `ws` is the only outside dependency, in `server-node`: Node has no WebSocket server.
+- On Workers, one Durable Object runs the core, because isolates share no memory. It does not use hibernation, because the subscriptions are in memory.
+
+**Findings.**
+
+- The conformance runner sends the `auth` frame and then its other frames at once. The handler keeps the frames of a socket in one chain, so a frame never runs before the authentication that comes before it.
+- Three tests and one example failed at first because a device published in the same tick as the subscriptions of the others. In a real network the subscription arrives first, so the tests now wait one moment. The handler did not change.
+- The lint rule for I/O flagged a type-only import of `node:http`. A type import has no effect at run time, so the rule now allows it.
+- `node scripts/jsr.ts sync` writes `jsr.json` without the format of Prettier. The content of the new files equals its output.
+- On this machine the npm registry answered slowly (up to 200 s for one package). A change of the root `package.json` makes pnpm resolve every root dependency again, so the root tests import the server packages by path.
+
+**Open.** The gate on Deno and Bun runs only in CI. The Workers binding passes with stand-ins for `WebSocketPair` and the namespace: a run on `workerd` is not in CI yet. The wrappers (CC-30) and the boot cost (CC-20) are next.
+
+---
+
 ## 2026-12-23: owner answers for M17 to M21, and M17 is done
 
 **What happened.** The owner answered the open questions of the plan. We recorded each answer in `proposals/CHANGE-CATEGORIES.md` and in the PLAN.
