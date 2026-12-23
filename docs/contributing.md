@@ -6,7 +6,7 @@ This page tells you how to change WebKrnl. Read [`getting-started.md`](getting-s
 
 1. Install Node 24 and pnpm 11.
 2. Run `pnpm install` at the root of the repository.
-3. Run `pnpm check`. It runs the type-check, lint, format check, the docs check, the examples check and the tests.
+3. Run `pnpm check`. It runs the type-check, lint, format check, the docs check, the examples check, the type check of the scaffolder templates and the tests.
 
 Browser tests need Playwright browsers. Run `pnpm check:browsers` to see which browsers launch on your machine. Run a subset with `BROWSERS=chrome,edge pnpm test:browser`.
 

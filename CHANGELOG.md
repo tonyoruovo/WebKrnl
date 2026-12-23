@@ -6,6 +6,13 @@ The same history, with the reasons for each change, is in [`docs/devlog.md`](doc
 
 ## Unreleased (after 0.1.0-rc.2)
 
+### Type check of the scaffolder templates (2026-12-23)
+
+- Added: `pnpm check:templates` scaffolds each template of `@webkrnl/create` with `--local`, installs it, and runs the `typecheck` script of the app. CI runs it in the new job "Scaffolder templates". `pnpm check` runs it too.
+- Fixed (`@webkrnl/create`): the Vue template asked for `vue-router` `^4.5.0`, but `@webkrnl/vue` has a peer dependency on `^5.4.0`. The template now asks for `^5.4.0`.
+- Fixed (`@webkrnl/create`): the page of the Vue template read `designSystem.views` when the Design System may not run. It now reads `designSystem?.views`.
+- Changed (`@webkrnl/create`): with `--local`, the `tsconfig.json` of the Vue app has `paths` for `vue` and `vue-router`, so TypeScript sees one copy of each (the `{{localPaths}}` placeholder). An app from the registry does not change.
+
 ### Kernel capabilities (M16, 2026-12-23: CC-11, CC-22, CC-16, CC-02, CC-18)
 
 - Added (`@webkrnl/core`, CC-11): a lifecycle status `DISABLED`, the kernel option `disabled`, and `disable(reason?)` and `enable()` on `IUnitHandle` (ARCHITECTURE §24.1). A unit that requires a disabled unit is suspended until it runs again. A disabled feature does not make its parent `DEGRADED`. The kernel does not persist the switch: the application keeps its own record. New error: `CentralizedDisableError`.

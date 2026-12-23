@@ -2,7 +2,7 @@
 
 ## What runs today
 
-`pnpm check` runs, in order: `typecheck`, `lint`, `format:check`, `check:docs`, `check:structure`, `check:examples`, `test`. CI runs on a push to `master`, on pull requests and on a manual start (`workflow_dispatch`). It runs the same checks, the Node and browser tests, the Deno smoke tests, the build and the release check (CC-03, CC-13).
+`pnpm check` runs, in order: `typecheck`, `lint`, `format:check`, `check:docs`, `check:structure`, `check:examples`, `check:templates`, `test`. CI runs on a push to `master`, on pull requests and on a manual start (`workflow_dispatch`). It runs the same checks, the Node and browser tests, the Deno smoke tests, the type check of the scaffolder templates, the build and the release check (CC-03, CC-13). `check:templates` scaffolds each template with `--local`, installs it, and runs the `typecheck` script of the app.
 
 Rules that `eslint.config.js` enforces now:
 
