@@ -205,6 +205,44 @@ describe('Global State subsystem', () => {
     expect(views.state.getSnapshot()).toMatchObject({ online: false, visible: false });
   });
 
+  it('keeps status derived from units and pending after every change (CC-09 item 2.4)', async () => {
+    let fail: ((error: unknown) => void) | undefined;
+    const environment = createStaticEnvironment();
+    const threshold = 1;
+    const platform = createTestPlatform([
+      createGlobalState({ environment, tabIdentity: false, busyThreshold: threshold }),
+      subsystem('app', {
+        init: (ctx) => {
+          fail = ctx.fail;
+        },
+      }),
+    ]);
+    await platform.start();
+    const { commands, views } = control(platform);
+    const seen: string[] = [];
+    const check = () => {
+      const s = views.state.getSnapshot();
+      const expected = derivePlatformStatus(s.units!, s.pending!.length, threshold);
+      seen.push(s.status ?? '');
+      expect(s.status).toBe(expected);
+    };
+    const stop = views.state.subscribe(check);
+    check();
+    commands.beginWork({ id: 'a', subsystemId: 'app', importance: 'LOW' });
+    commands.beginWork({ id: 'b', subsystemId: 'app', importance: 'CRITICAL' });
+    await platform.settle();
+    fail!(new Error('crash'));
+    await platform.settle();
+    environment.set({ online: false });
+    commands.endWork('a');
+    commands.endWork('b');
+    await platform.settle();
+    stop();
+    check();
+    expect(seen).toContain('BUSY');
+    expect(seen).toContain('DEGRADED');
+  });
+
   it('is STOPPED after shutdown', async () => {
     const platform = createTestPlatform([create()]);
     await platform.start();

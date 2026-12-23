@@ -166,7 +166,10 @@ export interface IPendingWork {
 export interface IGlobalStateData {
   /**
    * @summary The status of the platform, derived from the units and the pending work.
-   * @description See {@linkcode derivePlatformStatus} for the rules.
+   * @description Derived from `units`, the length of `pending` and the
+   * `busyThreshold` option. Only {@linkcode derivePlatformStatus} computes it,
+   * and a test checks that every change keeps it equal (CC-09 item 2.4).
+   * `STOPPED` is set once, at shutdown.
    */
   status: TPlatformStatus;
   /**
