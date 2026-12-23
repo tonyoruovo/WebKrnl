@@ -63,4 +63,11 @@ export type {
   TDeadLetterReason,
   TSettleOutcome,
 } from './queue.types';
-export { isRejectionReason, isDeadLetterReason, isSettleOutcome } from './queue.schema';
+export {
+  isRejectionReason,
+  isDeadLetterReason,
+  isSettleOutcome,
+  isDeadLetter,
+  assertDeadLetter,
+} from './queue.schema';
+export { createDeadLetter } from './queue.utils';
