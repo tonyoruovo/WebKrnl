@@ -23,6 +23,8 @@
  * @author MathAid
  */
 
+import { CIRCUIT_STATUS } from '@webkrnl/core';
+
 import type { IEntry, IBreakerState } from './network.types';
 
 /**
@@ -118,12 +120,12 @@ export class Breakers {
    */
   state(origin: string): IBreakerState {
     const entry = this.#entries.get(origin);
-    if (!entry) return { state: 'closed', failures: 0, retryAt: null };
+    if (!entry) return { state: CIRCUIT_STATUS.CLOSED, failures: 0, retryAt: null };
     if (entry.openedAt === null)
-      return { state: 'closed', failures: entry.failures, retryAt: null };
+      return { state: CIRCUIT_STATUS.CLOSED, failures: entry.failures, retryAt: null };
     const retryAt = entry.openedAt + this.options.cooldownMs;
     return {
-      state: entry.trial || this.now() >= retryAt ? 'half-open' : 'open',
+      state: entry.trial || this.now() >= retryAt ? CIRCUIT_STATUS.HALF_OPEN : CIRCUIT_STATUS.OPEN,
       failures: entry.failures,
       retryAt,
     };
@@ -142,7 +144,7 @@ export class Breakers {
     const out: Record<string, IBreakerState> = {};
     for (const origin of this.#entries.keys()) {
       const state = this.state(origin);
-      if (state.state !== 'closed') out[origin] = state;
+      if (state.state !== CIRCUIT_STATUS.CLOSED) out[origin] = state;
     }
     return out;
   }

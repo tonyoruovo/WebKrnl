@@ -5,6 +5,7 @@
  */
 
 import type { TImportance } from '@webkrnl/core';
+import { namedValues } from '@webkrnl/core';
 
 /**
  * @summary The id of the Network subsystem.
@@ -36,6 +37,15 @@ export const HTTP_METHODS = Object.freeze([
   'DELETE',
   'OPTIONS',
 ] as const);
+
+/**
+ * @summary The values of `HTTP_METHODS`, by name (C-06).
+ * @description Code reads a value by its name, for example `HTTP_METHOD.GET`,
+ * in place of the string. The object is frozen.
+ * @constant
+ * @internal
+ */
+export const HTTP_METHOD = namedValues(HTTP_METHODS);
 
 /**
  * @summary Every cache strategy.

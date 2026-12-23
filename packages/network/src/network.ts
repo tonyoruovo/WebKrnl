@@ -40,6 +40,7 @@ import {
   after,
   sleep,
 } from '@webkrnl/core';
+import { DEPENDENCY_KIND, IMPORTANCE, SCOPE, SUBSYSTEM_KIND } from '@webkrnl/core';
 
 import { Breakers } from './breaker';
 import { ResponseCache } from './cache';
@@ -52,6 +53,7 @@ import {
   NETWORK_ID,
   RANK,
   STORAGE_ID,
+  HTTP_METHOD,
 } from './network.const';
 import {
   OfflineError,
@@ -85,7 +87,13 @@ let idempotentMethods: ReadonlySet<THttpMethod> | undefined;
  * @returns {ReadonlySet<THttpMethod>} The value.
  */
 function idempotent(): ReadonlySet<THttpMethod> {
-  return (idempotentMethods ??= new Set(['GET', 'HEAD', 'PUT', 'DELETE', 'OPTIONS']));
+  return (idempotentMethods ??= new Set([
+    HTTP_METHOD.GET,
+    HTTP_METHOD.HEAD,
+    HTTP_METHOD.PUT,
+    HTTP_METHOD.DELETE,
+    HTTP_METHOD.OPTIONS,
+  ]));
 }
 
 function lowerHeaders(headers: Readonly<Record<string, string>> | Headers | undefined) {
@@ -229,7 +237,8 @@ export function createNetwork(
     method: THttpMethod,
     config: IRequestConfig,
   ): Promise<unknown> {
-    if (method === 'HEAD' || response.status === 204 || response.status === 304) return null;
+    if (method === HTTP_METHOD.HEAD || response.status === 204 || response.status === 304)
+      return null;
     switch (config.responseType ?? 'auto') {
       case 'json':
         return response.json();
@@ -250,7 +259,7 @@ export function createNetwork(
 
   async function run<T>(config: IRequestConfig): Promise<INetworkResponse<T>> {
     const id = `req-${++counter}`;
-    const method = config.method ?? 'GET';
+    const method = config.method ?? HTTP_METHOD.GET;
     const target = new URL(config.url, base);
     for (const [name, value] of Object.entries(config.query ?? {})) {
       if (value !== undefined) target.searchParams.set(name, String(value));
@@ -263,7 +272,7 @@ export function createNetwork(
     update((s) => void s.requests++);
 
     const lookup = async () => {
-      if (method !== 'GET' || strategy === 'network-only') return undefined;
+      if (method !== HTTP_METHOD.GET || strategy === 'network-only') return undefined;
       const entry = await cache.get(key, persist);
       update((s) => void (entry ? s.cacheHits++ : s.cacheMisses++));
       return entry;
@@ -283,7 +292,7 @@ export function createNetwork(
     }
 
     // Identical GETs share one fetch.
-    const dedupe = method === 'GET' && config.body === undefined && !config.signal;
+    const dedupe = method === HTTP_METHOD.GET && config.body === undefined && !config.signal;
     if (dedupe) {
       const pending = shared.get(key);
       if (pending) return pending as Promise<INetworkResponse<T>>;
@@ -332,7 +341,7 @@ export function createNetwork(
       (globalState?.commands.beginWork({
         id: `network:${id}`,
         subsystemId: NETWORK_ID,
-        importance: config.importance ?? 'MEDIUM',
+        importance: config.importance ?? IMPORTANCE.MEDIUM,
         label: `${method} ${url}`,
       }) ??
         false);
@@ -368,7 +377,9 @@ export function createNetwork(
     let replayed = false;
     let slot = false;
     try {
-      await acquire(id, RANK[config.importance ?? 'MEDIUM'], controller.signal).catch(fail);
+      await acquire(id, RANK[config.importance ?? IMPORTANCE.MEDIUM], controller.signal).catch(
+        fail,
+      );
       slot = true;
       for (;;) {
         attempt++;
@@ -389,7 +400,7 @@ export function createNetwork(
           }
         }
         if (config.idempotencyKey !== undefined) headers['idempotency-key'] = config.idempotencyKey;
-        if (entry?.etag && method === 'GET') headers['if-none-match'] = entry.etag;
+        if (entry?.etag && method === HTTP_METHOD.GET) headers['if-none-match'] = entry.etag;
         let prepared: IPreparedRequest = { id, url, method, headers, body, attempt };
         for (const interceptor of interceptors) {
           if (interceptor.request) prepared = await interceptor.request(prepared);
@@ -484,7 +495,7 @@ export function createNetwork(
 
         breakers?.success(origin);
         counts();
-        if (method === 'GET' && strategy !== 'network-only') {
+        if (method === HTTP_METHOD.GET && strategy !== 'network-only') {
           const isCloneable = !(data instanceof Blob) && !(data instanceof ArrayBuffer);
           if (isCloneable) {
             await cache.set(
@@ -514,12 +525,12 @@ export function createNetwork(
   const readable = { readable: true } as const;
   return defineSubsystem({
     id: NETWORK_ID,
-    scope: 'tab',
-    kind: 'featurized',
+    scope: SCOPE.TAB,
+    kind: SUBSYSTEM_KIND.FEATURIZED,
     requires: [
-      { target: GLOBAL_STATE_ID, kind: 'optional' },
-      { target: STORAGE_ID, kind: 'optional' },
-      { target: AUTH_ID, kind: 'optional' },
+      { target: GLOBAL_STATE_ID, kind: DEPENDENCY_KIND.OPTIONAL },
+      { target: STORAGE_ID, kind: DEPENDENCY_KIND.OPTIONAL },
+      { target: AUTH_ID, kind: DEPENDENCY_KIND.OPTIONAL },
     ],
     state: {
       initial: {
@@ -609,24 +620,24 @@ export function createNetwork(
         commands: {
           request: <T>(config: IRequestConfig) => run<T>(config),
           get: <T>(url: string, config: Omit<IRequestConfig, 'url' | 'method'> = {}) =>
-            run<T>({ ...config, url, method: 'GET' }),
+            run<T>({ ...config, url, method: HTTP_METHOD.GET }),
           post: <T>(
             url: string,
             body: unknown,
             config: Omit<IRequestConfig, 'url' | 'method' | 'body'> = {},
-          ) => run<T>({ ...config, url, body, method: 'POST' }),
+          ) => run<T>({ ...config, url, body, method: HTTP_METHOD.POST }),
           put: <T>(
             url: string,
             body: unknown,
             config: Omit<IRequestConfig, 'url' | 'method' | 'body'> = {},
-          ) => run<T>({ ...config, url, body, method: 'PUT' }),
+          ) => run<T>({ ...config, url, body, method: HTTP_METHOD.PUT }),
           patch: <T>(
             url: string,
             body: unknown,
             config: Omit<IRequestConfig, 'url' | 'method' | 'body'> = {},
-          ) => run<T>({ ...config, url, body, method: 'PATCH' }),
+          ) => run<T>({ ...config, url, body, method: HTTP_METHOD.PATCH }),
           delete: <T>(url: string, config: Omit<IRequestConfig, 'url' | 'method'> = {}) =>
-            run<T>({ ...config, url, method: 'DELETE' }),
+            run<T>({ ...config, url, method: HTTP_METHOD.DELETE }),
           abort: abortOne,
           abortAll: () => [...controllers.keys()].filter(abortOne).length,
           requestIds: () => [...controllers.keys()],
