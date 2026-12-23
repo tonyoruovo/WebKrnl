@@ -4,7 +4,13 @@
  * @author MathAid
  */
 
-import type { THostKind, IView, IControlInterface, TTextDirection } from '@webkrnl/core';
+import type {
+  IControlInterface,
+  IUnitDefinition,
+  IView,
+  THostKind,
+  TTextDirection,
+} from '@webkrnl/core';
 
 import type { DATE_NODE_TYPES, CURRENCY_DISPLAYS } from './translation.const';
 
@@ -396,6 +402,13 @@ export interface ITranslationOptions {
    * @returns {readonly string[]} The locales.
    */
   languages?(): readonly string[];
+  /**
+   * @summary Extra features of the subsystem (ARCHITECTURE §24.5).
+   * @description A feature brings its own state, processors and features. It
+   * cannot replace a built-in feature (`FeatureConflictError`). To switch a
+   * built-in feature off, use the kernel option `disabled`.
+   */
+  readonly features?: readonly IUnitDefinition[];
 }
 
 /**
@@ -690,7 +703,7 @@ export interface ITranslationControl {
     /**
      * @summary The locale, the chain, the direction, the namespaces and the loading state.
      */
-    readonly state: IView<Partial<ITranslationData>>;
+    readonly state: IView<ITranslationData>;
   };
 }
 
