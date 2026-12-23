@@ -303,7 +303,11 @@ Items: CC-11, CC-22, CC-16, CC-02, CC-18.
 - A constructor for controls that adds `views.state` and takes the state policy into account (CC-02). The TSDoc of `IControlInterface` links to it with `@see`. Write the ARCHITECTURE amendment first, together with CC-16.
 - Extra features for the pre-made subsystems (CC-18).
 
+**Design (2026-12-23):** ARCHITECTURE §24 records the design. The owner answered the open questions on 2026-12-23: a loaded unit cannot replace a unit with the same id (CC-22); the readable keys are a union with a placeholder name, and a known unit is value nullable while an unknown unit is property nullable (CC-16, names in [`proposals/CC-16-NAMES.md`](proposals/CC-16-NAMES.md)); the team chooses the constructor (CC-02: `createControlInterface`); a feature cannot replace a built-in feature (CC-18).
+
 **Gate:** A Node test boots the kernel, loads a subsystem, switches a unit off and on, and unloads it, with the order of the dependents correct each time. A type test shows that a readable view has no optional field for an exposed key.
+
+**Status (2026-12-23): done, CI pending.** The gate tests are `packages/core/test/kernel-capabilities.spec.ts` (Node) and `packages/core/test/control-types.spec.ts` (types). The open point is the final name of the type parameter `TReadable` (CC-16).
 
 ### M17 — Reachability and storage
 
@@ -351,6 +355,20 @@ Items: CC-29, CC-32.
 
 **Gate:** The spike has a written result. The first slice of the reference application signs in, keeps a tenant boundary and deploys.
 
+### M21 — Conformance rules for 1.0
+
+_Goal: a third party can check `core` and the major subsystems against written rules, without the authors._
+
+Items: CC-35. The owner asked for it on 2026-12-23, "just before release of 1.0".
+
+- `docs/CONFORMANCE.md`: rules with ids, levels and test procedures, for `core` and the major subsystems.
+- A catalogue of the design patterns that a conforming subsystem uses.
+- Suites that a third party can run, which report each rule id. A script checks that each rule has a test.
+
+It can start when M16 and CC-17 are done, because the rules need the final kernel API and the storage contract. It runs in parallel with M18 to M20 where they do not change an API that the rules cover.
+
+**Gate:** Every rule has a test, the suites pass in CI, and a run against a unit outside the repository (for example a template unit) gives a report with the rule ids.
+
 ### Not scheduled
 
 | Item  | State     | Why                                                                              |
@@ -371,6 +389,7 @@ Intent ─► M0 ─► M1 ─► M2 ─► M3 ─► M4 ─┬─► M5 ──�
 
 M11 ─► M13 ─► M14 ─► M15 ─┬─► M16 ─► M17 ─┐
                           └───────────────┴─► M18 ─► M19 ─► M20
+                                     M16, M17 ─► M21 ─► 1.0
 ```
 
 M13 to M20 follow the order of the dependencies in `proposals/CHANGE-CATEGORIES.md`. M12 stays open until the owner starts it.
