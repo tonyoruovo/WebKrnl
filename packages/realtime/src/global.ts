@@ -248,7 +248,7 @@ export function createGlobalFeature(
           method: 'POST',
           body: { channel: entry.channel, envelope },
           background: true,
-          retries: 0,
+          retry: { retries: 0 },
         });
         if (response.data?.ack === entry.id) remove(entry.id);
         return true;
@@ -304,7 +304,7 @@ export function createGlobalFeature(
               query: { channels: channels.join(','), ...(cursor ? { cursor } : {}) },
               timeoutMs: (options.pollTimeoutMs ?? 25_000) + 5_000,
               background: true,
-              retries: 0,
+              retry: { retries: 0 },
               signal,
             });
             cursor = response.data?.cursor ?? cursor;

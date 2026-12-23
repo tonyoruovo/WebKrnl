@@ -45,7 +45,7 @@ describe('Realtime sign-out (ARCHITECTURE §5.1)', () => {
         url: 'ws://rt.test',
         hosts: ['virtual'],
         socket: factory,
-        retryBaseMs: 2,
+        retry: { baseMs: 2 },
       }) as ISubsystemDefinition,
     ]);
     await platform.start();

@@ -57,6 +57,7 @@ await processor.setup?.(scope, {
   heartbeatTimeoutMs: 10_000,
   maxAttempts: null,
   retryBaseMs: 500,
+  retryStrategy: 'exponential-jitter',
   publishBuffer: 10,
 });
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -111,6 +112,7 @@ await processor.setup?.(scope, {
   heartbeatTimeoutMs: 10_000,
   maxAttempts: null,
   retryBaseMs: 500,
+  retryStrategy: 'exponential-jitter',
   publishBuffer: 10,
 });
 

@@ -205,7 +205,7 @@ export function createSocketProcessor(
       computeBackoff({
         base: c.retryBaseMs,
         attempts: attempts - 1,
-        strategy: 'exponential-jitter',
+        strategy: c.retryStrategy,
       }),
       open,
     );

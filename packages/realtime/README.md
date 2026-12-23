@@ -5,7 +5,7 @@
 The **Realtime** subsystem (id `realtime`, featurized, Tab scope, no required dependency). It keeps one WebSocket for many topics:
 
 - **A worker socket**: the processor `socket` owns the WebSocket in a **dedicated worker**, then on the main thread (failover). Heartbeats stay on time when the page is busy.
-- **Reconnects**: a dropped socket reconnects with backoff while the platform is online. Going online reconnects at once. `maxAttempts` limits the attempts.
+- **Reconnects**: a dropped socket reconnects with backoff while the platform is online. Going online reconnects at once. `retry.retries` limits the attempts.
 - **Heartbeats**: a `ping` every `heartbeatMs`; no `pong` in time closes the socket and reconnects.
 - **Topics**: many topics share one socket. Every topic subscribes again after a reconnect.
 - **Publish buffer**: messages published while disconnected go out after the next open (bounded).
@@ -127,7 +127,7 @@ const results = await runConformance({ url: 'wss://staging.shop.example/socket',
 | No `pong` within `heartbeatTimeoutMs`                  | The socket closes and reconnects                                                                                                                                                  |
 | The platform goes offline                              | The socket closes; no reconnect attempts until online                                                                                                                             |
 | `publish` while disconnected                           | Buffered; the oldest is dropped when full (`state.dropped`)                                                                                                                       |
-| `maxAttempts` reached                                  | `closed`, `lastError: 'Gave up after N attempts.'` until `connect()`                                                                                                              |
+| `retry.retries` reached                                | `closed`, `lastError: 'Gave up after N attempts.'` until `connect()`                                                                                                              |
 | The Auth token changes                                 | The socket opens again with the new token                                                                                                                                         |
 | No `Worker` (or it fails)                              | The socket runs on the main thread                                                                                                                                                |
 | Global: no ack in time, or a reconnect                 | The envelope goes again; receivers drop repeats                                                                                                                                   |
@@ -138,21 +138,20 @@ const results = await runConformance({ url: 'wss://staging.shop.example/socket',
 
 ## Options
 
-| Option               | Default                    | Purpose                                                                                                     |
-| -------------------- | -------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| `url`                | (required)                 | The socket server.                                                                                          |
-| `hosts`              | `['dedicated', 'virtual']` | The hosts of the socket processor.                                                                          |
-| `socket`             | `WebSocket`                | A socket factory on the main thread (tests).                                                                |
-| `protocol`           | JSON frames                | `{ encode, decode }`, self-contained functions.                                                             |
-| `auth`               | `false`                    | `'query'` or `'message'` sends the token of Auth.                                                           |
-| `autoConnect`        | `true`                     | Connect at start.                                                                                           |
-| `heartbeatMs`        | `25_000`                   | The time between pings.                                                                                     |
-| `heartbeatTimeoutMs` | `10_000`                   | The wait for a pong.                                                                                        |
-| `maxAttempts`        | no limit                   | Reconnect attempts before giving up.                                                                        |
-| `retryBaseMs`        | `500`                      | The base wait of the reconnect backoff.                                                                     |
-| `publishBuffer`      | `100`                      | Messages kept while disconnected.                                                                           |
-| `presenceTimeoutMs`  | `60_000`                   | When a silent peer becomes `offline`.                                                                       |
-| `global`             | none                       | Turns on the Global transport: `{ http?, ackTimeoutMs = 10_000, maxOutbox = 500, pollTimeoutMs = 25_000 }`. |
+| Option               | Default                                                              | Purpose                                                                                                         |
+| -------------------- | -------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `url`                | (required)                                                           | The socket server.                                                                                              |
+| `hosts`              | `['dedicated', 'virtual']`                                           | The hosts of the socket processor.                                                                              |
+| `socket`             | `WebSocket`                                                          | A socket factory on the main thread (tests).                                                                    |
+| `protocol`           | JSON frames                                                          | `{ encode, decode }`, self-contained functions.                                                                 |
+| `auth`               | `false`                                                              | `'query'` or `'message'` sends the token of Auth.                                                               |
+| `autoConnect`        | `true`                                                               | Connect at start.                                                                                               |
+| `heartbeatMs`        | `25_000`                                                             | The time between pings.                                                                                         |
+| `heartbeatTimeoutMs` | `10_000`                                                             | The wait for a pong.                                                                                            |
+| `retry`              | `{ retries: Infinity, baseMs: 500, strategy: 'exponential-jitter' }` | The reconnections (`IRetryOptions` of `@webkrnl/core`). `maxAttempts` and `retryBaseMs` are deprecated (CC-09). |
+| `publishBuffer`      | `100`                                                                | Messages kept while disconnected.                                                                               |
+| `presenceTimeoutMs`  | `60_000`                                                             | When a silent peer becomes `offline`.                                                                           |
+| `global`             | none                                                                 | Turns on the Global transport: `{ http?, ackTimeoutMs = 10_000, maxOutbox = 500, pollTimeoutMs = 25_000 }`.     |
 
 ## Testing
 

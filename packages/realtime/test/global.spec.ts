@@ -55,7 +55,7 @@ async function device(server: GlobalServer, options: DeviceOptions = {}) {
       url: 'wss://rt.test/socket',
       hosts: ['virtual'],
       socket: options.socket ?? server.connect,
-      retryBaseMs: 5,
+      retry: { baseMs: 5 },
       global: { ackTimeoutMs: 60, ...options.global },
     }) as ISubsystemDefinition,
     {
@@ -81,7 +81,7 @@ async function device(server: GlobalServer, options: DeviceOptions = {}) {
     units.push(
       createNetwork({
         fetch: server.fetch,
-        retryBaseMs: 1,
+        retry: { baseMs: 1 },
         baseUrl: 'https://rt.test/',
       }) as ISubsystemDefinition,
     );

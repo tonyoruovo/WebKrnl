@@ -113,7 +113,7 @@ const kernel = new Kernel([
     url: 'wss://rt.example/socket',
     hosts: ['virtual'],
     socket: fakeSocket,
-    retryBaseMs: 5,
+    retry: { baseMs: 5 },
   }),
 ]);
 await kernel.start();

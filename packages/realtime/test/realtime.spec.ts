@@ -102,7 +102,7 @@ async function start(
       url: 'ws://rt.test/socket',
       hosts: ['virtual'],
       socket: server.connect,
-      retryBaseMs: 1,
+      retry: { baseMs: 1 },
       ...options,
     }) as ISubsystemDefinition,
     listener,
@@ -164,7 +164,10 @@ describe('Realtime', () => {
   it('buffers publishes while disconnected, sends them after the open, and counts what overflows', async () => {
     const server = new FakeServer();
     server.accept = false;
-    const { realtime } = await start(server, { publishBuffer: 2, maxAttempts: 50 });
+    const { realtime } = await start(server, {
+      publishBuffer: 2,
+      retry: { baseMs: 1, retries: 50 },
+    });
     await realtime.commands.publish('t', 1);
     await realtime.commands.publish('t', 2);
     await realtime.commands.publish('t', 3);
@@ -200,10 +203,10 @@ describe('Realtime', () => {
     expect(server.sockets).toHaveLength(2);
   });
 
-  it('gives up after maxAttempts', async () => {
+  it('gives up after retry.retries', async () => {
     const server = new FakeServer();
     server.accept = false;
-    const { realtime } = await start(server, { maxAttempts: 2 });
+    const { realtime } = await start(server, { retry: { baseMs: 1, retries: 2 } });
     await expect
       .poll(() => realtime.views.state.getSnapshot().lastError)
       .toBe('Gave up after 2 attempts.');

@@ -8,6 +8,7 @@ import type {
   IView,
   IPacketEnvelope,
   IControlInterface,
+  IRetryOptions,
   IScopeRelay,
   THostKind,
 } from '@webkrnl/core';
@@ -255,7 +256,7 @@ export interface INetworkLike extends IControlInterface {
       query?: Record<string, string>;
       timeoutMs?: number;
       background?: boolean;
-      retries?: number;
+      retry?: { readonly retries?: number };
       signal?: AbortSignal;
     }): Promise<{ readonly data: T }>;
   };
@@ -583,11 +584,20 @@ export interface IRealtimeOptions {
    */
   readonly heartbeatTimeoutMs?: number;
   /**
+   * @summary The reconnections after a dropped or refused socket (CC-09).
+   * @description The defaults are no limit (`Infinity`), a first wait of 500
+   * milliseconds and the `exponential-jitter` strategy. After the last retry,
+   * Realtime gives up until `connect()`.
+   */
+  readonly retry?: IRetryOptions;
+  /**
    * @summary The reconnect attempts before Realtime gives up. The default is no limit.
+   * @deprecated Use `retry: { retries }` (CC-09). When both are set, `retry.retries` wins. A later release removes it.
    */
   readonly maxAttempts?: number;
   /**
    * @summary The base wait of the reconnect backoff, in milliseconds. The default is 500.
+   * @deprecated Use `retry: { baseMs }` (CC-09). When both are set, `retry.baseMs` wins. A later release removes it.
    */
   readonly retryBaseMs?: number;
   /**

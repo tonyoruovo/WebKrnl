@@ -46,6 +46,8 @@ import {
   GLOBAL_STATE_ID,
   AUTH_ID,
   SOCKET_PROCESSOR_ID,
+  DEFAULT_RECONNECT_BASE_MS,
+  DEFAULT_RECONNECT_STRATEGY,
 } from './realtime.const';
 import { startSocketWorker } from './realtime.io';
 import type {
@@ -88,6 +90,7 @@ import {
 export function createRealtime(
   options: IRealtimeOptions,
 ): ISubsystemDefinition<IRealtimeData, IRealtimeControl> {
+  const retries = options.retry?.retries ?? options.maxAttempts ?? Infinity;
   const config: ISocketConfig = {
     url: options.url,
     ...(options.protocols ? { protocols: options.protocols } : {}),
@@ -95,8 +98,9 @@ export function createRealtime(
     auth: options.auth ?? false,
     heartbeatMs: options.heartbeatMs ?? 25_000,
     heartbeatTimeoutMs: options.heartbeatTimeoutMs ?? 10_000,
-    maxAttempts: options.maxAttempts ?? null,
-    retryBaseMs: options.retryBaseMs ?? 500,
+    maxAttempts: Number.isFinite(retries) ? retries : null,
+    retryBaseMs: options.retry?.baseMs ?? options.retryBaseMs ?? DEFAULT_RECONNECT_BASE_MS,
+    retryStrategy: options.retry?.strategy ?? DEFAULT_RECONNECT_STRATEGY,
     publishBuffer: options.publishBuffer ?? 100,
   };
   const processor: IProcessorDef<TSocketRequest, unknown> = {

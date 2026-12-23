@@ -4,6 +4,8 @@
  * @author MathAid
  */
 
+import type { TBackoffStrategy } from '@webkrnl/core';
+
 import type { TRealtimeStatus, TSocketFactory, TSocketAuth } from '../realtime.types';
 
 /**
@@ -43,6 +45,10 @@ export interface ISocketConfig {
    * @summary The base wait of the reconnect backoff, in milliseconds.
    */
   readonly retryBaseMs: number;
+  /**
+   * @summary The backoff formula of the reconnections.
+   */
+  readonly retryStrategy: TBackoffStrategy;
   /**
    * @summary The published messages kept while disconnected.
    */

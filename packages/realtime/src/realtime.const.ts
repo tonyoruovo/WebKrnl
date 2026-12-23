@@ -162,3 +162,17 @@ export const SOCKET_PROCESSOR_ID = 'socket';
  * @internal
  */
 export const GLOBAL_PROCESSOR_ID = 'global';
+
+/**
+ * @summary The default wait before the first reconnection, in milliseconds.
+ * @constant
+ * @internal
+ */
+export const DEFAULT_RECONNECT_BASE_MS = 500;
+
+/**
+ * @summary The default backoff formula of the reconnections.
+ * @constant
+ * @internal
+ */
+export const DEFAULT_RECONNECT_STRATEGY = 'exponential-jitter' as const;

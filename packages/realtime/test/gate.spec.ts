@@ -58,7 +58,7 @@ async function device(server: GlobalServer, database: string, environment: IStat
         url: 'wss://rt.test/socket',
         hosts: ['virtual'],
         socket: server.connect,
-        retryBaseMs: 5,
+        retry: { baseMs: 5 },
         global: { ackTimeoutMs: 60 },
       }),
       notes,
