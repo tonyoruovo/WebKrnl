@@ -32,6 +32,7 @@ import { ANALYTICS_ID, createAnalytics } from '@webkrnl/analytics';
 import { AUTH_ID, createAuth } from '@webkrnl/auth';
 import { CONSENT_ID, createConsent } from '@webkrnl/consent';
 import { Kernel, type ISubsystemDefinition } from '@webkrnl/core';
+import { LOG_LEVEL } from '@webkrnl/core';
 import { CRYPTO_ID, createCrypto } from '@webkrnl/crypto';
 import { DESIGN_SYSTEM_ID, APPEARANCE_SETTINGS, createDesignSystem } from '@webkrnl/design-system';
 import { GLOBAL_STATE_ID, createGlobalState } from '@webkrnl/global-state';
@@ -182,7 +183,7 @@ export function createPlatform(options: IPlatformOptions = {}): IPlatform {
       try {
         kernel
           .unit<ILoggerControl>(LOGGER_ID)
-          .control?.commands.log('ERROR', String((error as Error)?.message ?? error), {
+          .control?.commands.log(LOG_LEVEL.ERROR, String((error as Error)?.message ?? error), {
             subsystemId: unitId,
           });
       } catch {
