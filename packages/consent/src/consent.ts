@@ -47,6 +47,7 @@
  */
 
 import { defineSubsystem, deriveView, type ISubsystemDefinition } from '@webkrnl/core';
+import { DEPENDENCY_KIND, IMPORTANCE, SCOPE, SUBSYSTEM_KIND } from '@webkrnl/core';
 
 import {
   NECESSARY,
@@ -170,9 +171,9 @@ export function createConsent(
 
   return defineSubsystem({
     id: CONSENT_ID,
-    scope: 'window',
-    kind: 'featurized',
-    requires: [{ target: WINDOW_TRANSPORT_ID, kind: 'optional' }],
+    scope: SCOPE.WINDOW,
+    kind: SUBSYSTEM_KIND.FEATURIZED,
+    requires: [{ target: WINDOW_TRANSPORT_ID, kind: DEPENDENCY_KIND.OPTIONAL }],
     subscribes: [CONSENT_CHANGED, CONSENT_SYNC, CONSENT_STATE],
     state: {
       initial: { policyVersion, categories, records: {} } as IConsentData,
@@ -186,7 +187,7 @@ export function createConsent(
     init(ctx) {
       now = options.now ?? (() => ctx.now());
       ctx.port
-        .send({ eventId: CONSENT_SYNC, payload: null, importance: 'HIGH' })
+        .send({ eventId: CONSENT_SYNC, payload: null, importance: IMPORTANCE.HIGH })
         .catch((error: unknown) => ctx.report(error));
     },
     receive(packet, ctx) {
@@ -195,7 +196,7 @@ export function createConsent(
         const mine = Object.values(ctx.state.get().records);
         if (mine.length === 0) return;
         ctx.port
-          .send({ eventId: CONSENT_STATE, payload: mine, importance: 'HIGH' })
+          .send({ eventId: CONSENT_STATE, payload: mine, importance: IMPORTANCE.HIGH })
           .catch((error: unknown) => ctx.report(error));
         return;
       }
@@ -241,7 +242,7 @@ export function createConsent(
         }
         if (changes.length > 0) {
           ctx.port
-            .send({ eventId: CONSENT_CHANGED, payload: changes, importance: 'HIGH' })
+            .send({ eventId: CONSENT_CHANGED, payload: changes, importance: IMPORTANCE.HIGH })
             .catch((error: unknown) => ctx.report(error));
         }
         return changes;
