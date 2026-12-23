@@ -58,6 +58,7 @@ import {
   type Kernel,
   type IPacketEnvelope,
 } from '@webkrnl/core';
+import { LOG_LEVEL, SCOPE, SUBSYSTEM_KIND } from '@webkrnl/core';
 
 import { CircuitBreakers } from './circuit-breaker';
 import { NOTIFICATION_ID } from './notification.const';
@@ -169,7 +170,7 @@ export function createNotificationCenter(options: INotificationOptions = {}): IN
     if (refusal) {
       const trail = appendFingerprint(
         envelope.fingerprints,
-        fingerprint('rejected', { level: 'WARN', message: refusal }),
+        fingerprint('rejected', { level: LOG_LEVEL.WARN, message: refusal }),
       );
       remember({
         ...base,
@@ -214,7 +215,7 @@ export function createNotificationCenter(options: INotificationOptions = {}): IN
         trail,
         fingerprint(outcome, {
           componentId: target.subscriber,
-          level: outcome === 'failed' ? 'ERROR' : 'INFO',
+          level: outcome === 'failed' ? LOG_LEVEL.ERROR : LOG_LEVEL.INFO,
           message: reason,
         }),
       );
@@ -268,7 +269,7 @@ export function createNotificationCenter(options: INotificationOptions = {}): IN
           trail,
           fingerprint('relay-failed', {
             componentId: relay.scope,
-            level: 'ERROR',
+            level: LOG_LEVEL.ERROR,
             message: error instanceof Error ? error.message : String(error),
           }),
         );
@@ -302,8 +303,8 @@ export function createNotificationCenter(options: INotificationOptions = {}): IN
   const readable = { readable: true } as const;
   const subsystem = defineSubsystem({
     id: NOTIFICATION_ID,
-    scope: 'tab',
-    kind: 'centralized',
+    scope: SCOPE.TAB,
+    kind: SUBSYSTEM_KIND.CENTRALIZED,
     state: {
       initial: {
         events: events.size,

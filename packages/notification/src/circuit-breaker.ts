@@ -29,6 +29,8 @@
  * @author MathAid
  */
 
+import { CIRCUIT_STATUS } from '@webkrnl/core';
+
 import type { ICircuitState } from './notification.types';
 
 /**
@@ -81,7 +83,7 @@ export class CircuitBreakers {
    * @returns {ICircuitState} Its state; `closed` for an unknown key.
    */
   state(key: string): ICircuitState {
-    return this.#states.get(key) ?? { status: 'closed', failures: 0, openedAt: null };
+    return this.#states.get(key) ?? { status: CIRCUIT_STATUS.CLOSED, failures: 0, openedAt: null };
   }
 
   /**
@@ -91,9 +93,9 @@ export class CircuitBreakers {
    */
   allows(key: string): boolean {
     const state = this.state(key);
-    if (state.status !== 'open') return true;
+    if (state.status !== CIRCUIT_STATUS.OPEN) return true;
     if (this.#now() - (state.openedAt ?? 0) < this.options.resetTimeoutMs) return false;
-    this.#states.set(key, { ...state, status: 'half-open' });
+    this.#states.set(key, { ...state, status: CIRCUIT_STATUS.HALF_OPEN });
     return true;
   }
 
@@ -112,9 +114,10 @@ export class CircuitBreakers {
   failed(key: string): void {
     const state = this.state(key);
     const failures = state.failures + 1;
-    const open = state.status === 'half-open' || failures >= this.options.failureThreshold;
+    const open =
+      state.status === CIRCUIT_STATUS.HALF_OPEN || failures >= this.options.failureThreshold;
     this.#states.set(key, {
-      status: open ? 'open' : 'closed',
+      status: open ? CIRCUIT_STATUS.OPEN : CIRCUIT_STATUS.CLOSED,
       failures,
       openedAt: open ? this.#now() : null,
     });
