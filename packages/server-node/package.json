@@ -1,0 +1,50 @@
+{
+  "name": "@webkrnl/server-node",
+  "version": "0.1.0-rc.2",
+  "description": "The Node binding of @webkrnl/server-core: the socket on an http or https server (ws), and the HTTP fallback.",
+  "type": "module",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "files": [
+    "dist"
+  ],
+  "sideEffects": false,
+  "dependencies": {
+    "ws": "^8.18.0"
+  },
+  "peerDependencies": {
+    "@webkrnl/server-core": "workspace:*"
+  },
+  "devDependencies": {
+    "@webkrnl/core": "workspace:*",
+    "@webkrnl/server-core": "workspace:*",
+    "@webkrnl/realtime": "workspace:*",
+    "@types/ws": "^8.5.12"
+  },
+  "license": "ISC",
+  "publishConfig": {
+    "main": "./dist/index.js",
+    "types": "./dist/index.d.ts",
+    "exports": {
+      ".": {
+        "types": "./dist/index.d.ts",
+        "import": "./dist/index.js"
+      }
+    },
+    "access": "public",
+    "registry": "https://npm.pkg.github.com"
+  },
+  "author": "MathAid",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/tonyoruovo/WebKrnl.git",
+    "directory": "packages/server-node"
+  },
+  "homepage": "https://github.com/tonyoruovo/WebKrnl/tree/master/packages/server-node#readme",
+  "bugs": {
+    "url": "https://github.com/tonyoruovo/WebKrnl/issues"
+  }
+}
