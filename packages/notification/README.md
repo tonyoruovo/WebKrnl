@@ -89,14 +89,14 @@ Each history record's trail is the sender's fingerprints, then `fanned-out`, the
 
 ## Options
 
-| Option             | Default    | Purpose                                    |
-| ------------------ | ---------- | ------------------------------------------ |
-| `events`           | `[]`       | Events to register up front.               |
-| `strict`           | `false`    | Refuse broadcasts of unregistered events.  |
-| `historySize`      | `100`      | Broadcasts kept in the history.            |
-| `failureThreshold` | `3`        | Failures that open a subscriber's circuit. |
-| `resetTimeoutMs`   | `30000`    | How long a circuit stays open.             |
-| `now`              | `Date.now` | Clock.                                     |
+| Option             | Default                        | Purpose                                              |
+| ------------------ | ------------------------------ | ---------------------------------------------------- |
+| `events`           | `[]`                           | Events to register up front.                         |
+| `strict`           | `false`                        | Refuse broadcasts of unregistered events.            |
+| `historySize`      | `100`                          | Broadcasts kept in the history.                      |
+| `failureThreshold` | `3`                            | Failures that open a subscriber's circuit.           |
+| `resetTimeoutMs`   | `30000`                        | How long a circuit stays open.                       |
+| `now`              | the kernel clock (`ctx.now()`) | Clock. Deprecated: give `now` to the kernel (CC-09). |
 
 ## Testing
 

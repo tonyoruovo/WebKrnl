@@ -108,14 +108,15 @@ import type {
  * @public
  */
 export function createNotificationCenter(options: INotificationOptions = {}): INotificationCenter {
-  const now = options.now ?? Date.now;
+  // The `now` option wins. Otherwise `init` binds the clock of the kernel (CC-09).
+  let now: () => number = options.now ?? Date.now;
   const historySize = options.historySize ?? 100;
   const events = new Map((options.events ?? []).map((e) => [e.eventId, e]));
   const subscriptions: ISubscription[] = [];
   const breakers = new CircuitBreakers({
     failureThreshold: options.failureThreshold ?? 3,
     resetTimeoutMs: options.resetTimeoutMs ?? 30_000,
-    now,
+    now: () => now(),
   });
   const history = createRingBuffer<IBroadcastRecord>(historySize);
   const observers = new Set<(record: IBroadcastRecord) => void>();
@@ -324,6 +325,7 @@ export function createNotificationCenter(options: INotificationOptions = {}): IN
       },
     },
     init(ctx) {
+      now = options.now ?? (() => ctx.now());
       counters = (update) => ctx.state.update(update);
       report = (error) => ctx.report(error);
       return () => {
