@@ -1072,10 +1072,14 @@ export interface IStorageData {
   backend: TBackendKind | null;
   /**
    * @summary Tells if the data survives a reload.
+   * @description Derived from `backend`: `true` when it is one of the persistent
+   * backends. Only the status refresh of the coordinator writes it (CC-09 item 2.1).
    */
   persistent: boolean;
   /**
    * @summary Tells if encryption is configured.
+   * @description Derived from the `keys` option: `true` when it is not `null`.
+   * Only the status refresh of the coordinator writes it (CC-09 item 2.6).
    */
   encryption: boolean;
   /**
