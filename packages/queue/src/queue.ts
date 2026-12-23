@@ -136,7 +136,9 @@ const FINAL = new Set(['DESTROYING', 'DESTROYED']);
  * @public
  */
 export function createQueue(options: IQueueOptions = {}): IQueue {
-  const now = options.now ?? Date.now;
+  // The `now` option wins. Otherwise `init` binds the clock of the kernel (CC-09).
+  let now: () => number = options.now ?? Date.now;
+  let random: (() => number) | undefined = options.random;
   const maxRetries = options.maxRetries ?? 3;
   const retryBaseMs = options.retryBaseMs ?? 100;
   const retryStrategy = options.retryStrategy ?? 'exponential-jitter';
@@ -145,7 +147,7 @@ export function createQueue(options: IQueueOptions = {}): IQueue {
   const deadLetterCapacity = options.deadLetterCapacity ?? 100;
   const trailHistory = options.trailHistory ?? 50;
   const scheduler = options.scheduler ?? createScheduler();
-  const ids = options.ids ?? (() => crypto.randomUUID());
+  let ids: () => string = options.ids ?? (() => crypto.randomUUID());
   const dedupe = createDeduplicator(options.dedupeCapacity ?? 1000);
   const fanOut: TFanOut = options.fanOut ?? directFanOut;
 
@@ -370,7 +372,7 @@ export function createQueue(options: IQueueOptions = {}): IQueue {
       attempts: item.attempts,
       strategy: retryStrategy,
       previousWait: item.previousWait,
-      random: options.random,
+      random,
     });
     item.previousWait = wait;
     stamp(item, 'retry-scheduled', { level: 'WARN', counter: item.attempts, message });
@@ -464,6 +466,9 @@ export function createQueue(options: IQueueOptions = {}): IQueue {
       },
     },
     init(ctx) {
+      now = options.now ?? (() => ctx.now());
+      ids = options.ids ?? (() => ctx.ids());
+      random = options.random ?? (() => ctx.random());
       context = ctx;
       stopped = false;
       suspended = false;

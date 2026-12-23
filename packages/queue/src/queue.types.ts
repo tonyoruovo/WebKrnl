@@ -260,17 +260,20 @@ export interface IQueueOptions {
   readonly scheduler?: IScheduler;
   /**
    * @summary The clock, in Unix milliseconds.
-   * @description The default is `Date.now`.
+   * @description The default is the clock of the kernel (`ctx.now()`).
+   * @deprecated Give `now` to the kernel (`IKernelOptions.now`). The unit reads it with `ctx.now()`. This option still wins when it is set. A later release removes it (CC-09).
    */
   readonly now?: () => number;
   /**
    * @summary The source of random numbers for the backoff jitter.
-   * @description The default uses `crypto.getRandomValues`.
+   * @description The default is the random source of the kernel (`ctx.random()`).
+   * @deprecated Give `random` to the kernel (`IKernelOptions.random`). The unit reads it with `ctx.random()`. This option still wins when it is set. A later release removes it (CC-09).
    */
   readonly random?: () => number;
   /**
    * @summary Makes the span ids of envelopes from other tabs.
-   * @description The default is `crypto.randomUUID`.
+   * @description The default is the id source of the kernel (`ctx.ids()`).
+   * @deprecated Give `ids` to the kernel (`IKernelOptions.ids`). The unit reads it with `ctx.ids()`. This option still wins when it is set. A later release removes it (CC-09).
    */
   readonly ids?: () => string;
   /**
