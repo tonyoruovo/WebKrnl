@@ -48,7 +48,7 @@ async function session(database: string) {
     receive: () => 'ok',
     control: () => NO_CONTROL,
   };
-  const queue = createQueue({ scheduler, maxRetries: 0 });
+  const queue = createQueue({ scheduler, retry: { retries: 0 } });
   const kernel = new Kernel(
     [
       queue.subsystem,
