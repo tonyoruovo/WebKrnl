@@ -58,7 +58,7 @@ import {
   type Kernel,
   type IPacketEnvelope,
 } from '@webkrnl/core';
-import { LOG_LEVEL, SCOPE, SUBSYSTEM_KIND } from '@webkrnl/core';
+import { LOG_LEVEL, SCOPE, SUBSYSTEM_KIND, withFeatures } from '@webkrnl/core';
 
 import { CircuitBreakers } from './circuit-breaker';
 import { NOTIFICATION_ID } from './notification.const';
@@ -305,78 +305,81 @@ export function createNotificationCenter(options: INotificationOptions = {}): IN
   }
 
   const readable = { readable: true } as const;
-  const subsystem = defineSubsystem({
-    id: NOTIFICATION_ID,
-    scope: SCOPE.TAB,
-    kind: SUBSYSTEM_KIND.CENTRALIZED,
-    state: {
-      initial: {
-        events: events.size,
-        subscriptions: 0,
-        broadcasts: 0,
-        delivered: 0,
-        failed: 0,
-        rejected: 0,
-        relayed: 0,
-      } as INotificationData,
-      policy: {
-        events: readable,
-        subscriptions: readable,
-        broadcasts: readable,
-        delivered: readable,
-        failed: readable,
-        rejected: readable,
-        relayed: readable,
-      },
-    },
-    init(ctx) {
-      now = options.now ?? (() => ctx.now());
-      counters = (update) => ctx.state.update(update);
-      report = (error) => ctx.report(error);
-      return () => {
-        counters = null;
-        report = () => {};
-      };
-    },
-    control: (ctx) => ({
-      commands: {
-        registerEvent(definition: IEventDefinition) {
-          events.set(definition.eventId, definition);
-          ctx.state.update((s) => void (s.events = events.size));
-        },
-        subscribe(
-          eventId: string,
-          listener: TEventListener,
-          subscribeOptions: ISubscriptionOptions = {},
-        ) {
-          const subscription: ISubscription = {
-            key: `listener:${++nextKey}`,
-            eventId,
-            listener,
-            subscriber: subscribeOptions.subscriber ?? 'app',
-            priority: subscribeOptions.priority ?? 0,
-            filter: subscribeOptions.filter,
-            maxExecutions: subscribeOptions.maxExecutions,
-            executions: 0,
-          };
-          subscriptions.push(subscription);
-          ctx.state.update((s) => void (s.subscriptions = subscriptions.length));
-          return () => removeSubscription(subscription);
-        },
-        observe(observer: (record: IBroadcastRecord) => void) {
-          observers.add(observer);
-          return () => void observers.delete(observer);
-        },
-        attachRelay(relay: IScopeRelay) {
-          relays.set(relay.scope, relay);
-          return () => {
-            if (relays.get(relay.scope) === relay) relays.delete(relay.scope);
-          };
+  const subsystem = withFeatures(
+    defineSubsystem({
+      id: NOTIFICATION_ID,
+      scope: SCOPE.TAB,
+      kind: SUBSYSTEM_KIND.CENTRALIZED,
+      state: {
+        initial: {
+          events: events.size,
+          subscriptions: 0,
+          broadcasts: 0,
+          delivered: 0,
+          failed: 0,
+          rejected: 0,
+          relayed: 0,
+        } as INotificationData,
+        policy: {
+          events: readable,
+          subscriptions: readable,
+          broadcasts: readable,
+          delivered: readable,
+          failed: readable,
+          rejected: readable,
+          relayed: readable,
         },
       },
-      views: { state: ctx.state.readable, history: history.view },
+      init(ctx) {
+        now = options.now ?? (() => ctx.now());
+        counters = (update) => ctx.state.update(update);
+        report = (error) => ctx.report(error);
+        return () => {
+          counters = null;
+          report = () => {};
+        };
+      },
+      control: (ctx) => ({
+        commands: {
+          registerEvent(definition: IEventDefinition) {
+            events.set(definition.eventId, definition);
+            ctx.state.update((s) => void (s.events = events.size));
+          },
+          subscribe(
+            eventId: string,
+            listener: TEventListener,
+            subscribeOptions: ISubscriptionOptions = {},
+          ) {
+            const subscription: ISubscription = {
+              key: `listener:${++nextKey}`,
+              eventId,
+              listener,
+              subscriber: subscribeOptions.subscriber ?? 'app',
+              priority: subscribeOptions.priority ?? 0,
+              filter: subscribeOptions.filter,
+              maxExecutions: subscribeOptions.maxExecutions,
+              executions: 0,
+            };
+            subscriptions.push(subscription);
+            ctx.state.update((s) => void (s.subscriptions = subscriptions.length));
+            return () => removeSubscription(subscription);
+          },
+          observe(observer: (record: IBroadcastRecord) => void) {
+            observers.add(observer);
+            return () => void observers.delete(observer);
+          },
+          attachRelay(relay: IScopeRelay) {
+            relays.set(relay.scope, relay);
+            return () => {
+              if (relays.get(relay.scope) === relay) relays.delete(relay.scope);
+            };
+          },
+        },
+        views: { state: ctx.state.readable, history: history.view },
+      }),
     }),
-  });
+    options.features,
+  );
 
   return { subsystem, fanOut };
 }
