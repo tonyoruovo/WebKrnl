@@ -71,12 +71,12 @@ import type {
  * @constant {readonly string[]}
  * @public
  */
-export const DEFAULT_CATEGORIES: readonly string[] = [
+export const DEFAULT_CATEGORIES: readonly string[] = Object.freeze([
   NECESSARY,
   'functional',
   'analytics',
   'marketing',
-];
+]);
 
 /**
  * @summary Merges decisions from another tab: per category, the newer decision wins.
