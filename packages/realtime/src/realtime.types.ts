@@ -695,3 +695,63 @@ export interface IRealtimeControl {
     readonly state: IView<Partial<IRealtimeData>>;
   };
 }
+
+/**
+ * @summary Options of {@linkcode runConformance}.
+ * @public
+ */
+export interface IConformanceOptions {
+  /**
+   * @summary The socket URL of the server.
+   */
+  readonly url: string;
+  /**
+   * @summary The base URL of the HTTP endpoints. Without it, the HTTP rules are skipped.
+   */
+  readonly http?: string;
+  /**
+   * @summary An access token. Each socket sends it in an \`auth\` frame first.
+   */
+  readonly token?: string;
+  /**
+   * @summary Makes a socket. The default is \`new WebSocket(url)\`.
+   */
+  readonly socket?: (url: string) => ISocketLike;
+  /**
+   * @summary The \`fetch\` function for the HTTP rules. The default is the global \`fetch\`.
+   */
+  readonly fetch?: typeof fetch;
+  /**
+   * @summary How long to wait for each expected frame, in milliseconds. The default is 2 000.
+   */
+  readonly timeoutMs?: number;
+}
+
+/**
+ * @summary The result of one rule.
+ * @example
+ * Example 1: A pass
+ * ```ts
+ * // { rule: 'ack', passed: true, detail: 'The server acknowledged the envelope.' }
+ * ```
+ * @example
+ * Example 2: A failure
+ * ```ts
+ * // { rule: 'refuse', passed: false, detail: 'The server forwarded an invalid envelope.' }
+ * ```
+ * @public
+ */
+export interface IConformanceResult {
+  /**
+   * @summary The rule: \`ping\`, \`ack\`, \`forward\`, \`window\`, \`refuse\`, \`http-publish\` or \`http-poll\`.
+   */
+  readonly rule: string;
+  /**
+   * @summary Tells if the server follows the rule.
+   */
+  readonly passed: boolean;
+  /**
+   * @summary What happened.
+   */
+  readonly detail: string;
+}
