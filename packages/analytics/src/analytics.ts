@@ -97,8 +97,9 @@ export function createAnalytics(
 ): ISubsystemDefinition<IAnalyticsData, IAnalyticsControl> {
   assertAnalyticsOptions(options);
   const sampleRate = options.sampleRate ?? DEFAULT_SAMPLE_RATE;
-  const now = options.now ?? Date.now;
-  const random = options.random ?? Math.random;
+  // The `now` option wins. Otherwise `init` binds the clock of the kernel (CC-09).
+  let now: () => number = options.now ?? Date.now;
+  let random: () => number = options.random ?? Math.random;
   const batchSize = options.batchSize ?? DEFAULT_BATCH_SIZE;
   const flushIntervalMs = options.flushIntervalMs ?? DEFAULT_FLUSH_INTERVAL_MS;
   const maxStored = options.maxStored ?? DEFAULT_MAX_STORED;
@@ -157,6 +158,8 @@ export function createAnalytics(
       },
     },
     async init(ctx) {
+      now = options.now ?? (() => ctx.now());
+      random = options.random ?? (() => ctx.random());
       const outbox: IAnalyticsBatch[] = [];
       let stored: IStoredOutbox | null = null;
       let sending: Promise<void> | null = null;

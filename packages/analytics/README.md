@@ -92,16 +92,16 @@ A beacon has the same body. Drop a batch whose id you have seen.
 
 ## Options
 
-| Option                    | Default                                           | Purpose                                                                                |
-| ------------------------- | ------------------------------------------------- | -------------------------------------------------------------------------------------- |
-| `endpoint`                | none                                              | The URL that receives batches (`POST`, and beacons).                                   |
-| `send(batch)`             | none                                              | Sends a batch another way, for example a vendor SDK. `endpoint` or `send` is required. |
-| `batchSize`               | `50`                                              | Events that make a batch go out.                                                       |
-| `flushIntervalMs`         | `30000`                                           | The time between batches.                                                              |
-| `sampleRate`              | `1`                                               | The part of sessions that collect (0 to 1).                                            |
-| `maxStored`               | `100`                                             | Batches that wait to be sent.                                                          |
-| `maxHistogramValues`      | `1000`                                            | Values of one histogram in one batch.                                                  |
-| `now`, `random`, `beacon` | `Date.now`, `Math.random`, `navigator.sendBeacon` | For tests.                                                                             |
+| Option                    | Default                                                    | Purpose                                                                                |
+| ------------------------- | ---------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| `endpoint`                | none                                                       | The URL that receives batches (`POST`, and beacons).                                   |
+| `send(batch)`             | none                                                       | Sends a batch another way, for example a vendor SDK. `endpoint` or `send` is required. |
+| `batchSize`               | `50`                                                       | Events that make a batch go out.                                                       |
+| `flushIntervalMs`         | `30000`                                                    | The time between batches.                                                              |
+| `sampleRate`              | `1`                                                        | The part of sessions that collect (0 to 1).                                            |
+| `maxStored`               | `100`                                                      | Batches that wait to be sent.                                                          |
+| `maxHistogramValues`      | `1000`                                                     | Values of one histogram in one batch.                                                  |
+| `now`, `random`, `beacon` | the kernel clock and random source, `navigator.sendBeacon` | For tests. `now` and `random` are deprecated: give them to the kernel (CC-09).         |
 
 ## Testing
 
