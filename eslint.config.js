@@ -37,7 +37,7 @@ const IO_GLOBALS = [
   'importScripts',
 ];
 const IO_MESSAGE = 'I/O belongs in an I/O file (`*.io.ts`, C-09).';
-const IO_FILES = ['packages/*/src/**/*.io.ts', 'packages/*/src/**/io.ts'];
+const IO_FILES = ['packages/*/src/**/*.io.ts'];
 // Files that must stay whole (docs/proposals/CHANGE-CATEGORIES.md, CC-21):
 // `renderHubPage` writes the source of `hubMain` into the hub page, and the
 // conformance kit is a separate entry point for server teams.

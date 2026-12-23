@@ -1,4 +1,4 @@
-import { isOneOf } from '../shared/schema';
+import { isOneOf } from '../shared/shared.schema';
 
 import {
   FAILOVER_TRIGGERS,

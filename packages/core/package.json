@@ -8,7 +8,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./testing": "./src/testing/index.ts",
-    "./worker": "./src/processor/worker.ts",
+    "./worker": "./src/processor/processor.worker.ts",
     "./fixtures/*": "./fixtures/*"
   },
   "files": [
@@ -30,8 +30,8 @@
         "import": "./dist/testing/index.js"
       },
       "./worker": {
-        "types": "./dist/processor/worker.d.ts",
-        "import": "./dist/processor/worker.js"
+        "types": "./dist/processor/processor.worker.d.ts",
+        "import": "./dist/processor/processor.worker.js"
       },
       "./fixtures/*": "./fixtures/*"
     },

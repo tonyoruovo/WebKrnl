@@ -16,7 +16,7 @@ import type {
   TDefaultSorter,
   TPromiseOutcome,
   TResolveInstance,
-} from './types';
+} from './shared.types';
 
 /**
  * @summary base type for a JavaScript function.

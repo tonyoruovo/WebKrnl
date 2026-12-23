@@ -4,7 +4,7 @@
  * @author MathAid
  */
 
-import { isOneOf } from '../schema';
+import { isOneOf } from '../shared.schema';
 
 import { SUBSYSTEM_KINDS } from './kernel.const';
 import type { TSubsystemKind } from './kernel.types';

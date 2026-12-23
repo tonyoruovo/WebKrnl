@@ -47,8 +47,8 @@
  */
 
 import type { IPacketEnvelope } from '../packet/packet.types';
-import { DOM_EVENT } from '../shared/const';
-import { after } from '../shared/io';
+import { DOM_EVENT } from '../shared/shared.const';
+import { after } from '../shared/shared.io';
 
 import { ENVELOPE_OPERATION } from './transport.const';
 import { RemoteError, RpcClosedError, RpcTimeoutError } from './transport.error';

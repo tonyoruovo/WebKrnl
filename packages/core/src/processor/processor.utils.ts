@@ -1,5 +1,5 @@
-import { DOM_EVENT } from '../shared/const';
-import type { TFunction } from '../shared/types';
+import { DOM_EVENT } from '../shared/shared.const';
+import type { TFunction } from '../shared/shared.types';
 import { RpcEndpoint } from '../transport';
 import type { IPortLike } from '../transport/transport.types';
 

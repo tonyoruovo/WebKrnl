@@ -1,4 +1,4 @@
-import { CIRCUIT_STATUSES, TEXT_DIRECTIONS } from './const';
+import { CIRCUIT_STATUSES, TEXT_DIRECTIONS } from './shared.const';
 import type {
   TArray,
   TCircuitStatus,
@@ -11,8 +11,8 @@ import type {
   TRequireWithDependency,
   TStringRecord,
   TSymbolRecord,
-} from './types';
-import { defaultSorter } from './utils';
+} from './shared.types';
+import { defaultSorter } from './shared.utils';
 
 /**
  * @summary Checks if a value is a plain (old) JavaScript object (POJO).

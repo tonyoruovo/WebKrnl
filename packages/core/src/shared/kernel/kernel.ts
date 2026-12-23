@@ -80,10 +80,10 @@ import type {
   TDisposer,
   TUnitStatus,
 } from '../../unit/unit.types';
-import { DOM_EVENT } from '../const';
-import { after, hasBrowserHistory } from '../io';
-import type { TIdFactory } from '../types';
-import { secureRandom } from '../utils';
+import { DOM_EVENT } from '../shared.const';
+import { after, hasBrowserHistory } from '../shared.io';
+import type { TIdFactory } from '../shared.types';
+import { secureRandom } from '../shared.utils';
 
 import { SUBSYSTEM_KIND } from './kernel.const';
 import type {

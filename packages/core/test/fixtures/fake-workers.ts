@@ -3,7 +3,7 @@
  * `serveProcessor` on the other end, plus switches for each failure mode.
  */
 import type { IProcessorModule, TWorkerScopeLike } from '../../src';
-import { serveProcessor } from '../../src/processor/worker';
+import { serveProcessor } from '../../src/processor/processor.worker';
 
 export interface FakeWorkerBehaviour {
   /** Serve this module on the worker side. Omit to never answer (handshake timeout). */

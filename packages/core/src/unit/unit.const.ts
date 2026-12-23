@@ -1,4 +1,4 @@
-import { namedValues } from '../shared/utils';
+import { namedValues } from '../shared/shared.utils';
 
 import type { TUnitStatus } from './unit.types';
 

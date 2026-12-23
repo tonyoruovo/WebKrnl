@@ -8,8 +8,8 @@
  * @author MathAid
  */
 
-import { DOM_EVENT } from './const';
-import type { ITimerOptions } from './types';
+import { DOM_EVENT } from './shared.const';
+import type { ITimerOptions } from './shared.types';
 
 /**
  * @summary Calls a function once after a delay.

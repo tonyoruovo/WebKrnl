@@ -4,7 +4,7 @@
  * @author MathAid
  */
 
-import { namedValues } from './utils';
+import { namedValues } from './shared.utils';
 
 /**
  * @summary Every status of a circuit breaker.

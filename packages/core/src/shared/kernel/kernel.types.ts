@@ -4,7 +4,7 @@ import type { IProcessorHandle, IProcessorRunnerOptions } from '../../processor/
 import type { IRouteSource, TScope } from '../../scope/scope.types';
 import type { IPersistedState, IStateCell, IView, TSchedule } from '../../state/state.types';
 import type { ILifecycleSnapshot, IUnitDefinition } from '../../unit/unit.types';
-import type { TIdFactory } from '../types';
+import type { TIdFactory } from '../shared.types';
 
 import type { Kernel, UnitRuntime } from './kernel';
 import type { SUBSYSTEM_KINDS } from './kernel.const';

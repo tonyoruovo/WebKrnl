@@ -1,4 +1,4 @@
-import { namedValues } from '../utils';
+import { namedValues } from '../shared.utils';
 
 import type { IControlInterface } from './kernel.types';
 

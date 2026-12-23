@@ -46,7 +46,7 @@
  * @author MathAid
  */
 
-import { rethrowLater } from '../shared/io';
+import { rethrowLater } from '../shared/shared.io';
 
 import { PayloadConsumedError } from './packet.error';
 import type {

@@ -53,8 +53,8 @@
  * @author MathAid
  */
 
-import { DOM_EVENT } from '../shared/const';
-import { every } from '../shared/io';
+import { DOM_EVENT } from '../shared/shared.const';
+import { every } from '../shared/shared.io';
 import { createStore } from '../state';
 import type { IView } from '../state/state.types';
 import { RpcEndpoint, RpcTimeoutError } from '../transport';

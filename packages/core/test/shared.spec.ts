@@ -19,7 +19,7 @@ import {
   requireNone,
   requireNotAll,
   validateDependency,
-} from '../src/shared/schema';
+} from '../src/shared/shared.schema';
 import {
   defaultSorter,
   defaultValue,
@@ -32,7 +32,7 @@ import {
   t_functionCtor,
   t_jsTypesCtor,
   toPromiseOutcome,
-} from '../src/shared/utils';
+} from '../src/shared/shared.utils';
 
 class User {
   name = 'Jane';

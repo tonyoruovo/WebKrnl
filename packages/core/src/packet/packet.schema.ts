@@ -4,7 +4,7 @@
  * @author MathAid
  */
 
-import { isOneOf } from '../shared/schema';
+import { isOneOf } from '../shared/shared.schema';
 
 import { IMPORTANCES, LOG_LEVELS } from './packet.const';
 import type { TImportance, TLogLevel } from './packet.types';

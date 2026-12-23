@@ -1,5 +1,5 @@
 import type { IPacketEnvelope } from '../packet/packet.types';
-import { DOM_EVENT } from '../shared/const';
+import { DOM_EVENT } from '../shared/shared.const';
 
 import { WIRE_PROTOCOL_VERSION } from './scope.const';
 import { WireProtocolError } from './scope.error';

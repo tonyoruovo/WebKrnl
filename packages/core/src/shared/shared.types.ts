@@ -1,5 +1,5 @@
-import type { CIRCUIT_STATUSES, TEXT_DIRECTIONS } from './const';
-import type { t_backoffStrategyCtor, t_functionCtor, t_jsTypesCtor } from './utils';
+import type { CIRCUIT_STATUSES, TEXT_DIRECTIONS } from './shared.const';
+import type { t_backoffStrategyCtor, t_functionCtor, t_jsTypesCtor } from './shared.utils';
 
 /**
  * @summary Prettifies  the input type for better readability in IDEs and documentation.

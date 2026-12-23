@@ -1,6 +1,6 @@
 export * from './kernel';
-export { CIRCUIT_STATUS, TEXT_DIRECTION } from './const';
-export { after, every, sleep } from './io';
+export { CIRCUIT_STATUS, TEXT_DIRECTION } from './shared.const';
+export { after, every, sleep } from './shared.io';
 export {
   equalsAllProps,
   isCircuitStatus,
@@ -23,8 +23,8 @@ export {
   requireNone,
   requireNotAll,
   validateDependency,
-} from './schema';
-export * from './types';
+} from './shared.schema';
+export * from './shared.types';
 export {
   computeBackoff,
   deepFreeze,
@@ -38,4 +38,4 @@ export {
   stripFieldsMatching,
   stripFieldsMatchingMulti,
   toPromiseOutcome,
-} from './utils';
+} from './shared.utils';
