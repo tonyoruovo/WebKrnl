@@ -4,6 +4,8 @@
 
 This document is the contract between the platform and **your server**. The platform ships the protocol only: the envelope schema (`@webkrnl/core`), the fixtures, and a conformance runner (`@webkrnl/realtime/conformance`). Your backend team builds the server. The design is in [ARCHITECTURE §11.4 and §20](ARCHITECTURE.md#20-global-scope-m8).
 
+> **Change of 2026-12-23 (PLAN question Q3).** The project will also publish a server handler, `@webkrnl/server-core`, with bindings for Node, Workers, Bun and Deno (M18). Until it ships, your backend team builds the server. This document stays the contract for every server, also for a server that the project does not ship.
+
 The server has two jobs:
 
 1. **Global scope.** Forward each Global broadcast of a user to the other connections of that user (every device and session).

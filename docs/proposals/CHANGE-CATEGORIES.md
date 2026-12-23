@@ -44,61 +44,62 @@ A status has one of these values. **Open**: nobody answered the open questions y
 
 ### Index
 
-| ID    | Level | Item                                                           | Status     |
-| ----- | ----- | -------------------------------------------------------------- | ---------- |
-| CC-33 | 4     | Green build: the repository compiles, lints, formats and tests | Done       |
-| CC-01 | 1     | Logger shows the name of a function, not its body              | Done       |
-| CC-02 | 1     | A constructor for controls                                     | Done       |
-| CC-03 | 1     | CI runs on pushes to the real branches                         | Closed     |
-| CC-04 | 1     | A list of repository names                                     | Waiting    |
-| CC-05 | 1     | New `docs/` and `old-docs/`                                    | Done       |
-| CC-06 | 1     | A skill for the conventions                                    | Done       |
-| CC-07 | 1     | Naming differences in `@webkrnl/core`                          | Done       |
-| CC-08 | 2     | Magic strings become constants                                 | Done       |
-| CC-09 | 2     | Merge variables that do the same thing                         | Done       |
-| CC-10 | 2     | Possible double request in `IEntityHandle.push`                | Watch      |
-| CC-11 | 2     | Switch off a unit or a subsystem                               | Done       |
-| CC-12 | 2     | `Symbol.dispose` and `Symbol.asyncDispose`                     | Suspended  |
-| CC-13 | 2     | CI checks fixtures, examples and docs. A Deno runner.          | Done       |
-| CC-14 | 2     | Move the repository to the `webkrnl` organization              | Deferred   |
-| CC-15 | 3     | A reachability source for Global State (the online state)      | Done       |
-| CC-16 | 3     | Precise control types, without `Partial` and nullable members  | Decided    |
-| CC-17 | 3     | Storage backends that the caller supplies, and server backends | Discretion |
-| CC-18 | 3     | Extra features for the pre-made subsystems                     | Done       |
-| CC-19 | 3     | Regroup the subsystems                                         | Open       |
-| CC-20 | 3     | Measure the boot cost of each subsystem                        | Open       |
-| CC-21 | 4     | Refactor the repository to the `core` conventions              | Done       |
-| CC-34 | 3     | No empty files, and an `EXAMPLES.md` in every source directory | Done       |
-| CC-22 | 4     | Load a subsystem after the kernel starts                       | Done       |
-| CC-23 | 4     | `@webkrnl/server-core`: a handler for the wire protocol        | Open       |
-| CC-24 | 4     | Runtime bindings: Node, Workers, Bun, Deno                     | Open       |
-| CC-25 | 4     | UI adapters: React, Svelte, Angular                            | Open       |
-| CC-26 | 4     | The "bible": primitives, conventions and cookbooks             | Open       |
-| CC-27 | 4     | WebTransport                                                   | Open       |
-| CC-28 | 5     | WebRTC                                                         | Open       |
-| CC-29 | 5     | Device-to-device communication without a server                | Open       |
-| CC-30 | 5     | Framework wrappers: Express, Nest, Next                        | Open       |
-| CC-31 | 5     | The scaffolder gets `--server` and `--platform`                | Open       |
-| CC-32 | 5     | A reference application: federated, multi-tenant, on AWS       | Open       |
-| CC-35 | 4     | Conformance rules for `core` and the major subsystems          | Open       |
+| ID    | Level | Item                                                           | Status    |
+| ----- | ----- | -------------------------------------------------------------- | --------- |
+| CC-33 | 4     | Green build: the repository compiles, lints, formats and tests | Done      |
+| CC-01 | 1     | Logger shows the name of a function, not its body              | Done      |
+| CC-02 | 1     | A constructor for controls                                     | Done      |
+| CC-03 | 1     | CI runs on pushes to the real branches                         | Closed    |
+| CC-04 | 1     | A list of repository names                                     | Waiting   |
+| CC-05 | 1     | New `docs/` and `old-docs/`                                    | Done      |
+| CC-06 | 1     | A skill for the conventions                                    | Done      |
+| CC-07 | 1     | Naming differences in `@webkrnl/core`                          | Done      |
+| CC-08 | 2     | Magic strings become constants                                 | Done      |
+| CC-09 | 2     | Merge variables that do the same thing                         | Done      |
+| CC-10 | 2     | Possible double request in `IEntityHandle.push`                | Watch     |
+| CC-11 | 2     | Switch off a unit or a subsystem                               | Done      |
+| CC-12 | 2     | `Symbol.dispose` and `Symbol.asyncDispose`                     | Suspended |
+| CC-13 | 2     | CI checks fixtures, examples and docs. A Deno runner.          | Done      |
+| CC-14 | 2     | Move the repository to the `webkrnl` organization              | Deferred  |
+| CC-15 | 3     | A reachability source for Global State (the online state)      | Done      |
+| CC-16 | 3     | Precise control types, without `Partial` and nullable members  | Done      |
+| CC-17 | 3     | Storage backends that the caller supplies, and server backends | Lower     |
+| CC-18 | 3     | Extra features for the pre-made subsystems                     | Done      |
+| CC-19 | 3     | Regroup the subsystems                                         | Decided   |
+| CC-20 | 3     | Measure the boot cost of each subsystem                        | Decided   |
+| CC-21 | 4     | Refactor the repository to the `core` conventions              | Done      |
+| CC-34 | 3     | No empty files, and an `EXAMPLES.md` in every source directory | Done      |
+| CC-22 | 4     | Load a subsystem after the kernel starts                       | Done      |
+| CC-23 | 4     | `@webkrnl/server-core`: a handler for the wire protocol        | Decided   |
+| CC-24 | 4     | Runtime bindings: Node, Workers, Bun, Deno                     | Decided   |
+| CC-25 | 4     | UI adapters: React, Svelte, Angular                            | Decided   |
+| CC-26 | 4     | The "bible": primitives, conventions and cookbooks             | Open      |
+| CC-27 | 4     | WebTransport                                                   | Pending   |
+| CC-28 | 5     | WebRTC                                                         | Pending   |
+| CC-29 | 5     | Device-to-device communication without a server                | Decided   |
+| CC-30 | 5     | Framework wrappers: Express, Nest, Next                        | Open      |
+| CC-31 | 5     | The scaffolder gets `--server` and `--platform`                | Decided   |
+| CC-32 | 5     | A reference application: federated, multi-tenant, on AWS       | Decided   |
+| CC-35 | 4     | Conformance rules for `core` and the major subsystems          | Decided   |
 
 ### Priority order (2026-12-17)
 
 The owner set the first priority: **the code on the remote compiles, with no errors from `tsc`, ESLint, Prettier or Vitest.** Work starts with the items that make this true. The levels above say how big an item is. This list says when it starts.
 
-| Priority   | Items                               | Why                                                                           |
-| ---------- | ----------------------------------- | ----------------------------------------------------------------------------- |
-| 1          | CC-33, CC-08 (`core`), CC-07, CC-01 | They make the build green, so the restructure of `core` can go to the remote. |
-| 2          | CC-13                               | CI keeps the build green after the first commit.                              |
-| 3          | CC-21, CC-08 (the rest), CC-09      | The conventions across every package.                                         |
-| 4          | CC-11, CC-22, CC-16, CC-02, CC-18   | Kernel capabilities.                                                          |
-| 5          | CC-15, CC-17                        | Reachability and storage.                                                     |
-| 6          | CC-23, CC-24, CC-30, CC-20          | Server runtimes.                                                              |
-| 7          | CC-25, CC-31, CC-26, CC-19          | UI adapters, scaffolder and documentation.                                    |
-| 8          | CC-29, CC-32                        | Research and the reference application.                                       |
-| Before 1.0 | CC-35                               | Conformance rules, just before the 1.0 release (owner, 2026-12-23).           |
-| None       | CC-04, CC-10, CC-12, CC-14          | Waiting, on watch, suspended or deferred.                                     |
-| Done       | CC-01, CC-03, CC-05, CC-06          | No work remains.                                                              |
+| Priority   | Items                                    | Why                                                                           |
+| ---------- | ---------------------------------------- | ----------------------------------------------------------------------------- |
+| 1          | CC-33, CC-08 (`core`), CC-07, CC-01      | They make the build green, so the restructure of `core` can go to the remote. |
+| 2          | CC-13                                    | CI keeps the build green after the first commit.                              |
+| 3          | CC-21, CC-08 (the rest), CC-09           | The conventions across every package.                                         |
+| 4          | CC-11, CC-22, CC-16, CC-02, CC-18        | Kernel capabilities.                                                          |
+| 5          | CC-15                                    | Reachability (done).                                                          |
+| 6          | CC-23, CC-24, CC-30, CC-20               | Server runtimes.                                                              |
+| 7          | CC-25, CC-31, CC-26, CC-19               | UI adapters, scaffolder and documentation.                                    |
+| 8          | CC-29, CC-32                             | Research and the reference application.                                       |
+| Before 1.0 | CC-35                                    | Conformance rules, just before the 1.0 release (owner, 2026-12-23).           |
+| Lower      | CC-17                                    | Storage backends: "currently non-essential" (owner, 2026-12-23).              |
+| None       | CC-04, CC-10, CC-12, CC-14, CC-27, CC-28 | Waiting, on watch, suspended, deferred or pending.                            |
+| Done       | CC-01, CC-03, CC-05, CC-06               | No work remains.                                                              |
 
 ### Decisions of the owner that apply to many items
 
@@ -348,7 +349,8 @@ The owner set the first priority: **the code on the remote compiles, with no err
   3. If the count is 2 or more, find the cause and fix it.
 - **Constraints:** Do not change the retry policy of Sync or Network (see the decisions above). Fix only a real bug.
 - **Depends on:** Nothing.
-- **Open questions:** The owner observes first. If the double request comes back with a server that does not fail, start the steps above. Does the owner want the mock of the template to fail on purpose, to show retries? If yes, say so in a comment.
+- **Owner answer (2026-12-23):** The mock of the template does not fail on purpose.
+- **Open questions:** The owner observes first. If the double request comes back with a server that does not fail, start the steps above.
 - **Files:** `packages/sync/src/sync.ts`, `packages/sync/test/`, `packages/network/src/network.ts`, `packages/sync/README.md`, `packages/create/templates/shared/mock-api.ts`.
 
 ### CC-11: Switch off a unit or a subsystem
@@ -416,7 +418,7 @@ The owner set the first priority: **the code on the remote compiles, with no err
 ### CC-14: Move the repository to the `webkrnl` organization
 
 - **Source:** Request.
-- **Status:** Deferred on 2026-12-17. The owner will choose the name and the time (see CC-04). Do not start.
+- **Status:** Deferred on 2026-12-17. The owner keeps it pending (2026-12-23). The owner will choose the name and the time (see CC-04). Do not start.
 - **Summary:** Move the repository from `tonyoruovo/WebKrnl` to the `webkrnl` organization, with the name from CC-04.
 - **Context:** The old address is in many places:
   - `package.json` (`repository`, `homepage`, `bugs`),
@@ -471,14 +473,14 @@ The owner set the first priority: **the code on the remote compiles, with no err
   - `createReachabilityProbe({ url, intervalMs?, timeoutMs?, fetch?, environment? })` is a feature of Global State (`global-state/reachability`). It sends a `no-cors` GET without cookies, referrer or cache. It follows redirects, because `no-cors` does not allow `redirect: 'manual'`, so a redirect to a server that is down counts as not reached.
   - Global State has a new field `reachable` (`true`, `false` or `null`) and a new command `setReachable`. `online` is `environment.online() && reachable !== false`. Both options of the proposal are in: the probe (a) and the push (b).
   - `ProbeUrlError` for a URL that is not valid. `isProbeUrl` checks a value.
-  - The default URL of the templates is `https://www.gstatic.com/generate_204` (`DEFAULT_PROBE_URL` of `@webkrnl/create`).
+  - The default URL of the templates is `https://www.gstatic.com/generate_204` (`DEFAULT_PROBE_URL` of `@webkrnl/create`). The owner kept it on 2026-12-23.
 - **Open questions:** None.
 - **Files:** `packages/global-state/src/environment.ts`, `packages/global-state/src/global-state.ts`, `packages/sync/src/sync.ts`, `packages/network/src/network.ts`, `packages/create/templates/*`, `docs/ARCHITECTURE.md` §10.1.
 
 ### CC-16: Precise control types, without `Partial` and nullable members
 
 - **Source:** Issue 6.
-- **Status:** Decided on 2026-12-17. Done on 2026-12-23 (M16), except the final name of the type parameter.
+- **Status:** Decided on 2026-12-17. Done on 2026-12-23 (M16).
 - **Summary:** The contract of the control interface forces the implementer, and the caller, to handle `undefined` in many places. Make the types precise.
 - **Context:**
   - `ctx.state.readable` has the type `IView<Partial<S>>`. Every field is optional, even a field that the policy exposes. A snapshot is then partial, so each reader must check each field.
@@ -491,7 +493,8 @@ The owner set the first priority: **the code on the remote compiles, with no err
 - **Depends on:** CC-02 (same code).
 - **Owner answer (2026-12-17):** A type parameter. The state keys that the policy exposes become a type parameter of the control (and of the constructor from CC-02). The runtime policy object stays, and the type parameter must agree with it. A helper or an `as const` literal can infer the type.
 - **Owner answer (2026-12-23):**
-  - Use a placeholder name for now. Make a list of names from coding conventions, related concepts of computer science and design or architecture patterns, and recommend one from the list. The list is [`CC-16-NAMES.md`](CC-16-NAMES.md). The placeholder is `TReadable`, which is also the recommendation.
+  - Use a placeholder name for now. Make a list of names from coding conventions, related concepts of computer science and design or architecture patterns, and recommend one from the list. The placeholder was `TReadable`, which was also the recommendation.
+  - Later the same day: use `TReadable`, and delete the list of names.
   - The shape is a union of key names.
   - A unit that the kernel knows at construction (a feature `<unit>/<feature>` included) is value nullable: `C | undefined`. An unknown unit is property nullable: `property?: C`. A runtime check returns `value is <the control without undefined>`.
 - **Design (ARCHITECTURE §24.3):**
@@ -499,13 +502,13 @@ The owner set the first priority: **the code on the remote compiles, with no err
   - When an author gives the keys by hand, the type of the policy requires `readable: true` for each of them, or the code does not compile. A readable key that the parameter leaves out is only hidden from the type: a check in both directions made the parameter invariant, so a definition no longer fitted the general type that the kernel takes. `defineSubsystem` infers the exact keys. The default is `never`.
   - `kernel.controls` has one property for each unit. A known unit (from the constructor, with its literal id) has `C | undefined`. A unit that the application declares for a later load has `?: C`.
   - `isControlInterface(value)` returns `value is C`.
-- **Open questions:** The final name of the type parameter (see [`CC-16-NAMES.md`](CC-16-NAMES.md)).
+- **Open questions:** None. The name is `TReadable`.
 - **Files:** `packages/core/src/state/state.types.ts`, `packages/core/src/unit/unit.types.ts`, `packages/core/src/shared/kernel/kernel.types.ts`, `packages/platform/src/platform.ts`, the control types of every subsystem.
 
 ### CC-17: Storage backends that the caller supplies, and server backends
 
 - **Source:** Issue 1. The owner confirmed it: "kindly add a 'server' implementation (or interface) for users who would want to use a file dir, a db and cloud".
-- **Status:** Discretion. The owner wrote on 2026-12-17: "Use your discretion." The team chooses the answers to the open questions. Record each choice in the ARCHITECTURE amendment.
+- **Status:** Discretion, lower priority. The owner wrote on 2026-12-17: "Use your discretion." The team chooses the answers to the open questions. Record each choice in the ARCHITECTURE amendment. On 2026-12-23 the owner wrote: "This is currently non-essential and should be put on a lower priority." The item left M17, and it is not scheduled.
 - **Summary:** Storage fails or does not fit on Node. The owner wants one interface. Call sites then use a file system, a real database or a cloud service in the same way, on Node, Bun or Deno.
 - **Context:**
   - `IStorageBackend<TRaw>` already exists (`packages/storage/src/types.ts`, about line 557).
@@ -546,7 +549,7 @@ The owner set the first priority: **the code on the remote compiles, with no err
 ### CC-19: Regroup the subsystems
 
 - **Source:** Request.
-- **Status:** Open.
+- **Status:** Decided on 2026-12-23. The work is in M19.
 - **Summary:** The owner proposes four groups.
 
   | Group     | Subsystems                                                                                     |
@@ -568,13 +571,17 @@ The owner set the first priority: **the code on the remote compiles, with no err
      We recommend option 1 first, then option 3. Options 2 and 4 change the package paths and names.
 - **Constraints:** None from the owner.
 - **Depends on:** CC-14 (the repository move is the best moment for path changes). CC-14 is deferred, so this item waits for it, or the owner starts it without it.
-- **Open questions:** The new name for Global State. Is it "device", "system" or "platform"? Why is the Logger a transport?
+- **Owner answers (2026-12-23):**
+  - A group is an umbrella package that re-exports its members (option 3): `@webkrnl/state`, `@webkrnl/security`, `@webkrnl/branding` and `@webkrnl/transport`. The member packages stay.
+  - Global State becomes "Device".
+  - The Logger: the owner asked if a better group exists among the others. Our answer: Transport is the best of the four. Most of what the Logger keeps is the trail of each packet that the Queue and the Notification Center move, joined by `traceId`, and it follows those two subsystems. Security is the second choice, for the redaction of secrets and the audit trail. State and Branding fit less. A fifth group for diagnostics (the Logger and Analytics) would fit better than any of the four, if the owner wants five groups.
+- **Open questions:** The owner confirms the group of the Logger (our answer: Transport). The rename to "Device" changes the package name, the unit id `global-state` and the names of the exports in 1.0: the work is in M19.
 - **Files:** `docs/ARCHITECTURE.md` §13 and §14, `pnpm-workspace.yaml`, and every package if option 2 or 4 is chosen.
 
 ### CC-20: Measure the boot cost of each subsystem
 
 - **Source:** Request.
-- **Status:** Open.
+- **Status:** Decided on 2026-12-23. The work is in M18.
 - **Summary:** Collect real numbers for the time and the memory that each subsystem needs to start, on popular platforms.
 - **Context:** The kernel moves a unit through `UNINITIALIZED`, `INITIALIZING`, `READY`. The time between the first two statuses is the boot time. The platform spawns workers (see the worker budget, ARCHITECTURE §8.5). Some browsers cannot start a shared worker, so the cost differs by browser.
 - **Required result:**
@@ -583,7 +590,8 @@ The owner set the first priority: **the code on the remote compiles, with no err
   - A table in the documentation, with the date, the version of the runtime and the machine. A budget that CI checks later.
 - **Constraints:** Numbers from a developer machine are not enough for a budget. State the machine.
 - **Depends on:** CC-13 (a CI runner), CC-24 (the server runtimes).
-- **Open questions:** Which metric is the gate? We suggest the 95th percentile of 30 runs.
+- **Owner answer (2026-12-23):** The gate metric is the 95th percentile of 30 runs.
+- **Open questions:** None.
 - **Files:** `scripts/`, `docs/` (a new page).
 
 ---
@@ -691,7 +699,7 @@ The owner set the first priority: **the code on the remote compiles, with no err
 ### CC-23: `@webkrnl/server-core`: a handler for the wire protocol
 
 - **Source:** Request. The owner offered `@webkrnl/server-core` or `@webkrnl/global-core` as the name.
-- **Status:** Open.
+- **Status:** Decided on 2026-12-23. The work is in M18.
 - **Summary:** A package that implements the server side of the Global wire protocol. It uses the web-standard `Request` and `Response`, and it has no dependency on a runtime. The runtime bindings (CC-24) use it.
 - **Context:**
   - The protocol is in `docs/WIRE-PROTOCOL.md`. The server forwards each Global broadcast to the other connections of the same user, and it relays Window envelopes by window id. The envelope schema and the conformance fixtures are in `@webkrnl/core` and `@webkrnl/realtime/conformance`.
@@ -702,31 +710,37 @@ The owner set the first priority: **the code on the remote compiles, with no err
 - **Required result:** The package, with the port definitions, a memory implementation, tests that run the conformance fixtures against it, and documentation.
 - **Constraints:** Follow the conventions of the skill. Return `Request`/`Response` objects only.
 - **Depends on:** CC-21 (the structure).
-- **Open questions:** Package name (`server-core` or `global-core`)? We prefer `server-core`, because the package also serves the Window relay. Which authentication does the handler expect for a connection?
+- **Owner answers (2026-12-23):**
+  - Question Q3 of the PLAN changes: the project publishes the server handler as well as the wire protocol.
+  - The package name is `@webkrnl/server-core`.
+  - Authentication: the handler has no fixed scheme. The application gives `authenticate(request)`, which returns the id of the user or `null` (no connection).
+- **Open questions:** None.
 - **Files:** a new `packages/server-core`.
 
 ### CC-24: Runtime bindings: Node, Workers, Bun, Deno
 
 - **Source:** Request.
-- **Status:** Open.
+- **Status:** Decided on 2026-12-23. The work is in M18.
 - **Summary:** One package per runtime connects `@webkrnl/server-core` to the server API of the runtime: `@webkrnl/node`, `@webkrnl/workers` (Cloudflare), `@webkrnl/bun` and `@webkrnl/deno`.
 - **Context:** Each runtime has its own WebSocket upgrade, its own file and storage APIs and its own limits. These bindings are also where the Storage backends of CC-17 are chosen for a runtime. The JSR settings of each package must list the runtimes (an owner step in the JSR web interface, because JSR has no API for it).
 - **Required result:** Four packages with a common test suite (the conformance fixtures). Each has a minimal example server.
 - **Constraints:** The core packages do not import Node modules (CC-17).
 - **Depends on:** CC-23, CC-17.
-- **Open questions:** Package names. The names `node`, `bun` and `deno` are short and they may be taken on npm. Check them before we choose.
+- **Owner answer (2026-12-23):** The packages are `@webkrnl/server-node`, `@webkrnl/server-workers`, `@webkrnl/server-bun` and `@webkrnl/server-deno`. The prefix groups them with `@webkrnl/server-core`.
+- **Open questions:** None.
 - **Files:** four new packages.
 
 ### CC-25: UI adapters: React, Svelte, Angular
 
 - **Source:** Request.
-- **Status:** Open.
+- **Status:** Decided on 2026-12-23. The work is in M19.
 - **Summary:** Adapters like `@webkrnl/vue` for React, Svelte and Angular.
 - **Context:** `@webkrnl/vue` offers `useView`, a plugin (`createWebKrnl`), `usePlatform`, `useUnit`, `useT` and a `vue-router` route source. The `View` contract (`subscribe` and `getSnapshot`) fits `useSyncExternalStore` in React. Svelte can use a store wrapper. Angular can use signals. The PLAN names React, Vue, Svelte and Astro for the alpha validation (PLAN §4.2). It does not name Angular.
 - **Required result:** Three packages, `@webkrnl/react`, `@webkrnl/svelte` and `@webkrnl/angular`, each with a route source for the router of the framework, tests and examples. Update PLAN §4.2 to match.
 - **Constraints:** Framework imports are only allowed in the adapter packages.
 - **Depends on:** CC-21. CC-31 adds the matching templates.
-- **Open questions:** Which Angular versions do we support?
+- **Owner answer (2026-12-23):** Support the Angular majors that Angular itself supports on the day the work starts.
+- **Open questions:** None.
 - **Files:** three new packages.
 
 ### CC-26: The "bible": primitives, conventions and cookbooks
@@ -738,19 +752,20 @@ The owner set the first priority: **the code on the remote compiles, with no err
 - **Required result:** A new `docs/bible/` (name to decide) with three parts. Primitives: unit, view, packet, scope and processor. Conventions: the content of the skill, for a reader who is not an LLM. Cookbooks: tasks such as "run a processor in a worker" and "add a subsystem". Each recipe has runnable code that `check:examples` runs.
 - **Constraints:** STE prose. Examples follow `EXAMPLES-FORMAT.md`.
 - **Depends on:** CC-21 (the final names).
-- **Open questions:** Where does the generated API documentation (TypeDoc, JSDoc, API Extractor) link in?
+- **Owner answer (2026-12-23):** Not decided yet. The owner will use a documentation generator that is more robust than the current one, and a CI/CD pipeline that updates the site after CI is green.
+- **Open questions:** Which generator? The owner chooses it later.
 - **Files:** `docs/`.
 
 ### CC-27: WebTransport
 
 - **Source:** Unimplemented work. Also an item of M12 (Upcoming).
-- **Status:** Open.
+- **Status:** Pending (owner, 2026-12-23). Do not start.
 - **Summary:** A second protocol for `@webkrnl/realtime`, beside the socket.
 - **Context:** ARCHITECTURE §19.4 says that the protocol of Realtime is pluggable. WebTransport needs a server with HTTP/3. We did not check the support of each browser and of each server runtime.
 - **Required result:** A proposal that lists the browser support, the server support, the fallback to the socket and the effect on the wire protocol. Then the implementation.
 - **Constraints:** The owner did not start M12 yet.
 - **Depends on:** CC-23 and CC-24 (a server that speaks it).
-- **Open questions:** Does the protocol need a new framing, or does the same envelope go over streams?
+- **Open questions:** Does the protocol need a new framing, or does the same envelope go over streams? The owner keeps the item pending (2026-12-23).
 - **Files:** `packages/realtime/`, `docs/WIRE-PROTOCOL.md`.
 
 ---
@@ -760,19 +775,19 @@ The owner set the first priority: **the code on the remote compiles, with no err
 ### CC-28: WebRTC
 
 - **Source:** Unimplemented work. The owner asked that it be explicit and separate from WebTransport.
-- **Status:** Open.
+- **Status:** Pending (owner, 2026-12-23). Do not start.
 - **Summary:** Peer connections for `@webkrnl/realtime`.
 - **Context:** WebRTC needs a signaling channel, ICE with STUN and TURN servers, and (for media) permissions. The signaling channel can be the Global transport. Many networks need a TURN relay, so a peer connection does not always avoid a server. The PLAN lists WebRTC in M12 as its own item, with its own design pass.
 - **Required result:** A design document, a spike (two tabs, then two devices), then a feature of `realtime` with its own tests.
 - **Constraints:** Not part of the WebTransport item.
 - **Depends on:** CC-23 for signaling, CC-29 for the wider design.
-- **Open questions:** Data channels only, or media too?
+- **Open questions:** Data channels only, or media too? The owner keeps the item pending (2026-12-23).
 - **Files:** `packages/realtime/`, a new proposal.
 
 ### CC-29: Device-to-device communication without a server
 
 - **Source:** Unimplemented work. The owner wants an advanced milestone for direct communication between devices without an intermediary server, like a video call product.
-- **Status:** Open.
+- **Status:** Decided on 2026-12-23. The work is in M20.
 - **Summary:** Let devices talk to each other, with no application server in the path of the data.
 - **Context:**
   - The owner knows that browsers can connect peer to peer, and that other physical links exist (Bluetooth, USB and similar). The owner named `trystero`, `peerjs` and `yjs` as rough examples.
@@ -781,7 +796,8 @@ The owner set the first priority: **the code on the remote compiles, with no err
 - **Required result:** A research spike, in the style of the M5 spike: a short experiment and a `FINDINGS.md`. Then an ARCHITECTURE amendment. It adds a peer transport to the Global scope (the devices of the user). It covers discovery, authentication of a peer and the sync of state between peers.
 - **Constraints:** None from the owner.
 - **Depends on:** CC-28, CC-23.
-- **Open questions:** Is a CRDT part of the platform, or does the platform use `yjs` as an optional feature?
+- **Owner answer (2026-12-23):** A CRDT is an optional feature (for example on `yjs`), not a part of the platform.
+- **Open questions:** None.
 - **Files:** a new proposal and spike in `spikes/`.
 
 ### CC-30: Framework wrappers: Express, Nest, Next
@@ -799,19 +815,20 @@ The owner set the first priority: **the code on the remote compiles, with no err
 ### CC-31: The scaffolder gets `--server` and `--platform`
 
 - **Source:** Request.
-- **Status:** Open.
+- **Status:** Decided on 2026-12-23. The work is in M19.
 - **Summary:** Today `npm init @webkrnl <name> -- --template vanilla|vue` makes a client. The owner wants, for example, `--template react --server nest --platform workers`.
 - **Context:** `@webkrnl/create` has two templates in `packages/create/templates` (`vanilla`, `vue`) and a `shared` folder. The generated tests are part of the gate (ARCHITECTURE §22.6).
 - **Required result:** New options. A template for each UI adapter (CC-25). A server template for each wrapper and each runtime (CC-24, CC-30). A gate test for each supported combination.
 - **Constraints:** The matrix grows fast. Define the supported combinations.
 - **Depends on:** CC-24, CC-25, CC-30.
-- **Open questions:** The owner wrote `@webkrnl create`. The current command is `npm init @webkrnl`. Which spelling is final?
+- **Owner answer (2026-12-23):** The command stays `npm init @webkrnl`. `@webkrnl create` was a typo.
+- **Open questions:** None.
 - **Files:** `packages/create/`.
 
 ### CC-32: A reference application: federated, multi-tenant, on AWS
 
 - **Source:** Request. A very advanced template that proves a self-contained application (backend and frontend) can run on the platform.
-- **Status:** Open.
+- **Status:** Decided on 2026-12-23. The work is in M20.
 - **Summary:** The scope that the owner proposed:
   - federated sign-in (Twitter, Facebook, Google, Amazon, LinkedIn, Apple),
   - corporate accounts with data tenancy,
@@ -823,13 +840,14 @@ The owner set the first priority: **the code on the remote compiles, with no err
 - **Required result:** A repository (or a folder of `templates`) with a client, a server and the infrastructure code. It also has a test that runs the whole flow. Each additional provider and role is a slice after that.
 - **Constraints:** None.
 - **Depends on:** CC-23, CC-24, CC-30, CC-31, CC-17.
-- **Open questions:** Which AWS tool (CDK, SST, Terraform)? Is the app part of this repository?
+- **Owner answer (2026-12-23):** The application is in a separate repository, and it uses the AWS SDK for TypeScript (the AWS SDK for JavaScript v3, which has TypeScript types).
+- **Open questions:** None. (The SDK calls AWS services. It does not describe infrastructure, so the deployment is code on the SDK.)
 - **Files:** a new folder.
 
 ### CC-35: Conformance rules for `core` and the major subsystems
 
 - **Source:** Request (2026-12-23): "We need general conformance rules (like testing procedures and design patterns) for `core` and the major subsystems just before release of 1.0. These will help with independent verification and strengthen external testing."
-- **Status:** Open. The work is in M21, just before the 1.0 release.
+- **Status:** Decided on 2026-12-23. The work is in M21. It is the last milestone before the 1.0 release.
 - **Summary:** Written rules, with a test procedure for each rule, that say what a conforming kernel, unit and subsystem does. A team that did not write the code can then check a build, a fork or its own subsystem against the rules. Suites that a third party can run carry out the procedures.
 - **Context:**
   - The project has conformance tests only for the wire: the fixtures of the envelope schema (`packages/core/test/wire-fixtures.spec.ts`), and the runner `@webkrnl/realtime/conformance`, which a server team runs against its own server (ARCHITECTURE §20.3).
@@ -844,11 +862,12 @@ The owner set the first priority: **the code on the remote compiles, with no err
   5. Suites that a third party can run: `runUnitConformance(definition, options)` for any unit, and one suite for each major subsystem. They use `@webkrnl/core/testing`. They report each rule id with pass, fail or skip.
   6. Traceability: each rule has at least one test. A script fails when a rule id has no test.
 - **Constraints:** A rule that does not need a browser runs in Node. A rule that needs a browser says so. Follow the conventions of the skill.
-- **Depends on:** M16 (the kernel API is final for 1.0), CC-17 (the contract of the storage backends), CC-13 (CI runs the suites).
-- **Open questions:**
-  - Which subsystems are "major"? We propose the list in item 3.
-  - Where do the suites ship: one entry point in each package (`@webkrnl/<name>/conformance`, as Realtime does now), or one package (`@webkrnl/conformance`)? We recommend one entry point in each package, so that a suite has the same version as its package.
-  - Which words give the level of a rule? We propose "must" and "should" in lower case, with the meaning of RFC 2119, so that the text stays in plain English.
+- **Depends on:** M16 (the kernel API is final for 1.0), CC-19 (the regrouped packages), CC-13 (CI runs the suites). The rules for storage backends that the caller supplies wait for CC-17, which has a lower priority.
+- **Owner answers (2026-12-23):**
+  - The major subsystems are the regrouped packages of CC-19: `@webkrnl/state`, `@webkrnl/security`, `@webkrnl/branding` and `@webkrnl/transport`, with `core`.
+  - The suites ship as an entry point in each regrouped package (`@webkrnl/<group>/conformance`) and in `core`.
+  - The levels are "must" and "should" in lower case, with the meaning of RFC 2119.
+- **Open questions:** None.
 - **Files:** a new `docs/CONFORMANCE.md`, `packages/core/src/conformance/` (new), `packages/<major>/src/conformance/` (new), `scripts/` (the traceability check), `.github/workflows/ci.yml`.
 
 ---

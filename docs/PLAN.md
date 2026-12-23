@@ -303,24 +303,25 @@ Items: CC-11, CC-22, CC-16, CC-02, CC-18.
 - A constructor for controls that adds `views.state` and takes the state policy into account (CC-02). The TSDoc of `IControlInterface` links to it with `@see`. Write the ARCHITECTURE amendment first, together with CC-16.
 - Extra features for the pre-made subsystems (CC-18).
 
-**Design (2026-12-23):** ARCHITECTURE §24 records the design. The owner answered the open questions on 2026-12-23: a loaded unit cannot replace a unit with the same id (CC-22); the readable keys are a union with a placeholder name, and a known unit is value nullable while an unknown unit is property nullable (CC-16, names in [`proposals/CC-16-NAMES.md`](proposals/CC-16-NAMES.md)); the team chooses the constructor (CC-02: `createControlInterface`); a feature cannot replace a built-in feature (CC-18).
+**Design (2026-12-23):** ARCHITECTURE §24 records the design. The owner answered the open questions on 2026-12-23: a loaded unit cannot replace a unit with the same id (CC-22); the readable keys are a union, named `TReadable`, and a known unit is value nullable while an unknown unit is property nullable (CC-16); the team chooses the constructor (CC-02: `createControlInterface`); a feature cannot replace a built-in feature (CC-18).
 
 **Gate:** A Node test boots the kernel, loads a subsystem, switches a unit off and on, and unloads it, with the order of the dependents correct each time. A type test shows that a readable view has no optional field for an exposed key.
 
-**Status (2026-12-23): done.** CI run 51310798701 is green on every job, browser tests and examples included. The gate tests are `packages/core/test/kernel-capabilities.spec.ts` (Node) and `packages/core/test/control-types.spec.ts` (types). The open point is the final name of the type parameter `TReadable` (CC-16).
+**Status (2026-12-23): done.** CI run 51310798701 is green on every job, browser tests and examples included. The gate tests are `packages/core/test/kernel-capabilities.spec.ts` (Node) and `packages/core/test/control-types.spec.ts` (types). The owner chose the name `TReadable` for the type parameter on 2026-12-23 (CC-16).
 
-### M17 — Reachability and storage
+### M17 — Reachability
 
-_Goal: a reliable online state, and storage that runs on a server._
+_Goal: a reliable online state._
 
-Items: CC-15, CC-17.
+Items: CC-15. CC-17 (storage backends) left the milestone on 2026-12-23: the owner made it a lower priority ("currently non-essential"). It is in "Not scheduled" below.
 
 - A reachability source for Global State, as a feature (CC-15). The user supplies the domain, and it must not be `localhost`. A request that reached the server counts, even with a 3xx, 4xx or 5xx status, or a CORS error. The templates show the use.
-- Storage backends that the caller supplies, and a contract for server backends, with a file directory as the reference (CC-17).
 
-**Gate:** In a browser test, the online state changes when a health endpoint stops, with no tab switch. The storage test suite passes with a fake backend and with the file backend on Node.
+**Gate:** In a browser test, the online state changes when a health endpoint stops, with no tab switch. (The storage half of the gate moved with CC-17.)
 
 **Progress (2026-12-23):** CC-15 is done (ARCHITECTURE §10.1.1). The owner answered the open questions: test both methods (results in [`proposals/CC-15-PROBE-RESULTS.md`](proposals/CC-15-PROBE-RESULTS.md): `no-cors` works in every engine, Resource Timing in none), an interval that depends on the data saver settings, and a template default with a question. The first half of the gate passes: `packages/global-state/test/reachability.browser.spec.ts`. CC-17 is next.
+
+**Status (2026-12-23): done.** The gate passes in Chromium, Firefox, WebKit and the two mobile emulations (CI run 51415584354, green on every job). The owner kept the default probe URL of the templates (`https://www.gstatic.com/generate_204`).
 
 ### M18 — Server runtimes and wrappers
 
@@ -328,9 +329,10 @@ _Goal: a server team can run the wire protocol on its own runtime and framework.
 
 Items: CC-23, CC-24, CC-30, CC-20.
 
-- Update question Q3 (see §6) before code. The decision "wire protocol only" changes.
-- `@webkrnl/server-core`, then the bindings for Node, Workers, Bun and Deno, then the wrappers for Express, Nest and Next.
-- The measurement of the boot cost on each runtime (CC-20).
+- Question Q3 (see §6) changed on 2026-12-23: the project publishes a server handler as well as the wire protocol.
+- `@webkrnl/server-core`, then the bindings for Node, Workers, Bun and Deno (`@webkrnl/server-node`, `@webkrnl/server-workers`, `@webkrnl/server-bun`, `@webkrnl/server-deno`), then the wrappers for Express, Nest and Next.
+- The application authenticates a connection: the handler takes `authenticate(request)`, which returns the id of the user or `null`. The handler has no fixed scheme.
+- The measurement of the boot cost on each runtime (CC-20). The gate metric is the 95th percentile of 30 runs.
 
 **Gate:** The conformance fixtures pass against each binding. A broadcast reaches the other connections of the same user on each runtime.
 
@@ -340,9 +342,10 @@ _Goal: the project reaches more frameworks, and a new reader finds everything._
 
 Items: CC-25, CC-31, CC-26, CC-19.
 
-- `@webkrnl/react`, `@webkrnl/svelte`, `@webkrnl/angular`.
-- The scaffolder gets `--server` and `--platform`.
-- The "bible" (CC-26) and the regrouping of the subsystems in the catalogue (CC-19).
+- `@webkrnl/react`, `@webkrnl/svelte`, `@webkrnl/angular` (the Angular majors that Angular supports on the day the work starts).
+- The scaffolder gets `--server` and `--platform`. The command stays `npm init @webkrnl`.
+- The "bible" (CC-26). The documentation generator is not chosen yet: the owner wants a generator that is more robust than the current one, and a CI/CD pipeline that updates the site after CI is green.
+- The regrouping of the subsystems (CC-19, owner decision 2026-12-23): four umbrella packages that re-export their members (`@webkrnl/state`, `@webkrnl/security`, `@webkrnl/branding`, `@webkrnl/transport`). Global State becomes "Device".
 
 **Gate:** Each supported combination of the scaffolder builds, boots and passes its generated tests.
 
@@ -352,8 +355,8 @@ _Goal: prove that the platform runs a real application, and study communication 
 
 Items: CC-29, CC-32.
 
-- A spike on device-to-device communication, with `FINDINGS.md` (CC-29). The result decides if a peer transport enters the architecture.
-- The reference application (CC-32), in slices: one provider, one tenant, one role, then more.
+- A spike on device-to-device communication, with `FINDINGS.md` (CC-29). The result decides if a peer transport enters the architecture. A CRDT is an optional feature (on `yjs`), not part of the platform.
+- The reference application (CC-32), in slices: one provider, one tenant, one role, then more. It is in a separate repository, and it uses the AWS SDK for TypeScript.
 
 **Gate:** The spike has a written result. The first slice of the reference application signs in, keeps a tenant boundary and deploys.
 
@@ -363,22 +366,25 @@ _Goal: a third party can check `core` and the major subsystems against written r
 
 Items: CC-35. The owner asked for it on 2026-12-23, "just before release of 1.0".
 
-- `docs/CONFORMANCE.md`: rules with ids, levels and test procedures, for `core` and the major subsystems.
+- `docs/CONFORMANCE.md`: rules with ids, levels ("must" and "should", RFC 2119) and test procedures, for `core` and the major subsystems. The major subsystems are the four regrouped packages of CC-19 (owner decision, 2026-12-23).
 - A catalogue of the design patterns that a conforming subsystem uses.
-- Suites that a third party can run, which report each rule id. A script checks that each rule has a test.
+- Suites that a third party can run, which report each rule id: one entry point in `core` and in each regrouped package (`@webkrnl/<group>/conformance`). A script checks that each rule has a test.
 
-It can start when M16 and CC-17 are done, because the rules need the final kernel API and the storage contract. It runs in parallel with M18 to M20 where they do not change an API that the rules cover.
+It can start when M16 and M19 are done, because the rules need the final kernel API and the regrouped packages. The rules for storage backends that the caller supplies wait for CC-17. It runs in parallel with M20 where M20 does not change an API that the rules cover.
 
 **Gate:** Every rule has a test, the suites pass in CI, and a run against a unit outside the repository (for example a template unit) gives a report with the rule ids.
 
 ### Not scheduled
 
-| Item  | State     | Why                                                                              |
-| ----- | --------- | -------------------------------------------------------------------------------- |
-| CC-04 | Waiting   | The owner chooses the repository name at a time of the owner's choice.           |
-| CC-10 | Watch     | The double request looks harmless. The owner observes it before any work.        |
-| CC-12 | Suspended | `Symbol.dispose` needs a polyfill. The owner adds a flag when the time is right. |
-| CC-14 | Deferred  | The move to the `webkrnl` organization waits for the name (CC-04).               |
+| Item  | State          | Why                                                                                                                       |
+| ----- | -------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| CC-04 | Waiting        | The owner chooses the repository name at a time of the owner's choice.                                                    |
+| CC-17 | Lower priority | Storage backends that the caller supplies, and server backends. The owner wrote on 2026-12-23: "currently non-essential". |
+| CC-27 | Pending        | WebTransport. The owner keeps it pending (2026-12-23).                                                                    |
+| CC-28 | Pending        | WebRTC. The owner keeps it pending (2026-12-23).                                                                          |
+| CC-10 | Watch          | The double request looks harmless. The owner observes it before any work.                                                 |
+| CC-12 | Suspended      | `Symbol.dispose` needs a polyfill. The owner adds a flag when the time is right.                                          |
+| CC-14 | Deferred       | The move to the `webkrnl` organization waits for the name (CC-04).                                                        |
 
 ---
 
@@ -391,7 +397,7 @@ Intent ─► M0 ─► M1 ─► M2 ─► M3 ─► M4 ─┬─► M5 ──�
 
 M11 ─► M13 ─► M14 ─► M15 ─┬─► M16 ─► M17 ─┐
                           └───────────────┴─► M18 ─► M19 ─► M20
-                                     M16, M17 ─► M21 ─► 1.0
+                                     M16, M19 ─► M21 ─► 1.0
 ```
 
 M13 to M20 follow the order of the dependencies in `proposals/CHANGE-CATEGORIES.md`. M12 stays open until the owner starts it.
@@ -433,7 +439,7 @@ After M12, the packages are installed into real applications built with **React,
 | --- | ----------------------------------------------------------------------------------------------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Q1  | Platforms in scope                                                                                          | M0        | Desktop and mobile (Android, iOS) browsers. In-app WebViews are out.                                                                                         |
 | Q2  | The npm scope name                                                                                          | M0        | Decided 2026-10-06: **WebKrnl**, scope `@webkrnl`.                                                                                                           |
-| Q3  | Reference server, or wire protocol only?                                                                    | M1        | Wire protocol only. **Under review (2026-12-17):** CC-23 adds a server handler package, so the owner must confirm or change this answer before M18.          |
+| Q3  | Reference server, or wire protocol only?                                                                    | M1        | Wire protocol only. **Changed (2026-12-23):** the wire protocol and a published server handler, `@webkrnl/server-core` (CC-23).                              |
 | Q4  | The hub origin                                                                                              | M5        | The apex domain.                                                                                                                                             |
 | Q5  | Framework support                                                                                           | M10       | Framework-agnostic core. A Vue adapter first; React to be considered later.                                                                                  |
 | Q6  | Minimum browser versions                                                                                    | M0        | Desktop browsers and Chrome for Android: the last two major versions. iOS and iPadOS (all browsers): 16.4 or later.                                          |
@@ -442,4 +448,4 @@ After M12, the packages are installed into real applications built with **React,
 | Q9  | The error style of packages: thrown error classes (the code today) or `Result` values (the style documents) | M13       | **Answered (2026-12-17):** thrown error classes. All code throws, and a function that can throw has `@throws`. `Result` is a choice of the application.      |
 | Q10 | `const enum` or `as const` objects for named constants                                                      | M13       | **Answered (2026-12-17):** `as const` tuples, not `const enum`. A tuple is not exported globally. A public tuple is frozen. The checks are in `*.schema.ts`. |
 | Q11 | Where the tests live: `test/` of each package or colocated `*.spec.ts`                                      | M13       | **Answered (2026-12-17):** the tests are in `test/` or `tests/` of each package.                                                                             |
-| Q12 | The name of the server package: `server-core` or `global-core`                                              | M18       | Open. We prefer `server-core`.                                                                                                                               |
+| Q12 | The name of the server package: `server-core` or `global-core`                                              | M18       | **Answered (2026-12-23):** `@webkrnl/server-core`.                                                                                                           |

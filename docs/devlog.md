@@ -6,6 +6,24 @@ An entry has a date, a title, and short paragraphs. State facts that you checked
 
 ---
 
+## 2026-12-23: owner answers for M17 to M21, and M17 is done
+
+**What happened.** The owner answered the open questions of the plan. We recorded each answer in `proposals/CHANGE-CATEGORIES.md` and in the PLAN.
+
+**Decisions.**
+
+- The default probe URL of the templates stays. M17 is done with CC-15 alone: the owner made CC-17 (storage backends) a lower priority, so it left the milestone.
+- The type parameter keeps the name `TReadable`, and the list of other names is deleted (CC-16).
+- M18 can start: question Q3 changed (the project publishes a server handler), the package is `@webkrnl/server-core`, the application authenticates a connection with `authenticate(request)`, the bindings are `@webkrnl/server-node`, `server-workers`, `server-bun` and `server-deno`, and the boot cost gate is the 95th percentile of 30 runs.
+- M19: Angular follows the majors that Angular supports, the command stays `npm init @webkrnl`, and the subsystems regroup into four umbrella packages. Global State becomes "Device". The documentation generator is not chosen yet: the owner wants a more robust generator and a pipeline that updates the site after a green CI.
+- M20: a CRDT is an optional feature. The reference application is in a separate repository and uses the AWS SDK for TypeScript.
+- M21: the major subsystems are the four regrouped packages, each with a `/conformance` entry point, and the levels are "must" and "should". M21 now waits for M19, not for CC-17.
+- Pending: WebTransport, WebRTC, the repository move, M12 and `Symbol.dispose`. The template mock does not fail on purpose (CC-10).
+
+**Open.** The owner asked if the Logger has a better group than Transport. Our answer is Transport: most of what the Logger keeps is the trail of the packets of the Queue and the Notification Center. A fifth group for diagnostics would fit better, if the owner wants one.
+
+---
+
 ## 2026-12-23: M17 starts: the reachability probe, and a type check of the templates
 
 **What happened.** The owner answered the three questions of CC-15: test both methods and show the results, use an interval that depends on the data saver settings, and give the templates a default URL with a question. The owner also asked for the task "Type-check the scaffolder templates in CI" in this session.
@@ -24,7 +42,7 @@ An entry has a date, a title, and short paragraphs. State facts that you checked
 
 **What happened.** The owner answered the open questions of M16. A loaded unit cannot replace a unit with the same id (CC-22). The readable keys are a union with a placeholder name, a known unit is value nullable and an unknown unit is property nullable (CC-16). The team chooses the control constructor (CC-02). A feature cannot replace a built-in feature, but it can add processors, state and features, or switch the built-in feature off (CC-18; the owner wrote "CC-10", and we read it as CC-18). The owner also asked for conformance rules before 1.0, which became CC-35 and M21.
 
-**Decisions.** ARCHITECTURE §24 records the design. It was written before the code. The new status `DISABLED` means "off on purpose", and the existing rules of §7.1 move the dependents. The constructor is `createControlInterface`, which follows the names of the boundary types. The list of names for the type parameter is in `proposals/CC-16-NAMES.md`. We recommend `TReadable`, and the code uses it as the placeholder.
+**Decisions.** ARCHITECTURE §24 records the design. It was written before the code. The new status `DISABLED` means "off on purpose", and the existing rules of §7.1 move the dependents. The constructor is `createControlInterface`, which follows the names of the boundary types. We made a list of names for the type parameter and recommended `TReadable`, which the code uses. (The owner chose `TReadable` later the same day, and the list was deleted.)
 
 **Findings.**
 

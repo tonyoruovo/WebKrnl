@@ -1203,7 +1203,7 @@ This section is the amendment for M16: CC-11, CC-22, CC-16, CC-02 and CC-18 of [
 
 ### 24.3 Precise control types (CC-16)
 
-**Readable keys.** A type parameter holds the union of the names of the keys that the policy marks `readable: true`. Its name is `TReadable`, a placeholder until the owner chooses from [`proposals/CC-16-NAMES.md`](proposals/CC-16-NAMES.md).
+**Readable keys.** A type parameter holds the union of the names of the keys that the policy marks `readable: true`. Its name is `TReadable` (owner decision, 2026-12-23).
 
 - `ctx.state.readable` has the type `IView<Pick<S, TReadable>>`. A readable key is never optional, and a private key is not in the type.
 - `defineUnit` and `defineSubsystem` infer `TReadable` from the policy literal. A policy that is a separate constant needs `as const`, or the helper type `TReadableKeys<typeof policy>`.
