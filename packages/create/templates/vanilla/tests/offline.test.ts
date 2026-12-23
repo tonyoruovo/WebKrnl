@@ -3,6 +3,7 @@
  * when the platform is online again.
  */
 import { createStaticEnvironment } from '@webkrnl/global-state';
+import { assertControlInterface } from '@webkrnl/platform';
 import { describe, expect, it, vi } from 'vitest';
 
 import { createAppPlatform, notes } from '../src/platform';
@@ -26,7 +27,8 @@ describe('{{name}} offline', () => {
       onError: () => {},
     });
     await platform.start();
-    const sync = platform.unit('sync')!;
+    const sync = platform.controls.sync;
+    assertControlInterface(sync);
 
     await notes(platform).create('n1', { text: 'Buy tea' });
     expect(sync.views.state.getSnapshot().pending).toBe(1);

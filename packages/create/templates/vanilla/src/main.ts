@@ -4,15 +4,24 @@
  */
 import './style.css';
 
+import { assertControlInterface } from '@webkrnl/platform';
+
 import { createAppPlatform, notes } from './platform';
 
 const platform = createAppPlatform();
 await platform.start();
-const globalState = platform.unit('global-state')!;
-const sync = platform.unit('sync')!;
-const translation = platform.unit('translation')!;
-const settings = platform.unit('settings')!;
-const designSystem = platform.unit('design-system')!;
+// The platform knows these subsystems, so each control is `IXControl | undefined`.
+// The assertion removes `undefined`, and it throws when a subsystem does not run.
+const running = <C extends object>(control: C | undefined): C => {
+  assertControlInterface(control);
+  return control;
+};
+const { controls } = platform;
+const globalState = running(controls['global-state']);
+const sync = running(controls.sync);
+const translation = running(controls.translation);
+const settings = running(controls.settings);
+const designSystem = running(controls['design-system']);
 const list = notes(platform);
 
 const app = document.querySelector<HTMLElement>('#app')!;

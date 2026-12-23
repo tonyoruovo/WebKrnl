@@ -2,13 +2,18 @@
  * The WebKrnl platform of {{name}}: one createPlatform call. Turn subsystems
  * on and off here; see the README of @webkrnl/platform for every option.
  */
-import { createPlatform, type Platform, type PlatformOptions } from '@webkrnl/platform';
+import {
+  assertControlInterface,
+  createPlatform,
+  type IPlatform,
+  type IPlatformOptions,
+} from '@webkrnl/platform';
 
 export interface Note {
   readonly text: string;
 }
 
-export function createAppPlatform(overrides: PlatformOptions = {}): Platform {
+export function createAppPlatform(overrides: IPlatformOptions = {}): IPlatform {
   return createPlatform({
     appName: '{{name}}',
     translation: {
@@ -23,8 +28,10 @@ export function createAppPlatform(overrides: PlatformOptions = {}): Platform {
 }
 
 /** The notes of the app: kept in the Sync outbox while offline, sent to /api/notes when online. */
-export function notes(platform: Platform) {
-  return platform.unit('sync')!.commands.entity<Note>({
+export function notes(platform: IPlatform) {
+  const sync = platform.controls.sync;
+  assertControlInterface(sync); // Sync must run: it throws ValidationError otherwise
+  return sync.commands.entity<Note>({
     name: 'notes',
     push: async (change, { network }) => {
       const response = await network.commands.request({
