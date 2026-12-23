@@ -26,14 +26,14 @@
 
 import type { IPersistedState } from '@webkrnl/core';
 
-import { BACKEND_KIND } from './storage.const';
+import { BACKEND_KIND } from '../storage.const';
 import {
   defaultIndexedDB,
   defaultLocalStorage,
   openStateDatabase,
   openStateWebStorage,
-} from './storage.io';
-import type { IStore, IStatePersistenceOptions, IStorageStatePersistence } from './storage.types';
+} from '../storage.io';
+import type { IStore, IStatePersistenceOptions, IStorageStatePersistence } from '../storage.types';
 
 function memory(): IStore {
   const map = new Map<string, IPersistedState<object>>();

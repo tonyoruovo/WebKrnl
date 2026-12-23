@@ -26,8 +26,8 @@
 
 import { toPortable } from '@webkrnl/core';
 
-import { TRANSACTION_OP_KIND, STORAGE_CHANGE_OP, STORAGE_REQUEST_OP } from './storage.const';
-import { CollectionDefinitionError, StorageValidationError } from './storage.error';
+import { TRANSACTION_OP_KIND, STORAGE_CHANGE_OP, STORAGE_REQUEST_OP } from '../storage.const';
+import { CollectionDefinitionError, StorageValidationError } from '../storage.error';
 import type {
   ICollectionSpec,
   ISchemaLike,
@@ -41,7 +41,7 @@ import type {
   TIndexValue,
   IStorageChange,
   TBatchOperation,
-} from './storage.types';
+} from '../storage.types';
 
 const specs = new WeakMap<object, ICollectionSpec>();
 

@@ -53,17 +53,16 @@
  * immediately. Create a new transaction for subsequent work.
  */
 
-import { buildCanonicalKey, buildModulePrefix, parseCanonicalKey } from '../../keys';
-import { TRANSACTION_STRENGTH, TRANSACTION_OP_KIND } from '../../storage.const';
-import { TransactionSettledError } from '../../storage.error';
+import { buildCanonicalKey, buildModulePrefix, parseCanonicalKey } from '../../../keys/keys';
+import { TRANSACTION_STRENGTH, TRANSACTION_OP_KIND } from '../../../storage.const';
+import { TransactionSettledError } from '../../../storage.error';
 import type {
   TTransactionStrength,
   TCanonicalKey,
   ICanonicalKeySegments,
   TTxOpPredicate,
-} from '../../storage.types';
-
-import type { IOPFSTransaction, TWALOp, IManifestEntry } from './opfs.types';
+} from '../../../storage.types';
+import type { IOPFSTransaction, TWALOp, IManifestEntry } from '../opfs.types';
 
 /**
  * @summary WAL-backed compensating transaction for {@link OPFSBackend}.

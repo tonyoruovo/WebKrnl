@@ -31,7 +31,7 @@
  * ## Dependency graph (within this module)
  * ```
  * idb.types  <==  idb.transaction
- *            <==  idb.backend
+ *            <==  idb
  * ```
  * `idb.types` is a leaf: it imports nothing from within this module.
  *

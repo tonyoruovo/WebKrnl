@@ -49,7 +49,7 @@ function env(overrides: Partial<IStorageEnvelope<string>> = {}): IStorageEnvelop
 // We need to intercept `useMemoryStore` to return our mock
 let mockStore: ReturnType<typeof createMockStore>;
 
-vi.mock('../src/backends/memory/memory.store', () => ({
+vi.mock('../src/backends/memory/memory.utils', () => ({
   useMemoryStore: () => mockStore,
 }));
 

@@ -158,9 +158,9 @@ import type {
 
 import { CACHE_KEY_NAMESPACE } from './cache.const';
 import { deleteCache, hasCacheStorage, openCache } from './cache.io';
-import { CacheTransaction } from './cache.transaction';
 import type { ICacheIndexEntry, ICacheBackendConfig, TCacheBufferedOp } from './cache.types';
 import { urlToCanonicalKey, canonicalKeyToURL } from './cache.utils';
+import { CacheTransaction } from './transaction/transaction';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // CacheBackend

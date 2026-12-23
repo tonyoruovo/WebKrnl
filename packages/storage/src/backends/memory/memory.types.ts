@@ -12,7 +12,7 @@ import type {
   ITransactionOp,
 } from '../../storage.types';
 
-import type { MemoryTransaction } from './memory.transaction';
+import type { MemoryTransaction } from './transaction/transaction';
 
 /**
  * @summary The state of the memory backend: one plain object for the module.

@@ -43,7 +43,7 @@ export {
   HDR_WEIGHT,
   HDR_WRITTEN_AT,
 } from './cache.const';
-export { CacheTransaction } from './cache.transaction';
+export { CacheTransaction } from './transaction';
 export { CacheBackend } from './cache';
 export type {
   ICacheBackendConfig,

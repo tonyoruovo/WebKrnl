@@ -34,9 +34,9 @@
  * @author MathAid
  */
 
-export { IDBBackend } from './idb.backend';
+export { IDBBackend } from './idb';
 export { DB_VERSION } from './idb.const';
-export { IDBTransaction } from './idb.transaction';
+export { IDBTransaction } from './transaction';
 export type {
   IDBBackendConfig,
   TIDBBufferedOp,

@@ -38,9 +38,9 @@ import {
   type KeyStore,
 } from '@webkrnl/crypto';
 
-import { BACKEND_KIND, PAYLOAD_FLAG } from './storage.const';
-import { CorruptEntryError, StorageSetupError, StorageValueError } from './storage.error';
-import type { ICollectionSpec, TBackendKind, IStorageEnvelope, IDecoded } from './storage.types';
+import { BACKEND_KIND, PAYLOAD_FLAG } from '../storage.const';
+import { CorruptEntryError, StorageSetupError, StorageValueError } from '../storage.error';
+import type { ICollectionSpec, TBackendKind, IStorageEnvelope, IDecoded } from '../storage.types';
 
 async function pipe(bytes: Uint8Array, stream: CompressionStream | DecompressionStream) {
   const out = new Blob([bytes as BlobPart]).stream().pipeThrough(stream);

@@ -57,17 +57,16 @@
  * while keeping the transaction open.
  */
 
-import { buildCanonicalKey, buildModulePrefix, parseCanonicalKey } from '../../keys';
-import { TRANSACTION_STRENGTH, TRANSACTION_OP_KIND } from '../../storage.const';
-import { TransactionSettledError } from '../../storage.error';
+import { buildCanonicalKey, buildModulePrefix, parseCanonicalKey } from '../../../keys/keys';
+import { TRANSACTION_STRENGTH, TRANSACTION_OP_KIND } from '../../../storage.const';
+import { TransactionSettledError } from '../../../storage.error';
 import type {
   TTransactionStrength,
   TCanonicalKey,
   ICanonicalKeySegments,
   TTxOpPredicate,
-} from '../../storage.types';
-
-import type { ICacheTransaction, TCacheBufferedOp } from './cache.types';
+} from '../../../storage.types';
+import type { ICacheTransaction, TCacheBufferedOp } from '../cache.types';
 
 /**
  * @summary WAL-less best-effort transaction for `CacheBackend`.

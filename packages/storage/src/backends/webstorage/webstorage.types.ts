@@ -17,9 +17,9 @@
  * ## Dependency graph (within this module)
  * ```
  * webstorage.types  <==  webstorage.transaction
- *                   <==  webstorage.backend     (abstract)
- *                   <==  localstorage.backend
- *                   <==  sessionstorage.backend
+ *                   <==  webstorage            (abstract)
+ *                   <==  localstorage/localstorage
+ *                   <==  sessionstorage/sessionstorage
  * ```
  * `webstorage.types` is a leaf: it imports nothing from within this module.
  */

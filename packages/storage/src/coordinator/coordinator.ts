@@ -38,14 +38,14 @@ import {
 import { HOST_KIND } from '@webkrnl/core';
 import { KeyStore } from '@webkrnl/crypto';
 
-import { CacheBackend } from './backends/cache';
-import { IDBBackend } from './backends/idb';
-import { MemoryBackend } from './backends/memory';
-import { OPFSBackend } from './backends/opfs';
-import { LocalStorageBackend, SessionStorageBackend } from './backends/webstorage';
-import { indexModule, reverseKey, indexKeys, valueParts, entryOf } from './indexes';
-import { buildCanonicalKey } from './keys';
-import { encode, decode } from './pipeline';
+import { CacheBackend } from '../backends/cache';
+import { IDBBackend } from '../backends/idb';
+import { MemoryBackend } from '../backends/memory';
+import { OPFSBackend } from '../backends/opfs';
+import { LocalStorageBackend, SessionStorageBackend } from '../backends/webstorage';
+import { indexModule, reverseKey, indexKeys, valueParts, entryOf } from '../indexes/indexes';
+import { buildCanonicalKey } from '../keys/keys';
+import { encode, decode } from '../pipeline/pipeline';
 import {
   WORKER_CHAIN,
   PERSISTENT_BACKENDS,
@@ -53,9 +53,9 @@ import {
   STORAGE_CHANGE_OP,
   STORAGE_REQUEST_OP,
   PAYLOAD_FLAG,
-} from './storage.const';
-import { CorruptEntryError, StorageOperationError, StorageSetupError } from './storage.error';
-import { defaultIndexedDB, lockManager } from './storage.io';
+} from '../storage.const';
+import { CorruptEntryError, StorageOperationError, StorageSetupError } from '../storage.error';
+import { defaultIndexedDB, lockManager } from '../storage.io';
 import type {
   TBackendKind,
   TStorageRequest,
@@ -69,7 +69,7 @@ import type {
   IReadResult,
   IListResult,
   IQuotaEstimate,
-} from './storage.types';
+} from '../storage.types';
 
 /**
  * @summary The backend chain on the main thread.

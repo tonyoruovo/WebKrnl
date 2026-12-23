@@ -4,11 +4,11 @@
  * @author MathAid
  */
 
-import { SEP } from './storage.const';
-import { CanonicalKeyError } from './storage.error';
-import { isNil, isUnderlyingPlatform } from './storage.schema';
-import type { TUnderlyingPlatform, ICanonicalKeySegments, TCanonicalKey } from './storage.types';
-import { anyNil } from './storage.utils';
+import { SEP } from '../storage.const';
+import { CanonicalKeyError } from '../storage.error';
+import { isNil, isUnderlyingPlatform } from '../storage.schema';
+import type { TUnderlyingPlatform, ICanonicalKeySegments, TCanonicalKey } from '../storage.types';
+import { anyNil } from '../storage.utils';
 
 /**
  * Build a canonical key string from its constituent segments.

@@ -59,21 +59,20 @@
  * overloads (by index, key, segments, predicate) do NOT settle the transaction.
  */
 
-import { buildCanonicalKey, buildModulePrefix, parseCanonicalKey } from '../../keys';
-import { TRANSACTION_STRENGTH, TRANSACTION_OP_KIND } from '../../storage.const';
-import { TransactionSettledError } from '../../storage.error';
+import { buildCanonicalKey, buildModulePrefix, parseCanonicalKey } from '../../../keys/keys';
+import { TRANSACTION_STRENGTH, TRANSACTION_OP_KIND } from '../../../storage.const';
+import { TransactionSettledError } from '../../../storage.error';
 import type {
   TTransactionStrength,
   TCanonicalKey,
   ICanonicalKeySegments,
   TTxOpPredicate,
-} from '../../storage.types';
-
+} from '../../../storage.types';
 import type {
   IWebStorageTransaction,
   TWebStorageBufferedOp,
   TWebStorageSnapshot,
-} from './webstorage.types';
+} from '../webstorage.types';
 
 /**
  * @summary Snapshot-backed compensating transaction for `WebStorageBackend`.

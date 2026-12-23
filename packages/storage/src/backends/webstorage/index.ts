@@ -1,7 +1,7 @@
-export { LocalStorageBackend } from './localstorage.backend';
-export { SessionStorageBackend } from './sessionstorage.backend';
-export { WebStorageBackend } from './webstorage.backend';
-export { WebStorageTransaction } from './webstorage.transaction';
+export { LocalStorageBackend } from './localstorage';
+export { SessionStorageBackend } from './sessionstorage';
+export { WebStorageBackend } from './webstorage';
+export { WebStorageTransaction } from './transaction';
 export type {
   IWebStorageTransaction,
   TWebStorageBufferedOp,

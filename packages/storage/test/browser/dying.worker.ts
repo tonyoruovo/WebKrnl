@@ -5,7 +5,7 @@
 import { fromPortable } from '@webkrnl/core';
 import { serveProcessor } from '@webkrnl/core/worker';
 
-import { createCoordinator } from '../../src/coordinator';
+import { createCoordinator } from '../../src/coordinator/coordinator';
 import type { TStorageRequest } from '../../src/storage.types';
 
 const coordinator = createCoordinator();

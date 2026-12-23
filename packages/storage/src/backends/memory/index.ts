@@ -115,7 +115,7 @@
  * @version 0.0.1
  */
 
-export { useMemoryStore } from './memory.store';
-export { MemoryTransaction } from './memory.transaction';
+export { useMemoryStore } from './memory.utils';
+export { MemoryTransaction } from './transaction';
 export { MemoryBackend } from './memory';
 export type { IBufferedOp, IMemoryStore } from './memory.types';

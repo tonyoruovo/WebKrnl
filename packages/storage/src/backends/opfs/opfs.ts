@@ -47,7 +47,6 @@ import {
   clearWAL,
   readWAL,
 } from './opfs.io';
-import { OPFSTransaction } from './opfs.transaction';
 import type {
   TManifest,
   IIOAdapterFactory,
@@ -62,6 +61,7 @@ import {
   bytesToBase64,
   base64ToBytes,
 } from './opfs.utils';
+import { OPFSTransaction } from './transaction/transaction';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // OPFSBackend

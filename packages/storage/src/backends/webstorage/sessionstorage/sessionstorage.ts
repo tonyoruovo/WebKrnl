@@ -33,11 +33,10 @@
  * @see {@link LocalStorageBackend} for the persistent-across-sessions sibling.
  */
 
-import { BACKEND_KIND } from '../../storage.const';
-
-import { WebStorageBackend } from './webstorage.backend';
-import { sessionStorageArea } from './webstorage.io';
-import type { IWebStorageConfig } from './webstorage.types';
+import { BACKEND_KIND } from '../../../storage.const';
+import { WebStorageBackend } from '../webstorage';
+import { sessionStorageArea } from '../webstorage.io';
+import type { IWebStorageConfig } from '../webstorage.types';
 
 /**
  * @summary `sessionStorage`-backed implementation of `IStorageBackend<string>`.

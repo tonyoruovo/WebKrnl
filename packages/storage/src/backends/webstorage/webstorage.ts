@@ -126,8 +126,8 @@ import type {
   TEvictionPolicy,
 } from '../../storage.types';
 
+import { WebStorageTransaction } from './transaction/transaction';
 import { DEFAULT_PREFIX, ENTRY_OVERHEAD_BYTES } from './webstorage.const';
-import { WebStorageTransaction } from './webstorage.transaction';
 import type {
   TWebStorageKind,
   IWebStorageConfig,
@@ -166,8 +166,8 @@ import type {
  *
  * @example Concrete usage via subclass (do not instantiate directly)
  * ```ts
- * import { LocalStorageBackend }   from './localstorage.backend'
- * import { SessionStorageBackend } from './sessionstorage.backend'
+ * import { LocalStorageBackend }   from './localstorage'
+ * import { SessionStorageBackend } from './sessionstorage'
  *
  * const ls = new LocalStorageBackend({ keyPrefix: 'myapp', quotaRecoveryPolicy: 'ttl-then-lru' })
  * const ss = new SessionStorageBackend()

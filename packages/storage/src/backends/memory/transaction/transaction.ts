@@ -4,9 +4,9 @@
  * @author MathAid
  */
 
-import { buildCanonicalKey, buildModulePrefix, parseCanonicalKey } from '../../keys';
-import { TRANSACTION_STRENGTH, TRANSACTION_OP_KIND } from '../../storage.const';
-import { TransactionSettledError } from '../../storage.error';
+import { buildCanonicalKey, buildModulePrefix, parseCanonicalKey } from '../../../keys/keys';
+import { TRANSACTION_STRENGTH, TRANSACTION_OP_KIND } from '../../../storage.const';
+import { TransactionSettledError } from '../../../storage.error';
 import type {
   ITransaction,
   TTransactionStrength,
@@ -14,9 +14,8 @@ import type {
   IStorageEnvelope,
   ICanonicalKeySegments,
   TTxOpPredicate,
-} from '../../storage.types';
-
-import type { IBufferedOp } from './memory.types';
+} from '../../../storage.types';
+import type { IBufferedOp } from '../memory.types';
 
 /**
  * @summary A `best-effort` transaction of the memory backend.

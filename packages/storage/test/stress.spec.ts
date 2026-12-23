@@ -60,7 +60,7 @@ describe('MemoryBackend – stress', () => {
     } as IMemoryStore;
     // Fresh module graph, so each test's store is the one the backend uses.
     vi.resetModules();
-    vi.doMock('../src/backends/memory/memory.store', () => ({
+    vi.doMock('../src/backends/memory/memory.utils', () => ({
       useMemoryStore: () => mockStore,
     }));
     const { MemoryBackend } = await import('../src');
@@ -491,7 +491,7 @@ describe('Abuse & edge cases – shared patterns', () => {
     } as IMemoryStore;
     // Fresh module graph, so each test's store is the one the backend uses.
     vi.resetModules();
-    vi.doMock('../src/backends/memory/memory.store', () => ({
+    vi.doMock('../src/backends/memory/memory.utils', () => ({
       useMemoryStore: () => mockStore,
     }));
     const { MemoryBackend } = await import('../src');

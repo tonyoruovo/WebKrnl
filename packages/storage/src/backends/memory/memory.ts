@@ -31,9 +31,9 @@ import type {
 } from '../../storage.types';
 import { sizeOf } from '../../storage.utils';
 
-import { useMemoryStore } from './memory.store';
-import { MemoryTransaction } from './memory.transaction';
 import type { IMemoryStore, IBufferedOp } from './memory.types';
+import { useMemoryStore } from './memory.utils';
+import { MemoryTransaction } from './transaction/transaction';
 
 /**
  * @summary The memory backend: a `Map` of envelopes, with no durability.

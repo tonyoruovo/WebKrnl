@@ -25,9 +25,9 @@
 
 import { utf8, toBase64Url, type IKeyRecord, type KeyStore } from '@webkrnl/crypto';
 
-import { INDEX_MODULE_SUFFIX, REVERSE_PREFIX } from './storage.const';
-import { StorageValueError } from './storage.error';
-import type { TIndexValue, TIndexFunction } from './storage.types';
+import { INDEX_MODULE_SUFFIX, REVERSE_PREFIX } from '../storage.const';
+import { StorageValueError } from '../storage.error';
+import type { TIndexValue, TIndexFunction } from '../storage.types';
 
 /**
  * @summary Returns the reserved module of the index entries of a collection.

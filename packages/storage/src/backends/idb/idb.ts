@@ -134,8 +134,8 @@ import {
   collectByWeight,
   collectExpired,
 } from './idb.io';
-import { IDBTransaction } from './idb.transaction';
 import type { IDBBackendConfig, IDBRecord, TIDBBufferedOp } from './idb.types';
+import { IDBTransaction } from './transaction/transaction';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // IDBBackend

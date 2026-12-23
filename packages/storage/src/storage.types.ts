@@ -7,7 +7,7 @@
 import type { IStatePersistence, IPersistedState, THostKind, IView } from '@webkrnl/core';
 import type { ICryptoConfig } from '@webkrnl/crypto';
 
-import type { Collection, Batch } from './collection';
+import type { Collection, Batch } from './collection/collection';
 import type {
   KEY_CHECKS,
   UNDERLYING_PLATFORMS,

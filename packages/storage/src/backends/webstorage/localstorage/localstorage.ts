@@ -27,11 +27,10 @@
  * @see {@link SessionStorageBackend} for the session-scoped sibling.
  */
 
-import { BACKEND_KIND } from '../../storage.const';
-
-import { WebStorageBackend } from './webstorage.backend';
-import { localStorageArea } from './webstorage.io';
-import type { IWebStorageConfig } from './webstorage.types';
+import { BACKEND_KIND } from '../../../storage.const';
+import { WebStorageBackend } from '../webstorage';
+import { localStorageArea } from '../webstorage.io';
+import type { IWebStorageConfig } from '../webstorage.types';
 
 /**
  * @summary `localStorage`-backed implementation of `IStorageBackend<string>`.

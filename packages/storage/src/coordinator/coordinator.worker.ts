@@ -5,7 +5,7 @@
  * @example
  * How the subsystem starts it
  * ```ts
- * new SharedWorker(new URL('./coordinator.worker.ts', import.meta.url), { type: 'module' });
+ * new SharedWorker(new URL('./coordinator/coordinator.worker.ts', import.meta.url), { type: 'module' });
  * ```
  * @author MathAid
  */

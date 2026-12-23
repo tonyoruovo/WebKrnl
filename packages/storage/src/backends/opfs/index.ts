@@ -1,7 +1,7 @@
 export { MANIFEST_FILENAME, WAL_FILENAME } from './opfs.const';
 export { AsyncIOAdapterFactory, SyncIOAdapterFactory, detectIOAdapterFactory } from './opfs.io';
 export { decodeBytes, encodeString } from './opfs.utils';
-export { OPFSTransaction } from './opfs.transaction';
+export { OPFSTransaction } from './transaction';
 export { OPFSBackend } from './opfs';
 export type {
   IFileIOAdapter,

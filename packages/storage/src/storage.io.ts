@@ -29,7 +29,7 @@ export function pageHostname(): string | undefined {
  * @internal
  */
 export function startSharedCoordinator(database: string): SharedWorker {
-  return new SharedWorker(new URL('./coordinator.worker.ts', import.meta.url), {
+  return new SharedWorker(new URL('./coordinator/coordinator.worker.ts', import.meta.url), {
     type: 'module',
     name: `platform-storage:${database}`,
   });
@@ -41,7 +41,9 @@ export function startSharedCoordinator(database: string): SharedWorker {
  * @internal
  */
 export function startDedicatedCoordinator(): Worker {
-  return new Worker(new URL('./coordinator.worker.ts', import.meta.url), { type: 'module' });
+  return new Worker(new URL('./coordinator/coordinator.worker.ts', import.meta.url), {
+    type: 'module',
+  });
 }
 
 /**
