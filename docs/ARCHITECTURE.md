@@ -1096,7 +1096,7 @@ This section records how the source of a package is organized. It follows the co
 
 ### 23.1 Modules
 
-A **module** is a folder in `src/` with its own `index.ts`. A package gets modules when it documents more than one numbered section of this document (decided in M11). The `index.ts` of a module re-exports its public surface with named exports. It starts with a `@fileoverview` block.
+A **module** is a folder in `src/` with its own `index.ts`. The files directly in `src/` are the module of the package. Every other runtime file is in a module folder with role names (C-14, 2026-12-23). The `index.ts` of a module re-exports its public surface with named exports. It starts with a `@fileoverview` block.
 
 A module can have these files. Create a file only when the module needs it. Do not create empty files.
 
@@ -1131,4 +1131,4 @@ A module can have these files. Create a file only when the module needs it. Do n
 
 ### 23.4 Open points
 
-The decisions and their state are in [`proposals/CHANGE-CATEGORIES.md`](proposals/CHANGE-CATEGORIES.md) and in the `conflicts.md` file of the skill. The owner decided on 2026-12-23 that a runtime file with a descriptive name (`storage/src/coordinator.ts`) becomes a module folder with role files (`storage/src/coordinator/coordinator.ts`). That move is in progress (M15).
+The decisions and their state are in [`proposals/CHANGE-CATEGORIES.md`](proposals/CHANGE-CATEGORIES.md) and in the `conflicts.md` file of the skill. The owner decided on 2026-12-23 that a runtime file with a descriptive name becomes a module folder with role files: `storage/src/coordinator.ts` is now `storage/src/coordinator/coordinator.ts`. `pnpm check:structure` checks the names.

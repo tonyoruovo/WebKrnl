@@ -33,7 +33,7 @@ adapters (vue, react, ...)  -->  platform  -->  subsystems  -->  core
 - `core` imports no other `@webkrnl` package.
 - A package imports another package only through its public barrel (its `exports` map).
 - A module imports the runtime values of a sibling module through the `index.ts` of that module, or from the file that declares them when the barrel would close a cycle. It imports types from the `*.types.ts` file that declares them.
-- Inside `core`, a module never imports the `shared` barrel (`shared/index.ts`), because that barrel re-exports the kernel, and the kernel imports every module. Import the file: `../shared/utils`, `../shared/schema`, `../shared/types`.
+- Inside `core`, a module never imports the `shared` barrel (`shared/index.ts`), because that barrel re-exports the kernel, and the kernel imports every module. Import the file: `../shared/shared.utils`, `../shared/shared.schema`, `../shared/shared.types`.
 - No import cycle between runtime files (C-14). See "Import cycles" below.
 - Framework imports (`vue`, `react`, ...) are allowed only in adapter packages and in templates.
 
@@ -50,7 +50,7 @@ packages/<name>/
   README.md  package.json  jsr.json  tsconfig*.json
 ```
 
-A package stays flat (all files in `src/`) until it documents more than one numbered ARCHITECTURE section and more than one file serves only one of them (PLAN M11). Then each such section becomes a module.
+The files directly in `src/` are the module of the package: `<name>.ts`, `<name>.types.ts`, `<name>.const.ts` and the other role files, where `<name>` is the package name. Any other runtime file is a module folder (decided by the owner on 2026-12-23, C-14). `storage/src/coordinator/coordinator.ts` is an example.
 
 ## A module
 
@@ -72,10 +72,10 @@ A module is a folder with its own `index.ts`. Its files:
 Rules:
 
 1. Create a file only when the module needs it. Do not create an empty file.
-2. A file that nothing else in the package imports, and that no other file needs alone, stays flat at the root of `src/`. A folder for one file helps no reader.
+2. A runtime file with a name that is not a role name of its folder becomes a module folder: `coordinator.ts` becomes `coordinator/coordinator.ts`, with an `index.ts` and an `EXAMPLES.md` (owner, 2026-12-23, C-14). When the file is the main file of its folder, rename it instead (`idb.backend.ts` became `idb.ts`). A very small helper file can merge into a role file (`memory.store.ts` became `memory.utils.ts`). `pnpm check:structure` checks the names.
 3. A processor and its paired `*.worker.ts` entry are never separated.
 4. The module name is the file prefix: `packet/packet.types.ts`.
-5. A second file of the same role can use a descriptive name (`processor/budget.ts`, `host.ts`). Move it into a role file when the restructure of the package reaches it.
+5. An entry point follows the same rule. A worker is `<module>.worker.ts` next to its processor (`coordinator/coordinator.worker.ts`). An entry that exports nothing, like the CLI of `create` (`cli/cli.ts`), has a folder without `index.ts`.
 
 ## What each file may import
 
@@ -104,7 +104,7 @@ So the roles split the code in two:
 
 `pnpm check:structure` reports:
 
-1. A `*.types.ts` file (or `types.ts` in `core/src/shared`) with runtime code.
+1. A `*.types.ts` file with runtime code.
 2. An exported interface or type alias outside a types file.
 3. A cycle of relative imports (`import` and `export ... from`, type-only ones too) between runtime files. A barrel with value re-exports is a runtime file. So a type import through a barrel can close a cycle: import the type from its `*.types.ts` file.
 
@@ -119,14 +119,14 @@ CC-21 moved the I/O of every package into I/O files (2026-12-17). ESLint now enf
 - A file outside an I/O file must not use an I/O global (timers, `queueMicrotask`, `fetch`, `navigator`, `indexedDB`, `caches`, Web Storage, workers, sockets, channels, `window`, `document`, `location`, `history`). It must not import a Node built-in other than `node:path` and `node:url`, a JSON file or a file in `resources/`.
 - `crypto` (random ids) and `performance` (clock reads) are allowed everywhere, because they cause no effect outside the process.
 - A logic file can call methods on a port that it receives or that an I/O function opened. For example, `IDBBackend` uses the `IDBDatabase` that `openDatabase` in `idb.io.ts` returns, and the RPC endpoint uses the `MessagePort` that its caller gives it.
-- The I/O file of a module is `<module>.io.ts`. In the `shared/` folder of `core`, where the files have bare names, it is `io.ts`.
-- Two files stay whole and are exempt: `hub/src/page.ts` (`renderHubPage` writes the source of `hubMain` into the hub page) and `realtime/src/conformance.ts` (a separate entry point for server teams).
+- The I/O file of a module is `<module>.io.ts`. In the `shared/` folder of `core` it is `shared.io.ts`.
+- Two files stay whole and are exempt: `hub/src/page/page.ts` (`renderHubPage` writes the source of `hubMain` into the hub page) and `realtime/src/conformance/conformance.ts` (a separate entry point for server teams).
 
 The style documents also ask that logic files receive their ports as parameters. The owner did not answer that point, so treat it as a recommendation.
 
 ## `shared` in core
 
-`packages/core/src/shared/` holds the helpers that every module uses: `types.ts` (generic types such as `TArray`), `utils.ts` (`pick`, `omit`, `deepFreeze`, `computeBackoff`, ...), `schema.ts` (`isPOJO`, `isNil`, `requireAll`, ...), and `kernel/` (the kernel). There is no separate `shared` package. Do not create one without the owner's decision.
+`packages/core/src/shared/` holds the helpers that every module uses: `shared.types.ts` (generic types such as `TArray`), `shared.utils.ts` (`pick`, `omit`, `deepFreeze`, `computeBackoff`, `namedValues`, ...), `shared.schema.ts` (`isPOJO`, `isNil`, `requireAll`, ...), `shared.const.ts` (the shared value lists), `shared.io.ts` (the timer helpers), and `kernel/` (the kernel). There is no separate `shared` package. Do not create one without the owner's decision.
 
 ## Exports
 
