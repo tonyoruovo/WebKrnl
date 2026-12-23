@@ -215,6 +215,10 @@ export function createWindowClient(options: IWindowClientOptions = {}): IWindowC
     sync();
   };
 
+  /**
+   * @throws {HubClientClosedError} When the app uses a Window client after `close`.
+   * @throws {unknown} The error of a call in this function, passed on.
+   */
   async function connect(): Promise<void> {
     if (closed) throw new HubClientClosedError();
     update({ connection: WINDOW_CONNECTION.CONNECTING });
