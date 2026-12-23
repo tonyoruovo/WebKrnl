@@ -4,6 +4,8 @@
  * @author MathAid
  */
 
+import { deepFreeze } from '@webkrnl/core';
+
 import type { IAppearancePreferences, IResolvedTheme, ITokenSet } from './design-system.types';
 
 /**
@@ -24,13 +26,13 @@ export const THEME_CHANGED = 'design-system:theme-changed';
  * @summary The appearance preferences before the user changes them.
  * @public
  */
-export const DEFAULT_APPEARANCE: IAppearancePreferences = {
+export const DEFAULT_APPEARANCE: IAppearancePreferences = Object.freeze({
   colorScheme: 'system',
   contrast: 'system',
   density: 'comfortable',
   fontScale: 1,
   reducedMotion: 'system',
-};
+});
 
 /**
  * @summary The Settings key of each appearance preference.
@@ -43,19 +45,20 @@ export const DEFAULT_APPEARANCE: IAppearancePreferences = {
  *
  * @public
  */
-export const APPEARANCE_KEYS: Readonly<Record<keyof IAppearancePreferences, string>> = {
-  colorScheme: 'appearance.colorScheme',
-  contrast: 'appearance.contrast',
-  density: 'appearance.density',
-  fontScale: 'appearance.fontScale',
-  reducedMotion: 'appearance.reducedMotion',
-};
+export const APPEARANCE_KEYS: Readonly<Record<keyof IAppearancePreferences, string>> =
+  Object.freeze({
+    colorScheme: 'appearance.colorScheme',
+    contrast: 'appearance.contrast',
+    density: 'appearance.density',
+    fontScale: 'appearance.fontScale',
+    reducedMotion: 'appearance.reducedMotion',
+  });
 
 /**
  * @summary The theme without preferences, on a device without preferences.
  * @public
  */
-export const DEFAULT_THEME: IResolvedTheme = {
+export const DEFAULT_THEME: IResolvedTheme = deepFreeze({
   colorScheme: 'light',
   contrast: 'normal',
   density: 'comfortable',
@@ -63,7 +66,7 @@ export const DEFAULT_THEME: IResolvedTheme = {
   reducedMotion: false,
   direction: 'ltr',
   lang: '',
-};
+});
 
 /**
  * @summary The `localStorage` key where the Design System keeps the preferences for the head script.
@@ -89,7 +92,7 @@ export const THEME_STORAGE_KEY = 'platform:theme';
  *
  * @public
  */
-export const DEFAULT_TOKENS: ITokenSet = {
+export const DEFAULT_TOKENS: ITokenSet = deepFreeze({
   base: {
     'color.surface': '#ffffff',
     'color.surface-raised': '#f4f5f7',
@@ -200,7 +203,7 @@ export const DEFAULT_TOKENS: ITokenSet = {
       },
     },
   },
-};
+});
 
 /**
  * @summary Every text direction.

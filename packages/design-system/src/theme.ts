@@ -47,13 +47,14 @@ const oneOf =
  * @summary The checks of the preferences, shared by Settings and the subsystem.
  * @internal
  */
-export const CHECKS: Readonly<Record<keyof IAppearancePreferences, (value: unknown) => boolean>> = {
-  colorScheme: oneOf('system', 'light', 'dark'),
-  contrast: oneOf('system', 'normal', 'more'),
-  density: oneOf('compact', 'comfortable', 'spacious'),
-  fontScale: (value) => typeof value === 'number' && value >= 0.875 && value <= 1.5,
-  reducedMotion: oneOf('system', 'reduce', 'no-preference'),
-};
+export const CHECKS: Readonly<Record<keyof IAppearancePreferences, (value: unknown) => boolean>> =
+  Object.freeze({
+    colorScheme: oneOf('system', 'light', 'dark'),
+    contrast: oneOf('system', 'normal', 'more'),
+    density: oneOf('compact', 'comfortable', 'spacious'),
+    fontScale: (value) => typeof value === 'number' && value >= 0.875 && value <= 1.5,
+    reducedMotion: oneOf('system', 'reduce', 'no-preference'),
+  });
 
 /**
  * @summary The Settings definitions of the appearance preferences, for `createSettings({ definitions })`.
