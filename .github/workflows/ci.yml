@@ -128,3 +128,23 @@ jobs:
           bun-version: latest
       # The M18 gate on Bun: the conformance runner against @webkrnl/server-bun (ARCHITECTURE §25.5).
       - run: bun run tests/bun/server.bun.ts
+
+  workerd:
+    name: Workers gate (workerd)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 11
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # Miniflare is not a dependency of the repository: install it beside it.
+      - run: npm install --no-audit --no-fund --prefix "$RUNNER_TEMP/miniflare" miniflare@4
+      # The M18 gate on Cloudflare Workers: the conformance runner against @webkrnl/server-workers.
+      - run: node scripts/workerd-gate.ts
+        env:
+          MINIFLARE_DIR: ${{ runner.temp }}/miniflare
