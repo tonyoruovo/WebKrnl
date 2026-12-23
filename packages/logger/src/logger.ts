@@ -76,7 +76,7 @@ import type {
   ITrace,
   TExportFormat,
 } from './logger.types';
-import { sanitize } from './sanitize';
+import { sanitize } from './sanitize/sanitize';
 
 /**
  * @summary Formats one entry as a line of text.

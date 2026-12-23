@@ -28,8 +28,8 @@
  * @author MathAid
  */
 
-import { DEFAULT_SENSITIVE_PATTERNS, REDACTED } from './logger.const';
-import type { TAnyFunction, ISanitizeOptions } from './logger.types';
+import { DEFAULT_SENSITIVE_PATTERNS, REDACTED } from '../logger.const';
+import type { TAnyFunction, ISanitizeOptions } from '../logger.types';
 
 /**
  * @summary Describes a function by its name, never by its source.

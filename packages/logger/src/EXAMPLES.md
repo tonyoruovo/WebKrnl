@@ -132,42 +132,6 @@ stored entries: ["App started","Quota at 90%","User signed in"]
 2026-10-03T09:30:00.000Z WARN  [storage/idb] Quota at 90%
 ```
 
-## Clean data before you log it
-
-<!-- example id="logger/sanitize" runtime="any" -->
-
-`sanitize` is the function that the Logger runs on each context. Use it directly before you send data to an error tracker. Add patterns for the secrets of your app.
-
-```ts file=main.ts
-import { DEFAULT_SENSITIVE_PATTERNS, sanitize } from '@webkrnl/logger';
-
-const report = sanitize(
-  {
-    user: { email: 'ada@example.com', apiKey: 'k-123' },
-    card: '4111 1111 1111 1111',
-    error: new TypeError('Cannot read properties of undefined'),
-    retry: () => {},
-  },
-  { patterns: [...DEFAULT_SENSITIVE_PATTERNS, 'card', 'email'] },
-);
-console.log(JSON.stringify(report, null, 2));
-```
-
-```text output
-{
-  "user": {
-    "email": "[REDACTED]",
-    "apiKey": "[REDACTED]"
-  },
-  "card": "[REDACTED]",
-  "error": {
-    "name": "TypeError",
-    "message": "Cannot read properties of undefined"
-  },
-  "retry": "[Function retry]"
-}
-```
-
 ## Read the log of the last session
 
 <!-- example id="logger/history" runtime="browser" -->
