@@ -24,11 +24,11 @@
  * @author MathAid
  */
 
-import { KEY_PURPOSE } from './crypto.const';
-import { CryptoFormatError, UnknownKeyError } from './crypto.error';
-import type { TKeyPurpose, IKeyRecord } from './crypto.types';
-import { utf8, toBase64Url, fromBase64Url, fromUtf8 } from './encoding';
-import type { KeyStore } from './keys';
+import { KEY_PURPOSE } from '../crypto.const';
+import { CryptoFormatError, UnknownKeyError } from '../crypto.error';
+import type { TKeyPurpose, IKeyRecord } from '../crypto.types';
+import { utf8, toBase64Url, fromBase64Url, fromUtf8 } from '../encoding/encoding';
+import type { KeyStore } from '../keys/keys';
 
 function named(keys: KeyStore, id: string, purpose: TKeyPurpose): IKeyRecord {
   const record = keys.get(id);

@@ -4,7 +4,7 @@
   "license": "ISC",
   "exports": {
     ".": "./src/index.ts",
-    "./worker": "./src/crypto.worker.ts"
+    "./worker": "./src/processor/processor.worker.ts"
   },
   "publish": {
     "exclude": ["test", "**/*.spec.ts", "**/*.test.ts", "FIXES.md"]

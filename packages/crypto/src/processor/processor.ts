@@ -38,18 +38,18 @@
 
 import { defineProcessor, type IProcessorModule } from '@webkrnl/core';
 
-import { encryptText, decryptText, hmacText, verifyHmacText } from './cipher';
-import { KEY_PURPOSE, KEY_SOURCE_KIND, HASH_ALGORITHM } from './crypto.const';
-import { CryptoFormatError, CryptoProcessorError } from './crypto.error';
-import { defaultIndexedDB } from './crypto.io';
+import { encryptText, decryptText, hmacText, verifyHmacText } from '../cipher/cipher';
+import { KEY_PURPOSE, KEY_SOURCE_KIND, HASH_ALGORITHM } from '../crypto.const';
+import { CryptoFormatError, CryptoProcessorError } from '../crypto.error';
+import { defaultIndexedDB } from '../crypto.io';
 import type {
   ICryptoProcessorOptions,
   TCryptoRequest,
   ICryptoConfig,
   ICryptoStatus,
-} from './crypto.types';
-import { utf8, toBase64Url, fromBase64Url, toHex } from './encoding';
-import { KeyStore } from './keys';
+} from '../crypto.types';
+import { utf8, toBase64Url, fromBase64Url, toHex } from '../encoding/encoding';
+import { KeyStore } from '../keys/keys';
 
 /** @summary Splits `<keyId>.<value>` and returns both parts. @internal */
 function split(text: string, what: string): [string, string] {

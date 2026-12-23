@@ -55,7 +55,7 @@ export async function fetchMaterial(
  * @internal
  */
 export function startSharedCryptoWorker(database: string): SharedWorker {
-  return new SharedWorker(new URL('./crypto.worker.ts', import.meta.url), {
+  return new SharedWorker(new URL('./processor/processor.worker.ts', import.meta.url), {
     type: 'module',
     name: `platform-crypto:${database}`,
   });
@@ -67,7 +67,9 @@ export function startSharedCryptoWorker(database: string): SharedWorker {
  * @internal
  */
 export function startDedicatedCryptoWorker(): Worker {
-  return new Worker(new URL('./crypto.worker.ts', import.meta.url), { type: 'module' });
+  return new Worker(new URL('./processor/processor.worker.ts', import.meta.url), {
+    type: 'module',
+  });
 }
 
 /**

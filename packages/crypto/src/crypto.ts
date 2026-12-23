@@ -51,7 +51,7 @@ import type {
   THashAlgorithm,
   TKeyPurpose,
 } from './crypto.types';
-import { createCryptoProcessor } from './processor';
+import { createCryptoProcessor } from './processor/processor';
 
 /**
  * @summary Creates the Crypto subsystem.

@@ -42,11 +42,11 @@ import {
   KEY_STORE,
   KEY_SOURCE_KIND,
   HASH_ALGORITHM,
-} from './crypto.const';
-import { KeyMaterialError, KeyStoreClosedError } from './crypto.error';
-import { done, fetchMaterial, openDatabase } from './crypto.io';
-import type { TKeyPurpose, IKeyRecord, ICryptoConfig, IKeyMaterial } from './crypto.types';
-import { toHex, utf8, fromBase64Url } from './encoding';
+} from '../crypto.const';
+import { KeyMaterialError, KeyStoreClosedError } from '../crypto.error';
+import { done, fetchMaterial, openDatabase } from '../crypto.io';
+import type { TKeyPurpose, IKeyRecord, ICryptoConfig, IKeyMaterial } from '../crypto.types';
+import { toHex, utf8, fromBase64Url } from '../encoding/encoding';
 
 /** @summary A new random key id: 16 hex digits. @internal */
 const randomId = () => toHex(crypto.getRandomValues(new Uint8Array(8)));

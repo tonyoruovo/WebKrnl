@@ -7,7 +7,7 @@
   "types": "./src/index.ts",
   "exports": {
     ".": "./src/index.ts",
-    "./worker": "./src/crypto.worker.ts"
+    "./worker": "./src/processor/processor.worker.ts"
   },
   "files": [
     "dist"
@@ -29,8 +29,8 @@
         "import": "./dist/index.js"
       },
       "./worker": {
-        "types": "./dist/crypto.worker.d.ts",
-        "import": "./dist/crypto.worker.js"
+        "types": "./dist/processor/processor.worker.d.ts",
+        "import": "./dist/processor/processor.worker.js"
       }
     },
     "access": "public",
