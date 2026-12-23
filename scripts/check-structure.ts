@@ -13,6 +13,7 @@
  *   no import cycle between runtime files        a cycle must go through a file with no runtime code
  *   an exported array or object is frozen        Object.freeze or deepFreeze, at run time too (C-06)
  *   a module-level array or object is lazy       a factory over an unexported variable (C-06)
+ *   a .ts file has a role name                   <folder>.ts, <folder>.<role>.ts, <folder>.worker.ts or index.ts (C-14)
  *   ```
  *
  * A file has no runtime code when TypeScript, with `verbatimModuleSyntax`,
@@ -88,9 +89,33 @@ function display(file: string): string {
   return relative(root, file).replace(/\\/g, '/');
 }
 
-/** @summary `true` for a types file: `<name>.types.ts`, or `types.ts` in `core/src/shared`. */
+/** @summary `true` for a types file: `<name>.types.ts`. */
 function isTypesFile(file: string): boolean {
-  return /(^|\.)types\.ts$/.test(basename(file));
+  return basename(file).endsWith('.types.ts');
+}
+
+/** @summary The role suffixes of a module file (C-14). */
+const ROLE_SUFFIXES = ['types', 'const', 'utils', 'schema', 'error', 'io', 'worker'];
+
+/**
+ * @summary Checks that a source file has a role name (C-14).
+ * @description The module name is the name of the folder, or the name of the
+ * package for a file directly in `src`. A file is `index.ts`, `<module>.ts`,
+ * or `<module>.<role>.ts`. Any other runtime file becomes a module folder.
+ */
+function checkRoleName(file: string): void {
+  const parts = relative(packagesDir, file).replace(/\\/g, '/').split('/');
+  const name = parts.at(-1)!;
+  const module = parts.length > 3 ? parts.at(-2)! : parts[0]!;
+  const allowed =
+    name === 'index.ts' ||
+    name === `${module}.ts` ||
+    ROLE_SUFFIXES.some((role) => name === `${module}.${role}.ts`);
+  if (!allowed) {
+    problems.push(
+      `${display(file)}: not a role name of the folder "${module}". Use ${module}.ts, ${module}.<role>.ts or a module folder (C-14)`,
+    );
+  }
 }
 
 /** @summary `true` when TypeScript removes all the code of the file. */
@@ -193,6 +218,7 @@ function checkTypesAndCycles(): void {
   const runtime = new Set<string>();
   const edges = new Map<string, string[]>();
   for (const file of sources) {
+    checkRoleName(file);
     const source = readFileSync(file, 'utf8');
     const pure = hasNoRuntimeCode(source);
     if (!pure) runtime.add(file);
