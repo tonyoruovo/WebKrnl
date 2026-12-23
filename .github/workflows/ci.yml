@@ -50,6 +50,8 @@ jobs:
       - run: pnpm exec playwright install --with-deps chromium firefox webkit
       - run: pnpm test:browser
       - run: pnpm check:examples
+      # CC-15: the probe request (no-cors) tells "the server answered" from "not reached" in each engine.
+      - run: pnpm check:reachability
 
   templates:
     name: Scaffolder templates

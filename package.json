@@ -35,6 +35,7 @@
     "check:examples": "node scripts/check-examples.ts",
     "check:structure": "node scripts/check-structure.ts",
     "check:templates": "node scripts/check-templates.ts",
+    "check:reachability": "node scripts/reachability-experiment.ts",
     "verify": "pnpm typecheck && pnpm lint && pnpm format:check && pnpm check:docs && pnpm check:structure",
     "build": "node scripts/build.ts",
     "release:check": "node scripts/release.ts check",
