@@ -22,8 +22,9 @@
  *
  * @author MathAid
  */
+import type { TTextDirection } from '@webkrnl/core';
+
 import { SUBTAG_SEPARATOR } from './translation.const';
-import type { TTextDirection } from './translation.types';
 
 /** Languages that are written right to left, when `Intl.Locale` cannot say. */
 let rtlLanguages: ReadonlySet<string> | undefined;

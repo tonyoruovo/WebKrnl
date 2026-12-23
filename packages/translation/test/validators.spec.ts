@@ -1,11 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
-import { isCurrencyDisplay, isDateNodeType, isTextDirection } from '../src';
+import { isCurrencyDisplay, isDateNodeType } from '../src';
 
 describe('the validators of the value lists', () => {
   const cases: [string, (value: unknown) => boolean, readonly string[], string][] = [
     ['isDateNodeType', isDateNodeType, ['date', 'time'], 'DATE'],
-    ['isTextDirection', isTextDirection, ['ltr', 'rtl'], 'LTR'],
     ['isCurrencyDisplay', isCurrencyDisplay, ['symbol', 'code', 'name', 'narrowSymbol'], 'SYMBOL'],
   ];
 

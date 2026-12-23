@@ -4,9 +4,9 @@
  * @author MathAid
  */
 
-import type { THostKind, IView, IControlInterface } from '@webkrnl/core';
+import type { THostKind, IView, IControlInterface, TTextDirection } from '@webkrnl/core';
 
-import type { DATE_NODE_TYPES, TEXT_DIRECTIONS, CURRENCY_DISPLAYS } from './translation.const';
+import type { DATE_NODE_TYPES, CURRENCY_DISPLAYS } from './translation.const';
 
 /**
  * @summary A request to the processor `compile`: the messages of one catalog.
@@ -280,12 +280,6 @@ export interface IMessageCatalog {
    */
   readonly version?: string | number;
 }
-
-/**
- * @summary The direction of the text: left to right, or right to left.
- * @public
- */
-export type TTextDirection = (typeof TEXT_DIRECTIONS)[number];
 
 /**
  * @summary The payload of `translation:locale-changed`.

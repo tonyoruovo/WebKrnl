@@ -44,15 +44,6 @@ export const CATALOG_COLLECTION = 'translation.catalogs';
 export const DATE_NODE_TYPES = Object.freeze(['date', 'time'] as const);
 
 /**
- * @summary Every text direction.
- * @description The values of {@linkcode TTextDirection}, in a fixed order. The tuple is frozen.
- * It is not exported from the package. Use {@linkcode isTextDirection} to test a value.
- * @constant
- * @internal
- */
-export const TEXT_DIRECTIONS = Object.freeze(['ltr', 'rtl'] as const);
-
-/**
  * @summary Every currency display.
  * @description The values of {@linkcode TCurrencyDisplay}, in a fixed order. The tuple is frozen.
  * It is not exported from the package. Use {@linkcode isCurrencyDisplay} to test a value.
