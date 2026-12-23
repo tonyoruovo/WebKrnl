@@ -286,6 +286,7 @@ Items: CC-21, CC-34, CC-08, CC-09. CC-12 is suspended.
 - Done (2026-12-23): C-06. Value lists are read by name (`namedValues`), exported arrays and objects are frozen, and module-level values are built on first use. `check:structure` checks the module values.
 - Done (2026-12-23): CC-09 section 2 (the rule for derived fields) and item 3.7 (`TTextDirection` in `core`). A number with two or more digits follows the 4-places rule of C-06 (owner answer).
 - Done (2026-12-23): the files with a descriptive name are module folders with role files (owner answer on C-14). `check:structure` checks the names.
+- Done (2026-12-23): a validator, an assertion and a constructor for each boundary type (owner answer: boundary types only). `ValidationError` of `core` is the error of every `assertX`.
 
 **Gate:** `pnpm check` passes in every package. The exported names change only as the conventions require (the `I` and `T` prefixes, typed errors). The changelog lists each change, and they ship as `1.0.0` (decision of the owner, 2026-12-17). No new package starts before this gate.
 

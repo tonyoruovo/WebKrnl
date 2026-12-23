@@ -1116,7 +1116,7 @@ A module can have these files. Create a file only when the module needs it. Do n
 
 - An interface starts with `I` (`IUnitHandle`). A type alias or a generic parameter starts with `T` (`TGender`, `TBreathes`).
 - A public type has optional keys (`fn(optional?: string)`). A private type can have optional values (`string | undefined`).
-- Each type that is not only cosmetic has a constructor and a validator.
+- Each boundary type (data that crosses a port, the wire or storage) has a validator `isX`, an assertion `assertX` that throws `ValidationError`, and a constructor `createX` (owner decision, 2026-12-23).
 - A value list is an `as const` tuple in `*.const.ts`, and its type derives from it. Do not use `enum` or `const enum`. Do not export the tuple to the global scope. If it must be public, freeze it. The run-time checks (`isX`, `canX`) are in `*.schema.ts`.
 - A literal with one meaning that is used in 4 or more places goes in a constant that groups the related values (C-06). `namedValues` of `core` reads a value list by name: `UNIT_STATUS.SUSPENDED`. An exported array or object is frozen at run time and read-only in its type. A module-level value that is not exported is built on first use.
 - All code throws. An error is a class in `*.error.ts`. A function or method that can throw, including an assertion, has a `@throws <Error>` tag. The library does not return `Result` objects. The application or the client can choose that style.

@@ -52,7 +52,9 @@ export type TUnitStatus = (typeof UNIT_STATUSES)[number];
 
 ## Constructors and validators
 
-A type that is not only cosmetic (an object type, a complex type, a type that crosses a boundary) gets two things:
+A type that is not only cosmetic gets a validator and a constructor. The owner decided on 2026-12-23 which types count: the **boundary types**, the data that crosses a port, the wire or storage. Examples: `IPacketEnvelope`, `IFingerprint`, `IPersistedState`, `IAuthSession`, `IFrame`, `IStorageEnvelope`, `IChange`, `IDeadLetter`, the payloads of broadcasts (`IAuthChanged`, `IKeysChanged`) and the records of the backends (`IDBRecord`). Option bags, control interfaces and state shapes are not boundary types and need neither.
+
+A boundary type gets three functions:
 
 | Thing           | Name                  | File                  | Example                                   |
 | --------------- | --------------------- | --------------------- | ----------------------------------------- |
@@ -85,6 +87,8 @@ export function assertX(x: unknown): asserts x is IX {
 
 - Write both as `function` declarations. TypeScript refuses an assertion signature on a `const` arrow function that has no explicit type (error TS2775).
 - Write `assertX` with `isX`, so the two cannot disagree. An assertion also has a `@throws` tag, to be explicit.
+- `assertX` throws `ValidationError` of `@webkrnl/core` (a `TypeError` with `typeName`). Do not add one error class for each type.
+- `createX(fields)` takes the keys, fills the defaults of the optional or nullable keys, calls `assertX`, and returns a new object. It does not freeze the result, because the owner of the value may update it.
 - A cosmetic type (a plain alias such as `TDisposer`) needs neither.
 
 ## Immutability
