@@ -68,20 +68,25 @@ export function createDenoHandler(
         return new Response('Expected a WebSocket upgrade.', { status: 426 });
       }
       const { socket, response } = denoRuntime().upgradeWebSocket(request);
-      let connection: IServerConnection | null = null;
+      // The connection starts at once, so no frame is lost before the `open` event.
+      // What the core sends before that event waits in a queue.
+      let open = false;
+      const waiting: string[] = [];
+      const connection: IServerConnection = core.connect(
+        {
+          send: (text) => (open ? socket.send(text) : void waiting.push(text)),
+          close: (code, reason) => socket.close(code, reason),
+        },
+        request,
+      );
       socket.onopen = () => {
-        connection = core.connect(
-          {
-            send: (text) => socket.send(text),
-            close: (code, reason) => socket.close(code, reason),
-          },
-          request,
-        );
+        open = true;
+        for (const text of waiting.splice(0)) socket.send(text);
       };
       socket.onmessage = (event) => {
-        if (typeof event.data === 'string') connection?.receive(event.data);
+        if (typeof event.data === 'string') connection.receive(event.data);
       };
-      socket.onclose = () => connection?.closed();
+      socket.onclose = () => connection.closed();
       socket.onerror = (event) => options.onError?.(event);
       return response;
     }

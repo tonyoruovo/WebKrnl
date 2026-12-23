@@ -25,12 +25,14 @@ interface IDenoServe {
 const deno = (globalThis as unknown as { Deno: IDenoServe }).Deno;
 
 test('M18 gate on Deno: every rule of the conformance runner, and no broadcast to another user', async () => {
+  const errors: unknown[] = [];
   const core = createServerCore({
     authenticate: ({ token }) => (token === 'alice' || token === 'bob' ? { userId: token } : null),
+    onError: (error) => errors.push(error),
   });
   const server = deno.serve(
     { port: 0, hostname: '127.0.0.1', onListen: () => {} },
-    createDenoHandler(core),
+    createDenoHandler(core, { onError: (error) => errors.push(error) }),
   );
   const base = `127.0.0.1:${server.addr.port}`;
   try {
@@ -40,8 +42,8 @@ test('M18 gate on Deno: every rule of the conformance runner, and no broadcast t
       token: 'alice',
     });
     assert.deepEqual(
-      results.filter((r) => !r.passed),
-      [],
+      { failed: results.filter((r) => !r.passed), errors: errors.map(String) },
+      { failed: [], errors: [] },
     );
     assert.equal(results.length, 7);
     await new Promise((resolve) => setTimeout(resolve, 100)); // the sockets of the runner close
