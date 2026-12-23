@@ -37,6 +37,8 @@ import {
   watchSignOut,
   type ISubsystemDefinition,
   type IUnitContext,
+  after,
+  sleep,
 } from '@webkrnl/core';
 
 import { Breakers } from './breaker';
@@ -50,14 +52,7 @@ import {
   NetworkError,
   HttpError,
 } from './network.error';
-import {
-  after,
-  browserOnline,
-  defaultFetch,
-  sleep,
-  watchBrowserOnline,
-  pageHref,
-} from './network.io';
+import { browserOnline, defaultFetch, watchBrowserOnline, pageHref } from './network.io';
 import { isRawBody } from './network.schema';
 import type {
   THttpMethod,
