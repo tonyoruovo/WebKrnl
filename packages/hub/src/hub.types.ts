@@ -10,6 +10,7 @@ import type {
   IControlInterface,
   IRetryOptions,
   IScopeRelay,
+  IUnitDefinition,
 } from '@webkrnl/core';
 
 import type {
@@ -248,6 +249,33 @@ export interface IWindowClientOptions {
    * @summary The source of random numbers for the backoff jitter.
    */
   readonly random?: () => number;
+}
+
+/**
+ * @summary Options for `createWindowTransport`: the options of the client, and extra features.
+ *
+ * @example
+ * Example 1: The client options only
+ * ```ts
+ * createWindowTransport({ hubUrl: 'https://example.com/hub.html' });
+ * ```
+ *
+ * @example
+ * Example 2: An extra feature
+ * ```ts
+ * createWindowTransport({ features: [relayMonitor] });
+ * ```
+ *
+ * @public
+ */
+export interface IWindowTransportOptions extends IWindowClientOptions {
+  /**
+   * @summary Extra features of the subsystem (ARCHITECTURE §24.5).
+   * @description A feature brings its own state, processors and features. It
+   * cannot replace a built-in feature (`FeatureConflictError`). To switch a
+   * built-in feature off, use the kernel option `disabled`.
+   */
+  readonly features?: readonly IUnitDefinition[];
 }
 
 /**
@@ -861,6 +889,6 @@ export interface IWindowTransportControl {
     /**
      * @summary The state of the transport: the client status and the counters.
      */
-    readonly state: IView<Partial<IWindowTransportData>>;
+    readonly state: IView<IWindowTransportData>;
   };
 }

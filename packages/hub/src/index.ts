@@ -83,6 +83,7 @@ export type {
   IRelaySource,
   IWindowClient,
   IWindowClientOptions,
+  IWindowTransportOptions,
   IWindowCookie,
   TWindowMode,
   TWindowReach,

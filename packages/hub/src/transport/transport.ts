@@ -32,7 +32,7 @@
  * @author MathAid
  */
 
-import { defineSubsystem, type ISubsystemDefinition } from '@webkrnl/core';
+import { defineSubsystem, type ISubsystemDefinition, withFeatures } from '@webkrnl/core';
 import { DEPENDENCY_KIND, SCOPE, SUBSYSTEM_KIND } from '@webkrnl/core';
 
 import { createWindowClient } from '../client/client';
@@ -47,7 +47,7 @@ import {
   RELAY_STATUS,
 } from '../hub.const';
 import type {
-  IWindowClientOptions,
+  IWindowTransportOptions,
   IWindowTransportData,
   IWindowTransportControl,
   IWindowClient,
@@ -76,102 +76,110 @@ import type {
  * createWindowTransport({});
  * ```
  *
- * @param {IWindowClientOptions} [options] The client's options.
+ * @param {IWindowTransportOptions} [options] The client's options, and extra features.
  * @returns {ISubsystemDefinition<IWindowTransportData, IWindowTransportControl>} The subsystem.
  *
  * @public
  */
 export function createWindowTransport(
-  options: IWindowClientOptions = {},
-): ISubsystemDefinition<IWindowTransportData, IWindowTransportControl> {
+  options: IWindowTransportOptions = {},
+): ISubsystemDefinition<
+  IWindowTransportData,
+  IWindowTransportControl,
+  keyof IWindowTransportData,
+  typeof WINDOW_TRANSPORT_ID
+> {
   let client: IWindowClient | null = null;
   const readable = { readable: true } as const;
 
-  return defineSubsystem({
-    id: WINDOW_TRANSPORT_ID,
-    scope: SCOPE.TAB,
-    kind: SUBSYSTEM_KIND.FEATURIZED,
-    requires: [
-      { target: QUEUE_ID, kind: DEPENDENCY_KIND.OPTIONAL },
-      { target: NOTIFICATION_ID, kind: DEPENDENCY_KIND.OPTIONAL },
-      { target: REALTIME_ID, kind: DEPENDENCY_KIND.OPTIONAL },
-    ],
-    state: {
-      initial: {
-        mode: WINDOW_MODE.SINGLE_ORIGIN,
-        connection: WINDOW_CONNECTION.IDLE,
-        hub: HUB_PARTITION.UNKNOWN,
-        relay: RELAY_STATUS.NONE,
-        reach: 'unknown',
-        windowId: null,
-        sent: 0,
-        received: 0,
-        dropped: 0,
-      } as IWindowTransportData,
-      policy: {
-        mode: readable,
-        connection: readable,
-        hub: readable,
-        relay: readable,
-        reach: readable,
-        windowId: readable,
-        sent: readable,
-        received: readable,
-        dropped: readable,
+  return withFeatures(
+    defineSubsystem({
+      id: WINDOW_TRANSPORT_ID,
+      scope: SCOPE.TAB,
+      kind: SUBSYSTEM_KIND.FEATURIZED,
+      requires: [
+        { target: QUEUE_ID, kind: DEPENDENCY_KIND.OPTIONAL },
+        { target: NOTIFICATION_ID, kind: DEPENDENCY_KIND.OPTIONAL },
+        { target: REALTIME_ID, kind: DEPENDENCY_KIND.OPTIONAL },
+      ],
+      state: {
+        initial: {
+          mode: WINDOW_MODE.SINGLE_ORIGIN,
+          connection: WINDOW_CONNECTION.IDLE,
+          hub: HUB_PARTITION.UNKNOWN,
+          relay: RELAY_STATUS.NONE,
+          reach: 'unknown',
+          windowId: null,
+          sent: 0,
+          received: 0,
+          dropped: 0,
+        } as IWindowTransportData,
+        policy: {
+          mode: readable,
+          connection: readable,
+          hub: readable,
+          relay: readable,
+          reach: readable,
+          windowId: readable,
+          sent: readable,
+          received: readable,
+          dropped: readable,
+        },
       },
-    },
-    init(ctx) {
-      const current = createWindowClient({
-        ...options,
-        random: options.random ?? (() => ctx.random()),
-      });
-      client = current;
-      const sync = () =>
-        ctx.state.update((s) => void Object.assign(s, current.status.getSnapshot()));
-      const stopStatus = current.status.subscribe(sync);
-      sync();
-
-      const stopReceiving = current.onEnvelope((envelope) => {
-        const queue = ctx.dependency<IIngestTarget>(QUEUE_ID);
-        if (!queue) {
-          ctx.state.update((s) => void s.dropped++);
-          return;
-        }
-        ctx.state.update((s) => void s.received++);
-        queue.commands.ingest(envelope).catch((error: unknown) => ctx.report(error));
-      });
-
-      let detach: (() => void) | undefined;
-      ctx.watch<IRelayHost>(NOTIFICATION_ID, (notification) => {
-        detach?.();
-        detach = notification?.commands.attachRelay({
-          scope: SCOPE.WINDOW,
-          publish: (envelope) => {
-            current.publish(envelope);
-            ctx.state.update((s) => void s.sent++);
-          },
+      init(ctx) {
+        const current = createWindowClient({
+          ...options,
+          random: options.random ?? (() => ctx.random()),
         });
-      });
+        client = current;
+        const sync = () =>
+          ctx.state.update((s) => void Object.assign(s, current.status.getSnapshot()));
+        const stopStatus = current.status.subscribe(sync);
+        sync();
 
-      // The Global transport of Realtime is the relay, when it runs (docs/ARCHITECTURE.md §20.2).
-      ctx.watch<IRelaySource>(REALTIME_ID, (realtime) => {
-        current.setRelay(realtime?.commands.windowRelay?.() ?? options.relay ?? null);
-      });
+        const stopReceiving = current.onEnvelope((envelope) => {
+          const queue = ctx.dependency<IIngestTarget>(QUEUE_ID);
+          if (!queue) {
+            ctx.state.update((s) => void s.dropped++);
+            return;
+          }
+          ctx.state.update((s) => void s.received++);
+          queue.commands.ingest(envelope).catch((error: unknown) => ctx.report(error));
+        });
 
-      current.connect().catch((error: unknown) => ctx.report(error));
-      return () => {
-        detach?.();
-        stopReceiving();
-        stopStatus();
-        current.close();
-        client = null;
-      };
-    },
-    control: (ctx) => ({
-      commands: {
-        reconnect: () => client?.connect() ?? Promise.resolve(),
+        let detach: (() => void) | undefined;
+        ctx.watch<IRelayHost>(NOTIFICATION_ID, (notification) => {
+          detach?.();
+          detach = notification?.commands.attachRelay({
+            scope: SCOPE.WINDOW,
+            publish: (envelope) => {
+              current.publish(envelope);
+              ctx.state.update((s) => void s.sent++);
+            },
+          });
+        });
+
+        // The Global transport of Realtime is the relay, when it runs (docs/ARCHITECTURE.md §20.2).
+        ctx.watch<IRelaySource>(REALTIME_ID, (realtime) => {
+          current.setRelay(realtime?.commands.windowRelay?.() ?? options.relay ?? null);
+        });
+
+        current.connect().catch((error: unknown) => ctx.report(error));
+        return () => {
+          detach?.();
+          stopReceiving();
+          stopStatus();
+          current.close();
+          client = null;
+        };
       },
-      views: { state: ctx.state.readable },
+      control: (ctx) => ({
+        commands: {
+          reconnect: () => client?.connect() ?? Promise.resolve(),
+        },
+        views: { state: ctx.state.readable },
+      }),
     }),
-  });
+    options.features,
+  );
 }
