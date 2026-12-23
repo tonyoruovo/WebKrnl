@@ -8,7 +8,14 @@
  * @author MathAid
  */
 
-import { DEFAULT_CHANNEL, HUB_CODES, HUB_TAG, WINDOW_COOKIE } from './hub.const';
+import {
+  DEFAULT_CHANNEL,
+  HUB_CODES,
+  HUB_TAG,
+  WINDOW_COOKIE,
+  WINDOW_MODE,
+  HUB_PARTITION,
+} from './hub.const';
 import { HubUnavailableError } from './hub.error';
 import { isHubMessage, isWindowBroadcast } from './hub.schema';
 import type {
@@ -154,14 +161,14 @@ export function recordConnection(
       windowId: (connection.newId ?? (() => crypto.randomUUID()))(),
       partitionId: connection.partitionId,
       origin: connection.origin,
-      hub: 'unknown',
+      hub: HUB_PARTITION.UNKNOWN,
     };
-  } else if (current.hub === 'partitioned') {
+  } else if (current.hub === HUB_PARTITION.PARTITIONED) {
     return current;
   } else if (current.partitionId !== connection.partitionId) {
-    next = { ...current, hub: 'partitioned' };
+    next = { ...current, hub: HUB_PARTITION.PARTITIONED };
   } else if (current.origin !== connection.origin) {
-    next = { ...current, hub: 'shared' };
+    next = { ...current, hub: HUB_PARTITION.SHARED };
   } else {
     return current;
   }
@@ -218,7 +225,7 @@ export function iframeLink(options: IIframeLinkOptions): IHubLink {
     open(onEnvelope) {
       close();
       return new Promise((resolve, reject) => {
-        const frame = doc.createElement('iframe');
+        const frame = doc.createElement(WINDOW_MODE.IFRAME);
         iframe = frame;
         let hello: ReturnType<typeof setInterval> | undefined;
         const timer = setTimeout(() => {

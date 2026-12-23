@@ -33,9 +33,19 @@
  */
 
 import { defineSubsystem, type ISubsystemDefinition } from '@webkrnl/core';
+import { DEPENDENCY_KIND, SCOPE, SUBSYSTEM_KIND } from '@webkrnl/core';
 
 import { createWindowClient } from './client';
-import { WINDOW_TRANSPORT_ID, QUEUE_ID, NOTIFICATION_ID, REALTIME_ID } from './hub.const';
+import {
+  WINDOW_TRANSPORT_ID,
+  QUEUE_ID,
+  NOTIFICATION_ID,
+  REALTIME_ID,
+  WINDOW_MODE,
+  HUB_PARTITION,
+  WINDOW_CONNECTION,
+  RELAY_STATUS,
+} from './hub.const';
 import type {
   IWindowClientOptions,
   IWindowTransportData,
@@ -79,19 +89,19 @@ export function createWindowTransport(
 
   return defineSubsystem({
     id: WINDOW_TRANSPORT_ID,
-    scope: 'tab',
-    kind: 'featurized',
+    scope: SCOPE.TAB,
+    kind: SUBSYSTEM_KIND.FEATURIZED,
     requires: [
-      { target: QUEUE_ID, kind: 'optional' },
-      { target: NOTIFICATION_ID, kind: 'optional' },
-      { target: REALTIME_ID, kind: 'optional' },
+      { target: QUEUE_ID, kind: DEPENDENCY_KIND.OPTIONAL },
+      { target: NOTIFICATION_ID, kind: DEPENDENCY_KIND.OPTIONAL },
+      { target: REALTIME_ID, kind: DEPENDENCY_KIND.OPTIONAL },
     ],
     state: {
       initial: {
-        mode: 'single-origin',
-        connection: 'idle',
-        hub: 'unknown',
-        relay: 'none',
+        mode: WINDOW_MODE.SINGLE_ORIGIN,
+        connection: WINDOW_CONNECTION.IDLE,
+        hub: HUB_PARTITION.UNKNOWN,
+        relay: RELAY_STATUS.NONE,
         reach: 'unknown',
         windowId: null,
         sent: 0,
@@ -135,7 +145,7 @@ export function createWindowTransport(
       ctx.watch<IRelayHost>(NOTIFICATION_ID, (notification) => {
         detach?.();
         detach = notification?.commands.attachRelay({
-          scope: 'window',
+          scope: SCOPE.WINDOW,
           publish: (envelope) => {
             current.publish(envelope);
             ctx.state.update((s) => void s.sent++);

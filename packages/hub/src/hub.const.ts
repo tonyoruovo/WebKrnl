@@ -4,6 +4,8 @@
  * @author MathAid
  */
 
+import { namedValues } from '@webkrnl/core';
+
 import type { THubPartition } from './hub.types';
 
 /**
@@ -51,6 +53,15 @@ export const WINDOW_TRANSPORT_ID = 'window';
 export const WINDOW_MODES = Object.freeze(['iframe', 'direct', 'single-origin'] as const);
 
 /**
+ * @summary The values of `WINDOW_MODES`, by name (C-06).
+ * @description Code reads a value by its name, for example `WINDOW_MODE.IFRAME`,
+ * in place of the string. The object is frozen.
+ * @constant
+ * @internal
+ */
+export const WINDOW_MODE = namedValues(WINDOW_MODES);
+
+/**
  * @summary Every window reach.
  * @description The values of {@linkcode TWindowReach}, in a fixed order. The tuple is frozen.
  * It is not exported from the package. Use {@linkcode isWindowReach} to test a value.
@@ -69,6 +80,15 @@ export const WINDOW_REACHES = Object.freeze(['site', 'origin', 'unknown'] as con
 export const HUB_PARTITIONS = Object.freeze(['unknown', 'shared', 'partitioned'] as const);
 
 /**
+ * @summary The values of `HUB_PARTITIONS`, by name (C-06).
+ * @description Code reads a value by its name, for example `HUB_PARTITION.UNKNOWN`,
+ * in place of the string. The object is frozen.
+ * @constant
+ * @internal
+ */
+export const HUB_PARTITION = namedValues(HUB_PARTITIONS);
+
+/**
  * @summary Every window connection.
  * @description The values of {@linkcode TWindowConnection}, in a fixed order. The tuple is frozen.
  * It is not exported from the package. Use {@linkcode isWindowConnection} to test a value.
@@ -84,6 +104,15 @@ export const WINDOW_CONNECTIONS = Object.freeze([
 ] as const);
 
 /**
+ * @summary The values of `WINDOW_CONNECTIONS`, by name (C-06).
+ * @description Code reads a value by its name, for example `WINDOW_CONNECTION.IDLE`,
+ * in place of the string. The object is frozen.
+ * @constant
+ * @internal
+ */
+export const WINDOW_CONNECTION = namedValues(WINDOW_CONNECTIONS);
+
+/**
  * @summary Every relay status.
  * @description The values of {@linkcode TRelayStatus}, in a fixed order. The tuple is frozen.
  * It is not exported from the package. Use {@linkcode isRelayStatus} to test a value.
@@ -91,6 +120,15 @@ export const WINDOW_CONNECTIONS = Object.freeze([
  * @internal
  */
 export const RELAY_STATUSES = Object.freeze(['none', 'connected', 'disconnected'] as const);
+
+/**
+ * @summary The values of `RELAY_STATUSES`, by name (C-06).
+ * @description Code reads a value by its name, for example `RELAY_STATUS.NONE`,
+ * in place of the string. The object is frozen.
+ * @constant
+ * @internal
+ */
+export const RELAY_STATUS = namedValues(RELAY_STATUSES);
 
 /**
  * @summary The id of the Notification subsystem (`@webkrnl/notification`).

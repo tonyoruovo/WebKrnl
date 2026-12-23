@@ -51,6 +51,10 @@ import {
   DEFAULT_CHANNEL,
   DEFAULT_RECONNECT_BASE_MS,
   DEFAULT_RECONNECT_STRATEGY,
+  WINDOW_MODE,
+  HUB_PARTITION,
+  WINDOW_CONNECTION,
+  RELAY_STATUS,
 } from './hub.const';
 import { HubClientClosedError, HubScopeError } from './hub.error';
 import {
@@ -98,10 +102,10 @@ export function createWindowClient(options: IWindowClientOptions = {}): IWindowC
   const origin = options.origin ?? pageOrigin();
   const hubUrl = options.hubUrl ? new URL(options.hubUrl) : null;
   const mode: TWindowMode = !hubUrl
-    ? 'single-origin'
+    ? WINDOW_MODE.SINGLE_ORIGIN
     : hubUrl.origin === origin
-      ? 'direct'
-      : 'iframe';
+      ? WINDOW_MODE.DIRECT
+      : WINDOW_MODE.IFRAME;
   const channel = options.channel ?? DEFAULT_CHANNEL;
   const heartbeatMs = options.heartbeatMs ?? 10_000;
   const retryBaseMs = options.retry?.baseMs ?? options.retryBaseMs ?? DEFAULT_RECONNECT_BASE_MS;
@@ -109,14 +113,16 @@ export function createWindowClient(options: IWindowClientOptions = {}): IWindowC
   const retries = options.retry?.retries ?? Infinity;
   const bufferSize = options.bufferSize ?? 100;
   let relay = options.relay ?? null;
-  const cookies = mode === 'single-origin' ? null : (options.cookies ?? documentCookies());
+  const cookies =
+    mode === WINDOW_MODE.SINGLE_ORIGIN ? null : (options.cookies ?? documentCookies());
   const link: IHubLink =
     options.link ??
-    (mode === 'iframe'
+    (mode === WINDOW_MODE.IFRAME
       ? iframeLink({ hubUrl: hubUrl!.href, timeoutMs: options.timeoutMs })
       : channelLink({
           channel,
-          partition: mode === 'direct' ? () => readPartitionId(defaultIndexedDB()) : undefined,
+          partition:
+            mode === WINDOW_MODE.DIRECT ? () => readPartitionId(defaultIndexedDB()) : undefined,
         }));
 
   const dedupe = createDeduplicator(1000);
@@ -124,10 +130,10 @@ export function createWindowClient(options: IWindowClientOptions = {}): IWindowC
   const buffer: IPacketEnvelope[] = [];
   const store = createStore<IWindowStatus>({
     mode,
-    connection: 'idle',
-    hub: mode === 'single-origin' ? 'shared' : 'unknown',
-    relay: relay ? 'disconnected' : 'none',
-    reach: mode === 'single-origin' ? 'site' : 'unknown',
+    connection: WINDOW_CONNECTION.IDLE,
+    hub: mode === WINDOW_MODE.SINGLE_ORIGIN ? HUB_PARTITION.SHARED : HUB_PARTITION.UNKNOWN,
+    relay: relay ? RELAY_STATUS.DISCONNECTED : RELAY_STATUS.NONE,
+    reach: mode === WINDOW_MODE.SINGLE_ORIGIN ? 'site' : 'unknown',
     windowId: null,
   });
   let stopHeartbeat: (() => void) | undefined;
@@ -140,9 +146,11 @@ export function createWindowClient(options: IWindowClientOptions = {}): IWindowC
   const update = (patch: Partial<IWindowStatus>) => {
     const next = { ...store.view.getSnapshot(), ...patch };
     const reach: TWindowReach =
-      next.mode === 'single-origin' || next.hub === 'shared' || next.relay === 'connected'
+      next.mode === WINDOW_MODE.SINGLE_ORIGIN ||
+      next.hub === HUB_PARTITION.SHARED ||
+      next.relay === RELAY_STATUS.CONNECTED
         ? 'site'
-        : next.hub === 'partitioned'
+        : next.hub === HUB_PARTITION.PARTITIONED
           ? 'origin'
           : 'unknown';
     store.set({ ...next, reach });
@@ -156,7 +164,12 @@ export function createWindowClient(options: IWindowClientOptions = {}): IWindowC
   /** The hub state, refreshed from the cookie (another tab may have learned more). */
   const hubState = (): THubPartition => {
     const current = store.view.getSnapshot();
-    if (!cookies || current.hub === 'partitioned' || current.hub === 'shared') return current.hub;
+    if (
+      !cookies ||
+      current.hub === HUB_PARTITION.PARTITIONED ||
+      current.hub === HUB_PARTITION.SHARED
+    )
+      return current.hub;
     const fresh = readWindowCookie(cookies)?.hub ?? current.hub;
     if (fresh !== current.hub) update({ hub: fresh });
     return fresh;
@@ -184,7 +197,7 @@ export function createWindowClient(options: IWindowClientOptions = {}): IWindowC
       link.ping!().catch(() => {
         stopHeartbeat?.();
         link.close();
-        update({ connection: 'disconnected' });
+        update({ connection: WINDOW_CONNECTION.DISCONNECTED });
         scheduleReconnect();
       });
     });
@@ -195,14 +208,16 @@ export function createWindowClient(options: IWindowClientOptions = {}): IWindowC
     if (!current || stopRelay) return;
     stopRelay = current.subscribe(windowId, receive);
     const sync = () =>
-      update({ relay: current.connected.getSnapshot() ? 'connected' : 'disconnected' });
+      update({
+        relay: current.connected.getSnapshot() ? RELAY_STATUS.CONNECTED : RELAY_STATUS.DISCONNECTED,
+      });
     stopRelayStatus = current.connected.subscribe(sync);
     sync();
   };
 
   async function connect(): Promise<void> {
     if (closed) throw new HubClientClosedError();
-    update({ connection: 'connecting' });
+    update({ connection: WINDOW_CONNECTION.CONNECTING });
     try {
       const { partitionId } = await link.open(receive);
       if (closed) return link.close();
@@ -217,11 +232,11 @@ export function createWindowClient(options: IWindowClientOptions = {}): IWindowC
         update({ hub: cookie.hub, windowId: cookie.windowId });
         attachRelay(cookie.windowId);
       }
-      update({ connection: 'connected' });
+      update({ connection: WINDOW_CONNECTION.CONNECTED });
       startHeartbeat();
       for (const envelope of buffer.splice(0)) link.publish(envelope);
     } catch (error) {
-      update({ connection: 'disconnected' });
+      update({ connection: WINDOW_CONNECTION.DISCONNECTED });
       scheduleReconnect();
       throw error;
     }
@@ -235,14 +250,15 @@ export function createWindowClient(options: IWindowClientOptions = {}): IWindowC
         throw new HubScopeError();
       }
       dedupe.seen(envelope.metadata.messageId); // our own, if it comes back through the relay
-      if (store.view.getSnapshot().connection === 'connected') {
+      if (store.view.getSnapshot().connection === WINDOW_CONNECTION.CONNECTED) {
         link.publish(envelope);
       } else if (!closed) {
         buffer.push(envelope);
         if (buffer.length > bufferSize) buffer.shift();
       }
       const { windowId } = store.view.getSnapshot();
-      if (relay && windowId && hubState() !== 'shared') relay.publish(windowId, envelope);
+      if (relay && windowId && hubState() !== HUB_PARTITION.SHARED)
+        relay.publish(windowId, envelope);
     },
     onEnvelope(listener) {
       listeners.add(listener);
@@ -255,7 +271,7 @@ export function createWindowClient(options: IWindowClientOptions = {}): IWindowC
       stopRelay = undefined;
       stopRelayStatus = undefined;
       relay = next;
-      update({ relay: next ? 'disconnected' : 'none' });
+      update({ relay: next ? RELAY_STATUS.DISCONNECTED : RELAY_STATUS.NONE });
       const { windowId } = store.view.getSnapshot();
       if (windowId) attachRelay(windowId);
     },
@@ -267,7 +283,7 @@ export function createWindowClient(options: IWindowClientOptions = {}): IWindowC
       stopRelayStatus?.();
       link.close();
       buffer.length = 0;
-      update({ connection: 'closed' });
+      update({ connection: WINDOW_CONNECTION.CLOSED });
     },
   };
 }
