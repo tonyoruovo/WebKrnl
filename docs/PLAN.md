@@ -345,7 +345,7 @@ Items: CC-25, CC-31, CC-26, CC-19.
 - `@webkrnl/react`, `@webkrnl/svelte`, `@webkrnl/angular` (the Angular majors that Angular supports on the day the work starts).
 - The scaffolder gets `--server` and `--platform`. The command stays `npm init @webkrnl`.
 - The "bible" (CC-26). The documentation generator is not chosen yet: the owner wants a generator that is more robust than the current one, and a CI/CD pipeline that updates the site after CI is green.
-- The regrouping of the subsystems (CC-19, owner decision 2026-12-23): four umbrella packages that re-export their members (`@webkrnl/state`, `@webkrnl/security`, `@webkrnl/branding`, `@webkrnl/transport`). Global State becomes "Device".
+- The regrouping of the subsystems (CC-19, owner decision 2026-12-23): five umbrella packages that re-export their members (`@webkrnl/state`, `@webkrnl/security`, `@webkrnl/branding`, `@webkrnl/transport`, `@webkrnl/diagnostics`). Diagnostics has the Logger and Analytics. Global State becomes "Device".
 
 **Gate:** Each supported combination of the scaffolder builds, boots and passes its generated tests.
 
@@ -366,7 +366,7 @@ _Goal: a third party can check `core` and the major subsystems against written r
 
 Items: CC-35. The owner asked for it on 2026-12-23, "just before release of 1.0".
 
-- `docs/CONFORMANCE.md`: rules with ids, levels ("must" and "should", RFC 2119) and test procedures, for `core` and the major subsystems. The major subsystems are the four regrouped packages of CC-19 (owner decision, 2026-12-23).
+- `docs/CONFORMANCE.md`: rules with ids, levels ("must" and "should", RFC 2119) and test procedures, for `core` and the major subsystems. The major subsystems are the five regrouped packages of CC-19 (owner decision, 2026-12-23).
 - A catalogue of the design patterns that a conforming subsystem uses.
 - Suites that a third party can run, which report each rule id: one entry point in `core` and in each regrouped package (`@webkrnl/<group>/conformance`). A script checks that each rule has a test.
 

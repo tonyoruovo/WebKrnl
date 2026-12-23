@@ -15,12 +15,12 @@ An entry has a date, a title, and short paragraphs. State facts that you checked
 - The default probe URL of the templates stays. M17 is done with CC-15 alone: the owner made CC-17 (storage backends) a lower priority, so it left the milestone.
 - The type parameter keeps the name `TReadable`, and the list of other names is deleted (CC-16).
 - M18 can start: question Q3 changed (the project publishes a server handler), the package is `@webkrnl/server-core`, the application authenticates a connection with `authenticate(request)`, the bindings are `@webkrnl/server-node`, `server-workers`, `server-bun` and `server-deno`, and the boot cost gate is the 95th percentile of 30 runs.
-- M19: Angular follows the majors that Angular supports, the command stays `npm init @webkrnl`, and the subsystems regroup into four umbrella packages. Global State becomes "Device". The documentation generator is not chosen yet: the owner wants a more robust generator and a pipeline that updates the site after a green CI.
+- M19: Angular follows the majors that Angular supports, the command stays `npm init @webkrnl`, and the subsystems regroup into five umbrella packages: State, Security, Branding, Transport and Diagnostics. Global State becomes "Device". The documentation generator is not chosen yet: the owner wants a more robust generator and a pipeline that updates the site after a green CI.
 - M20: a CRDT is an optional feature. The reference application is in a separate repository and uses the AWS SDK for TypeScript.
-- M21: the major subsystems are the four regrouped packages, each with a `/conformance` entry point, and the levels are "must" and "should". M21 now waits for M19, not for CC-17.
+- M21: the major subsystems are the five regrouped packages, each with a `/conformance` entry point, and the levels are "must" and "should". M21 now waits for M19, not for CC-17.
 - Pending: WebTransport, WebRTC, the repository move, M12 and `Symbol.dispose`. The template mock does not fail on purpose (CC-10).
 
-**Open.** The owner asked if the Logger has a better group than Transport. Our answer is Transport: most of what the Logger keeps is the trail of the packets of the Queue and the Notification Center. A fifth group for diagnostics would fit better, if the owner wants one.
+**The Logger.** The owner asked if the Logger has a better group than Transport. Our answer was Transport, with a fifth group for diagnostics as a better fit. The owner chose the fifth group: Diagnostics, with the Logger and Analytics.
 
 ---
 

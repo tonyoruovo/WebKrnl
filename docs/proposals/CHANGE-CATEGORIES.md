@@ -572,10 +572,20 @@ The owner set the first priority: **the code on the remote compiles, with no err
 - **Constraints:** None from the owner.
 - **Depends on:** CC-14 (the repository move is the best moment for path changes). CC-14 is deferred, so this item waits for it, or the owner starts it without it.
 - **Owner answers (2026-12-23):**
-  - A group is an umbrella package that re-exports its members (option 3): `@webkrnl/state`, `@webkrnl/security`, `@webkrnl/branding` and `@webkrnl/transport`. The member packages stay.
+  - A group is an umbrella package that re-exports its members (option 3). The member packages stay.
   - Global State becomes "Device".
-  - The Logger: the owner asked if a better group exists among the others. Our answer: Transport is the best of the four. Most of what the Logger keeps is the trail of each packet that the Queue and the Notification Center move, joined by `traceId`, and it follows those two subsystems. Security is the second choice, for the redaction of secrets and the audit trail. State and Branding fit less. A fifth group for diagnostics (the Logger and Analytics) would fit better than any of the four, if the owner wants five groups.
-- **Open questions:** The owner confirms the group of the Logger (our answer: Transport). The rename to "Device" changes the package name, the unit id `global-state` and the names of the exports in 1.0: the work is in M19.
+  - The Logger: the owner asked if a better group exists among the others. Our answer: Transport is the best of the four, because most of what the Logger keeps is the trail of each packet that the Queue and the Notification Center move. A fifth group for diagnostics, with the Logger and Analytics, fits better than any of the four. The owner chose the fifth group, `Diagnostics`.
+  - The five groups:
+
+    | Group       | Umbrella package       | Members                                            |
+    | ----------- | ---------------------- | -------------------------------------------------- |
+    | State       | `@webkrnl/state`       | Settings, Device (Global State), Storage, Sync     |
+    | Security    | `@webkrnl/security`    | Auth, Crypto, Consent                              |
+    | Branding    | `@webkrnl/branding`    | Design System, Translation                         |
+    | Transport   | `@webkrnl/transport`   | Hub, Notification Center, Realtime, Queue, Network |
+    | Diagnostics | `@webkrnl/diagnostics` | Logger, Analytics                                  |
+
+- **Open questions:** None. The rename to "Device" changes the package name, the unit id `global-state` and the names of the exports in 1.0: the work is in M19.
 - **Files:** `docs/ARCHITECTURE.md` §13 and §14, `pnpm-workspace.yaml`, and every package if option 2 or 4 is chosen.
 
 ### CC-20: Measure the boot cost of each subsystem
@@ -864,7 +874,7 @@ The owner set the first priority: **the code on the remote compiles, with no err
 - **Constraints:** A rule that does not need a browser runs in Node. A rule that needs a browser says so. Follow the conventions of the skill.
 - **Depends on:** M16 (the kernel API is final for 1.0), CC-19 (the regrouped packages), CC-13 (CI runs the suites). The rules for storage backends that the caller supplies wait for CC-17, which has a lower priority.
 - **Owner answers (2026-12-23):**
-  - The major subsystems are the regrouped packages of CC-19: `@webkrnl/state`, `@webkrnl/security`, `@webkrnl/branding` and `@webkrnl/transport`, with `core`.
+  - The major subsystems are the regrouped packages of CC-19: `@webkrnl/state`, `@webkrnl/security`, `@webkrnl/branding`, `@webkrnl/transport` and `@webkrnl/diagnostics`, with `core`.
   - The suites ship as an entry point in each regrouped package (`@webkrnl/<group>/conformance`) and in `core`.
   - The levels are "must" and "should" in lower case, with the meaning of RFC 2119.
 - **Open questions:** None.
