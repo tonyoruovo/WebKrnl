@@ -556,6 +556,64 @@ importers:
         specifier: workspace:*
         version: link:../storage
 
+  packages/server-bun:
+    devDependencies:
+      '@webkrnl/core':
+        specifier: workspace:*
+        version: link:../core
+      '@webkrnl/server-core':
+        specifier: workspace:*
+        version: link:../server-core
+
+  packages/server-core:
+    devDependencies:
+      '@webkrnl/core':
+        specifier: workspace:*
+        version: link:../core
+      '@webkrnl/realtime':
+        specifier: workspace:*
+        version: link:../realtime
+
+  packages/server-deno:
+    devDependencies:
+      '@webkrnl/core':
+        specifier: workspace:*
+        version: link:../core
+      '@webkrnl/server-core':
+        specifier: workspace:*
+        version: link:../server-core
+
+  packages/server-node:
+    dependencies:
+      ws:
+        specifier: ^8.18.0
+        version: 8.22.0
+    devDependencies:
+      '@types/ws':
+        specifier: ^8.5.12
+        version: 8.18.2
+      '@webkrnl/core':
+        specifier: workspace:*
+        version: link:../core
+      '@webkrnl/realtime':
+        specifier: workspace:*
+        version: link:../realtime
+      '@webkrnl/server-core':
+        specifier: workspace:*
+        version: link:../server-core
+
+  packages/server-workers:
+    devDependencies:
+      '@webkrnl/core':
+        specifier: workspace:*
+        version: link:../core
+      '@webkrnl/realtime':
+        specifier: workspace:*
+        version: link:../realtime
+      '@webkrnl/server-core':
+        specifier: workspace:*
+        version: link:../server-core
+
   packages/settings:
     devDependencies:
       '@webkrnl/consent':
@@ -1119,6 +1177,9 @@ packages:
 
   '@types/unist@3.0.3':
     resolution: {integrity: sha512-ko/gIFJRv177XgZsZcBwnqJN5x/Gien8qNOn0D5bQU/zAzVf9Zt3BlcUiLqhV9y4ARk0GbT3tnUiPNgnTXzc/Q==}
+
+  '@types/ws@8.18.2':
+    resolution: {integrity: sha512-67MQl+fpWKVTT1NYdnmo3U4sc/xPo/zQBncVnI74qmQa0z/b+1g6iYqNmGCPbxO+zz2aklb08a0oHfegiVd0/w==}
 
   '@typescript-eslint/eslint-plugin@8.71.1':
     resolution: {integrity: sha512-nNlBf6HuotqMgZvSkWD5hNdemiBIxQ2NmrlgfcUIeZRs+BbakjscCQRq/Hb74EFVnFiSWWdL12JruqwBy3ERDw==}
@@ -2950,6 +3011,10 @@ snapshots:
       undici-types: 8.9.0
 
   '@types/unist@3.0.3': {}
+
+  '@types/ws@8.18.2':
+    dependencies:
+      '@types/node': 26.6.4
 
   '@typescript-eslint/eslint-plugin@8.71.1(@typescript-eslint/parser@8.71.1(@typescript/typescript6@6.0.2)(eslint@10.12.0(supports-color@8.1.1))(supports-color@8.1.1))(@typescript/typescript6@6.0.2)(eslint@10.12.0(supports-color@8.1.1))(supports-color@8.1.1)':
     dependencies:
