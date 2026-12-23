@@ -1276,3 +1276,41 @@ export interface ITimerOptions {
  * @public
  */
 export type TCircuitStatus = (typeof CIRCUIT_STATUSES)[number];
+
+/**
+ * @summary How a subsystem tries an operation again after a failure.
+ * @description
+ * One shape for the retries of every subsystem (CC-09 item 1.2): the
+ * refresh of Auth, the reconnection of the Hub and of Realtime, the requests
+ * of Network, the packets of the Queue and the runs of Sync. Each subsystem
+ * documents its own defaults. The wait before retry `n` comes from
+ * `computeBackoff` with `baseMs` and `strategy`.
+ * @example
+ * Example 1: Three retries, the first after 200 ms
+ * ```ts
+ * createNetwork({ retry: { retries: 3, baseMs: 200 } });
+ * ```
+ * @example
+ * Example 2: No limit, with a linear wait
+ * ```ts
+ * createRealtime({ url, retry: { retries: Infinity, strategy: 'linear' } });
+ * ```
+ * @public
+ */
+export interface IRetryOptions {
+  /**
+   * @summary The largest number of retries after the first try.
+   * @description `0` turns the retries off. `Infinity` sets no limit.
+   */
+  readonly retries?: number;
+  /**
+   * @summary The wait before the first retry, in milliseconds.
+   * @description The later waits grow from it, as `strategy` says.
+   */
+  readonly baseMs?: number;
+  /**
+   * @summary The formula that makes the waits grow.
+   * @description Every value of {@linkcode TBackoffStrategy}. Most subsystems use `exponential-jitter`.
+   */
+  readonly strategy?: TBackoffStrategy;
+}

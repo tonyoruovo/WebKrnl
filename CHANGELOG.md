@@ -19,6 +19,10 @@ The same history, with the reasons for each change, is in [`docs/devlog.md`](doc
 - Added (`@webkrnl/core`, CC-09 item 1.3): one status type for circuit breakers, `TCircuitStatus` (`'closed' | 'open' | 'half-open'`), and its validator `isCircuitStatus`.
 - **Breaking (`@webkrnl/network`, CC-09 item 1.3):** `TBreakerStatus` and `isBreakerStatus` are removed. `IBreakerState.state` is a `TCircuitStatus` of `@webkrnl/core`. The values did not change.
 - **Breaking (`@webkrnl/notification`, CC-09 item 1.3):** `TCircuitStatus` and `isCircuitStatus` moved to `@webkrnl/core`, and the values are now lower case: `'closed'`, `'open'` and `'half-open'` (they were `'CLOSED'`, `'OPEN'` and `'HALF_OPEN'`). Code that compares `ICircuitState.status` with the old strings must change.
+- Added (`@webkrnl/core`, CC-09 item 1.2): `IRetryOptions` (`retries`, `baseMs`, `strategy`), one shape for the retries of every subsystem.
+- Added (CC-09 item 1.2): a `retry` option in Auth (refresh), the Hub (reconnection of the Window client), Network (also for each request), the Queue, Realtime (reconnection) and Sync. The Hub and Sync now accept a limit (`retry.retries`). The default is still no limit.
+- Deprecated (CC-09 item 1.2): `refreshRetries` (Auth), `retryBaseMs` (Hub, Network, Realtime, Sync), `retries` (Network, and in a request), `maxRetries`, `retryBaseMs` and `retryStrategy` (Queue), and `maxAttempts` (Realtime). When both are set, the key of `retry` wins. A later release removes the old options.
+- Documented (CC-09 item 1.4): Network and Global State both keep an `online` field. Global State is the source. Network copies it while Global State runs and reads the browser without it. An application reads `online` from Global State.
 - Changed (`@webkrnl/logger`, CC-01): `sanitize` prints `[Function name]` for every function that has a name, also when the language took the name from the property key. `{ retry: () => {} }` now prints `[Function retry]`, not `[Function]`. A function with an empty name prints `[Function]`.
 
 ### Conventions across the packages (2026-12-17, CC-21)
