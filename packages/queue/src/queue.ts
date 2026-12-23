@@ -106,10 +106,28 @@ import type {
 } from './queue.types';
 
 /** @summary Statuses of a target that may still come to run: worth a retry. @internal */
-const RETRYABLE = new Set(['UNINITIALIZED', 'INITIALIZING', 'SUSPENDED', 'FAILED']);
+let retryableStatuses: ReadonlySet<string> | undefined;
+
+/**
+ * @summary Returns the statuses of a target that may still come to run: worth a retry.
+ * @description Created on first use, then kept (C-06).
+ * @returns {ReadonlySet<string>} The value.
+ */
+function retryableStatusSet(): ReadonlySet<string> {
+  return (retryableStatuses ??= new Set(['UNINITIALIZED', 'INITIALIZING', 'SUSPENDED', 'FAILED']));
+}
 
 /** @summary Statuses of a target that will never run again. @internal */
-const FINAL = new Set(['DESTROYING', 'DESTROYED']);
+let finalStatuses: ReadonlySet<string> | undefined;
+
+/**
+ * @summary Returns the statuses of a target that will never run again.
+ * @description Created on first use, then kept (C-06).
+ * @returns {ReadonlySet<string>} The value.
+ */
+function finalStatusSet(): ReadonlySet<string> {
+  return (finalStatuses ??= new Set(['DESTROYING', 'DESTROYED']));
+}
 
 /**
  * @summary Creates the Queue.
@@ -354,11 +372,11 @@ export function createQueue(options: IQueueOptions = {}): IQueue {
 
   function failed(item: IItem, error: unknown): void {
     const message = error instanceof Error ? error.message : String(error);
-    if (error instanceof UnitUnavailableError && RETRYABLE.has(error.status)) {
+    if (error instanceof UnitUnavailableError && retryableStatusSet().has(error.status)) {
       if (item.attempts <= maxRetries) return retry(item, message);
       return deadLetter(item, 'undeliverable', error);
     }
-    if (error instanceof UnitUnavailableError && FINAL.has(error.status)) {
+    if (error instanceof UnitUnavailableError && finalStatusSet().has(error.status)) {
       return deadLetter(item, 'undeliverable', error);
     }
     if (error instanceof PacketExpiredError) return deadLetter(item, 'expired', error);

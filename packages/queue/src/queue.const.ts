@@ -7,15 +7,15 @@
 import type { TImportance, TTaskPriority } from '@webkrnl/core';
 
 /** @summary Priority tiers, highest first. @internal */
-export const TIERS: readonly TImportance[] = ['CRITICAL', 'HIGH', 'MEDIUM', 'LOW'];
+export const TIERS: readonly TImportance[] = Object.freeze(['CRITICAL', 'HIGH', 'MEDIUM', 'LOW']);
 
 /** @summary Scheduler priority per tier (CRITICAL never goes through the scheduler). @internal */
-export const TASK_PRIORITY: Readonly<Record<TImportance, TTaskPriority>> = {
+export const TASK_PRIORITY: Readonly<Record<TImportance, TTaskPriority>> = Object.freeze({
   CRITICAL: 'user-blocking',
   HIGH: 'user-blocking',
   MEDIUM: 'user-visible',
   LOW: 'background',
-};
+});
 
 /**
  * @summary The id the Queue registers under.
