@@ -135,7 +135,8 @@ export function formatEntry(entry: ILogEntry): string {
 export function createLogger(
   options: ILoggerOptions = {},
 ): ISubsystemDefinition<ILoggerData, ILoggerControl> {
-  const now = options.now ?? Date.now;
+  // The `now` option wins. Otherwise `init` binds the clock of the kernel (CC-09).
+  let now: () => number = options.now ?? Date.now;
   const mirror = options.console ?? false;
   const entries = createRingBuffer<ILogEntry>(options.maxEntries ?? 1000);
   const traces = createRingBuffer<ITraceRecord>(options.maxTraces ?? 200);
@@ -186,6 +187,7 @@ export function createLogger(
       version: 1,
     },
     init(ctx) {
+      now = options.now ?? (() => ctx.now());
       const record = (kind: ITraceRecord['kind'], packet: IObservedPacket) => {
         traces.push({
           kind,

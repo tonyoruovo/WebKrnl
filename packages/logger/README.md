@@ -107,7 +107,7 @@ commands.resetLevel('sync');
 | `console`      | `false`                                  | Mirror entries at or above this level to the console.  |
 | `sanitize`     | default patterns, depth 6                | Extra sensitive patterns, or a different depth.        |
 | `sessionId`    | `crypto.randomUUID()`                    | Identifies this run in every entry.                    |
-| `now`          | `Date.now`                               | Clock.                                                 |
+| `now`          | the kernel clock (`ctx.now()`)           | Clock. Deprecated: give `now` to the kernel (CC-09).   |
 
 ## Testing
 

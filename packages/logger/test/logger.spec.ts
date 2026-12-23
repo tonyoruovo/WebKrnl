@@ -6,7 +6,11 @@ import {
   type IStatePersistence,
   type ISubsystemDefinition,
 } from '@webkrnl/core';
-import { createMemoryPersistence, createTestPlatform } from '@webkrnl/core/testing';
+import {
+  createMemoryPersistence,
+  createTestClock,
+  createTestPlatform,
+} from '@webkrnl/core/testing';
 import { createNotificationCenter } from '@webkrnl/notification';
 import { createQueue } from '@webkrnl/queue';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -112,6 +116,16 @@ describe('log', () => {
       entries: 2,
       sessionId: 's1',
     });
+  });
+
+  it('stamps entries with the clock of the kernel when the now option is not set (CC-09)', async () => {
+    const clock = createTestClock(5_000);
+    const platform = createTestPlatform([createLogger({ sessionId: 's1' })], { clock });
+    await platform.start();
+    const logger = platform.unit<ILoggerControl>(LOGGER_ID).control!;
+    expect(logger.commands.log('WARN', 'first')?.timestamp).toBe(5_000);
+    clock.advance(250);
+    expect(logger.commands.log('WARN', 'second')?.timestamp).toBe(5_250);
   });
 
   it('keeps the newest entries and counts the dropped ones', async () => {
