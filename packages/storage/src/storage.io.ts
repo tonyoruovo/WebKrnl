@@ -1,6 +1,6 @@
 /**
  * @fileoverview
- * @summary The I/O of `@webkrnl/storage`: the coordinator workers, the change channel, timers, Web Locks, the browser stores and the quota estimate.
+ * @summary The I/O of `@webkrnl/storage`: the coordinator workers, the change channel, Web Locks, the browser stores and the quota estimate.
  * @description Every effect outside the process is in this file (conventions, C-09).
  * A function that starts something returns the function that stops it.
  * Each backend has its own I/O file (`backends/<kind>/<kind>.io.ts`).
@@ -61,19 +61,6 @@ export function openChangeChannel<T>(
     post: (message) => channel.postMessage(message),
     close: () => channel.close(),
   };
-}
-
-/**
- * @summary Calls a function at a fixed interval. A Node timer does not keep the process alive.
- * @param {number} ms The interval, in milliseconds.
- * @param {() => void} tick The function.
- * @returns {() => void} Stops the interval.
- * @internal
- */
-export function every(ms: number, tick: () => void): () => void {
-  const timer = setInterval(tick, ms);
-  (timer as { unref?: () => void }).unref?.();
-  return () => clearInterval(timer);
 }
 
 /**

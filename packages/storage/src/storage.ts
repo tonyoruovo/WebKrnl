@@ -32,6 +32,7 @@ import {
   type ISubsystemDefinition,
   type IProcessorDef,
   type IUnitContext,
+  every,
 } from '@webkrnl/core';
 import { CRYPTO_ID, CRYPTO_KEYS_CHANGED, type ICryptoControl } from '@webkrnl/crypto';
 
@@ -46,7 +47,6 @@ import {
 } from './storage.const';
 import { KeyMismatchError } from './storage.error';
 import {
-  every,
   openChangeChannel,
   pageHostname,
   startDedicatedCoordinator,
@@ -238,6 +238,7 @@ export function createStorage(
         stopQuota = every(
           quota.intervalMs ?? 60_000,
           () => void check().catch((error: unknown) => ctx.report(error)),
+          { unref: true },
         );
         check().catch((error: unknown) => ctx.report(error));
       }
