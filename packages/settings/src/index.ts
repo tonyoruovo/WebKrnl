@@ -50,4 +50,10 @@ export type {
   TSettingKind,
 } from './settings.types';
 export { SettingValueError } from './settings.error';
-export { isBandwidthMode, isSettingKind } from './settings.schema';
+export {
+  isBandwidthMode,
+  isSettingKind,
+  isSettingRecord,
+  assertSettingRecord,
+} from './settings.schema';
+export { createSettingRecord } from './settings.utils';

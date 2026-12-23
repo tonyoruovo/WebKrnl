@@ -3,10 +3,10 @@
  * @summary The validators of `@webkrnl/settings`.
  * @author MathAid
  */
-import { isOneOf } from '@webkrnl/core';
+import { isOneOf, ValidationError, isPOJO } from '@webkrnl/core';
 
 import { BANDWIDTH_MODES, SETTING_KINDS } from './settings.const';
-import type { TBandwidthMode, TSettingKind } from './settings.types';
+import type { TBandwidthMode, TSettingKind, ISettingRecord } from './settings.types';
 
 /**
  * @summary Tells if a value is a BCP 47 locale tag.
@@ -65,4 +65,54 @@ export function isBandwidthMode(value: unknown): value is TBandwidthMode {
  */
 export function isSettingKind(value: unknown): value is TSettingKind {
   return isOneOf(SETTING_KINDS, value);
+}
+
+/**
+ * @summary Tells whether a value is an {@linkcode ISettingRecord}.
+ * @description Settings saves each value with its time in Storage and syncs it to the other tabs. Check a value that comes from outside the program before you use it.
+ * @example
+ * Example 1: A valid value
+ * ```ts
+ * isSettingRecord(createSettingRecord({ key: 'theme', value: 'dark', timestamp: 1 })); // true
+ * ```
+ * @example
+ * Example 2: A damaged value
+ * ```ts
+ * isSettingRecord({ key: 'theme', value: 'dark' }); // false
+ * ```
+ * @param {unknown} value The value to test.
+ * @returns {boolean} `true` when `value` is a valid {@linkcode ISettingRecord}.
+ * @public
+ */
+export function isSettingRecord(value: unknown): value is ISettingRecord {
+  return (
+    isPOJO(value) &&
+    typeof value.key === 'string' &&
+    value.key.length > 0 &&
+    'value' in value &&
+    typeof value.timestamp === 'number' &&
+    Number.isFinite(value.timestamp) &&
+    value.timestamp >= 0
+  );
+}
+
+/**
+ * @summary Throws when a value is not an {@linkcode ISettingRecord}.
+ * @example
+ * Example 1: Checking a value that comes from outside
+ * ```ts
+ * assertSettingRecord(value); // value is now typed as ISettingRecord
+ * ```
+ * @example
+ * Example 2: A damaged value
+ * ```ts
+ * assertSettingRecord({ key: 'theme', value: 'dark' }); // throws ValidationError
+ * ```
+ * @param {unknown} value The value to check.
+ * @returns {void} Nothing. After the call, TypeScript treats `value` as an {@linkcode ISettingRecord}.
+ * @throws {ValidationError} When `value` is not a valid {@linkcode ISettingRecord}.
+ * @public
+ */
+export function assertSettingRecord(value: unknown): asserts value is ISettingRecord {
+  if (!isSettingRecord(value)) throw new ValidationError('ISettingRecord');
 }
