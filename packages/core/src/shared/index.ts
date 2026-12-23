@@ -1,4 +1,5 @@
 export * from './kernel';
+export { after, every, sleep } from './io';
 export {
   equalsAllProps,
   hasExtraneousFields,

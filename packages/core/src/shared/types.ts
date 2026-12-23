@@ -1241,3 +1241,20 @@ export type TResolveInstance<T> = [T] extends [TConstructor<unknown, unknown[]>]
 export type TPromiseOutcome<TResult, TErrors extends unknown[] = []> = Promise<
   readonly [undefined, TResult] | readonly [TResolveInstance<TItemOf<TErrors>>]
 >;
+
+/**
+ * @summary Options of the timer helpers `after` and `every`.
+ * @example
+ * A background timer
+ * ```ts
+ * const options: ITimerOptions = { unref: true };
+ * ```
+ * @public
+ */
+export interface ITimerOptions {
+  /**
+   * @summary When `true`, the timer does not keep a Node process alive.
+   * @description Browsers have no such concept and ignore it. The default is `false`.
+   */
+  readonly unref?: boolean;
+}

@@ -3,32 +3,117 @@
  * @summary The I/O of `@webkrnl/core` that more than one module uses: timers, microtasks and the browser history.
  * @description Every effect outside the process is in an I/O file (conventions, C-09).
  * A function that starts something returns the function that stops it.
- * The functions are internal: the package barrel does not export them.
+ * `after`, `every` and `sleep` are public. The barrel of the package exports them. The other
+ * functions are internal.
  * @author MathAid
  */
 
+import type { ITimerOptions } from './types';
+
 /**
  * @summary Calls a function once after a delay.
+ * @description
+ * Returns a cleanup function that cancels the call (C-09). With
+ * `{ unref: true }`, the timer does not keep a Node process alive. Browsers
+ * ignore that option.
+ * @example
+ * Example 1: A time-out that the caller can cancel
+ * ```ts
+ * const cancel = after(5_000, () => controller.abort());
+ * await request;
+ * cancel();
+ * ```
+ * @example
+ * Example 2: A background timer that does not keep a Node test alive
+ * ```ts
+ * const cancel = after(60_000, refresh, { unref: true });
+ * ```
  * @param {number} ms The delay, in milliseconds.
  * @param {() => void} run The function.
+ * @param {ITimerOptions} [options] `unref`: the timer does not keep a Node process alive.
  * @returns {() => void} Cancels the call.
- * @internal
+ * @public
  */
-export function after(ms: number, run: () => void): () => void {
+export function after(ms: number, run: () => void, options: ITimerOptions = {}): () => void {
   const timer = setTimeout(run, ms);
+  if (options.unref) unrefTimer(timer);
   return () => clearTimeout(timer);
 }
 
 /**
  * @summary Calls a function at a fixed interval.
+ * @description
+ * Returns a cleanup function that stops the interval (C-09). With
+ * `{ unref: true }`, the interval does not keep a Node process alive.
+ * Browsers ignore that option.
+ * @example
+ * Example 1: A poll that stops with the unit
+ * ```ts
+ * init: (ctx) => every(30_000, () => void poll()),
+ * ```
+ * @example
+ * Example 2: A sweep that does not keep a Node test alive
+ * ```ts
+ * const stop = every(10_000, sweep, { unref: true });
+ * ```
  * @param {number} ms The interval, in milliseconds.
  * @param {() => void} tick The function.
+ * @param {ITimerOptions} [options] `unref`: the interval does not keep a Node process alive.
  * @returns {() => void} Stops the interval.
- * @internal
+ * @public
  */
-export function every(ms: number, tick: () => void): () => void {
+export function every(ms: number, tick: () => void, options: ITimerOptions = {}): () => void {
   const timer = setInterval(tick, ms);
+  if (options.unref) unrefTimer(timer);
   return () => clearInterval(timer);
+}
+
+/**
+ * @summary Waits for a delay.
+ * @description
+ * Resolves after `ms` milliseconds. With a `signal`, it rejects with the
+ * reason of the signal when the signal aborts first, and it clears its timer.
+ * @example
+ * Example 1: A pause between two tries
+ * ```ts
+ * await sleep(1_000);
+ * ```
+ * @example
+ * Example 2: A pause that stops with a request
+ * ```ts
+ * await sleep(backoffMs, controller.signal);
+ * ```
+ * @param {number} ms The delay, in milliseconds.
+ * @param {AbortSignal} [signal] Stops the wait early.
+ * @returns {Promise<void>} Resolves after the delay.
+ * @throws {unknown} The reason of `signal` (the promise rejects with it) when the signal aborts before the delay ends.
+ * @public
+ */
+export function sleep(ms: number, signal?: AbortSignal): Promise<void> {
+  return new Promise((resolve, reject) => {
+    if (signal?.aborted) {
+      reject(signal.reason);
+      return;
+    }
+    const onAbort = () => {
+      clearTimeout(timer);
+      reject(signal?.reason);
+    };
+    const timer = setTimeout(() => {
+      signal?.removeEventListener('abort', onAbort);
+      resolve();
+    }, ms);
+    signal?.addEventListener('abort', onAbort, { once: true });
+  });
+}
+
+/**
+ * @summary Lets a Node process exit while the timer waits. Browsers have no `unref`.
+ * @param {unknown} timer The value that `setTimeout` or `setInterval` returned.
+ * @returns {void}
+ */
+function unrefTimer(timer: unknown): void {
+  (timer as { unref?: () => void }).unref?.();
 }
 
 /**
