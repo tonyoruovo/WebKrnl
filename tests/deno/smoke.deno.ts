@@ -18,10 +18,19 @@
  * @author MathAid
  */
 import assert from 'node:assert/strict';
+import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
 import { test } from 'node:test';
 
-import { decodeWire, defineSubsystem, encodeWire, isLogLevel } from '@webkrnl/core';
+import { Kernel, decodeWire, defineSubsystem, encodeWire, isLogLevel } from '@webkrnl/core';
 import { createTestClock, createTestPlatform } from '@webkrnl/core/testing';
+import {
+  createGlobalState,
+  createReachabilityProbe,
+  createStaticEnvironment,
+  type IGlobalStateControl,
+  type IReachabilityControl,
+} from '@webkrnl/global-state';
 import { sanitize } from '@webkrnl/logger';
 
 test('the kernel boots a subsystem and runs its commands', async () => {
@@ -84,4 +93,38 @@ test('the logger redacts secrets and never prints a function body', () => {
   }
   const result = sanitize({ token: 't', onError: retry });
   assert.deepEqual(result, { token: '[REDACTED]', onError: '[Function retry]' });
+});
+
+test('the reachability probe sends a request that the fetch of Deno accepts (CC-15)', async () => {
+  // The probe refuses a local host, so its fetch sends the same request to a local server.
+  const server = createServer((_request, response) => response.writeHead(404).end('no'));
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', () => resolve()));
+  const local = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+  const environment = createStaticEnvironment();
+  const kernel = new Kernel([
+    createGlobalState({
+      environment,
+      tabIdentity: false,
+      tabCount: false,
+      features: [
+        createReachabilityProbe({
+          url: 'https://health.example.test/health',
+          environment,
+          fetch: (url, init) => fetch(url.replace('https://health.example.test', local), init),
+        }),
+      ],
+    }),
+  ]);
+  await kernel.start();
+  const probe = kernel.unit<IReachabilityControl>('global-state/reachability').control!;
+  const state = () =>
+    kernel.unit<IGlobalStateControl>('global-state').control!.views.state.getSnapshot();
+  assert.equal(await probe.commands.check(), true); // a 404 counts as reached
+  assert.equal(state().online, true);
+
+  server.closeAllConnections();
+  await new Promise<void>((resolve) => server.close(() => resolve()));
+  assert.equal(await probe.commands.check(), false);
+  assert.equal(state().online, false);
+  await kernel.stop();
 });
