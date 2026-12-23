@@ -22,7 +22,7 @@ The keys are **non-extractable** `CryptoKey` objects: the platform can use them 
 }
 ```
 
-The package starts its worker with `new SharedWorker(new URL('./crypto.worker.ts', import.meta.url), { type: 'module' })`. Vite, webpack 5 and Rollup find the worker file from this expression. No configuration is necessary.
+The package starts its worker with `new SharedWorker(new URL('./processor/processor.worker.ts', import.meta.url), { type: 'module' })`. Vite, webpack 5 and Rollup find the worker file from this expression. No configuration is necessary.
 
 ## Entry points
 

@@ -27,7 +27,7 @@ Design: [ARCHITECTURE §21.2](../../docs/ARCHITECTURE.md#212-translation) and th
 }
 ```
 
-The package starts its worker with `new Worker(new URL('./compile.worker.ts', import.meta.url), { type: 'module' })`. Vite, webpack 5 and Rollup find the worker file from this expression.
+The package starts its worker with `new Worker(new URL('./compile/compile.worker.ts', import.meta.url), { type: 'module' })`. Vite, webpack 5 and Rollup find the worker file from this expression.
 
 ## Entry points
 
