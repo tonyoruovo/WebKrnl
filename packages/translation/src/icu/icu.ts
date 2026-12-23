@@ -27,14 +27,14 @@
  * @author MathAid
  */
 
-import { ICU_SYNTAX, ICU_ARGUMENT_TYPE, NUMBER_STYLE } from './translation.const';
-import { MessageSyntaxError } from './translation.error';
+import { ICU_SYNTAX, ICU_ARGUMENT_TYPE, NUMBER_STYLE } from '../translation.const';
+import { MessageSyntaxError } from '../translation.error';
 import type {
   TMessageNode,
   TCompiledMessage,
   IFormatContext,
   TDateNodeType,
-} from './translation.types';
+} from '../translation.types';
 
 const WHITESPACE = /\s/;
 

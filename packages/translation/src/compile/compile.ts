@@ -25,8 +25,8 @@
 
 import { defineProcessor, type IProcessorModule } from '@webkrnl/core';
 
-import { parseMessage } from './icu';
-import type { ICompileRequest, ICompileResult, TCompiledMessage } from './translation.types';
+import { parseMessage } from '../icu/icu';
+import type { ICompileRequest, ICompileResult, TCompiledMessage } from '../translation.types';
 
 /**
  * @summary Parses the messages of a catalog.

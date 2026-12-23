@@ -53,5 +53,5 @@ export function wait(ms: number): { done: Promise<void>; cancel: () => void } {
  * @internal
  */
 export function startCompileWorker(): Worker {
-  return new Worker(new URL('./compile.worker.ts', import.meta.url), { type: 'module' });
+  return new Worker(new URL('./compile/compile.worker.ts', import.meta.url), { type: 'module' });
 }

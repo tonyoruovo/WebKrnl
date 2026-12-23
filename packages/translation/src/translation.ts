@@ -34,9 +34,9 @@
 import { defineSubsystem, type ISubsystemDefinition, type IProcessorDef } from '@webkrnl/core';
 import { DEPENDENCY_KIND, IMPORTANCE, SCOPE, HOST_KIND, SUBSYSTEM_KIND } from '@webkrnl/core';
 
-import { createCompileProcessor } from './compile';
-import { createFormatContext, formatMessage } from './icu';
-import { canonicalLocale, resolveLocaleChain, textDirection } from './locale';
+import { createCompileProcessor } from './compile/compile';
+import { createFormatContext, formatMessage } from './icu/icu';
+import { canonicalLocale, resolveLocaleChain, textDirection } from './locale/locale';
 import {
   TRANSLATION_ID,
   LOCALE_CHANGED,

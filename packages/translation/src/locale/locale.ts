@@ -24,7 +24,7 @@
  */
 import type { TTextDirection } from '@webkrnl/core';
 
-import { SUBTAG_SEPARATOR } from './translation.const';
+import { SUBTAG_SEPARATOR } from '../translation.const';
 
 /** Languages that are written right to left, when `Intl.Locale` cannot say. */
 let rtlLanguages: ReadonlySet<string> | undefined;
