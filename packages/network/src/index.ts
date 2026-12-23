@@ -63,4 +63,12 @@ export type {
   IRequestConfig,
   TResponseType,
 } from './network.types';
-export { isHttpMethod, isCacheStrategy, isResponseType, isRetryableStatus } from './network.schema';
+export {
+  isHttpMethod,
+  isCacheStrategy,
+  isResponseType,
+  isRetryableStatus,
+  isCacheEntry,
+  assertCacheEntry,
+} from './network.schema';
+export { createCacheEntry } from './network.utils';

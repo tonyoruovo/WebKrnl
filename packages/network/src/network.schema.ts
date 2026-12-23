@@ -3,7 +3,7 @@
  * @summary The validators of `@webkrnl/network`.
  * @author MathAid
  */
-import { isOneOf } from '@webkrnl/core';
+import { isOneOf, ValidationError, isPOJO } from '@webkrnl/core';
 
 import {
   HTTP_METHODS,
@@ -11,7 +11,7 @@ import {
   RESPONSE_TYPES,
   RETRYABLE_STATUSES,
 } from './network.const';
-import type { THttpMethod, TCacheStrategy, TResponseType } from './network.types';
+import type { THttpMethod, TCacheStrategy, TResponseType, ICacheEntry } from './network.types';
 
 /** @internal */
 export function isRawBody(body: unknown): body is BodyInit {
@@ -113,4 +113,60 @@ export function isResponseType(value: unknown): value is TResponseType {
  */
 export function isRetryableStatus(status: unknown): boolean {
   return isOneOf(RETRYABLE_STATUSES, status);
+}
+
+/**
+ * @summary Tells whether a value is an {@linkcode ICacheEntry}.
+ * @description Network keeps cached responses in Storage and reads them back offline. Check a value that comes from outside the program before you use it.
+ * @example
+ * Example 1: A valid value
+ * ```ts
+ * isCacheEntry(createCacheEntry({ status: 200, data: { ok: true }, storedAt: 1, expiresAt: 2 })); // true
+ * ```
+ * @example
+ * Example 2: A damaged value
+ * ```ts
+ * isCacheEntry({ status: '200', data: null, storedAt: 1, expiresAt: 2 }); // false
+ * ```
+ * @param {unknown} value The value to test.
+ * @returns {boolean} `true` when `value` is a valid {@linkcode ICacheEntry}.
+ * @public
+ */
+export function isCacheEntry(value: unknown): value is ICacheEntry {
+  return (
+    isPOJO(value) &&
+    Number.isInteger(value.status) &&
+    (value.status as number) >= 0 &&
+    isPOJO(value.headers) &&
+    Object.values(value.headers).every((item) => typeof item === 'string') &&
+    'data' in value &&
+    (value.etag === null || typeof value.etag === 'string') &&
+    typeof value.storedAt === 'number' &&
+    Number.isFinite(value.storedAt) &&
+    value.storedAt >= 0 &&
+    typeof value.expiresAt === 'number' &&
+    Number.isFinite(value.expiresAt) &&
+    value.expiresAt >= 0
+  );
+}
+
+/**
+ * @summary Throws when a value is not an {@linkcode ICacheEntry}.
+ * @example
+ * Example 1: Checking a value that comes from outside
+ * ```ts
+ * assertCacheEntry(value); // value is now typed as ICacheEntry
+ * ```
+ * @example
+ * Example 2: A damaged value
+ * ```ts
+ * assertCacheEntry({ status: '200', data: null, storedAt: 1, expiresAt: 2 }); // throws ValidationError
+ * ```
+ * @param {unknown} value The value to check.
+ * @returns {void} Nothing. After the call, TypeScript treats `value` as an {@linkcode ICacheEntry}.
+ * @throws {ValidationError} When `value` is not a valid {@linkcode ICacheEntry}.
+ * @public
+ */
+export function assertCacheEntry(value: unknown): asserts value is ICacheEntry {
+  if (!isCacheEntry(value)) throw new ValidationError('ICacheEntry');
 }
