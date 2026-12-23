@@ -22,6 +22,7 @@
  *
  * @author MathAid
  */
+import { SUBTAG_SEPARATOR } from './translation.const';
 import type { TTextDirection } from './translation.types';
 
 /** Languages that are written right to left, when `Intl.Locale` cannot say. */
@@ -87,9 +88,9 @@ export function canonicalLocale(tag: string | null | undefined): string | null {
  * @internal
  */
 function lineage(locale: string): string[] {
-  const parts = locale.split('-');
+  const parts = locale.split(SUBTAG_SEPARATOR);
   const out: string[] = [];
-  for (let n = parts.length; n > 0; n--) out.push(parts.slice(0, n).join('-'));
+  for (let n = parts.length; n > 0; n--) out.push(parts.slice(0, n).join(SUBTAG_SEPARATOR));
   return out;
 }
 
@@ -136,8 +137,9 @@ export function resolveLocaleChain(
     if (!locale) continue;
     chosen = lineage(locale).find((candidate) => known.has(candidate)) ?? null;
     if (!chosen) {
-      const language = locale.split('-')[0]!;
-      chosen = [...known].find((candidate) => candidate.split('-')[0] === language) ?? null;
+      const language = locale.split(SUBTAG_SEPARATOR)[0]!;
+      chosen =
+        [...known].find((candidate) => candidate.split(SUBTAG_SEPARATOR)[0] === language) ?? null;
     }
     if (chosen) break;
   }
@@ -183,5 +185,5 @@ export function textDirection(locale: string): TTextDirection {
   } catch {
     // Not a valid tag: use the list.
   }
-  return rtlLanguageSet().has(locale.split('-')[0]!.toLowerCase()) ? 'rtl' : 'ltr';
+  return rtlLanguageSet().has(locale.split(SUBTAG_SEPARATOR)[0]!.toLowerCase()) ? 'rtl' : 'ltr';
 }

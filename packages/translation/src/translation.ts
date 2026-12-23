@@ -32,6 +32,7 @@
  */
 
 import { defineSubsystem, type ISubsystemDefinition, type IProcessorDef } from '@webkrnl/core';
+import { DEPENDENCY_KIND, IMPORTANCE, SCOPE, HOST_KIND, SUBSYSTEM_KIND } from '@webkrnl/core';
 
 import { createCompileProcessor } from './compile';
 import { createFormatContext, formatMessage } from './icu';
@@ -45,6 +46,8 @@ import {
   STORAGE_ID,
   NETWORK_ID,
   COMPILE_PROCESSOR_ID,
+  NUMBER_STYLE,
+  LOCALE_SETTING,
 } from './translation.const';
 import {
   MissingTranslationError,
@@ -125,7 +128,7 @@ export function createTranslation(
   const compile: IProcessorDef<ICompileRequest, ICompileResult> = {
     id: COMPILE_PROCESSOR_ID,
     job: 'scheduler',
-    hosts: options.hosts ?? ['dedicated', 'virtual'],
+    hosts: options.hosts ?? [HOST_KIND.DEDICATED, HOST_KIND.VIRTUAL],
     load: async () => createCompileProcessor(),
     dedicated: startCompileWorker,
   };
@@ -146,12 +149,12 @@ export function createTranslation(
 
   return defineSubsystem({
     id: TRANSLATION_ID,
-    scope: 'tab',
-    kind: 'featurized',
+    scope: SCOPE.TAB,
+    kind: SUBSYSTEM_KIND.FEATURIZED,
     requires: [
-      { target: SETTINGS_ID, kind: 'optional' },
-      { target: STORAGE_ID, kind: 'optional' },
-      { target: NETWORK_ID, kind: 'optional' },
+      { target: SETTINGS_ID, kind: DEPENDENCY_KIND.OPTIONAL },
+      { target: STORAGE_ID, kind: DEPENDENCY_KIND.OPTIONAL },
+      { target: NETWORK_ID, kind: DEPENDENCY_KIND.OPTIONAL },
     ],
     processors: [compile],
     state: {
@@ -198,8 +201,8 @@ export function createTranslation(
       const settings = () => ctx.dependency<ISettingsLike>(SETTINGS_ID);
       const preferred = (): (string | null | undefined)[] => {
         const fromSettings = settings();
-        const chosen = fromSettings?.commands.keys().includes('locale')
-          ? (fromSettings.commands.get('locale') as string | null)
+        const chosen = fromSettings?.commands.keys().includes(LOCALE_SETTING)
+          ? (fromSettings.commands.get(LOCALE_SETTING) as string | null)
           : override;
         return [chosen, ...languages()];
       };
@@ -266,7 +269,7 @@ export function createTranslation(
             responseType: 'json',
             allowErrorStatus: true,
             background: true,
-            importance: 'LOW',
+            importance: IMPORTANCE.LOW,
           });
           status = response.status;
           data = response.data;
@@ -365,7 +368,7 @@ export function createTranslation(
               direction,
             };
             ctx.port
-              .send({ eventId: LOCALE_CHANGED, payload: change, importance: 'HIGH' })
+              .send({ eventId: LOCALE_CHANGED, payload: change, importance: IMPORTANCE.HIGH })
               .catch((error: unknown) => ctx.report(error));
           }
         }
@@ -396,7 +399,7 @@ export function createTranslation(
           ctx.state.update((s) => void (s.missing = missing.size));
           const payload: IMissingKey = { key, locale };
           ctx.port
-            .send({ eventId: MISSING_KEY, payload, importance: 'LOW' })
+            .send({ eventId: MISSING_KEY, payload, importance: IMPORTANCE.LOW })
             .catch((error: unknown) => ctx.report(error));
         },
         context(locale) {
@@ -410,9 +413,9 @@ export function createTranslation(
             throw new LocaleTagError(locale);
           }
           const fromSettings = settings();
-          if (fromSettings?.commands.keys().includes('locale')) {
+          if (fromSettings?.commands.keys().includes(LOCALE_SETTING)) {
             await fromSettings.commands.set(
-              'locale',
+              LOCALE_SETTING,
               locale === null ? null : canonicalLocale(locale),
             );
           } else {
@@ -467,7 +470,9 @@ export function createTranslation(
         stopValues?.();
         stopValues = undefined;
         if (typeof next?.views?.values?.subscribe === 'function') {
-          let last = next.commands.keys().includes('locale') ? next.commands.get('locale') : null;
+          let last = next.commands.keys().includes(LOCALE_SETTING)
+            ? next.commands.get(LOCALE_SETTING)
+            : null;
           stopValues = next.views.values.subscribe(() => {
             const value = next.views.values.getSnapshot().locale;
             if (value === last) return;
@@ -532,7 +537,7 @@ export function createTranslation(
             context().number(o).format(value),
           formatCurrency: (value: number, code = currency, display: TCurrencyDisplay = 'symbol') =>
             context()
-              .number({ style: 'currency', currency: code, currencyDisplay: display })
+              .number({ style: NUMBER_STYLE.CURRENCY, currency: code, currencyDisplay: display })
               .format(value),
           formatDate: (
             value: Date | number | string,

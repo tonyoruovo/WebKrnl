@@ -27,6 +27,7 @@
  * @author MathAid
  */
 
+import { ICU_SYNTAX, ICU_ARGUMENT_TYPE, NUMBER_STYLE } from './translation.const';
 import { MessageSyntaxError } from './translation.error';
 import type {
   TMessageNode,
@@ -62,35 +63,40 @@ class Parser {
     const { source } = this;
     while (this.at < source.length) {
       const char = source[this.at]!;
-      if (char === '{') {
+      if (char === ICU_SYNTAX.OPEN) {
         flush();
         nodes.push(this.argument(depth, inPlural));
         continue;
       }
-      if (char === '}') {
+      if (char === ICU_SYNTAX.CLOSE) {
         if (depth > 0) break;
         throw new MessageSyntaxError('Unmatched "}"', this.at);
       }
-      if (char === '#' && inPlural) {
+      if (char === ICU_SYNTAX.POUND && inPlural) {
         flush();
         nodes.push({ type: 'pound' });
         this.at++;
         continue;
       }
-      if (char === "'") {
+      if (char === ICU_SYNTAX.QUOTE) {
         const next = source[this.at + 1];
-        if (next === "'") {
-          text += "'";
+        if (next === ICU_SYNTAX.QUOTE) {
+          text += ICU_SYNTAX.QUOTE;
           this.at += 2;
           continue;
         }
-        if (next === '{' || next === '}' || next === '|' || (inPlural && next === '#')) {
+        if (
+          next === ICU_SYNTAX.OPEN ||
+          next === ICU_SYNTAX.CLOSE ||
+          next === ICU_SYNTAX.PIPE ||
+          (inPlural && next === ICU_SYNTAX.POUND)
+        ) {
           // A quoted literal: up to the next lone apostrophe.
           this.at++;
           while (this.at < source.length) {
-            if (source[this.at] === "'") {
-              if (source[this.at + 1] === "'") {
-                text += "'";
+            if (source[this.at] === ICU_SYNTAX.QUOTE) {
+              if (source[this.at + 1] === ICU_SYNTAX.QUOTE) {
+                text += ICU_SYNTAX.QUOTE;
                 this.at += 2;
                 continue;
               }
@@ -138,30 +144,38 @@ class Parser {
     const name = this.word('an argument name');
     this.spaces();
     if (this.at >= this.source.length) throw new MessageSyntaxError('Missing "}"', this.at);
-    if (this.source[this.at] === '}') {
+    if (this.source[this.at] === ICU_SYNTAX.CLOSE) {
       this.at++;
       return { type: 'argument', name };
     }
     this.expect(',');
     const typeAt = this.at;
     const type = this.word('an argument type');
-    if (type === 'number' || type === 'date' || type === 'time') {
+    if (
+      type === ICU_ARGUMENT_TYPE.NUMBER ||
+      type === ICU_ARGUMENT_TYPE.DATE ||
+      type === ICU_ARGUMENT_TYPE.TIME
+    ) {
       this.spaces();
       let style: string | undefined;
       if (this.source[this.at] === ',') {
         this.at++;
-        const end = this.source.indexOf('}', this.at);
+        const end = this.source.indexOf(ICU_SYNTAX.CLOSE, this.at);
         if (end < 0) throw new MessageSyntaxError('Missing "}"', this.source.length);
         style = this.source.slice(this.at, end).trim();
         this.at = end;
       }
-      this.expect('}');
+      this.expect(ICU_SYNTAX.CLOSE);
       return style ? { type, name, style } : { type, name };
     }
-    if (type === 'plural' || type === 'selectordinal' || type === 'select') {
+    if (
+      type === ICU_ARGUMENT_TYPE.PLURAL ||
+      type === ICU_ARGUMENT_TYPE.SELECTORDINAL ||
+      type === ICU_ARGUMENT_TYPE.SELECT
+    ) {
       this.expect(',');
       let offset = 0;
-      const plural = type !== 'select';
+      const plural = type !== ICU_ARGUMENT_TYPE.SELECT;
       this.spaces();
       if (plural && this.source.startsWith('offset:', this.at)) {
         this.at += 'offset:'.length;
@@ -174,7 +188,7 @@ class Parser {
       const options: Record<string, TCompiledMessage> = {};
       for (;;) {
         this.spaces();
-        if (this.source[this.at] === '}') break;
+        if (this.source[this.at] === ICU_SYNTAX.CLOSE) break;
         if (this.at >= this.source.length) throw new MessageSyntaxError('Missing "}"', this.at);
         const selectorAt = this.at;
         let selector: string;
@@ -188,15 +202,21 @@ class Parser {
         }
         if (selector in options)
           throw new MessageSyntaxError(`Repeated selector "${selector}"`, selectorAt);
-        this.expect('{');
+        this.expect(ICU_SYNTAX.OPEN);
         options[selector] = this.message(depth + 1, plural || inPlural);
-        this.expect('}');
+        this.expect(ICU_SYNTAX.CLOSE);
       }
       this.at++; // }
       if (!('other' in options)) throw new MessageSyntaxError('Missing the "other" option', typeAt);
       return plural
-        ? { type: 'plural', name, ordinal: type === 'selectordinal', offset, options }
-        : { type: 'select', name, options };
+        ? {
+            type: ICU_ARGUMENT_TYPE.PLURAL,
+            name,
+            ordinal: type === ICU_ARGUMENT_TYPE.SELECTORDINAL,
+            offset,
+            options,
+          }
+        : { type: ICU_ARGUMENT_TYPE.SELECT, name, options };
     }
     throw new MessageSyntaxError(`Unknown argument type "${type}"`, typeAt);
   }
@@ -316,14 +336,14 @@ export function escapeHtml(text: string): string {
 function numberOptions(style: string | undefined, currency: string): Intl.NumberFormatOptions {
   if (!style) return {};
   if (style === 'integer') return { maximumFractionDigits: 0 };
-  if (style === 'percent') return { style: 'percent' };
-  if (style === 'currency') return { style: 'currency', currency };
+  if (style === NUMBER_STYLE.PERCENT) return { style: NUMBER_STYLE.PERCENT };
+  if (style === NUMBER_STYLE.CURRENCY) return { style: NUMBER_STYLE.CURRENCY, currency };
   const options: Intl.NumberFormatOptions = {};
   if (style.startsWith('::')) {
     for (const stem of style.slice(2).trim().split(/\s+/)) {
       if (stem.startsWith('currency/'))
-        Object.assign(options, { style: 'currency', currency: stem.slice(9) });
-      else if (stem === 'percent') options.style = 'percent';
+        Object.assign(options, { style: NUMBER_STYLE.CURRENCY, currency: stem.slice(9) });
+      else if (stem === NUMBER_STYLE.PERCENT) options.style = NUMBER_STYLE.PERCENT;
       else if (stem === 'compact-short')
         Object.assign(options, { notation: 'compact', compactDisplay: 'short' });
       else if (stem === 'compact-long')
@@ -343,9 +363,9 @@ function numberOptions(style: string | undefined, currency: string): Intl.Number
 function dateOptions(type: TDateNodeType, style: string | undefined): Intl.DateTimeFormatOptions {
   const known = style === 'short' || style === 'medium' || style === 'long' || style === 'full';
   const chosen = (
-    known ? style : type === 'date' ? 'medium' : 'short'
+    known ? style : type === ICU_ARGUMENT_TYPE.DATE ? 'medium' : 'short'
   ) as Intl.DateTimeFormatOptions['dateStyle'];
-  return type === 'date' ? { dateStyle: chosen } : { timeStyle: chosen };
+  return type === ICU_ARGUMENT_TYPE.DATE ? { dateStyle: chosen } : { timeStyle: chosen };
 }
 
 /** A value as a date. */
@@ -406,7 +426,7 @@ function render(
       continue;
     }
     if (node.type === 'pound') {
-      out += pound === null ? '#' : context.number({}).format(pound);
+      out += pound === null ? ICU_SYNTAX.POUND : context.number({}).format(pound);
       continue;
     }
     if (!(node.name in params)) {
@@ -423,14 +443,14 @@ function render(
               ? context.date({}).format(value)
               : text(String(value));
         break;
-      case 'number':
+      case ICU_ARGUMENT_TYPE.NUMBER:
         out += context.number(numberOptions(node.style, context.currency)).format(Number(value));
         break;
-      case 'date':
-      case 'time':
+      case ICU_ARGUMENT_TYPE.DATE:
+      case ICU_ARGUMENT_TYPE.TIME:
         out += context.date(dateOptions(node.type, node.style)).format(toDate(value));
         break;
-      case 'plural': {
+      case ICU_ARGUMENT_TYPE.PLURAL: {
         const n = Number(value);
         const exact = node.options[`=${n}`];
         const category = context.plural(node.ordinal).select(n - node.offset);
@@ -438,7 +458,7 @@ function render(
         out += render(option, params, context, n - node.offset);
         break;
       }
-      case 'select': {
+      case ICU_ARGUMENT_TYPE.SELECT: {
         const option = node.options[String(value)] ?? node.options.other!;
         out += render(option, params, context, pound);
         break;

@@ -4,6 +4,8 @@
  * @author MathAid
  */
 
+import { namedValues } from '@webkrnl/core';
+
 /**
  * @summary The id the Translation subsystem registers under.
  * @constant {'translation'}
@@ -92,3 +94,53 @@ export const STORAGE_ID = 'storage';
  * @internal
  */
 export const COMPILE_PROCESSOR_ID = 'compile';
+
+/**
+ * @summary The characters of the ICU message syntax that the parser reads (C-06).
+ * @description `OPEN` and `CLOSE` wrap an argument, `POUND` is the number in a
+ * plural branch, `QUOTE` starts and ends literal text, and `PIPE` is quoted like the others.
+ * @constant
+ * @internal
+ */
+export const ICU_SYNTAX = Object.freeze({
+  OPEN: '{',
+  CLOSE: '}',
+  POUND: '#',
+  QUOTE: "'",
+  PIPE: '|',
+} as const);
+
+/**
+ * @summary The argument types of an ICU message, by name (C-06). A parsed node has the same type.
+ * @constant
+ * @internal
+ */
+export const ICU_ARGUMENT_TYPE = namedValues([
+  'number',
+  'date',
+  'time',
+  'plural',
+  'selectordinal',
+  'select',
+] as const);
+
+/**
+ * @summary The `style` values of `Intl.NumberFormat` that Translation uses, by name (C-06).
+ * @constant
+ * @internal
+ */
+export const NUMBER_STYLE = namedValues(['decimal', 'percent', 'currency', 'unit'] as const);
+
+/**
+ * @summary The key of the Settings preference that holds the locale.
+ * @constant
+ * @internal
+ */
+export const LOCALE_SETTING = 'locale';
+
+/**
+ * @summary The separator of the subtags of a BCP 47 locale (`en-GB`).
+ * @constant
+ * @internal
+ */
+export const SUBTAG_SEPARATOR = '-';
