@@ -1103,10 +1103,11 @@ A module can have these files. Create a file only when the module needs it. Do n
 | File                 | Holds                                                                                      |
 | -------------------- | ------------------------------------------------------------------------------------------ |
 | `<module>.types.ts`  | Interfaces (`I` prefix) and type aliases (`T` prefix). No runtime code.                    |
-| `<module>.const.ts`  | Constants: `as const` tuples and frozen tables. Every named literal is here.               |
+| `<module>.const.ts`  | Constants: `as const` tuples, frozen tables and value lists by name (`namedValues`).       |
 | `<module>.utils.ts`  | Constructors (`createX`, `makeX`) and helper functions.                                    |
 | `<module>.schema.ts` | Validators: the functions that work like `instanceof` for a type (`isX`, `canX`, schemas). |
 | `<module>.error.ts`  | Error classes. Each class sets a readonly `name`.                                          |
+| `<module>.io.ts`     | The I/O: timers, network, storage, workers, DOM events. It returns cleanup functions.      |
 | `<module>.ts`        | The main class or function of the module.                                                  |
 | `EXAMPLES.md`        | Runnable examples (see [`EXAMPLES-FORMAT.md`](EXAMPLES-FORMAT.md)).                        |
 | `FIXES.md`           | Open fixes. Delete it when the fixes merge.                                                |
@@ -1116,10 +1117,18 @@ A module can have these files. Create a file only when the module needs it. Do n
 - An interface starts with `I` (`IUnitHandle`). A type alias or a generic parameter starts with `T` (`TGender`, `TBreathes`).
 - A public type has optional keys (`fn(optional?: string)`). A private type can have optional values (`string | undefined`).
 - Each type that is not only cosmetic has a constructor and a validator.
-- A string that has a meaning gets a name in `*.const.ts`. Use an `as const` tuple, and derive the type from it. Do not use `enum` or `const enum`. Do not export the tuple to the global scope. If it must be public, freeze it. The run-time checks (`isX`, `canX`) are in `*.schema.ts`.
+- A value list is an `as const` tuple in `*.const.ts`, and its type derives from it. Do not use `enum` or `const enum`. Do not export the tuple to the global scope. If it must be public, freeze it. The run-time checks (`isX`, `canX`) are in `*.schema.ts`.
+- A literal with one meaning that is used in 4 or more places goes in a constant that groups the related values (C-06). `namedValues` of `core` reads a value list by name: `UNIT_STATUS.SUSPENDED`. An exported array or object is frozen at run time and read-only in its type. A module-level value that is not exported is built on first use.
 - All code throws. An error is a class in `*.error.ts`. A function or method that can throw, including an assertion, has a `@throws <Error>` tag. The library does not return `Result` objects. The application or the client can choose that style.
 - Tests are in `test/` or `tests/` of the package, not next to the source file.
 
-### 23.3 Open points
+### 23.3 Imports
 
-The code does not follow every rule yet. For example, `packages/core/src` still has `const enum` declarations, and CC-08 replaces them. The list of the differences, and the plan to close them, is in [`proposals/CHANGE-CATEGORIES.md`](proposals/CHANGE-CATEGORIES.md) (items CC-07, CC-08 and CC-21).
+- Exported types live in `*.types.ts`, which has no runtime code. A cycle of imports is allowed only through such a file (C-14). Import a type from the `*.types.ts` file that declares it.
+- The main file of a folder imports its role files. A role file never imports the main file.
+- I/O globals are allowed only in `*.io.ts` (C-09). A logic file calls the methods of a port that it receives or that an I/O function opened.
+- `pnpm check:structure` and ESLint check these rules.
+
+### 23.4 Open points
+
+The decisions and their state are in [`proposals/CHANGE-CATEGORIES.md`](proposals/CHANGE-CATEGORIES.md) and in the `conflicts.md` file of the skill. Two readings wait for the owner: whether a number with two or more digits must always be a constant (C-06), and how the files with a descriptive name follow the role-file names (C-14).
