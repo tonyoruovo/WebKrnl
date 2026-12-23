@@ -35,7 +35,7 @@ type TIsAny<T> = 0 extends 1 & T ? true : false;
  * ```
  *
  * @template S The state shape.
- * @template TReadable The readable keys. The name is a placeholder (CC-16).
+ * @template TReadable The readable keys.
  * @public
  */
 export type TExposurePolicy<S, TReadable extends keyof S = never> =
@@ -181,7 +181,7 @@ export interface IExposure {
  * ```
  *
  * @template S The state shape.
- * @template TReadable The readable keys. The name is a placeholder (CC-16).
+ * @template TReadable The readable keys.
  * @public
  */
 export interface IStateDefinition<S, TReadable extends keyof S = never> {
@@ -277,7 +277,7 @@ export interface IPersistedState<S> {
  * ```
  *
  * @template S The state shape.
- * @template TReadable The readable keys. The name is a placeholder (CC-16).
+ * @template TReadable The readable keys.
  * @public
  * @see {@linkcode createStateCell}
  */

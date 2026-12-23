@@ -497,7 +497,7 @@ export interface IControlInterface {
  * ```
  *
  * @template S The unit's state shape.
- * @template TReadable The readable keys of the state. The name is a placeholder (CC-16).
+ * @template TReadable The readable keys of the state.
  * @public
  */
 export interface IUnitContext<S, TReadable extends keyof S = never> {
@@ -717,7 +717,7 @@ export interface IUnitContext<S, TReadable extends keyof S = never> {
  *
  * @template S The state shape.
  * @template C The control interface type.
- * @template TReadable The readable keys of the state. `defineSubsystem` infers them. The name is a placeholder (CC-16).
+ * @template TReadable The readable keys of the state. `defineSubsystem` infers them.
  * @template TId The id. A literal id lets the kernel type the control of the subsystem (ARCHITECTURE §24.3).
  * @public
  */

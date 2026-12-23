@@ -216,7 +216,7 @@ export interface IDependencyNode {
  *
  * @template S The state shape.
  * @template C The control interface type.
- * @template TReadable The readable keys of the state. `defineUnit` infers them from the policy. The name is a placeholder (CC-16).
+ * @template TReadable The readable keys of the state. `defineUnit` infers them from the policy.
  * @template TId The id. A literal id lets the kernel type the control of the unit (ARCHITECTURE §24.3).
  * @public
  */
