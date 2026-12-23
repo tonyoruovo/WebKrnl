@@ -48,6 +48,7 @@ import {
   type ISubsystemDefinition,
   type TLogLevel,
 } from '@webkrnl/core';
+import { DEPENDENCY_KIND, LOG_LEVEL, SCOPE, SUBSYSTEM_KIND } from '@webkrnl/core';
 
 import {
   LOGGER_ID,
@@ -157,17 +158,17 @@ export function createLogger(
 
   return defineSubsystem({
     id: LOGGER_ID,
-    scope: 'tab',
-    kind: 'featurized',
+    scope: SCOPE.TAB,
+    kind: SUBSYSTEM_KIND.FEATURIZED,
     requires: [
-      { target: QUEUE_ID, kind: 'optional' },
-      { target: NOTIFICATION_ID, kind: 'optional' },
-      { target: STORAGE_ID, kind: 'optional' },
-      { target: AUTH_ID, kind: 'optional' },
+      { target: QUEUE_ID, kind: DEPENDENCY_KIND.OPTIONAL },
+      { target: NOTIFICATION_ID, kind: DEPENDENCY_KIND.OPTIONAL },
+      { target: STORAGE_ID, kind: DEPENDENCY_KIND.OPTIONAL },
+      { target: AUTH_ID, kind: DEPENDENCY_KIND.OPTIONAL },
     ],
     state: {
       initial: {
-        minLevel: options.minLevel ?? 'INFO',
+        minLevel: options.minLevel ?? LOG_LEVEL.INFO,
         levels: {},
         sessionId: options.sessionId ?? crypto.randomUUID(),
         entries: 0,
@@ -218,11 +219,15 @@ export function createLogger(
             }
             for (const delivery of packet.deliveries ?? []) {
               if (delivery.outcome !== 'failed') continue;
-              log('WARN', `${packet.eventId} delivery failed: ${delivery.reason ?? 'no reason'}`, {
-                subsystemId: delivery.subscriber,
-                traceId: packet.traceId,
-                context: { messageId: packet.messageId, source: packet.source },
-              });
+              log(
+                LOG_LEVEL.WARN,
+                `${packet.eventId} delivery failed: ${delivery.reason ?? 'no reason'}`,
+                {
+                  subsystemId: delivery.subscriber,
+                  traceId: packet.traceId,
+                  context: { messageId: packet.messageId, source: packet.source },
+                },
+              );
             }
           });
         });
@@ -256,7 +261,7 @@ export function createLogger(
         if (mirror !== false && LEVEL_RANK[level] >= LEVEL_RANK[mirror]) {
           console[CONSOLE_METHOD[level]](formatEntry(entry));
         }
-        if (persist && LEVEL_RANK[level] >= LEVEL_RANK[persist.minLevel ?? 'INFO']) {
+        if (persist && LEVEL_RANK[level] >= LEVEL_RANK[persist.minLevel ?? LOG_LEVEL.INFO]) {
           void Promise.resolve(storedSink.write(entry)).catch((error: unknown) =>
             ctx.report(error),
           );
