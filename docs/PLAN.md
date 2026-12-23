@@ -338,7 +338,7 @@ Items: CC-23, CC-24, CC-30, CC-20.
 
 **Design (2026-12-23):** ARCHITECTURE §25 records the design, written before the code: the handler `@webkrnl/server-core` (runtime neutral, `authenticate({ token, request })`, the audience is the user, a bus port for many processes), the four bindings, and the plan for the wrappers and the boot cost.
 
-**Progress (2026-12-23):** `@webkrnl/server-core` and the bindings `server-node`, `server-deno`, `server-bun` and `server-workers` exist. The conformance runner passes against the core (in process), against a real Node server, and through the Worker and the Durable Object with stand-ins. The gate on Deno and Bun runs in CI (`tests/deno/server.deno.ts`, `tests/bun/server.bun.ts`). Next: a run on the runtime of Workers (`workerd`), the wrappers (CC-30) and the boot cost (CC-20).
+**Progress (2026-12-23):** `@webkrnl/server-core` and the bindings `server-node`, `server-deno`, `server-bun` and `server-workers` exist. The gate passes on each runtime: all seven rules of the conformance runner, and no broadcast to another user. Node: `packages/server-node/test/server-node.spec.ts`. Deno: `tests/deno/server.deno.ts`. Bun: `tests/bun/server.bun.ts`. Workers: `scripts/workerd-gate.ts` in Miniflare (`workerd`). CI runs each one. Next: the wrappers (CC-30) and the boot cost (CC-20).
 
 ### M19 — UI adapters, scaffolder and documentation
 

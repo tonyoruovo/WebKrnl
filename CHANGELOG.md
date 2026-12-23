@@ -12,7 +12,7 @@ The same history, with the reasons for each change, is in [`docs/devlog.md`](doc
 - Added: the runtime bindings (ARCHITECTURE §25.2). `@webkrnl/server-node` (`attachWebKrnl`, `createNodeHttpHandler`, `createNodeServer`, with `ws`), `@webkrnl/server-deno` (`createDenoHandler`), `@webkrnl/server-bun` (`createBunHandlers`) and `@webkrnl/server-workers` (`createWorkersHandler`, `createHubObject`, a Durable Object).
 - Changed: question Q3 of the PLAN. The project publishes a server handler as well as the wire protocol (owner decision, 2026-12-23).
 - Changed (lint): a type-only import of a Node module is allowed outside an I/O file. It has no effect at run time.
-- Added (CI): the Deno job also runs the M18 gate on Deno, and a new job "Bun smoke tests" runs it on Bun.
+- Added (CI): the Deno job also runs the M18 gate on Deno, a new job "Bun smoke tests" runs it on Bun, and a new job "Workers gate (workerd)" runs it in Miniflare. Miniflare is installed beside the repository, not in the lockfile.
 
 ### The reachability probe (M17, 2026-12-23: CC-15)
 

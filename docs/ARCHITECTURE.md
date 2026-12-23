@@ -1341,3 +1341,8 @@ A script boots one subsystem alone, and then the whole catalogue, 30 times on ea
 ### 25.5 The gate
 
 The conformance runner (`@webkrnl/realtime/conformance`) passes against each binding on its own runtime: all seven rules, with the HTTP endpoints. A broadcast reaches the other connections of the same user, and no connection of another user.
+
+**Status (2026-12-23):** the gate passes for the four bindings: Node (Vitest), Deno (`deno test`), Bun (`bun run`) and Workers (Miniflare with `workerd`). CI runs each one. Two findings of the runs on the real runtimes:
+
+- **Deno closes the upgrade request.** After `Deno.upgradeWebSocket(request)`, reading the headers of the request throws "Request closed". The Deno binding gives the core a copy of the URL and the headers.
+- **The connection starts with the socket.** A binding starts the connection when it makes the socket, not in its `open` event, and keeps what the core sends until the socket opens. So no frame is lost, whatever the order of the events of a runtime.

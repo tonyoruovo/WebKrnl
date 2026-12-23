@@ -26,7 +26,9 @@ An entry has a date, a title, and short paragraphs. State facts that you checked
 - `node scripts/jsr.ts sync` writes `jsr.json` without the format of Prettier. The content of the new files equals its output.
 - On this machine the npm registry answered slowly (up to 200 s for one package). A change of the root `package.json` makes pnpm resolve every root dependency again, so the root tests import the server packages by path.
 
-**Open.** The gate on Deno and Bun runs only in CI. The Workers binding passes with stand-ins for `WebSocketPair` and the namespace: a run on `workerd` is not in CI yet. The wrappers (CC-30) and the boot cost (CC-20) are next.
+**The runs on the real runtimes (CI).** Bun passed at the first run. Deno failed twice. First, no frame reached the core: the binding started the connection in the `open` event of the socket, and the error inside that event was silent. Second, with the connection started at once, the error showed: Deno closes the request when it upgrades it, so reading its headers throws "Request closed". The binding now copies the URL and the headers before the upgrade. Workers failed once in the harness, not in the binding: Miniflare names a module by its path from the working folder, and `workerd` refuses a name with "..". With `modulesRoot`, the gate passes on `workerd`: seven rules, isolation between users, and the fallback.
+
+**Open.** The wrappers (CC-30) and the boot cost (CC-20) are next.
 
 ---
 

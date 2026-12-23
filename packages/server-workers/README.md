@@ -62,4 +62,4 @@ The tests run the conformance runner of `@webkrnl/realtime/conformance` through 
 pnpm exec vitest run --project node packages/server-workers
 ```
 
-A run on the runtime of Workers (`workerd`) is not in CI yet.
+CI also runs the gate on the runtime of Workers: `scripts/workerd-gate.ts` bundles `tests/workers/worker.ts`, runs it in Miniflare (`workerd`) with the Durable Object binding, and runs the conformance runner against it (the job "Workers gate (workerd)").
