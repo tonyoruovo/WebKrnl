@@ -4,7 +4,7 @@
  * @author MathAid
  */
 
-import type { IControlInterface, IView } from '@webkrnl/core';
+import type { IControlInterface, IUnitDefinition, IView } from '@webkrnl/core';
 
 /**
  * @summary The summary of the values of one histogram in one batch.
@@ -188,6 +188,13 @@ export interface IAnalyticsOptions {
    * @returns {boolean} `true` when the browser accepted it.
    */
   beacon?(url: string, body: string): boolean;
+  /**
+   * @summary Extra features of the subsystem (ARCHITECTURE §24.5).
+   * @description A feature brings its own state, processors and features. It
+   * cannot replace a built-in feature (`FeatureConflictError`). To switch a
+   * built-in feature off, use the kernel option `disabled`.
+   */
+  readonly features?: readonly IUnitDefinition[];
 }
 
 /**
@@ -344,7 +351,7 @@ export interface IAnalyticsControl {
     /**
      * @summary The state: collecting, the buffer, the outbox and the counts.
      */
-    readonly state: IView<Partial<IAnalyticsData>>;
+    readonly state: IView<IAnalyticsData>;
   };
 }
 
