@@ -34,4 +34,3 @@ export {
   stripFieldsMatchingMulti,
   toPromiseOutcome,
 } from './utils';
-export type { TDefault, TDefaultSorter, TPromiseOutcome, TResolveInstance } from './utils';

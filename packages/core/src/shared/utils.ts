@@ -1,10 +1,8 @@
 // Helpers - Note: functions prefixed with `t_` are internal and must not be called by external code
 
-import { isNil } from './schema';
 import type {
   IBackoffOptions,
   TArray,
-  TConstructor,
   TFunction,
   TItemOf,
   TRequireProps,
@@ -13,6 +11,10 @@ import type {
   TStringRecord,
   TType,
   TTypedPart,
+  TDefault,
+  TDefaultSorter,
+  TPromiseOutcome,
+  TResolveInstance,
 } from './types';
 
 /**
@@ -34,307 +36,6 @@ interface IFunctionComparatorOptions {
   /** Compare function source representations. Default: true */
   compareSource?: boolean;
 }
-/**
- * @summary Returns the default value for a given JavaScript type.
- * @description
- * This utility function provides the default value for a specified JavaScript type.
- * The default values are as follows:
- * - `undefined`: `undefined`
- * - `boolean`: `false`
- * - `number`: `0`
- * - `string`: `''` (empty string)
- * - `symbol`: `Symbol()`
- * - `bigint`: `0n`
- * - `function`: `() => {}` (an empty function)
- * - `object`: `null`
- * - `never`: `never` (no value)
- *
- * @template T The JavaScript type for which to get the default value.
- * @param {T} type The JavaScript type.
- * @returns {TDefault<T>} The default value for the specified type.
- */
-export type TDefault<T extends TType> = T extends 'undefined'
-  ? undefined
-  : T extends 'boolean'
-    ? false
-    : T extends 'number'
-      ? 0
-      : T extends 'string'
-        ? ''
-        : T extends 'symbol'
-          ? symbol
-          : T extends 'bigint'
-            ? 0n
-            : T extends 'function'
-              ? TFunction<unknown[], unknown>
-              : T extends 'object'
-                ? null
-                : never;
-/**
- * @summary Returns a default sorter function for a given JavaScript type.
- * @description
- * This utility function provides a default sorting function for a specified JavaScript type.
- * The sorting functions are as follows:
- * - `undefined`: Compares `undefined` values.
- * - `boolean`: Compares boolean values.
- * - `number`: Compares numeric values.
- * - `string`: Compares string values using locale comparison.
- * - `symbol`: Compares symbol values based on their descriptions.
- * - `bigint`: Compares bigint values.
- * - `function`: Compares functions based on their kind, name, length, and source representation.
- * - `object`: Compares objects based on their properties and values.
- *
- * @template T The JavaScript type for which to get the default sorter.
- */
-export type TDefaultSorter<T extends TType> = T extends 'undefined'
-  ? TSorter<undefined>
-  : T extends 'boolean'
-    ? TSorter<boolean>
-    : T extends 'number'
-      ? TSorter<number>
-      : T extends 'string'
-        ? TSorter<string>
-        : T extends 'symbol'
-          ? TSorter<symbol>
-          : T extends 'bigint'
-            ? TSorter<bigint>
-            : T extends 'function'
-              ? TSorter<TFunction<unknown[], unknown>>
-              : T extends 'object'
-                ? TSorter<object>
-                : never;
-
-/**
- * @summary Resolves a class constructor type to its instance type while preserving non-constructor types.
- *
- * @description
- * Conditionally determines whether `T` represents a class constructor and, if so, extracts
- * the type of instances produced by that constructor. Otherwise, it preserves `T` unchanged.
- *
- * This utility uses TypeScript's conditional types to distinguish constructable class types
- * from ordinary types. When `T` satisfies `TConstructor<unknown, unknown[]>`, the built-in
- * `InstanceType<T>` utility extracts its corresponding instance type. For all other types,
- * the original type is returned without modification.
- *
- * This makes `TResolveInstance` useful when designing APIs that accept either a class constructor
- * or an already-resolved instance. It allows both representations to share a common instance-level
- * type without requiring separate overloads or explicit conversion types.
- *
- * Because conditional types distribute over unions when the checked type is a naked generic
- * parameter, union types containing constructors and non-constructors are resolved member by
- * member.
- *
- * **Resolution behavior:**
- *
- * | Input | Resolved type |
- * |---|---|
- * | `User` (class constructor) | `User` (instance type) |
- * | `TConstructor<User>` | `User` |
- * | `User` (instance) | `User` |
- * | `string` | `string` |
- * | `number` | `number` |
- * | `TConstructor<User> \| User` | `User` |
- * | `TConstructor<User> \| string` | `User \| string` |
- *
- * **Common use cases:**
- * - APIs accepting either constructors or pre-instantiated dependencies.
- * - Dependency injection and service resolution.
- * - Factory abstractions and lazy initialization.
- * - Class-based plugin and strategy registries.
- * - Generic configuration and schema definitions.
- * - Normalizing constructor-based and instance-based type declarations.
- *
- * @template T - The input type to resolve. If it is a constructable class type, its instance
- * type is extracted; otherwise, the original type is retained.
- *
- * @example
- * // Dependency injection: accepting constructors or existing instances.
- *
- * class Logger {
- *   log(message: string): void {
- *     console.log(message);
- *   }
- * }
- *
- * type LoggerReference = TResolveInstance<typeof Logger>;
- * // Logger
- *
- * type ExistingLogger = TResolveInstance<Logger>;
- * // Logger
- *
- * @example
- * // Factory abstraction: normalizing constructor and instance references.
- *
- * class Database {
- *   constructor(public readonly connectionString: string) {}
- *
- *   connect(): void {
- *     // Establish database connection.
- *   }
- * }
- *
- * type DatabaseReference = typeof Database | Database;
- *
- * type ResolvedDatabase = TResolveInstance<DatabaseReference>;
- * // Database
- *
- * function resolveDatabase(
- *   reference: DatabaseReference | TConstructor<Database, [string]>,
- *   connectionString?: string
- * ): ResolvedDatabase {
- *   return typeof reference === "function"
- *     ? new (reference as TConstructor<Database, [string]>)(
- *         connectionString ?? ""
- *       )
- *     : reference;
- * }
- *
- * @example
- * // Plugin architecture: resolving heterogeneous plugin declarations.
- *
- * abstract class Plugin {
- *   abstract initialize(): void;
- * }
- *
- * class AuthenticationPlugin extends Plugin {
- *   initialize(): void {
- *     // Initialize authentication.
- *   }
- * }
- *
- * type PluginDefinition =
- *   typeof AuthenticationPlugin | AuthenticationPlugin;
- *
- * type ResolvedPlugin = TResolveInstance<PluginDefinition>;
- * // AuthenticationPlugin
- *
- * @example
- * // Strategy pattern: extracting the instance type from a strategy constructor.
- *
- * interface PaymentStrategy {
- *   pay(amount: number): Promise<void>;
- * }
- *
- * class CardPayment implements PaymentStrategy {
- *   async pay(amount: number): Promise<void> {
- *     // Process payment.
- *   }
- * }
- *
- * type StrategyReference =
- *   typeof CardPayment | PaymentStrategy;
- *
- * type ResolvedStrategy = TResolveInstance<StrategyReference>;
- * // CardPayment | PaymentStrategy
- *
- * @example
- * // Type-level normalization of mixed values.
- *
- * class User {
- *   constructor(public readonly id: string) {}
- * }
- *
- * type ResolvedValue = TResolveInstance<
- *   typeof User | User | string | number
- * >;
- * // User | string | number
- *
- * @see {@link TConstructor | TConstructor}
- * @see {@link https://www.typescriptlang.org/docs/handbook/2/conditional-types.html | TypeScript Conditional Types}
- * @see {@link https://www.typescriptlang.org/docs/handbook/utility-types.html#instancetypetype | TypeScript InstanceType}
- * @see {@link https://www.typescriptlang.org/docs/handbook/2/typeof-types.html | TypeScript typeof Type Operator}
- */
-export type TResolveInstance<T> = [T] extends [TConstructor<unknown, unknown[]>]
-  ? InstanceType<T>
-  : T;
-/**
- * @summary Represents the promise-based outcome of an asynchronous operation with explicitly handled rejection values.
- *
- * @description
- * Describes a promise that resolves to a discriminated tuple representing
- * either a successful operation or a recognized error.
- *
- * The outcome uses two tuple variants:
- *
- * - Success: `readonly [undefined, TResult]`
- * - Handled error: `readonly [TResolveInstance<TItemOf<TErrors>>]`
- *
- * The success tuple contains an explicit `undefined` first element and the
- * resolved operation value as its second element. The error tuple contains
- * exactly one element representing a handled error.
- *
- * Error types are derived from the individual members of `TErrors` through
- * `TItemOf`, with constructor references converted to their corresponding
- * instance types through `TResolveInstance`.
- *
- * The resulting tuple union supports positional outcome inspection without
- * requiring callers to use exception handling for errors that the operation
- * explicitly recognizes.
- *
- * Importantly, this type describes the resolved value of the promise, not an
- * unconditional guarantee that the promise will fulfill. Errors that are not
- * recognized by the associated error-handling logic may still reject the
- * promise.
- *
- * @template TResult
- * The type of the value produced when the underlying promise fulfills.
- *
- * @template TErrors
- * A tuple of error references or values accepted by the associated
- * error-handling logic. Its individual members determine the possible
- * handled-error outcome types. Defaults to an empty tuple (`[]`).
- *
- * @example
- * // Promise-based operation with explicit success and error outcomes.
- *
- * type UserOutcome = TPromiseOutcome<
- *   User,
- *   ["USER_NOT_FOUND", "ACCESS_DENIED"]
- * >;
- *
- * // Promise<
- * //   readonly [undefined, User] |
- * //   readonly ["USER_NOT_FOUND" | "ACCESS_DENIED"]
- * // >
- *
- * @example
- * // Constructor-based error declarations.
- *
- * class UserNotFoundError extends Error {}
- * class AccessDeniedError extends Error {}
- *
- * type UserOutcome = TPromiseOutcome<
- *   User,
- *   [
- *     typeof UserNotFoundError,
- *     typeof AccessDeniedError
- *   ]
- * >;
- *
- * // Promise<
- * //   readonly [undefined, User] |
- * //   readonly [UserNotFoundError | AccessDeniedError]
- * // >
- *
- * @example
- * // Functional programming: composing asynchronous outcomes.
- *
- * type Result<T, E> = TPromiseOutcome<T, [E]>;
- *
- * async function loadConfiguration():
- *   Result<Configuration, "CONFIG_NOT_FOUND"> {
- *   // Implementation omitted.
- *   throw "CONFIG_NOT_FOUND";
- * }
- *
- * @see {@link TResolveInstance | TResolveInstance}
- * @see {@link https://www.typescriptlang.org/docs/handbook/2/objects.html#tuple-types | TypeScript Tuple Types}
- * @see {@link https://www.typescriptlang.org/docs/handbook/2/conditional-types.html | TypeScript Conditional Types}
- * @see {@link https://www.typescriptlang.org/docs/handbook/utility-types.html#promisetype | TypeScript Promise}
- */
-export type TPromiseOutcome<TResult, TErrors extends unknown[] = []> = Promise<
-  readonly [undefined, TResult] | readonly [TResolveInstance<TItemOf<TErrors>>]
->;
 
 /** Holds value information (lazily initialized by {@linkcode t_jsTypesCtor}) that is inferred by {@linkcode TType} */
 let t_JsTypes: unknown;
@@ -1002,7 +703,7 @@ export async function toPromiseOutcome<T, TErrors extends unknown[] = []>(
   ...errorsToHandle: TErrors
 ): TPromiseOutcome<T, TErrors> {
   function thisError(error: unknown): readonly [TResolveInstance<TItemOf<TErrors>>] {
-    if (isNil(errorsToHandle)) {
+    if (errorsToHandle === null || errorsToHandle === undefined) {
       return Object.freeze([error as TResolveInstance<TItemOf<TErrors>>] as const);
     }
 

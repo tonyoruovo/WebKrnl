@@ -1,4 +1,4 @@
-import { isOneOf } from '../shared';
+import { isOneOf } from '../shared/schema';
 
 import { DEPENDENCY_KINDS, SIGN_OUT_REASONS, TRANSITIONS } from './unit.const';
 import type { IDependency, TDependencyKind, TSignOutReason, TUnitStatus } from './unit.types';

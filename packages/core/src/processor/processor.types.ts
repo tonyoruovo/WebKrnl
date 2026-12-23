@@ -1,7 +1,7 @@
-import type { IView } from '../state';
-import type { IPortLike } from '../transport';
+import type { IView } from '../state/state.types';
+import type { IPortLike } from '../transport/transport.types';
 
-import type { WorkerBudget } from './processor';
+import type { WorkerBudget, createHost } from './processor';
 import type {
   FAILOVER_TRIGGERS,
   HOST_KINDS,
@@ -10,7 +10,6 @@ import type {
   TASK_PRIORITIES,
 } from './processor.const';
 import type { HostFailureError } from './processor.error';
-import type { createHost } from './processor.utils';
 
 /**
  * @summary Why a host was given up.

@@ -1,13 +1,7 @@
-import type { IAuthStateSource } from '../../state';
-import type { TSignOutReason } from '../../unit';
+import type { IAuthStateSource } from '../../state/state.types';
+import type { TSignOutReason } from '../../unit/unit.types';
 
-import type { Kernel } from './kernel';
-import type {
-  IControlInterface,
-  IPacketRouter,
-  ISubsystemDefinition,
-  IUnitContext,
-} from './kernel.types';
+import type { IControlInterface, ISubsystemDefinition, IUnitContext } from './kernel.types';
 
 /**
  * @summary Calls a listener when the user signs out, or when another user signs in.
@@ -77,38 +71,6 @@ export function watchSignOut(
   return () => {
     stopWatch();
     stopView?.();
-  };
-}
-
-/**
- * @summary The default router: delivers in the same realm, straight to the kernel.
- *
- * @description
- * Requests go to {@linkcode Kernel.deliver}, broadcasts to
- * {@linkcode Kernel.broadcast}. No queueing, priorities or retries: the
- * Queue (M3) adds those.
- *
- * @example
- * Example 1: Wrapping it
- * ```ts
- * const kernel = new Kernel(subsystems, { router: (k) => withLogging(directRouter(k)) });
- * ```
- *
- * @example
- * Example 2: It is the default
- * ```ts
- * new Kernel(subsystems); // same as { router: directRouter }
- * ```
- *
- * @param {Kernel} kernel The kernel to deliver to.
- * @returns {IPacketRouter} The router.
- *
- * @public
- */
-export function directRouter(kernel: Kernel): IPacketRouter {
-  return {
-    route: (envelope) =>
-      envelope.metadata.target === null ? kernel.broadcast(envelope) : kernel.deliver(envelope),
   };
 }
 

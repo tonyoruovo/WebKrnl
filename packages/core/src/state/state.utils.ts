@@ -1,5 +1,5 @@
-import { deepFreeze } from '../shared';
 import { microtask, rethrowLater } from '../shared/io';
+import { deepFreeze } from '../shared/utils';
 
 import { StateSerializationError } from './state.error';
 import type {

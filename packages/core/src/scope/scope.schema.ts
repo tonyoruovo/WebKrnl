@@ -1,4 +1,4 @@
-import { isOneOf } from '../shared';
+import { isOneOf } from '../shared/schema';
 
 import { RELATION_RANK, RELATIONS, SCOPES, WIRE_PROTOCOL_VERSION } from './scope.const';
 import { ScopeViolationError } from './scope.error';

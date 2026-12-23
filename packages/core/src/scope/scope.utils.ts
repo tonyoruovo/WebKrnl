@@ -1,4 +1,4 @@
-import type { IPacketEnvelope } from '../packet';
+import type { IPacketEnvelope } from '../packet/packet.types';
 
 import { WIRE_PROTOCOL_VERSION } from './scope.const';
 import { WireProtocolError } from './scope.error';

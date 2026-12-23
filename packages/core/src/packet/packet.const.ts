@@ -1,5 +1,4 @@
 import type { IFingerprintTrail, ITrailLimits } from './packet.types';
-import { makeTrailLimits } from './packet.utils';
 
 /**
  * @summary Every packet importance, highest first.
@@ -24,7 +23,10 @@ export const LOG_LEVELS = Object.freeze(['DEBUG', 'INFO', 'WARN', 'ERROR', 'FATA
  * @constant
  * @public
  */
-export const DEFAULT_TRAIL_LIMITS: Readonly<ITrailLimits> = Object.freeze(makeTrailLimits(16, 48));
+export const DEFAULT_TRAIL_LIMITS: Readonly<ITrailLimits> = Object.freeze({
+  head: 16,
+  tail: 48,
+});
 
 /**
  * @summary An empty, frozen trail: the starting trail of every envelope.

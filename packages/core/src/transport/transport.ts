@@ -46,10 +46,11 @@
  * @author MathAid
  */
 
+import type { IPacketEnvelope } from '../packet/packet.types';
 import { after } from '../shared/io';
 
 import { RemoteError, RpcClosedError, RpcTimeoutError } from './transport.error';
-import type { IPortLike, TRpcMessage } from './transport.types';
+import type { IPortLike, ITransport, TEnvelopeHandler, TRpcMessage } from './transport.types';
 import { serializeError } from './transport.utils';
 
 /**
@@ -239,4 +240,142 @@ export class RpcEndpoint {
     if (message.ok) entry.resolve(message.value);
     else entry.reject(new RemoteError(message.error));
   }
+}
+
+/**
+ * @summary Creates a {@linkcode ITransport} over a `MessagePort`-like object.
+ *
+ * @description
+ * Speaks the shared request/response protocol through an `RpcEndpoint`.
+ * A request reaching a side with no handler rejects on the sending side.
+ *
+ * @example
+ * Example 1: Over a worker
+ * ```ts
+ * const transport = createPortTransport(new Worker(url, { type: 'module' }));
+ * ```
+ *
+ * @example
+ * Example 2: Inside the worker, the other end
+ * ```ts
+ * const transport = createPortTransport(self as unknown as IPortLike);
+ * transport.onEnvelope((envelope) => handle(envelope));
+ * ```
+ *
+ * @param {IPortLike} port The port.
+ * @returns {ITransport} The transport.
+ *
+ * @public
+ */
+export function createPortTransport(port: IPortLike): ITransport {
+  const endpoint = new RpcEndpoint(port);
+  let handler: TEnvelopeHandler | null = null;
+  endpoint.handle('envelope', (envelope) => {
+    if (!handler) throw new Error('No envelope handler on the receiving side.');
+    return handler(envelope as IPacketEnvelope, true);
+  });
+  endpoint.onNote('envelope', (envelope) => void handler?.(envelope as IPacketEnvelope, false));
+  return {
+    send: (envelope) => endpoint.notify('envelope', envelope),
+    request: (envelope, options) => endpoint.request('envelope', envelope, options),
+    onEnvelope(next) {
+      handler = next;
+      return () => {
+        if (handler === next) handler = null;
+      };
+    },
+    close: () => endpoint.close(),
+  };
+}
+
+/**
+ * @summary Creates two transports connected through a new `MessageChannel`.
+ *
+ * @example
+ * Example 1: Both ends in one realm, for tests
+ * ```ts
+ * const [a, b] = createChannelTransportPair();
+ * b.onEnvelope(() => 'pong');
+ * await a.request(envelope); // 'pong'
+ * ```
+ *
+ * @example
+ * Example 2: Closing both ends
+ * ```ts
+ * a.close();
+ * b.close();
+ * ```
+ *
+ * @returns {[ITransport, ITransport]} The two ends.
+ *
+ * @public
+ */
+export function createChannelTransportPair(): [ITransport, ITransport] {
+  const { port1, port2 } = new MessageChannel();
+  return [
+    createPortTransport(port1 as unknown as IPortLike),
+    createPortTransport(port2 as unknown as IPortLike),
+  ];
+}
+
+/**
+ * @summary Creates two transports connected in the same realm.
+ *
+ * @description
+ * Envelopes and replies are structured-cloned and delivered in a later
+ * microtask, so code tested in-realm behaves as it would across a real
+ * boundary: no shared references, no synchronous delivery.
+ *
+ * @example
+ * Example 1: Simulating another tab in a test
+ * ```ts
+ * const [tab, otherTab] = createInRealmTransportPair();
+ * otherTab.onEnvelope((envelope) => otherKernel.deliver(envelope));
+ * ```
+ *
+ * @example
+ * Example 2: Payloads are copies
+ * ```ts
+ * const payload = { list: [1] };
+ * b.onEnvelope((envelope) => { (envelope.payload as { list: number[] }).list.push(2); });
+ * await a.request({ ...envelope, payload });
+ * payload.list; // [1]
+ * ```
+ *
+ * @returns {[ITransport, ITransport]} The two ends.
+ *
+ * @public
+ */
+export function createInRealmTransportPair(): [ITransport, ITransport] {
+  type Side = { handler: TEnvelopeHandler | null; closed: boolean; peer?: Side };
+  const a: Side = { handler: null, closed: false };
+  const b: Side = { handler: null, closed: false, peer: a };
+  a.peer = b;
+
+  const make = (side: Side): ITransport => {
+    const deliver = async (envelope: IPacketEnvelope, expectsReply: boolean) => {
+      if (side.closed || side.peer!.closed) throw new RpcClosedError('The transport is closed.');
+      const copy = structuredClone(envelope);
+      await Promise.resolve();
+      const handler = side.peer!.handler;
+      if (!handler) throw new Error('No envelope handler on the receiving side.');
+      return structuredClone(await handler(copy, expectsReply));
+    };
+    return {
+      send(envelope) {
+        deliver(envelope, false).catch(() => {});
+      },
+      request: (envelope) => deliver(envelope, true) as Promise<never>,
+      onEnvelope(handler) {
+        side.handler = handler;
+        return () => {
+          if (side.handler === handler) side.handler = null;
+        };
+      },
+      close() {
+        side.closed = true;
+      },
+    };
+  };
+  return [make(a), make(b)];
 }

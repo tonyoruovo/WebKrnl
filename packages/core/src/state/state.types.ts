@@ -1,4 +1,4 @@
-import type { IControlInterface } from '../shared';
+import type { IControlInterface } from '../shared/kernel/kernel.types';
 
 /**
  * @summary The {@linkcode IExposure} of every key of a state shape. Keys left out are private.

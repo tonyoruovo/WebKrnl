@@ -41,12 +41,11 @@ export type {
   TWorkerScopeLike,
 } from './processor.types';
 export {
-  createHost,
   createScheduler,
   createSliceScope,
-  defaultBudget,
   defineProcessor,
   fromPortable,
   serveProcessor,
   toPortable,
 } from './processor.utils';
+export { createHost, defaultBudget } from './processor';

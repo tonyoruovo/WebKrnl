@@ -10,4 +10,5 @@ export type {
   IUnitContext,
   IUnitHandle,
 } from './kernel.types';
-export { defineSubsystem, directRouter, watchSignOut } from './kernel.utils';
+export { defineSubsystem, watchSignOut } from './kernel.utils';
+export { directRouter } from './kernel';

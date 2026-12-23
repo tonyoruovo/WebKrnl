@@ -1,4 +1,4 @@
-import type { TScope } from '../scope';
+import type { TScope } from '../scope/scope.types';
 
 import type { IMPORTANCES, LOG_LEVELS } from './packet.const';
 

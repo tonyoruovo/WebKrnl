@@ -52,31 +52,32 @@ import {
   makeFingerprint,
   Packet,
   PacketExpiredError,
-  type IFingerprintTrail,
-  type IOutgoingPacket,
-  type IPacketEnvelope,
-  type IPacketPort,
 } from '../../packet';
+import type {
+  IFingerprintTrail,
+  IOutgoingPacket,
+  IPacketEnvelope,
+  IPacketPort,
+} from '../../packet/packet.types';
 import { ProcessorRunner, validateProcessorDef } from '../../processor';
-import {
-  assertSendAllowed,
-  createBrowserRouteSource,
-  type IRouteSource,
-  type TScope,
-} from '../../scope';
-import { createStateCell, createStore, type IStateCell, type IView } from '../../state';
+import { assertSendAllowed, createBrowserRouteSource } from '../../scope';
+import type { IRouteSource, TScope } from '../../scope/scope.types';
+import { createStateCell, createStore } from '../../state';
+import type { IStateCell, IView } from '../../state/state.types';
 import {
   DependencyGraph,
   isRequired,
   Lifecycle,
   RUNNING_STATUSES,
   UnitUnavailableError,
-  type IDependencyNode,
-  type ILifecycleSnapshot,
-  type IUnitDefinition,
-  type TDisposer,
-  type TUnitStatus,
 } from '../../unit';
+import type {
+  IDependencyNode,
+  ILifecycleSnapshot,
+  IUnitDefinition,
+  TDisposer,
+  TUnitStatus,
+} from '../../unit/unit.types';
 import { after, hasBrowserHistory } from '../io';
 import type { TIdFactory } from '../types';
 
@@ -89,7 +90,6 @@ import type {
   IUnitContext,
   IUnitHandle,
 } from './kernel.types';
-import { directRouter } from './kernel.utils';
 
 /**
  * @summary The platform kernel.
@@ -1143,4 +1143,36 @@ function persistedText(data: unknown): string {
         ? { set: [...value.values()] }
         : value,
   );
+}
+
+/**
+ * @summary The default router: delivers in the same realm, straight to the kernel.
+ *
+ * @description
+ * Requests go to {@linkcode Kernel.deliver}, broadcasts to
+ * {@linkcode Kernel.broadcast}. No queueing, priorities or retries: the
+ * Queue (M3) adds those.
+ *
+ * @example
+ * Example 1: Wrapping it
+ * ```ts
+ * const kernel = new Kernel(subsystems, { router: (k) => withLogging(directRouter(k)) });
+ * ```
+ *
+ * @example
+ * Example 2: It is the default
+ * ```ts
+ * new Kernel(subsystems); // same as { router: directRouter }
+ * ```
+ *
+ * @param {Kernel} kernel The kernel to deliver to.
+ * @returns {IPacketRouter} The router.
+ *
+ * @public
+ */
+export function directRouter(kernel: Kernel): IPacketRouter {
+  return {
+    route: (envelope) =>
+      envelope.metadata.target === null ? kernel.broadcast(envelope) : kernel.deliver(envelope),
+  };
 }

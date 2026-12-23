@@ -56,9 +56,9 @@
  * @author MathAid
  */
 
-import type { IControlInterface } from '../shared';
-import type { IView } from '../state';
+import type { IControlInterface } from '../shared/kernel/kernel.types';
 import { createStore } from '../state';
+import type { IView } from '../state/state.types';
 
 import { DependencyCycleError, IllegalTransitionError } from './unit.error';
 import { canTransition, isRequired } from './unit.schema';

@@ -1,6 +1,6 @@
-import type { IProcessorDef } from '../processor';
-import type { IControlInterface, IUnitContext } from '../shared';
-import type { IStateDefinition } from '../state';
+import type { IProcessorDef } from '../processor/processor.types';
+import type { IControlInterface, IUnitContext } from '../shared/kernel/kernel.types';
+import type { IStateDefinition } from '../state/state.types';
 
 import type { DEPENDENCY_KINDS, SIGN_OUT_REASONS, UNIT_STATUSES } from './unit.const';
 

@@ -1,40 +1,10 @@
-/**
- * @summary An error as it crosses a port: its name, message and stack.
- *
- * @example
- * Example 1: What a handler's TypeError becomes
- * ```ts
- * // { name: 'TypeError', message: 'bad input', stack: '...' }
- * ```
- *
- * @example
- * Example 2: A thrown string
- * ```ts
- * serializeError('nope'); // { name: 'Error', message: 'nope' }
- * ```
- *
- * @public
- */
-export interface SerializedError {
-  /**
-   * @summary The `name` of the error, for example `TypeError`.
-   */
-  readonly name: string;
-  /**
-   * @summary The message of the error.
-   */
-  readonly message: string;
-  /**
-   * @summary The stack of the error, when the other side had one.
-   */
-  readonly stack?: string;
-}
+import type { ISerializedError } from './transport.types';
 
 /**
  * @summary An error thrown on the other side of a port.
  *
  * @description
- * Rebuilt from a {@linkcode SerializedError}: it keeps the remote `name`,
+ * Rebuilt from a {@linkcode ISerializedError}: it keeps the remote `name`,
  * `message` and `stack`, so callers can still branch on `error.name`.
  *
  * @example
@@ -60,9 +30,9 @@ export class RemoteError extends Error {
 
   /**
    * @summary Rebuilds an error that the other side sent.
-   * @param {SerializedError} serialized The error from the other side.
+   * @param {ISerializedError} serialized The error from the other side.
    */
-  constructor(serialized: SerializedError) {
+  constructor(serialized: ISerializedError) {
     super(serialized.message);
     this.name = serialized.name;
     if (serialized.stack) this.stack = serialized.stack;

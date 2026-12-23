@@ -1,14 +1,12 @@
-import type { TFunction } from '../shared';
-import { RpcEndpoint, type IPortLike } from '../transport';
+import type { TFunction } from '../shared/types';
+import { RpcEndpoint } from '../transport';
+import type { IPortLike } from '../transport/transport.types';
 
-import { VirtualHost, WorkerBudget, WorkerHost } from './processor';
 import { PortableFunctionError } from './processor.error';
 import { canEvaluate, isPortableFunction } from './processor.schema';
 import type {
   TTaskPriority,
-  IHost,
   IPortableFunction,
-  IProcessorDef,
   IProcessorModule,
   IProcessorScope,
   IScheduler,
@@ -16,57 +14,6 @@ import type {
   THostKind,
   TWorkerScopeLike,
 } from './processor.types';
-
-/**
- * @summary Creates the host of `kind` for a processor definition.
- *
- * @description
- * A {@linkcode VirtualHost} from the definition's `load`, or a
- * {@linkcode WorkerHost} from its `dedicated` or `shared` factory, with the
- * definition's handshake timeout and heartbeat. When the definition has no
- * handshake timeout, the host uses `context.handshakeTimeoutMs`, then 5000.
- * It is the default host factory of `ProcessorRunner`.
- *
- * @example
- * Example 1: A dedicated host
- * ```ts
- * const host = createHost('dedicated', def, { scheduler, sliceBudgetMs: 5 });
- * ```
- *
- * @example
- * Example 2: Wrapping it to record which hosts were created
- * ```ts
- * const created: THostKind[] = [];
- * new ProcessorRunner(def, { createHost: (kind, d, c) => (created.push(kind), createHost(kind, d, c)) });
- * ```
- *
- * @template In The message type.
- * @template Out The result type.
- * @param {THostKind} kind The host to create.
- * @param {IProcessorDef<In, Out>} def The processor definition. Must have a factory for physical kinds.
- * @param {object} context The scheduler and the slice budget, for virtual hosts, and the default handshake timeout, for worker hosts.
- * @returns {IHost<In, Out>} The host, not yet started.
- *
- * @public
- */
-export function createHost<In, Out>(
-  kind: THostKind,
-  def: IProcessorDef<In, Out>,
-  context: {
-    readonly scheduler: IScheduler;
-    readonly sliceBudgetMs: number;
-    readonly handshakeTimeoutMs?: number;
-  },
-): IHost<In, Out> {
-  if (kind === 'virtual')
-    return new VirtualHost(def.load, context.scheduler, context.sliceBudgetMs, def.config);
-  return new WorkerHost(kind, def[kind]!, {
-    processorId: def.id,
-    handshakeTimeoutMs: def.handshakeTimeoutMs ?? context.handshakeTimeoutMs,
-    heartbeat: def.heartbeat?.[kind],
-    config: def.config,
-  });
-}
 
 /** @summary Any function value. @internal */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -473,38 +420,4 @@ export function serveProcessor<In, Out>(
   if (isShared)
     scope.addEventListener('connect', (event) => serve(event.ports[0] as unknown as IPortLike));
   else serve(scope);
-}
-
-/**
- * @summary The process-wide worker budget, created on first use.
- * @internal
- */
-let sharedBudget: WorkerBudget | null = null;
-
-/**
- * @summary Returns the process-wide worker budget, sized for this device.
- *
- * @description
- * Created on first use with `WorkerBudget.forDevice()`, then shared by every
- * runner that is not given its own budget, so workers stay bounded across
- * the whole platform.
- *
- * @example
- * Example 1: Inspecting usage
- * ```ts
- * defaultBudget().used; // physical workers currently running
- * ```
- *
- * @example
- * Example 2: Runners share it by default
- * ```ts
- * new ProcessorRunner(a); new ProcessorRunner(b); // both count against defaultBudget()
- * ```
- *
- * @returns {WorkerBudget} The shared budget.
- *
- * @public
- */
-export function defaultBudget(): WorkerBudget {
-  return (sharedBudget ??= WorkerBudget.forDevice());
 }

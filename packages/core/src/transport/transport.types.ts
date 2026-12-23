@@ -1,7 +1,5 @@
-import type { IPacketEnvelope } from '../packet';
-import type { TScope } from '../scope';
-
-import type { SerializedError } from './transport.error';
+import type { IPacketEnvelope } from '../packet/packet.types';
+import type { TScope } from '../scope/scope.types';
 
 /**
  * @summary Carries broadcasts of one scope beyond this tab.
@@ -186,7 +184,7 @@ export interface IRpcErrorResponse {
   /** @summary `false`: the operation failed. */
   ok: false;
   /** @summary The error, in a form that can cross a realm. */
-  error: SerializedError;
+  error: ISerializedError;
 }
 /**
  * @summary A one-way note of the RPC protocol. It gets no response.
@@ -293,4 +291,36 @@ export interface ITransport {
    * ```
    */
   close(): void;
+}
+
+/**
+ * @summary An error as it crosses a port: its name, message and stack.
+ *
+ * @example
+ * Example 1: What a handler's TypeError becomes
+ * ```ts
+ * // { name: 'TypeError', message: 'bad input', stack: '...' }
+ * ```
+ *
+ * @example
+ * Example 2: A thrown string
+ * ```ts
+ * serializeError('nope'); // { name: 'Error', message: 'nope' }
+ * ```
+ *
+ * @public
+ */
+export interface ISerializedError {
+  /**
+   * @summary The `name` of the error, for example `TypeError`.
+   */
+  readonly name: string;
+  /**
+   * @summary The message of the error.
+   */
+  readonly message: string;
+  /**
+   * @summary The stack of the error, when the other side had one.
+   */
+  readonly stack?: string;
 }

@@ -4,25 +4,20 @@
  * @author MathAid
  */
 
-export { RpcEndpoint } from './transport';
 export {
-  RemoteError,
-  RpcClosedError,
-  RpcTimeoutError,
-  type SerializedError,
-} from './transport.error';
+  createChannelTransportPair,
+  createInRealmTransportPair,
+  createPortTransport,
+  RpcEndpoint,
+} from './transport';
+export { RemoteError, RpcClosedError, RpcTimeoutError } from './transport.error';
 export type {
   IDeduplicator,
   IPortLike,
   IScopeRelay,
+  ISerializedError,
   ITransport,
   ITransportRequestOptions,
   TEnvelopeHandler,
 } from './transport.types';
-export {
-  createChannelTransportPair,
-  createDeduplicator,
-  createInRealmTransportPair,
-  createPortTransport,
-  serializeError,
-} from './transport.utils';
+export { createDeduplicator, serializeError } from './transport.utils';

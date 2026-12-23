@@ -1,5 +1,5 @@
-import type { TScope } from '../scope';
-import type { TArray, TIdFactory } from '../shared';
+import type { TScope } from '../scope/scope.types';
+import type { TArray, TIdFactory } from '../shared/types';
 
 import { DEFAULT_TRAIL_LIMITS, EMPTY_TRAIL } from './packet.const';
 import type {
