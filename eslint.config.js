@@ -126,14 +126,16 @@ export default tseslint.config(
         ...IO_GLOBALS.map((name) => ({ name, message: IO_MESSAGE })),
       ],
       // Node built-ins, JSON and resource files are I/O too. Path and URL math is not.
+      // A type-only import has no effect at run time, so it is allowed.
       'no-restricted-imports': [
         'error',
         {
           patterns: [
-            { regex: '^node:(?!(path|url)$)', message: IO_MESSAGE },
+            { regex: '^node:(?!(path|url)$)', message: IO_MESSAGE, allowTypeImports: true },
             {
               regex: '^(fs|fs/promises|child_process|os|net|http|https|worker_threads)$',
               message: IO_MESSAGE,
+              allowTypeImports: true,
             },
             { group: ['**/resources/**', '*.json', '**/*.json'], message: IO_MESSAGE },
           ],
