@@ -4,7 +4,13 @@
  * @author MathAid
  */
 
-import type { IControlInterface, IRetryOptions, TImportance, IView } from '@webkrnl/core';
+import type {
+  IControlInterface,
+  IRetryOptions,
+  IUnitDefinition,
+  IView,
+  TImportance,
+} from '@webkrnl/core';
 
 import type {
   CHANGE_OPS,
@@ -634,6 +640,13 @@ export interface ISyncOptions {
    * @deprecated Give `ids` to the kernel (`IKernelOptions.ids`). The unit reads it with `ctx.ids()`. This option still wins when it is set. A later release removes it (CC-09).
    */
   readonly ids?: () => string;
+  /**
+   * @summary Extra features of the subsystem (ARCHITECTURE §24.5).
+   * @description A feature brings its own state, processors and features. It
+   * cannot replace a built-in feature (`FeatureConflictError`). To switch a
+   * built-in feature off, use the kernel option `disabled`.
+   */
+  readonly features?: readonly IUnitDefinition[];
 }
 
 /**
@@ -747,6 +760,6 @@ export interface ISyncControl {
     /**
      * @summary The state of Sync.
      */
-    readonly state: IView<Partial<ISyncData>>;
+    readonly state: IView<ISyncData>;
   };
 }

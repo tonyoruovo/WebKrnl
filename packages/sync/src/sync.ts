@@ -39,6 +39,7 @@ import {
   type IView,
   after,
   every,
+  withFeatures,
 } from '@webkrnl/core';
 import { DEPENDENCY_KIND, IMPORTANCE, SCOPE, SUBSYSTEM_KIND } from '@webkrnl/core';
 import { NETWORK_ID } from '@webkrnl/network';
@@ -97,7 +98,7 @@ import type {
  */
 export function createSync(
   options: ISyncOptions = {},
-): ISubsystemDefinition<ISyncData, ISyncControl> {
+): ISubsystemDefinition<ISyncData, ISyncControl, keyof ISyncData, typeof SYNC_ID> {
   // The `now` option wins. Otherwise `init` binds the clock of the kernel (CC-09).
   let now: () => number = options.now ?? Date.now;
   let ids: () => string = options.ids ?? (() => crypto.randomUUID());
@@ -401,212 +402,217 @@ export function createSync(
   }
 
   const readable = { readable: true } as const;
-  return defineSubsystem({
-    id: SYNC_ID,
-    scope: SCOPE.TAB,
-    kind: SUBSYSTEM_KIND.FEATURIZED,
-    requires: [
-      { target: NETWORK_ID, kind: DEPENDENCY_KIND.REQUIRED },
-      { target: GLOBAL_STATE_ID, kind: DEPENDENCY_KIND.OPTIONAL },
-      { target: STORAGE_ID, kind: DEPENDENCY_KIND.OPTIONAL },
-      { target: AUTH_ID, kind: DEPENDENCY_KIND.OPTIONAL },
-    ],
-    state: {
-      initial: {
-        status: 'IDLE',
-        pending: 0,
-        failed: 0,
-        conflicts: 0,
-        lastSyncAt: null,
-        lastError: null,
-        persistent: false,
-      } as ISyncData,
-      policy: {
-        status: readable,
-        pending: readable,
-        failed: readable,
-        conflicts: readable,
-        lastSyncAt: readable,
-        lastError: readable,
-        persistent: readable,
-      },
-    },
-
-    init(ctx) {
-      now = options.now ?? (() => ctx.now());
-      ids = options.ids ?? (() => ctx.ids());
-      context = ctx;
-      const setEnvironment = (next: { online: boolean; visible: boolean }) => {
-        const cameOnline = next.online && !online;
-        online = next.online;
-        visible = next.visible;
-        showPending();
-        if (cameOnline) void run().catch((error: unknown) => ctx.report(error));
-      };
-      let fromGlobal = false;
-      let stopView: (() => void) | undefined;
-      const stopGlobal = ctx.watch<IGlobalStateLike>(GLOBAL_STATE_ID, (globalState) => {
-        stopView?.();
-        stopView = undefined;
-        shown.clear();
-        fromGlobal = globalState !== undefined;
-        const browser = () => ({ online: browserOnline(), visible: documentVisible() });
-        if (!globalState) return setEnvironment(browser());
-        const read = () => {
-          const s = globalState.views.state.getSnapshot();
-          setEnvironment({ online: s.online ?? true, visible: s.visible ?? true });
-        };
-        stopView = globalState.views.state.subscribe(read);
-        read();
-      });
-      const onBrowser = () => {
-        if (!fromGlobal) setEnvironment({ online: browserOnline(), visible });
-      };
-      const stopBrowser = watchBrowserOnline(onBrowser);
-
-      let stopRemote: (() => void) | undefined;
-      const stopStorage = ctx.watch<IStorageLike>(STORAGE_ID, (storage) => {
-        stopRemote?.();
-        stopRemote = undefined;
-        if (!storage) {
-          cursorStore = null;
-          void outbox.bind(null).then(showPending);
-          return;
-        }
-        const collection = storage.commands.collection({
-          name: `sync.outbox.${name}`,
-        }) as ISyncStore;
-        cursorStore = storage.commands.collection({ name: `sync.cursors.${name}` }) as ICursorStore;
-        // Another tab changed the outbox: read it again.
-        stopRemote = collection.subscribe((change) => {
-          if (change.remote) void outbox.reload().catch((error: unknown) => ctx.report(error));
-        });
-        void outbox
-          .bind(collection)
-          .then(() => kick())
-          .catch((error: unknown) => ctx.report(error));
-      });
-
-      const interval = options.intervalMs ?? 300_000;
-      const stopTimer =
-        interval === false
-          ? undefined
-          : every(
-              interval,
-              () => {
-                if (visible) void run().catch((error: unknown) => ctx.report(error));
-              },
-              { unref: true },
-            );
-      kick();
-
-      // Sign-out (ARCHITECTURE §5.1): the changes of a user never reach the next user.
-      const stopSignOut = watchSignOut(ctx, async () => {
-        cancelRetry?.();
-        await outbox.clear();
-        cursors.clear();
-        await cursorStore?.clear();
-        ctx.state.update((s) => void (s.lastError = null));
-        showPending();
-      });
-
-      return async () => {
-        stopSignOut();
-        // Stop new runs, then let the current run end before Storage and Network stop.
-        paused = true;
-        cancelRetry?.();
-        await (again ?? running)?.catch(() => undefined);
-        stopGlobal();
-        stopView?.();
-        stopStorage();
-        stopRemote?.();
-        stopTimer?.();
-        cancelRetry?.();
-        stopBrowser();
-        const globalState = ctx.dependency<IGlobalStateLike>(GLOBAL_STATE_ID);
-        for (const entity of shown.keys()) globalState?.commands.endWork(`sync:${entity}`);
-        shown.clear();
-        context = null;
-        paused = false;
-      };
-    },
-
-    control: (ctx) => ({
-      commands: {
-        entity<T>(definition: IEntityDefinition<T>): IEntityHandle<T> {
-          entities.set(definition.name, definition as IEntityDefinition<unknown>);
-          kick();
-          return {
-            name: definition.name,
-            create: (entityId, data) =>
-              record(
-                definition.name,
-                entityId,
-                CHANGE_OP.CREATE,
-                data,
-              ) as Promise<IChange<T> | null>,
-            update: (entityId, data) =>
-              record(
-                definition.name,
-                entityId,
-                CHANGE_OP.UPDATE,
-                data,
-              ) as Promise<IChange<T> | null>,
-            remove: (entityId) =>
-              record(
-                definition.name,
-                entityId,
-                CHANGE_OP.DELETE,
-                null,
-              ) as Promise<IChange<T> | null>,
-            pending: () =>
-              outbox.list().filter((c) => c.entity === definition.name) as IChange<T>[],
-          };
+  return withFeatures(
+    defineSubsystem({
+      id: SYNC_ID,
+      scope: SCOPE.TAB,
+      kind: SUBSYSTEM_KIND.FEATURIZED,
+      requires: [
+        { target: NETWORK_ID, kind: DEPENDENCY_KIND.REQUIRED },
+        { target: GLOBAL_STATE_ID, kind: DEPENDENCY_KIND.OPTIONAL },
+        { target: STORAGE_ID, kind: DEPENDENCY_KIND.OPTIONAL },
+        { target: AUTH_ID, kind: DEPENDENCY_KIND.OPTIONAL },
+      ],
+      state: {
+        initial: {
+          status: 'IDLE',
+          pending: 0,
+          failed: 0,
+          conflicts: 0,
+          lastSyncAt: null,
+          lastError: null,
+          persistent: false,
+        } as ISyncData,
+        policy: {
+          status: readable,
+          pending: readable,
+          failed: readable,
+          conflicts: readable,
+          lastSyncAt: readable,
+          lastError: readable,
+          persistent: readable,
         },
-        syncNow: (runOptions?: { readonly pull?: boolean }) => run(runOptions),
-        pause() {
+      },
+
+      init(ctx) {
+        now = options.now ?? (() => ctx.now());
+        ids = options.ids ?? (() => ctx.ids());
+        context = ctx;
+        const setEnvironment = (next: { online: boolean; visible: boolean }) => {
+          const cameOnline = next.online && !online;
+          online = next.online;
+          visible = next.visible;
+          showPending();
+          if (cameOnline) void run().catch((error: unknown) => ctx.report(error));
+        };
+        let fromGlobal = false;
+        let stopView: (() => void) | undefined;
+        const stopGlobal = ctx.watch<IGlobalStateLike>(GLOBAL_STATE_ID, (globalState) => {
+          stopView?.();
+          stopView = undefined;
+          shown.clear();
+          fromGlobal = globalState !== undefined;
+          const browser = () => ({ online: browserOnline(), visible: documentVisible() });
+          if (!globalState) return setEnvironment(browser());
+          const read = () => {
+            const s = globalState.views.state.getSnapshot();
+            setEnvironment({ online: s.online ?? true, visible: s.visible ?? true });
+          };
+          stopView = globalState.views.state.subscribe(read);
+          read();
+        });
+        const onBrowser = () => {
+          if (!fromGlobal) setEnvironment({ online: browserOnline(), visible });
+        };
+        const stopBrowser = watchBrowserOnline(onBrowser);
+
+        let stopRemote: (() => void) | undefined;
+        const stopStorage = ctx.watch<IStorageLike>(STORAGE_ID, (storage) => {
+          stopRemote?.();
+          stopRemote = undefined;
+          if (!storage) {
+            cursorStore = null;
+            void outbox.bind(null).then(showPending);
+            return;
+          }
+          const collection = storage.commands.collection({
+            name: `sync.outbox.${name}`,
+          }) as ISyncStore;
+          cursorStore = storage.commands.collection({
+            name: `sync.cursors.${name}`,
+          }) as ICursorStore;
+          // Another tab changed the outbox: read it again.
+          stopRemote = collection.subscribe((change) => {
+            if (change.remote) void outbox.reload().catch((error: unknown) => ctx.report(error));
+          });
+          void outbox
+            .bind(collection)
+            .then(() => kick())
+            .catch((error: unknown) => ctx.report(error));
+        });
+
+        const interval = options.intervalMs ?? 300_000;
+        const stopTimer =
+          interval === false
+            ? undefined
+            : every(
+                interval,
+                () => {
+                  if (visible) void run().catch((error: unknown) => ctx.report(error));
+                },
+                { unref: true },
+              );
+        kick();
+
+        // Sign-out (ARCHITECTURE §5.1): the changes of a user never reach the next user.
+        const stopSignOut = watchSignOut(ctx, async () => {
+          cancelRetry?.();
+          await outbox.clear();
+          cursors.clear();
+          await cursorStore?.clear();
+          ctx.state.update((s) => void (s.lastError = null));
+          showPending();
+        });
+
+        return async () => {
+          stopSignOut();
+          // Stop new runs, then let the current run end before Storage and Network stop.
           paused = true;
           cancelRetry?.();
-          showPending();
-        },
-        resume() {
+          await (again ?? running)?.catch(() => undefined);
+          stopGlobal();
+          stopView?.();
+          stopStorage();
+          stopRemote?.();
+          stopTimer?.();
+          cancelRetry?.();
+          stopBrowser();
+          const globalState = ctx.dependency<IGlobalStateLike>(GLOBAL_STATE_ID);
+          for (const entity of shown.keys()) globalState?.commands.endWork(`sync:${entity}`);
+          shown.clear();
+          context = null;
           paused = false;
-          showPending();
-          void run().catch((error: unknown) => ctx.report(error));
-        },
-        async resolve(changeId, choice) {
-          const change = outbox.get(changeId);
-          if (!change || change.state !== CHANGE_STATE.CONFLICT) return false;
-          if (choice === 'remote') {
-            await entities
-              .get(change.entity)
-              ?.apply?.({ entityId: change.entityId, op: 'upsert', data: change.remote });
-            await outbox.delete(change.id);
-            return true;
-          }
-          const data = choice === 'local' ? change.data : choice.data;
-          await outbox.put({
-            ...change,
-            data,
-            state: CHANGE_STATE.WAITING,
-            force: true,
-            error: null,
-          });
-          kick();
-          return true;
-        },
-        async retryFailed() {
-          const failed = outbox.list().filter((c) => c.state === CHANGE_STATE.FAILED);
-          for (const change of failed)
-            await outbox.put({ ...change, state: CHANGE_STATE.WAITING, error: null });
-          ctx.state.update((s) => void (s.lastError = null));
-          kick();
-          return failed.length;
-        },
-        discard: (changeId: string) => outbox.delete(changeId),
-        outbox: () => outbox.list(),
+        };
       },
-      views: { state: ctx.state.readable },
+
+      control: (ctx) => ({
+        commands: {
+          entity<T>(definition: IEntityDefinition<T>): IEntityHandle<T> {
+            entities.set(definition.name, definition as IEntityDefinition<unknown>);
+            kick();
+            return {
+              name: definition.name,
+              create: (entityId, data) =>
+                record(
+                  definition.name,
+                  entityId,
+                  CHANGE_OP.CREATE,
+                  data,
+                ) as Promise<IChange<T> | null>,
+              update: (entityId, data) =>
+                record(
+                  definition.name,
+                  entityId,
+                  CHANGE_OP.UPDATE,
+                  data,
+                ) as Promise<IChange<T> | null>,
+              remove: (entityId) =>
+                record(
+                  definition.name,
+                  entityId,
+                  CHANGE_OP.DELETE,
+                  null,
+                ) as Promise<IChange<T> | null>,
+              pending: () =>
+                outbox.list().filter((c) => c.entity === definition.name) as IChange<T>[],
+            };
+          },
+          syncNow: (runOptions?: { readonly pull?: boolean }) => run(runOptions),
+          pause() {
+            paused = true;
+            cancelRetry?.();
+            showPending();
+          },
+          resume() {
+            paused = false;
+            showPending();
+            void run().catch((error: unknown) => ctx.report(error));
+          },
+          async resolve(changeId, choice) {
+            const change = outbox.get(changeId);
+            if (!change || change.state !== CHANGE_STATE.CONFLICT) return false;
+            if (choice === 'remote') {
+              await entities
+                .get(change.entity)
+                ?.apply?.({ entityId: change.entityId, op: 'upsert', data: change.remote });
+              await outbox.delete(change.id);
+              return true;
+            }
+            const data = choice === 'local' ? change.data : choice.data;
+            await outbox.put({
+              ...change,
+              data,
+              state: CHANGE_STATE.WAITING,
+              force: true,
+              error: null,
+            });
+            kick();
+            return true;
+          },
+          async retryFailed() {
+            const failed = outbox.list().filter((c) => c.state === CHANGE_STATE.FAILED);
+            for (const change of failed)
+              await outbox.put({ ...change, state: CHANGE_STATE.WAITING, error: null });
+            ctx.state.update((s) => void (s.lastError = null));
+            kick();
+            return failed.length;
+          },
+          discard: (changeId: string) => outbox.delete(changeId),
+          outbox: () => outbox.list(),
+        },
+        views: { state: ctx.state.readable },
+      }),
     }),
-  });
+    options.features,
+  );
 }
