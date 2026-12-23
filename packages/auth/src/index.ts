@@ -52,4 +52,15 @@ export type {
   TAuthChangeReason,
   TAuthPersist,
 } from './auth.types';
-export { isAuthStatus, isAuthChangeReason, isAuthPersist } from './auth.schema';
+export {
+  isAuthStatus,
+  isAuthChangeReason,
+  isAuthPersist,
+  isAuthUser,
+  assertAuthUser,
+  isAuthSession,
+  assertAuthSession,
+  isAuthChanged,
+  assertAuthChanged,
+} from './auth.schema';
+export { createAuthUser, createAuthSession, createAuthChanged } from './auth.utils';
