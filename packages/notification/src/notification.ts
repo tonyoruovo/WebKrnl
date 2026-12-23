@@ -143,6 +143,10 @@ export function createNotificationCenter(options: INotificationOptions = {}): IN
   const fingerprint = (actionName: string, extra: Parameters<typeof makeFingerprint>[2] = {}) =>
     makeFingerprint(NOTIFICATION_ID, actionName, { timestamp: now(), ...extra });
 
+  /**
+   * @throws {UnitUnavailableError} When a packet targets a subsystem that cannot receive it.
+   * @throws {BroadcastRejectedError} When a broadcast is refused: the source may not publish the event, or strict mode does not know it.
+   */
   async function fanOut(
     kernel: Kernel,
     envelope: IPacketEnvelope,
