@@ -127,7 +127,9 @@ export function later(run: () => void): void {
  * connection that closed before an answer, or the end of `signal`
  * (`pnpm check:reachability` checks this in each browser engine). The
  * request follows redirects: the Fetch standard does not allow
- * `redirect: 'manual'` with `no-cors`.
+ * `redirect: 'manual'` with `no-cors`. The body is not read: it is
+ * cancelled, so a runtime without CORS (Node, Deno, Bun) frees the
+ * connection at once.
  * @param {(url: string, init: RequestInit) => Promise<unknown>} send The `fetch` function.
  * @param {string} url The URL of the probe.
  * @param {AbortSignal} signal Stops the request (the timeout, or the end of the probe).
@@ -140,13 +142,17 @@ export async function sendProbe(
   url: string,
   signal: AbortSignal,
 ): Promise<void> {
-  await send(url, {
+  const response = await send(url, {
     mode: 'no-cors',
     credentials: 'omit',
     referrerPolicy: 'no-referrer',
     cache: 'no-store',
     signal,
   });
+  // The probe does not read the body. Outside a browser (Node, Deno, Bun) the response is
+  // not opaque, and a body that nobody reads keeps the connection until garbage collection.
+  const body = (response as { body?: { cancel?: () => Promise<void> } | null } | null)?.body;
+  if (typeof body?.cancel === 'function') body.cancel().catch(() => {});
 }
 
 /**
