@@ -257,6 +257,9 @@ export function createNetwork(
     }
   }
 
+  /**
+   * @throws {OfflineError} When the platform is offline, and the cache cannot answer.
+   */
   async function run<T>(config: IRequestConfig): Promise<INetworkResponse<T>> {
     const id = `req-${++counter}`;
     const method = config.method ?? HTTP_METHOD.GET;
@@ -368,6 +371,9 @@ export function createNetwork(
         strategy: config.retry?.strategy ?? options.retry?.strategy ?? DEFAULT_RETRY_STRATEGY,
         random,
       });
+    /**
+     * @throws {unknown} The error of a call in this function, passed on.
+     */
     const fail = (error: unknown): never => {
       update((s) => void s.failures++);
       throw error;
