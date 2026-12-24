@@ -25,12 +25,13 @@ console.log('first tab:', first.id);
 
 const reloaded = await resolveTabIdentity({ storage, ids, channel: () => null });
 console.log('after a reload:', reloaded.id);
+reloaded.close();
 
 const copy = new Map(values); // the user duplicates the tab
 const duplicate = await resolveTabIdentity({
   storage: { getItem: (k) => copy.get(k) ?? null, setItem: (k, v) => void copy.set(k, v) },
   ids,
-  probeTimeoutMs: 1_000, // wait up to 1 s for an open tab to say that the id is taken
+  probeTimeoutMs: 1_000, // the probe ends at the first answer, or after 1 s
 });
 console.log('duplicated tab:', duplicate.id);
 

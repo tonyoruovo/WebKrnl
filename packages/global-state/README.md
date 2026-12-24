@@ -122,7 +122,7 @@ const kernel = new Kernel([
 
 ## Tab identity
 
-The tab id is kept in `sessionStorage`, so a reload keeps it. A duplicated tab copies `sessionStorage`, so on start Global State asks the other tabs over a `BroadcastChannel` whether its stored id is taken, and mints a new id if a live tab answers. `resolveTabIdentity()` is exported for use on its own.
+The tab id is kept in `sessionStorage`, so a reload keeps it. A duplicated tab copies `sessionStorage`, so the stored id can belong to another tab. Each tab holds the Web Lock `platform:tab-id:<id>` while its page is shown. When the lock of the stored id is free, Global State keeps the id at once. When the lock is held, or without Web Locks, it asks the other tabs over a `BroadcastChannel` whether the id is taken, and mints a new id if a live tab answers. `resolveTabIdentity()` is exported for use on its own.
 
 ## Tab count
 
@@ -141,14 +141,14 @@ The tab id is kept in `sessionStorage`, so a reload keeps it. A duplicated tab c
 
 ## Options
 
-| Option          | Default                        | Purpose                                                                                               |
-| --------------- | ------------------------------ | ----------------------------------------------------------------------------------------------------- |
-| `busyThreshold` | `50`                           | Pending work above which the platform is `BUSY`.                                                      |
-| `environment`   | `createBrowserEnvironment()`   | Where `online` and `visible` come from.                                                               |
-| `tabIdentity`   | browser defaults               | Storage, channel and probe timeout; `false` turns tab identity off (the id is `'tab'`).               |
-| `now`           | the kernel clock (`ctx.now()`) | Clock for `startedAt`. Deprecated: give `now` to the kernel (CC-09).                                  |
-| `tabCount`      | browser defaults               | Locks, channel, page events and `intervalMs` of the tab count; `false` turns it off (`tabs` stays 1). |
-| `features`      | none                           | Extra features, for example `createReachabilityProbe` (ARCHITECTURE §24.5).                           |
+| Option          | Default                        | Purpose                                                                                                     |
+| --------------- | ------------------------------ | ----------------------------------------------------------------------------------------------------------- |
+| `busyThreshold` | `50`                           | Pending work above which the platform is `BUSY`.                                                            |
+| `environment`   | `createBrowserEnvironment()`   | Where `online` and `visible` come from.                                                                     |
+| `tabIdentity`   | browser defaults               | Storage, channel, probe timeout, locks and page events; `false` turns tab identity off (the id is `'tab'`). |
+| `now`           | the kernel clock (`ctx.now()`) | Clock for `startedAt`. Deprecated: give `now` to the kernel (CC-09).                                        |
+| `tabCount`      | browser defaults               | Locks, channel, page events and `intervalMs` of the tab count; `false` turns it off (`tabs` stays 1).       |
+| `features`      | none                           | Extra features, for example `createReachabilityProbe` (ARCHITECTURE §24.5).                                 |
 
 ## Testing
 

@@ -627,10 +627,23 @@ export interface ITabIdentityOptions {
    */
   readonly channel?: () => ITabChannel | null;
   /**
-   * @summary The time to wait for a `taken` reply, in milliseconds.
-   * @description The default is 100.
+   * @summary The longest wait for a `taken` reply, in milliseconds.
+   * @description The default is 100. The probe ends at the first reply. With
+   * Web Locks, the probe runs only when the lock of the stored id is held.
    */
   readonly probeTimeoutMs?: number;
+  /**
+   * @summary The Web Locks. The identity holds the lock `platform:tab-id:<id>` while the page is shown.
+   * @description The default is `navigator.locks`. With `null`, every stored
+   * id is checked with the probe on the channel.
+   */
+  readonly locks?: ITabLocks | null;
+  /**
+   * @summary The page events. The identity releases its lock in `pagehide` and takes it again in `pageshow`.
+   * @description The default is `globalThis` when it has `addEventListener`.
+   * A page that holds a Web Lock cannot enter the back-forward cache of every browser.
+   */
+  readonly page?: ITabPage | null;
   /**
    * @summary Makes a new id.
    * @description The default is `tab_` followed by a random UUID.

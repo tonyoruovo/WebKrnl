@@ -11,6 +11,8 @@ import {
   resolveTabIdentity,
   summarizeUnits,
   type IGlobalStateControl,
+  type ITabLocks,
+  type ITabPage,
   type TTabIdStorage,
 } from '../src';
 
@@ -32,6 +34,47 @@ function memoryStorage(): TTabIdStorage {
   const map = new Map<string, string>();
   return { getItem: (k) => map.get(k) ?? null, setItem: (k, v) => void map.set(k, v) };
 }
+
+/** A lock manager in memory: one holder per name, the others wait in order. */
+function fakeLocks(): ITabLocks & { readonly holders: () => string[] } {
+  const holders = new Map<string, Array<() => void>>();
+  const request = (name: string, callback: () => Promise<void>): Promise<void> =>
+    new Promise<void>((done) => {
+      const run = () =>
+        void callback()
+          .catch(() => {})
+          .then(() => {
+            const queue = holders.get(name) ?? [];
+            queue.shift();
+            if (queue.length) queue[0]!();
+            else holders.delete(name);
+            done();
+          });
+      const queue = holders.get(name);
+      if (queue) queue.push(run);
+      else {
+        holders.set(name, [run]);
+        run();
+      }
+    });
+  return {
+    request,
+    query: async () => ({ held: [...holders.keys()].map((name) => ({ name })) }),
+    holders: () => [...holders.keys()],
+  };
+}
+
+/** Page events in memory. */
+function fakePage(): ITabPage & { fire(type: 'pagehide' | 'pageshow'): void } {
+  const target = new EventTarget();
+  return {
+    addEventListener: (type, listener) => target.addEventListener(type, listener),
+    removeEventListener: (type, listener) => target.removeEventListener(type, listener),
+    fire: (type) => target.dispatchEvent(new Event(type)),
+  };
+}
+
+const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 describe('derivePlatformStatus', () => {
   it('applies initializing, degraded, busy and idle in that order', () => {
@@ -126,6 +169,89 @@ describe('resolveTabIdentity', () => {
     expect(duplicate.id).not.toBe(first.id);
     expect(copy.getItem('platform:tab-id')).toBe(duplicate.id);
     expect(original.getItem('platform:tab-id')).toBe(first.id);
+    first.close();
+    duplicate.close();
+  });
+
+  // CC-36: a probe that waited would take a minute, so these tests time out without the lock check.
+  const slow = { probeTimeoutMs: 60_000 };
+
+  it('keeps a stored id at once when its lock is free (CC-36)', async () => {
+    const storage = memoryStorage();
+    const locks = fakeLocks();
+    const first = await resolveTabIdentity({ ...fast, storage, locks, page: null });
+    await flush();
+    expect(locks.holders()).toEqual([`platform:tab-id:${first.id}`]);
+    first.close(); // the tab reloads: the old document releases its lock
+    await flush();
+    const reloaded = await resolveTabIdentity({ ...slow, storage, locks, page: null });
+    expect(reloaded.id).toBe(first.id);
+    reloaded.close();
+  });
+
+  it('probes when the lock of the stored id is held, and ends at the first reply (CC-36)', async () => {
+    const locks = fakeLocks();
+    const first = await resolveTabIdentity({
+      ...fast,
+      storage: memoryStorage(),
+      locks,
+      page: null,
+    });
+    await flush();
+    const copy = memoryStorage();
+    copy.setItem('platform:tab-id', first.id);
+    const duplicate = await resolveTabIdentity({ ...slow, storage: copy, locks, page: null });
+    expect(duplicate.id).not.toBe(first.id);
+    await flush();
+    expect(locks.holders().sort()).toEqual(
+      [`platform:tab-id:${first.id}`, `platform:tab-id:${duplicate.id}`].sort(),
+    );
+    first.close();
+    duplicate.close();
+  });
+
+  it('keeps the id when its lock is held but no tab answers (a reload before the release)', async () => {
+    const locks = fakeLocks();
+    const storage = memoryStorage();
+    storage.setItem('platform:tab-id', 'tab_old');
+    // The old page of this tab still holds the lock, and no longer answers.
+    let release = () => {};
+    void locks.request('platform:tab-id:tab_old', () => new Promise((r) => (release = r)));
+    const reloaded = await resolveTabIdentity({ probeTimeoutMs: 50, storage, locks, page: null });
+    expect(reloaded.id).toBe('tab_old');
+    release();
+    await flush();
+    expect(locks.holders()).toEqual(['platform:tab-id:tab_old']); // now held by the new page
+    reloaded.close();
+  });
+
+  it('releases its lock in pagehide, takes it again in pageshow, and releases it in close', async () => {
+    const locks = fakeLocks();
+    const page = fakePage();
+    const identity = await resolveTabIdentity({ storage: memoryStorage(), locks, page });
+    const name = `platform:tab-id:${identity.id}`;
+    await flush();
+    expect(locks.holders()).toEqual([name]);
+    page.fire('pagehide');
+    await flush();
+    expect(locks.holders()).toEqual([]);
+    page.fire('pageshow');
+    await flush();
+    expect(locks.holders()).toEqual([name]);
+    identity.close();
+    await flush();
+    expect(locks.holders()).toEqual([]);
+    page.fire('pageshow'); // no longer listened to
+    await flush();
+    expect(locks.holders()).toEqual([]);
+  });
+
+  it('gives a duplicated tab its own id without Web Locks', async () => {
+    const first = await resolveTabIdentity({ ...fast, storage: memoryStorage(), locks: null });
+    const copy = memoryStorage();
+    copy.setItem('platform:tab-id', first.id);
+    const duplicate = await resolveTabIdentity({ ...fast, storage: copy, locks: null });
+    expect(duplicate.id).not.toBe(first.id);
     first.close();
     duplicate.close();
   });

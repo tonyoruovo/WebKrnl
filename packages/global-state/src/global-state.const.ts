@@ -26,6 +26,13 @@ export const STORAGE_KEY = 'platform:tab-id';
 export const TAB_IDENTITY_CHANNEL = 'platform:tab-identity';
 
 /**
+ * @summary The prefix of the lock that the tab identity holds for its id (CC-36).
+ * @description It is not {@linkcode LOCK_PREFIX}, so the tab count does not count it.
+ * @internal
+ */
+export const TAB_ID_LOCK_PREFIX = 'platform:tab-id:';
+
+/**
  * @summary The default time between two counts of the tabs, with Web Locks: 30 000 ms.
  * @constant {30000}
  * @public
