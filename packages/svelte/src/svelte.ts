@@ -65,7 +65,7 @@ export const WEBKRNL_KEY: unique symbol = Symbol('webkrnl');
  * @example
  * Example 2: With runes
  * ```ts
- * const theme = fromStore(viewStore(platform.unit('design-system')!.views.theme));
+ * const theme = fromStore(viewStore(platform.unit('branding/design-system')!.views.theme));
  * // theme.current
  * ```
  *

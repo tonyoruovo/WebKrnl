@@ -38,7 +38,7 @@ export const platform = createPlatform({
 
 await platform.start();
 platform.unit('state/settings')?.commands.set('dataSaver', true); // typed: ISettingsControl
-platform.unit('translation')?.commands.t('cart.items', { count: 3 });
+platform.unit('branding/translation')?.commands.t('cart.items', { count: 3 });
 platform.controls.cart?.commands.add(item); // typed: `cart` is a unit of the options
 ```
 

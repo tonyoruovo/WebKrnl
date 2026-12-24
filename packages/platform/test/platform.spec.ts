@@ -45,8 +45,9 @@ describe('createPlatform', () => {
       'security/crypto',
       'security/consent',
       'network',
-      'translation',
-      'design-system',
+      'branding',
+      'branding/design-system',
+      'branding/translation',
     ]);
     const statuses = platform.kernel.statuses.getSnapshot();
     expect(
@@ -57,7 +58,9 @@ describe('createPlatform', () => {
     expect(platform.unit('state/settings')!.commands.keys()).toContain('appearance.colorScheme');
     await platform.unit('state/settings')!.commands.set('appearance.colorScheme', 'dark');
     await vi.waitFor(() =>
-      expect(platform.unit('design-system')!.views.theme.getSnapshot().colorScheme).toBe('dark'),
+      expect(platform.unit('branding/design-system')!.views.theme.getSnapshot().colorScheme).toBe(
+        'dark',
+      ),
     );
     expect(platform.unit('security/auth')).toBeUndefined(); // not registered
   });

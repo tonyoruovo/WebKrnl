@@ -30,7 +30,7 @@ const platform = createPlatform({
   },
 });
 await platform.start();
-await platform.unit('translation')!.commands.ready();
+await platform.unit('branding/translation')!.commands.ready();
 
 function Greeting() {
   const state = useView(usePlatform().unit('state/device')!.views.state);
@@ -44,7 +44,7 @@ const page = () =>
 
 console.log(page());
 await platform.unit('state/settings')!.commands.set('locale', 'fr');
-await platform.unit('translation')!.commands.ready();
+await platform.unit('branding/translation')!.commands.ready();
 console.log(page());
 await platform.stop();
 ```

@@ -8,8 +8,8 @@
     device: IPlatformControls['state/device'];
     sync: IPlatformControls['state/sync'];
     settings: IPlatformControls['state/settings'];
-    translation: IPlatformControls['translation'];
-    designSystem: IPlatformControls['design-system'];
+    translation: IPlatformControls['branding/translation'];
+    designSystem: IPlatformControls['branding/design-system'];
   }
   const { device, sync, settings, translation, designSystem }: Props = $props();
 

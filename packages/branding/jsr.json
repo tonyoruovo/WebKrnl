@@ -1,0 +1,12 @@
+{
+  "name": "@webkrnl/branding",
+  "version": "0.1.0-rc.2",
+  "license": "ISC",
+  "exports": {
+    ".": "./src/index.ts",
+    "./translation-worker": "./src/translation/compile/compile.worker.ts"
+  },
+  "publish": {
+    "exclude": ["test", "**/*.spec.ts", "**/*.test.ts", "FIXES.md"]
+  }
+}

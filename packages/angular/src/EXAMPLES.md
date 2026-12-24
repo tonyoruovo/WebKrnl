@@ -40,7 +40,7 @@ const injector = createEnvironmentInjector(
   Injector.NULL as EnvironmentInjector,
 );
 await platform.ready;
-await platform.unit('translation')!.commands.ready();
+await platform.unit('branding/translation')!.commands.ready();
 
 // What the fields of a component do (a unit is there once the platform runs):
 const { state, settings, t } = runInInjectionContext(injector, () => ({
@@ -53,7 +53,7 @@ const greeting = computed(() => t('greeting', { name: 'Ada' })); // {{ t('greeti
 console.log('status:', state().status);
 console.log(greeting());
 await settings()!.commands.set('locale', 'fr');
-await platform.unit('translation')!.commands.ready();
+await platform.unit('branding/translation')!.commands.ready();
 console.log(greeting());
 injector.destroy();
 await platform.stop();

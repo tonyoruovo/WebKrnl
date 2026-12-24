@@ -79,7 +79,7 @@ describe('the stores', () => {
     expect(get(settings)).toBeUndefined();
     expect(get(t)('hi')).toBe('hi'); // before Translation runs, t gives the key
     await platform.start();
-    await platform.unit('translation')!.commands.ready();
+    await platform.unit('branding/translation')!.commands.ready();
     expect(get(settings)).toBeDefined();
     expect(get(t)('hi', { name: '<Ada>' })).toBe('Hi, <Ada>!'); // Svelte escapes; Translation does not
     await get(settings)!.commands.set('locale', 'fr');
@@ -142,7 +142,7 @@ describe('the context, in a compiled component', () => {
   it('setPlatform puts the platform in the context, and the stores read it', async () => {
     const platform = platformWith();
     await platform.start();
-    await platform.unit('translation')!.commands.ready();
+    await platform.unit('branding/translation')!.commands.ready();
     const Status = await component('status', source);
     const { body } = render(Status, { props: { platform, set: true } });
     expect(body).toContain('<p>IDLE: Hi, &lt;Ada>!</p>');

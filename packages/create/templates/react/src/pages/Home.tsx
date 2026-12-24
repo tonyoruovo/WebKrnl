@@ -9,8 +9,8 @@ interface Units {
   readonly device: IPlatformControls['state/device'];
   readonly sync: IPlatformControls['state/sync'];
   readonly settings: IPlatformControls['state/settings'];
-  readonly translation: IPlatformControls['translation'];
-  readonly designSystem: IPlatformControls['design-system'];
+  readonly translation: IPlatformControls['branding/translation'];
+  readonly designSystem: IPlatformControls['branding/design-system'];
 }
 
 export function Home() {
@@ -18,8 +18,8 @@ export function Home() {
   const device = useUnit('state/device');
   const sync = useUnit('state/sync');
   const settings = useUnit('state/settings');
-  const translation = useUnit('translation');
-  const designSystem = useUnit('design-system');
+  const translation = useUnit('branding/translation');
+  const designSystem = useUnit('branding/design-system');
   if (!device || !sync || !settings || !translation || !designSystem) {
     return <p data-test="status">{t('status', { status: 'BOOTING' })}</p>;
   }

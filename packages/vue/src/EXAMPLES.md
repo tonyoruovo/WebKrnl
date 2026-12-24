@@ -31,7 +31,7 @@ const platform = createPlatform({
 const app = createApp({ render: () => null });
 app.use(createWebKrnl(platform));
 await platform.ready;
-await platform.unit('translation')!.commands.ready();
+await platform.unit('branding/translation')!.commands.ready();
 
 // What a component's setup() does:
 const scope = effectScope();
@@ -45,7 +45,7 @@ const { state, settings, t } = app.runWithContext(() =>
 console.log('status:', state.value.status);
 console.log(t('greeting', { name: 'Ada' }));
 await settings.value!.commands.set('locale', 'fr');
-await platform.unit('translation')!.commands.ready();
+await platform.unit('branding/translation')!.commands.ready();
 console.log(t('greeting', { name: 'Ada' }));
 scope.stop();
 await platform.stop();

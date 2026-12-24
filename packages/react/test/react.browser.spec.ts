@@ -82,7 +82,7 @@ describe('React adapter in the browser', () => {
     };
     const container = mount(createElement(WebKrnlProvider, { platform }, createElement(Greeting)));
     await act(() => platform.ready);
-    await act(() => platform.unit('translation')!.commands.ready());
+    await act(() => platform.unit('branding/translation')!.commands.ready());
     await vi.waitFor(() => expect(container.textContent).toBe('Hi, <Ada>!')); // React escapes it
     await act(() => platform.unit('state/settings')!.commands.set('locale', 'fr'));
     await vi.waitFor(() => expect(container.textContent).toBe('Salut, <Ada> !'));

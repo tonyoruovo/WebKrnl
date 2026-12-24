@@ -80,7 +80,7 @@ export const WEBKRNL_PLATFORM: InjectionToken<IPlatform> = new InjectionToken<IP
  * @example
  * Example 2: Outside an injection context
  * ```ts
- * const theme = viewSignal(platform.unit('design-system')!.views.theme, { destroyRef });
+ * const theme = viewSignal(platform.unit('branding/design-system')!.views.theme, { destroyRef });
  * ```
  *
  * @template T The snapshot.

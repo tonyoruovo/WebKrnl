@@ -5,6 +5,6 @@ export interface Units {
   readonly device: IPlatformControls['state/device'];
   readonly sync: IPlatformControls['state/sync'];
   readonly settings: IPlatformControls['state/settings'];
-  readonly translation: IPlatformControls['translation'];
-  readonly designSystem: IPlatformControls['design-system'];
+  readonly translation: IPlatformControls['branding/translation'];
+  readonly designSystem: IPlatformControls['branding/design-system'];
 }

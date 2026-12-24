@@ -8,8 +8,8 @@
   const device = unitStore('state/device');
   const sync = unitStore('state/sync');
   const settings = unitStore('state/settings');
-  const translation = unitStore('translation');
-  const designSystem = unitStore('design-system');
+  const translation = unitStore('branding/translation');
+  const designSystem = unitStore('branding/design-system');
 </script>
 
 {#if $device && $sync && $settings && $translation && $designSystem}

@@ -19,9 +19,9 @@ const running = <C extends object>(control: C | undefined): C => {
 const { controls } = platform;
 const device = running(controls['state/device']);
 const sync = running(controls['state/sync']);
-const translation = running(controls.translation);
+const translation = running(controls['branding/translation']);
 const settings = running(controls['state/settings']);
-const designSystem = running(controls['design-system']);
+const designSystem = running(controls['branding/design-system']);
 const list = notes(platform);
 
 const app = document.querySelector<HTMLElement>('#app')!;

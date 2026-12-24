@@ -29,7 +29,7 @@ The full design is in [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
 ## Packages
 
-Each subsystem is its own package, except the members of a group (ARCHITECTURE §26.3): `@webkrnl/state` holds Device (it was Global State), Settings, Storage and Sync, and `@webkrnl/security` holds Auth, Crypto and Consent. Packages depend on each other through peer dependencies, and optional dependencies turn individual features on or off.
+Each subsystem is its own package, except the members of a group (ARCHITECTURE §26.3): `@webkrnl/state` holds Device (it was Global State), Settings, Storage and Sync, `@webkrnl/security` holds Auth, Crypto and Consent, and `@webkrnl/branding` holds the Design System and Translation. Packages depend on each other through peer dependencies, and optional dependencies turn individual features on or off.
 
 | Package                   | Purpose                                                                                                                                                             |
 | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -41,9 +41,8 @@ Each subsystem is its own package, except the members of a group (ARCHITECTURE �
 | `@webkrnl/security`       | The Security group: Auth (tokens, refresh, permissions, elevation), Crypto (keys, encryption, signing) and Consent (grants)                                         |
 | `@webkrnl/network`        | Requests with retry, deduplication, caching, and interceptors                                                                                                       |
 | `@webkrnl/realtime`       | WebSocket and SSE connections, and the Global scope transport                                                                                                       |
-| `@webkrnl/translation`    | Translation catalogs                                                                                                                                                |
+| `@webkrnl/branding`       | The Branding group: the Design System (design tokens and the theme) and Translation (catalogs, the locale, formats)                                                 |
 | `@webkrnl/analytics`      | Consent-gated, sampled analytics                                                                                                                                    |
-| `@webkrnl/design-system`  | Design tokens and the theme: color scheme, contrast, density, motion                                                                                                |
 | `@webkrnl/hub`            | The page that connects tabs across subdomains (Window scope)                                                                                                        |
 | `@webkrnl/platform`       | Boots a chosen set of subsystems                                                                                                                                    |
 | `@webkrnl/vue`            | Vue adapter                                                                                                                                                         |

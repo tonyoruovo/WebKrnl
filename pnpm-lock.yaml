@@ -239,12 +239,12 @@ importers:
       '@webkrnl/analytics':
         specifier: workspace:*
         version: link:packages/analytics
+      '@webkrnl/branding':
+        specifier: workspace:*
+        version: link:packages/branding
       '@webkrnl/core':
         specifier: workspace:*
         version: link:packages/core
-      '@webkrnl/design-system':
-        specifier: workspace:*
-        version: link:packages/design-system
       '@webkrnl/hub':
         specifier: workspace:*
         version: link:packages/hub
@@ -269,9 +269,6 @@ importers:
       '@webkrnl/state':
         specifier: workspace:*
         version: link:packages/state
-      '@webkrnl/translation':
-        specifier: workspace:*
-        version: link:packages/translation
       browserslist:
         specifier: ^4.29.3
         version: 4.29.3
@@ -366,15 +363,14 @@ importers:
         specifier: ^7.8.2
         version: 7.8.2
 
-  packages/core: {}
-
-  packages/create: {}
-
-  packages/design-system:
+  packages/branding:
     devDependencies:
       '@webkrnl/core':
         specifier: workspace:*
         version: link:../core
+      '@webkrnl/network':
+        specifier: workspace:*
+        version: link:../network
       '@webkrnl/notification':
         specifier: workspace:*
         version: link:../notification
@@ -387,9 +383,10 @@ importers:
       '@webkrnl/state':
         specifier: workspace:*
         version: link:../state
-      '@webkrnl/translation':
-        specifier: workspace:*
-        version: link:../translation
+
+  packages/core: {}
+
+  packages/create: {}
 
   packages/express:
     devDependencies:
@@ -477,12 +474,12 @@ importers:
       '@webkrnl/analytics':
         specifier: workspace:*
         version: link:../analytics
+      '@webkrnl/branding':
+        specifier: workspace:*
+        version: link:../branding
       '@webkrnl/core':
         specifier: workspace:*
         version: link:../core
-      '@webkrnl/design-system':
-        specifier: workspace:*
-        version: link:../design-system
       '@webkrnl/hub':
         specifier: workspace:*
         version: link:../hub
@@ -507,9 +504,6 @@ importers:
       '@webkrnl/state':
         specifier: workspace:*
         version: link:../state
-      '@webkrnl/translation':
-        specifier: workspace:*
-        version: link:../translation
 
   packages/queue:
     devDependencies:
@@ -685,27 +679,6 @@ importers:
       svelte:
         specifier: ^5.63.0
         version: 5.63.0(@typescript-eslint/types@8.71.1)
-
-  packages/translation:
-    devDependencies:
-      '@webkrnl/core':
-        specifier: workspace:*
-        version: link:../core
-      '@webkrnl/network':
-        specifier: workspace:*
-        version: link:../network
-      '@webkrnl/notification':
-        specifier: workspace:*
-        version: link:../notification
-      '@webkrnl/queue':
-        specifier: workspace:*
-        version: link:../queue
-      '@webkrnl/security':
-        specifier: workspace:*
-        version: link:../security
-      '@webkrnl/state':
-        specifier: workspace:*
-        version: link:../state
 
   packages/vue:
     devDependencies:

@@ -38,7 +38,7 @@ console.log('platform:', platform.unit('state/device')!.views.state.getSnapshot(
 await platform.unit('state/settings')!.commands.set('dataSaver', true);
 console.log('data saver:', platform.unit('state/settings')!.commands.get('dataSaver'));
 
-const i18n = platform.unit('translation')!;
+const i18n = platform.unit('branding/translation')!;
 await i18n.commands.ready();
 console.log(i18n.commands.t('notes', { n: 3 }));
 await platform.stop();

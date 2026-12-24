@@ -9,8 +9,8 @@ const t = useT();
 const device = useUnit('state/device');
 const sync = useUnit('state/sync');
 const settings = useUnit('state/settings');
-const translation = useUnit('translation');
-const designSystem = useUnit('design-system');
+const translation = useUnit('branding/translation');
+const designSystem = useUnit('branding/design-system');
 
 await platform.ready;
 const state = useView(device.value!.views.state);

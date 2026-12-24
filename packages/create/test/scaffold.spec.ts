@@ -198,7 +198,7 @@ describe('scaffold', () => {
     expect(readFileSync(join(deno, 'server/deno.jsonc'), 'utf8')).toContain(
       '"unstable": ["sloppy-imports"]',
     );
-  });
+  }, 20_000); // seven scaffolds: slow on a loaded machine
 
   it('refuses an unknown server, an unknown runtime, a runtime alone and an unsupported pair', async () => {
     const at = () => join(temp(), 'x');

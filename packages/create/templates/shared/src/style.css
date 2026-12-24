@@ -1,4 +1,4 @@
-/* Every value comes from a design token of @webkrnl/design-system (--ds-*). */
+/* Every value comes from a design token of the Design System of @webkrnl/branding (--ds-*). */
 body {
   margin: 0;
   background: var(--ds-color-surface);

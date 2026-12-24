@@ -24,7 +24,7 @@
  * @example
  * A typed control
  * ```ts
- * platform.unit('translation')?.commands.t('hello');
+ * platform.unit('branding/translation')?.commands.t('hello');
  * ```
  *
  * @example

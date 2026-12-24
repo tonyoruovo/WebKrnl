@@ -31,9 +31,15 @@
  */
 
 import { ANALYTICS_ID, createAnalytics } from '@webkrnl/analytics';
+import {
+  APPEARANCE_SETTINGS,
+  BRANDING_ID,
+  DESIGN_SYSTEM_ID,
+  TRANSLATION_ID,
+  createBranding,
+} from '@webkrnl/branding';
 import { Kernel, type IControlInterface, type ISubsystemDefinition } from '@webkrnl/core';
 import { LOG_LEVEL } from '@webkrnl/core';
-import { DESIGN_SYSTEM_ID, APPEARANCE_SETTINGS, createDesignSystem } from '@webkrnl/design-system';
 import { WINDOW_TRANSPORT_ID, createWindowTransport } from '@webkrnl/hub';
 import { LOGGER_ID, createLogger, type ILoggerControl } from '@webkrnl/logger';
 import { NETWORK_ID, createNetwork } from '@webkrnl/network';
@@ -50,7 +56,6 @@ import {
   createState,
   createStatePersistence,
 } from '@webkrnl/state';
-import { TRANSLATION_ID, createTranslation } from '@webkrnl/translation';
 
 import { PlatformUnitIdError } from './platform.error';
 import { hasIndexedDB, hasPageLocation } from './platform.io';
@@ -77,9 +82,8 @@ function catalogIdList(): readonly string[] {
     WINDOW_TRANSPORT_ID,
     NETWORK_ID,
     REALTIME_ID,
-    TRANSLATION_ID,
     ANALYTICS_ID,
-    DESIGN_SYSTEM_ID,
+    BRANDING_ID,
   ]);
 }
 
@@ -92,6 +96,7 @@ function catalogUnitIdList(): readonly string[] {
   const groups: Readonly<Record<string, readonly string[]>> = {
     [STATE_ID]: [DEVICE_ID, SETTINGS_ID, STORAGE_ID, SYNC_ID],
     [SECURITY_ID]: [AUTH_ID, CRYPTO_ID, CONSENT_ID],
+    [BRANDING_ID]: [DESIGN_SYSTEM_ID, TRANSLATION_ID],
   };
   return (catalogUnitIds ??= catalogIdList().flatMap((id) =>
     groups[id] ? groups[id].map((member) => `${id}/${member}`) : [id],
@@ -223,9 +228,14 @@ export function createPlatform<
   );
   add(network && createNetwork(network));
   add(options.realtime ? createRealtime(options.realtime) : null);
-  add(translation && createTranslation(translation));
   add(options.analytics ? createAnalytics(options.analytics) : null);
-  add(designSystem && createDesignSystem(designSystem));
+  // The Branding group (ARCHITECTURE §26.3).
+  add(
+    createBranding({
+      designSystem: designSystem ?? false,
+      translation: translation ?? false,
+    }),
+  );
   units.push(...(options.units ?? []));
 
   const onError =

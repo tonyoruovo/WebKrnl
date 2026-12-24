@@ -11,8 +11,9 @@ import {
   type IAnalyticsBatch,
   type IAnalyticsControl,
 } from '@webkrnl/analytics';
+import { APPEARANCE_SETTINGS } from '@webkrnl/branding';
+import { createBranding, type ITranslationControl } from '@webkrnl/branding';
 import { Kernel, type ISubsystemDefinition } from '@webkrnl/core';
-import { APPEARANCE_SETTINGS, createDesignSystem } from '@webkrnl/design-system';
 import {
   WINDOW_TRANSPORT_ID,
   createWindowTransport,
@@ -22,7 +23,6 @@ import { createNotificationCenter } from '@webkrnl/notification';
 import { createQueue } from '@webkrnl/queue';
 import { createSecurity, type IConsentControl } from '@webkrnl/security';
 import { createState, type IDeviceControl, type ISettingsControl } from '@webkrnl/state';
-import { TRANSLATION_ID, createTranslation, type ITranslationControl } from '@webkrnl/translation';
 import { afterEach, describe, expect, it } from 'vitest';
 
 const kernels: Kernel[] = [];
@@ -50,24 +50,26 @@ async function tab(channel: string, batches: IAnalyticsBatch[]) {
       notification.subsystem,
       createWindowTransport({ channel }),
       createSecurity({ crypto: false }),
-      createTranslation({
-        supportedLocales: ['en', 'de'],
-        languages: () => ['en'],
-        catalogs: [
-          {
-            locale: 'en',
-            namespace: 'common',
-            messages: { saved: 'Saved {n, plural, one {# file} other {# files}}' },
-          },
-          {
-            locale: 'de',
-            namespace: 'common',
-            messages: { saved: '{n, plural, one {# Datei} other {# Dateien}} gespeichert' },
-          },
-        ],
+      createBranding({
+        translation: {
+          supportedLocales: ['en', 'de'],
+          languages: () => ['en'],
+          catalogs: [
+            {
+              locale: 'en',
+              namespace: 'common',
+              messages: { saved: 'Saved {n, plural, one {# file} other {# files}}' },
+            },
+            {
+              locale: 'de',
+              namespace: 'common',
+              messages: { saved: '{n, plural, one {# Datei} other {# Dateien}} gespeichert' },
+            },
+          ],
+        },
+        designSystem: { root, storage: null },
       }),
       createAnalytics({ send: async (batch) => void batches.push(batch), random: () => 0 }),
-      createDesignSystem({ root, storage: null }),
     ] as ISubsystemDefinition[],
     { router: queue.router },
   );
@@ -77,7 +79,7 @@ async function tab(channel: string, batches: IAnalyticsBatch[]) {
   await expect.poll(() => transport.views.state.getSnapshot().connection).toBe('connected');
   return {
     settings: kernel.unit<ISettingsControl>('state/settings').control!,
-    i18n: kernel.unit<ITranslationControl>(TRANSLATION_ID).control!,
+    i18n: kernel.unit<ITranslationControl>('branding/translation').control!,
     analytics: kernel.unit<IAnalyticsControl>(ANALYTICS_ID).control!,
     consent: kernel.unit<IConsentControl>('security/consent').control!,
     globalState: kernel.unit<IDeviceControl>('state/device').control!,

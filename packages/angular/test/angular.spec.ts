@@ -128,7 +128,7 @@ describe('provideWebKrnl', () => {
     expect(injected).toBe(platform);
     const greeting = computed(() => t('hi', { name: '<Ada>' }));
     await platform.ready;
-    await platform.unit('translation')!.commands.ready();
+    await platform.unit('branding/translation')!.commands.ready();
     expect(settings()).toBeDefined();
     expect(greeting()).toBe('Hi, <Ada>!'); // Angular escapes; Translation does not
     await settings()!.commands.set('locale', 'fr');

@@ -84,7 +84,7 @@ describe('createWebKrnl', () => {
     );
     expect(injected).toBe(platform);
     expect(settings.value).toBeDefined();
-    await platform.unit('translation')!.commands.ready();
+    await platform.unit('branding/translation')!.commands.ready();
     expect(t('hi', { name: '<Ada>' })).toBe('Hi, <Ada>!'); // Vue escapes; Translation does not
 
     await settings.value!.commands.set('locale', 'fr');

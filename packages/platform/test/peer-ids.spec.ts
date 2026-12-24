@@ -1,3 +1,4 @@
+import * as Branding from '@webkrnl/branding';
 import { WINDOW_TRANSPORT_ID } from '@webkrnl/hub';
 import { NETWORK_ID } from '@webkrnl/network';
 import { NOTIFICATION_ID } from '@webkrnl/notification';
@@ -5,12 +6,12 @@ import { QUEUE_ID } from '@webkrnl/queue';
 import { REALTIME_ID } from '@webkrnl/realtime';
 import * as Security from '@webkrnl/security';
 import * as State from '@webkrnl/state';
-import { TRANSLATION_ID } from '@webkrnl/translation';
 import { describe, expect, it } from 'vitest';
 
 import * as Analytics from '../../analytics/src/analytics.const';
 import * as Angular from '../../angular/src/angular.const';
-import * as DesignSystem from '../../design-system/src/design-system.const';
+import * as DesignSystem from '../../branding/src/design-system/design-system.const';
+import * as Translation from '../../branding/src/translation/translation.const';
 import * as Hub from '../../hub/src/hub.const';
 import * as Logger from '../../logger/src/logger.const';
 import * as Network from '../../network/src/network.const';
@@ -23,7 +24,6 @@ import * as Device from '../../state/src/device/device.const';
 import * as Settings from '../../state/src/settings/settings.const';
 import * as Sync from '../../state/src/sync/sync.const';
 import * as Svelte from '../../svelte/src/svelte.const';
-import * as Translation from '../../translation/src/translation.const';
 import * as Vue from '../../vue/src/vue.const';
 
 // A package that does not depend on another package keeps a copy of its id (CC-08).
@@ -34,6 +34,7 @@ const SETTINGS_ID = `${State.STATE_ID}/${State.SETTINGS_ID}`;
 const STORAGE_ID = `${State.STATE_ID}/${State.STORAGE_ID}`;
 const AUTH_ID = `${Security.SECURITY_ID}/${Security.AUTH_ID}`;
 const CONSENT_ID = `${Security.SECURITY_ID}/${Security.CONSENT_ID}`;
+const TRANSLATION_ID = `${Branding.BRANDING_ID}/${Branding.TRANSLATION_ID}`;
 describe('the copies of the subsystem ids', () => {
   const cases: [string, string, string, string][] = [
     ['analytics', 'CONSENT_ID', Analytics.CONSENT_ID, CONSENT_ID],
@@ -46,7 +47,8 @@ describe('the copies of the subsystem ids', () => {
     ['auth', 'STORAGE_ID', Auth.STORAGE_ID, STORAGE_ID],
     ['auth', 'WINDOW_TRANSPORT_ID', Auth.WINDOW_TRANSPORT_ID, WINDOW_TRANSPORT_ID],
     ['consent', 'WINDOW_TRANSPORT_ID', Consent.WINDOW_TRANSPORT_ID, WINDOW_TRANSPORT_ID],
-    ['design-system', 'TRANSLATION_ID', DesignSystem.TRANSLATION_ID, TRANSLATION_ID],
+    // A sibling in the same group: the short id.
+    ['design-system', 'TRANSLATION_ID', DesignSystem.TRANSLATION_ID, Branding.TRANSLATION_ID],
     ['design-system', 'SETTINGS_ID', DesignSystem.SETTINGS_ID, SETTINGS_ID],
     ['hub', 'QUEUE_ID', Hub.QUEUE_ID, QUEUE_ID],
     ['hub', 'NOTIFICATION_ID', Hub.NOTIFICATION_ID, NOTIFICATION_ID],

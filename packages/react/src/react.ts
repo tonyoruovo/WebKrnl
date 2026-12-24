@@ -71,7 +71,7 @@ export const WebKrnlContext: Context<IPlatform | null> = createContext<IPlatform
  * @example
  * Example 2: The theme
  * ```ts
- * const theme = useView(platform.unit('design-system')!.views.theme);
+ * const theme = useView(platform.unit('branding/design-system')!.views.theme);
  * ```
  *
  * @template T The snapshot.

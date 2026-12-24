@@ -1461,7 +1461,7 @@ A member is a feature that is also a subsystem. Today the kernel treats a unit w
 - Two members can export the same name. A script checks that the root of each group package has no such name, and CI runs it.
 - `@webkrnl/platform` builds the five groups. Its options name the members: `device` (it was `globalState`), `settings`, `storage`, `sync`, `auth` and the others. `IPlatformControls` keys the members by full id (`'state/device'`), and so do the adapters (`useUnit('state/device')`).
 - The work goes one group at a time, State first. After each group, everything builds and the checks pass, and the next group follows.
-- **Progress (2026-12-24).** The kernel part, the State group and the Security group are done: `packages/state` holds `device/`, `settings/`, `storage/` and `sync/`, and `packages/security` holds `auth/`, `crypto/` and `consent/`, moved with their history. The seven old packages are gone.
+- **Progress (2026-12-24).** The kernel part and the State, Security and Branding groups are done: `packages/state` holds `device/`, `settings/`, `storage/` and `sync/`, `packages/security` holds `auth/`, `crypto/` and `consent/`, and `packages/branding` holds `design-system/` and `translation/`, moved with their history. The nine old packages are gone.
 
 #### 26.3.4 The gate
 

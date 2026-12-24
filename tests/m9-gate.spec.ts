@@ -12,13 +12,13 @@ import {
   type IAnalyticsBatch,
   type IAnalyticsControl,
 } from '@webkrnl/analytics';
-import { Kernel, type ISubsystemDefinition } from '@webkrnl/core';
 import {
   APPEARANCE_SETTINGS,
-  DESIGN_SYSTEM_ID,
-  createDesignSystem,
   type IDesignSystemControl,
-} from '@webkrnl/design-system';
+  createBranding,
+  type ITranslationControl,
+} from '@webkrnl/branding';
+import { Kernel, type ISubsystemDefinition } from '@webkrnl/core';
 import { createWindowTransport } from '@webkrnl/hub';
 import { createLogger } from '@webkrnl/logger';
 import { createNetwork } from '@webkrnl/network';
@@ -38,7 +38,6 @@ import {
   type ISettingsControl,
   type TSettingValue,
 } from '@webkrnl/state';
-import { TRANSLATION_ID, createTranslation, type ITranslationControl } from '@webkrnl/translation';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 const kernels: Kernel[] = [];
@@ -122,25 +121,27 @@ describe('M9 gate: the whole catalogue', () => {
         }),
         createNetwork({ fetch: async () => Response.json({}), baseUrl: 'https://app.test/' }),
         createRealtime({ url: 'wss://rt.app.test/', hosts: ['virtual'], socket }),
-        createTranslation({
-          hosts: ['virtual'],
-          supportedLocales: ['en', 'fr'],
-          languages: () => ['en'],
-          catalogs: [
-            {
-              locale: 'en',
-              namespace: 'common',
-              messages: { cart: '{n, plural, one {# item} other {# items}}' },
-            },
-            {
-              locale: 'fr',
-              namespace: 'common',
-              messages: { cart: '{n, plural, one {# article} other {# articles}}' },
-            },
-          ],
+        createBranding({
+          translation: {
+            hosts: ['virtual'],
+            supportedLocales: ['en', 'fr'],
+            languages: () => ['en'],
+            catalogs: [
+              {
+                locale: 'en',
+                namespace: 'common',
+                messages: { cart: '{n, plural, one {# item} other {# items}}' },
+              },
+              {
+                locale: 'fr',
+                namespace: 'common',
+                messages: { cart: '{n, plural, one {# article} other {# articles}}' },
+              },
+            ],
+          },
+          designSystem: { root: null, matchMedia: () => null, storage: null },
         }),
         createAnalytics({ send: async (batch) => void batches.push(batch), random: () => 0 }),
-        createDesignSystem({ root: null, matchMedia: () => null, storage: null }),
       ] as ISubsystemDefinition[],
       { router: queue.router, onError: (error) => void errors.push(error) },
     );
@@ -158,7 +159,7 @@ describe('M9 gate: the whole catalogue', () => {
     expect(globalState.views.state.getSnapshot().tabs).toBeGreaterThanOrEqual(1);
 
     const settings = kernel.unit<ISettingsControl>('state/settings').control!;
-    const i18n = kernel.unit<ITranslationControl>(TRANSLATION_ID).control!;
+    const i18n = kernel.unit<ITranslationControl>('branding/translation').control!;
     const analytics = kernel.unit<IAnalyticsControl>(ANALYTICS_ID).control!;
     const consent = kernel.unit<IConsentControl>('security/consent').control!;
     const auth = kernel.unit<IAuthControl<{ user: string }>>('security/auth').control!;
@@ -186,7 +187,7 @@ describe('M9 gate: the whole catalogue', () => {
     expect(consent.commands.isGranted('analytics')).toBe(true);
 
     // 5. An appearance setting changes the theme; the locale gives its direction and language.
-    const ds = kernel.unit<IDesignSystemControl>(DESIGN_SYSTEM_ID).control!;
+    const ds = kernel.unit<IDesignSystemControl>('branding/design-system').control!;
     await settings.commands.set('appearance.colorScheme', 'dark');
     await vi.waitFor(() =>
       expect(ds.views.theme.getSnapshot()).toMatchObject({ colorScheme: 'dark', lang: 'fr' }),

@@ -5,10 +5,10 @@
  */
 
 /**
- * @summary The id of the Translation subsystem (`@webkrnl/translation`).
- * @description `@webkrnl/react` does not depend on `@webkrnl/translation`, so it keeps its own copy.
- * It must equal `TRANSLATION_ID` of `@webkrnl/translation`. A test in `@webkrnl/platform` checks this.
+ * @summary The id of the Translation subsystem (`@webkrnl/branding`).
+ * @description `@webkrnl/react` does not depend on `@webkrnl/branding`, so it keeps its own copy.
+ * It must equal `TRANSLATION_ID` of `@webkrnl/branding`. A test in `@webkrnl/platform` checks this.
  * @constant
  * @internal
  */
-export const TRANSLATION_ID = 'translation';
+export const TRANSLATION_ID = 'branding/translation';

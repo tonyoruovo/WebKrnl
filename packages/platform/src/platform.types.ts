@@ -6,6 +6,12 @@
 
 import type { IAnalyticsControl, IAnalyticsOptions } from '@webkrnl/analytics';
 import type {
+  IDesignSystemControl,
+  IDesignSystemOptions,
+  ITranslationControl,
+  ITranslationOptions,
+} from '@webkrnl/branding';
+import type {
   ISubsystemDefinition,
   IStatePersistence,
   IRouteSource,
@@ -16,7 +22,6 @@ import type {
   TControlsOf,
   TKernelControls,
 } from '@webkrnl/core';
-import type { IDesignSystemControl, IDesignSystemOptions } from '@webkrnl/design-system';
 import type { IWindowTransportControl, IWindowTransportOptions } from '@webkrnl/hub';
 import type { ILoggerControl, ILoggerOptions } from '@webkrnl/logger';
 import type { INetworkControl, INetworkOptions } from '@webkrnl/network';
@@ -41,7 +46,6 @@ import type {
   ISyncControl,
   ISyncOptions,
 } from '@webkrnl/state';
-import type { ITranslationControl, ITranslationOptions } from '@webkrnl/translation';
 
 /**
  * @summary The control interface of each subsystem of the catalogue, by id.
@@ -109,17 +113,17 @@ export interface IPlatformControls {
    */
   readonly realtime: IRealtimeControl;
   /**
-   * @summary Translation.
+   * @summary Translation, a member of the Branding group.
    */
-  readonly translation: ITranslationControl;
+  readonly 'branding/translation': ITranslationControl;
   /**
    * @summary Analytics.
    */
   readonly analytics: IAnalyticsControl;
   /**
-   * @summary The Design System.
+   * @summary The Design System, a member of the Branding group.
    */
-  readonly 'design-system': IDesignSystemControl;
+  readonly 'branding/design-system': IDesignSystemControl;
 }
 
 /**

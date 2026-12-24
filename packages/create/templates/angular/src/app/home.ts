@@ -21,8 +21,8 @@ export class Home {
   private readonly device = injectUnit('state/device');
   private readonly sync = injectUnit('state/sync');
   private readonly settings = injectUnit('state/settings');
-  private readonly translation = injectUnit('translation');
-  private readonly designSystem = injectUnit('design-system');
+  private readonly translation = injectUnit('branding/translation');
+  private readonly designSystem = injectUnit('branding/design-system');
 
   /** The units, as a list of one, or an empty list until each one runs. */
   protected readonly units = computed<readonly Units[]>(() => {

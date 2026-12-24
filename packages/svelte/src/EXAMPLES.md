@@ -29,7 +29,7 @@ const platform = createPlatform({
   },
 });
 await platform.start();
-await platform.unit('translation')!.commands.ready();
+await platform.unit('branding/translation')!.commands.ready();
 
 // What a component does (it reads them as $state, $settings and $t):
 const state = viewStore(platform.unit('state/device')!.views.state);
@@ -40,7 +40,7 @@ const stop = t.subscribe(() => {});
 console.log('status:', get(state).status);
 console.log(get(t)('greeting', { name: 'Ada' }));
 await get(settings)!.commands.set('locale', 'fr');
-await platform.unit('translation')!.commands.ready();
+await platform.unit('branding/translation')!.commands.ready();
 console.log(get(t)('greeting', { name: 'Ada' }));
 stop();
 await platform.stop();

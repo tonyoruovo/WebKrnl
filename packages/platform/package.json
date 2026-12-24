@@ -14,8 +14,8 @@
   "sideEffects": false,
   "dependencies": {
     "@webkrnl/analytics": "workspace:*",
+    "@webkrnl/branding": "workspace:*",
     "@webkrnl/core": "workspace:*",
-    "@webkrnl/design-system": "workspace:*",
     "@webkrnl/hub": "workspace:*",
     "@webkrnl/logger": "workspace:*",
     "@webkrnl/network": "workspace:*",
@@ -23,8 +23,7 @@
     "@webkrnl/queue": "workspace:*",
     "@webkrnl/realtime": "workspace:*",
     "@webkrnl/security": "workspace:*",
-    "@webkrnl/state": "workspace:*",
-    "@webkrnl/translation": "workspace:*"
+    "@webkrnl/state": "workspace:*"
   },
   "devDependencies": {},
   "license": "ISC",
