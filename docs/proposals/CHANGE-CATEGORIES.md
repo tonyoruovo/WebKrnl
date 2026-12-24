@@ -82,7 +82,7 @@ A status has one of these values. **Open**: nobody answered the open questions y
 | CC-32 | 5     | A reference application: federated, multi-tenant, on AWS       | Decided   |
 | CC-35 | 4     | Conformance rules for `core` and the major subsystems          | Decided   |
 | CC-36 | 2     | The tab identity adds 100 ms to a boot                         | Open      |
-| CC-37 | 3     | Storage waits 5 s for the shared worker in WebKit              | Open      |
+| CC-37 | 3     | Storage waits 5 s for the shared worker in WebKit              | Done      |
 | CC-38 | 2     | The Deno process stays alive after `platform.stop()`           | Open      |
 
 ### Priority order (2026-12-17)
@@ -911,13 +911,21 @@ The milestones of [`../PLAN.md`](../PLAN.md) follow this order.
 ### CC-37: Storage waits 5 s for the shared worker in WebKit
 
 - **Source:** The boot cost of M18 (CC-20). The M10 gate shows it too: a test takes about 6.8 s in WebKit and 1 s in Chrome.
-- **Status:** Open.
+- **Status:** Done (2026-12-24). See **Result**.
 - **Summary:** In WebKit (desktop and mobile emulation, on Linux and on Windows), Storage is `INITIALIZING` for about 5 010 ms on each boot, so the platform starts in about 5.4 s.
 - **Context:** Storage tries the host `shared` first (`hosts: ['shared', 'virtual']`). The shared worker does not answer the `hello` of the handshake, so the host fails after `handshakeTimeoutMs` (5 000 ms, `packages/core/src/processor/processor.ts`), and Storage moves to `virtual`. We did not check Safari on a real device, and we did not find why the shared worker does not answer (a module shared worker, or the way the dev server serves it, are the first suspects).
 - **Required result:** Find the cause in WebKit. Then either fix the shared worker, or detect early that it cannot start (an `error` event, a shorter handshake timeout for the first host, or a check of the support), so the boot moves to `virtual` at once.
 - **Constraints:** The coordination of Storage between tabs stays where the shared worker works.
 - **Open questions:** None. A test on a real Safari, on macOS and on iOS, is part of the work.
 - **Files:** `packages/storage/src/*`, `packages/core/src/processor/*`, `packages/core/src/shared/hosts*`.
+- **Result (2026-12-24):** The shared worker starts and answers in WebKit. The wait came from the key store:
+  1. A WebKit shared worker cannot store a `CryptoKey` in IndexedDB. The write fails at once with `DataCloneError`, so on the first visit the worker refuses at once.
+  2. After the first visit, the key database has keys. In a shared worker, a read of a stored `CryptoKey` never ends (`count()` answers, `getAll()` does not). The worker never answers the `hello`, and the host waits for the handshake timeout. A dedicated worker reads the same keys without a problem.
+  3. The boot cost showed it because each boot used a new database name, so each boot started a new shared worker.
+  - The fix is in `@webkrnl/crypto`: in a worker, `KeyStore.open` first writes a test key in a transaction that it aborts, before it reads. When the write fails, it throws `KeyStoreUnsupportedError`. It also closes the database when it fails. Storage and Crypto both use `KeyStore.open`, so both fail over at once. Crypto also had the wait, on each reload after the first visit, and the boot cost did not show it.
+  - In WebKit, a boot of Storage now takes about 0.5 s (it was 5.4 s), and the catalogue about 0.9 s (it was 5.8 s), measured locally with WebKit 26.6 on Windows. The shared worker still costs about 0.2 to 0.4 s before the failover.
+  - New browser tests in Crypto and Storage store the keys from the main thread, then start a new shared worker. They fail without the fix.
+  - A test on a real Safari (macOS and iOS) is not done. Playwright WebKit is the engine of Safari, but not the same build.
 
 ### CC-38: The Deno process stays alive after `platform.stop()`
 

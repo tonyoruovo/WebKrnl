@@ -6,6 +6,10 @@ The same history, with the reasons for each change, is in [`docs/devlog.md`](doc
 
 ## Unreleased (after 0.1.0-rc.2)
 
+### Fixes from the boot cost (2026-12-24: CC-37, CC-36, CC-38)
+
+- Fixed (`@webkrnl/crypto`, CC-37): in WebKit, Storage and Crypto waited 5 s at each boot after the first visit. A WebKit shared worker never ends a read of a stored `CryptoKey`, so the worker did not answer the handshake. In a worker, `KeyStore.open` now writes a test key in a transaction that it aborts, before it reads, and throws the new `KeyStoreUnsupportedError` at once when the write fails. It also closes the database when it fails. In WebKit the catalogue now boots in about 0.9 s (it was 5.8 s).
+
 ### Server runtimes (M18, 2026-12-23: CC-23, CC-24)
 
 - Added: `@webkrnl/server-core`, the server handler of the Global wire protocol (ARCHITECTURE §25.1). `createServerCore({ authenticate, audience?, bus?, ... })` returns a handler with `connect(socket, request)`, `handleHttp(request)` and `close()`. The application finds the user with `authenticate({ token, request })`. A Global broadcast goes to the other connections of the same user, a window envelope to the same user on the same window id, and the handler never sends a message back to its sender. `createMemoryBus()` shares messages between cores. Also `tokenOf`, `isReservedTopic`, `isKnownReservedTopic`, `GLOBAL_TOPIC`, `WINDOW_TOPIC_PREFIX`, `SERVER_CLOSE_CODE`, `SERVER_CORE_DEFAULTS` and `ServerCoreOptionsError`.
