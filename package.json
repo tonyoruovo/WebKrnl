@@ -44,9 +44,10 @@
   "keywords": [
     "web",
     "subsystem",
-    "typescript"
+    "typescript",
+    "kernel",
+    "pipes"
   ],
-  "author": "",
   "license": "ISC",
   "devEngines": {
     "packageManager": {
