@@ -33,7 +33,7 @@ await platform.start();
 await platform.unit('translation')!.commands.ready();
 
 function Greeting() {
-  const state = useView(usePlatform().unit('global-state')!.views.state);
+  const state = useView(usePlatform().unit('state/device')!.views.state);
   const t = useT();
   return createElement('p', null, `${state.status}: ${t('greeting', { name: 'Ada' })}`);
 }
@@ -43,7 +43,7 @@ const page = () =>
   );
 
 console.log(page());
-await platform.unit('settings')!.commands.set('locale', 'fr');
+await platform.unit('state/settings')!.commands.set('locale', 'fr');
 await platform.unit('translation')!.commands.ready();
 console.log(page());
 await platform.stop();

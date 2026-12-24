@@ -2,7 +2,7 @@
  * The WebKrnl platform of {{name}}: one createPlatform call. Turn subsystems
  * on and off here; see the README of @webkrnl/platform for every option.
  */
-import { createReachabilityProbe } from '@webkrnl/global-state';
+import { createReachabilityProbe } from '@webkrnl/state';
 import {
   assertControlInterface,
   createPlatform,
@@ -32,7 +32,7 @@ export function createAppPlatform(overrides: IPlatformOptions = {}): IPlatform {
       url: '/i18n/{locale}/{namespace}.json',
     },
     sync: { intervalMs: false },
-    globalState: { features: [createReachabilityProbe({ url: PROBE_URL })] },
+    device: { features: [createReachabilityProbe({ url: PROBE_URL })] },
     // hub: { hubUrl: 'https://example.com/__platform/hub.html' }, // a site on subdomains
     // auth: { handlers }, realtime: { url }, analytics: { endpoint } // on demand
     ...overrides,
@@ -41,7 +41,7 @@ export function createAppPlatform(overrides: IPlatformOptions = {}): IPlatform {
 
 /** The notes of the app: kept in the Sync outbox while offline, sent to /api/notes when online. */
 export function notes(platform: IPlatform) {
-  const sync = platform.controls.sync;
+  const sync = platform.controls['state/sync'];
   assertControlInterface(sync); // Sync must run: it throws ValidationError otherwise
   return sync.commands.entity<Note>({
     name: 'notes',

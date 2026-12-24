@@ -15,18 +15,13 @@ import { CONSENT_ID, createConsent, type IConsentControl } from '@webkrnl/consen
 import { Kernel, type ISubsystemDefinition } from '@webkrnl/core';
 import { APPEARANCE_SETTINGS, createDesignSystem } from '@webkrnl/design-system';
 import {
-  createGlobalState,
-  GLOBAL_STATE_ID,
-  type IGlobalStateControl,
-} from '@webkrnl/global-state';
-import {
   WINDOW_TRANSPORT_ID,
   createWindowTransport,
   type IWindowTransportControl,
 } from '@webkrnl/hub';
 import { createNotificationCenter } from '@webkrnl/notification';
 import { createQueue } from '@webkrnl/queue';
-import { SETTINGS_ID, createSettings, type ISettingsControl } from '@webkrnl/settings';
+import { createState, type IDeviceControl, type ISettingsControl } from '@webkrnl/state';
 import { TRANSLATION_ID, createTranslation, type ITranslationControl } from '@webkrnl/translation';
 import { afterEach, describe, expect, it } from 'vitest';
 
@@ -46,12 +41,15 @@ async function tab(channel: string, batches: IAnalyticsBatch[]) {
   const queue = createQueue({ fanOut: notification.fanOut });
   const kernel = new Kernel(
     [
-      createGlobalState(),
+      createState({
+        settings: { definitions: APPEARANCE_SETTINGS },
+        storage: false,
+        sync: false,
+      }),
       queue.subsystem,
       notification.subsystem,
       createWindowTransport({ channel }),
       createConsent(),
-      createSettings({ definitions: APPEARANCE_SETTINGS }),
       createTranslation({
         supportedLocales: ['en', 'de'],
         languages: () => ['en'],
@@ -78,11 +76,11 @@ async function tab(channel: string, batches: IAnalyticsBatch[]) {
   const transport = kernel.unit<IWindowTransportControl>(WINDOW_TRANSPORT_ID).control!;
   await expect.poll(() => transport.views.state.getSnapshot().connection).toBe('connected');
   return {
-    settings: kernel.unit<ISettingsControl>(SETTINGS_ID).control!,
+    settings: kernel.unit<ISettingsControl>('state/settings').control!,
     i18n: kernel.unit<ITranslationControl>(TRANSLATION_ID).control!,
     analytics: kernel.unit<IAnalyticsControl>(ANALYTICS_ID).control!,
     consent: kernel.unit<IConsentControl>(CONSENT_ID).control!,
-    globalState: kernel.unit<IGlobalStateControl>(GLOBAL_STATE_ID).control!,
+    globalState: kernel.unit<IDeviceControl>('state/device').control!,
     root,
   };
 }

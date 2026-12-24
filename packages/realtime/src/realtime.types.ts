@@ -268,7 +268,7 @@ export interface INetworkLike extends IControlInterface {
  * @summary The part of Global State that Realtime uses.
  * @internal
  */
-export interface IGlobalStateLike extends IControlInterface {
+export interface IDeviceLike extends IControlInterface {
   readonly views: { readonly state: IView<{ readonly online?: boolean }> };
 }
 

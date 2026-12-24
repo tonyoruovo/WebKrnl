@@ -19,7 +19,7 @@
     "@webkrnl/core": "workspace:*",
     "@webkrnl/crypto": "workspace:*",
     "@webkrnl/network": "workspace:*",
-    "@webkrnl/storage": "workspace:*",
+    "@webkrnl/state": "workspace:*",
     "@webkrnl/hub": "workspace:*",
     "@webkrnl/notification": "workspace:*",
     "@webkrnl/queue": "workspace:*"

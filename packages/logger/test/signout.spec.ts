@@ -1,4 +1,4 @@
-import type { ISubsystemDefinition } from '@webkrnl/core';
+import { defineGroup, type ISubsystemDefinition } from '@webkrnl/core';
 import { createTestAuth, createTestPlatform } from '@webkrnl/core/testing';
 import { describe, expect, it } from 'vitest';
 
@@ -18,13 +18,19 @@ describe('Logger sign-out (ARCHITECTURE §5.1)', () => {
       entries: async () => [...stored].map(([key, value]) => ({ key, value })),
       clear: async () => stored.clear(),
     };
-    const storage: ISubsystemDefinition = {
-      id: 'storage',
-      scope: 'tab',
-      kind: 'featurized',
-      state: { initial: {} },
-      control: () => ({ commands: { collection: () => collection }, views: {} }),
-    };
+    // A Storage double, in the State group: the Logger needs `state/storage`.
+    const storage = defineGroup({
+      id: 'state',
+      members: [
+        {
+          id: 'storage',
+          scope: 'tab',
+          kind: 'featurized',
+          state: { initial: {} },
+          control: () => ({ commands: { collection: () => collection }, views: {} }),
+        } as ISubsystemDefinition,
+      ],
+    });
     const auth = createTestAuth();
     const platform = createTestPlatform([
       auth.unit,

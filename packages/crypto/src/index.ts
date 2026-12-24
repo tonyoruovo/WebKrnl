@@ -21,7 +21,7 @@
  * Registering Crypto with Storage
  * ```ts
  * import { createCrypto } from '@webkrnl/crypto';
- * import { createStorage } from '@webkrnl/storage';
+ * import { createStorage } from '@webkrnl/state';
  *
  * const kernel = new Kernel([...centralized, createCrypto(), createStorage({ domain: 'shop' })], { router: queue.router });
  * ```

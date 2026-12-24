@@ -83,7 +83,7 @@ A beacon has the same body. Drop a batch whose id you have seen.
 | The grant is revoked                                         | The buffer and the outbox (memory and Storage) are deleted                                          |
 | `batchSize` events wait, the interval passes, or `flush()`   | The buffer becomes a batch in the outbox, and the outbox is sent in order                           |
 | A send fails                                                 | The batch stays (`lastError`); the next flush sends the same batch, with the same id                |
-| Offline (Global State, or `navigator.onLine`)                | Batches wait; they go out when the platform is online                                               |
+| Offline (Device, or `navigator.onLine`)                      | Batches wait; they go out when the platform is online                                               |
 | The outbox has `maxStored` batches                           | The oldest is dropped (`dropped`)                                                                   |
 | A reload with Storage                                        | Waiting batches come back, and go out with the grant                                                |
 | The page hides (`pagehide`, or `visibilitychange` to hidden) | Each batch goes with `sendBeacon` to `endpoint`. With only `send`, the outbox is sent the usual way |

@@ -62,22 +62,22 @@ export const CURRENCY_DISPLAYS = Object.freeze(['symbol', 'code', 'name', 'narro
 export const NETWORK_ID = 'network';
 
 /**
- * @summary The id of the Settings subsystem (`@webkrnl/settings`).
- * @description `@webkrnl/translation` does not depend on `@webkrnl/settings`, so it keeps its own copy.
- * It must equal `SETTINGS_ID` of `@webkrnl/settings`. A test in `@webkrnl/platform` checks this.
+ * @summary The id of the Settings subsystem (`@webkrnl/state`).
+ * @description `@webkrnl/translation` does not depend on `@webkrnl/state`, so it keeps its own copy.
+ * It must equal `SETTINGS_ID` of `@webkrnl/state`. A test in `@webkrnl/platform` checks this.
  * @constant
  * @internal
  */
-export const SETTINGS_ID = 'settings';
+export const SETTINGS_ID = 'state/settings';
 
 /**
- * @summary The id of the Storage subsystem (`@webkrnl/storage`).
- * @description `@webkrnl/translation` does not depend on `@webkrnl/storage`, so it keeps its own copy.
- * It must equal `STORAGE_ID` of `@webkrnl/storage`. A test in `@webkrnl/platform` checks this.
+ * @summary The id of the Storage subsystem (`@webkrnl/state`).
+ * @description `@webkrnl/translation` does not depend on `@webkrnl/state`, so it keeps its own copy.
+ * It must equal `STORAGE_ID` of `@webkrnl/state`. A test in `@webkrnl/platform` checks this.
  * @constant
  * @internal
  */
-export const STORAGE_ID = 'storage';
+export const STORAGE_ID = 'state/storage';
 
 /**
  * @summary The id of the processor that compiles message catalogs.

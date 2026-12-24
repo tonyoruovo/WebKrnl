@@ -11,8 +11,8 @@
  *   app.use(createWebKrnl(platform, { router }))  --> provide(platform), platform.start()
  *                                                     router.afterEach --> kernel.changePage(path)
  *   setup() {
- *     const state = useView(platform.unit('global-state')!.views.state)   Readonly<ShallowRef<...>>
- *     const settings = useUnit('settings')                                 ShallowRef<SettingsControl | undefined>
+ *     const state = useView(platform.unit('state/device')!.views.state)   Readonly<ShallowRef<...>>
+ *     const settings = useUnit('state/settings')                                 ShallowRef<SettingsControl | undefined>
  *     const t = useT()                                                      renders again on a new catalog or locale
  *   }
  *   ```
@@ -20,7 +20,7 @@
  * @example
  * A status bar
  * ```ts
- * const state = useView(usePlatform().unit('global-state')!.views.state);
+ * const state = useView(usePlatform().unit('state/device')!.views.state);
  * // <span>{{ state.status }}</span>
  * ```
  *
@@ -62,7 +62,7 @@ export const WEBKRNL_KEY: InjectionKey<IPlatform> = Symbol('webkrnl');
  * @example
  * Example 1: The online state
  * ```ts
- * const state = useView(platform.unit('global-state')!.views.state);
+ * const state = useView(platform.unit('state/device')!.views.state);
  * const online = computed(() => state.value.online);
  * ```
  *
@@ -117,7 +117,7 @@ export function usePlatform(): IPlatform {
  * @example
  * Example 1: Settings
  * ```ts
- * const settings = useUnit('settings');
+ * const settings = useUnit('state/settings');
  * const save = () => settings.value?.commands.set('dataSaver', true);
  * ```
  *

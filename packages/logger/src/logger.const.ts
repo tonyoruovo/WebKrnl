@@ -121,10 +121,10 @@ export const NOTIFICATION_ID = 'notification';
 export const QUEUE_ID = 'queue';
 
 /**
- * @summary The id of the Storage subsystem (`@webkrnl/storage`).
- * @description `@webkrnl/logger` does not depend on `@webkrnl/storage`, so it keeps its own copy.
- * It must equal `STORAGE_ID` of `@webkrnl/storage`. A test in `@webkrnl/platform` checks this.
+ * @summary The id of the Storage subsystem (`@webkrnl/state`).
+ * @description `@webkrnl/logger` does not depend on `@webkrnl/state`, so it keeps its own copy.
+ * It must equal `STORAGE_ID` of `@webkrnl/state`. A test in `@webkrnl/platform` checks this.
  * @constant
  * @internal
  */
-export const STORAGE_ID = 'storage';
+export const STORAGE_ID = 'state/storage';

@@ -124,12 +124,7 @@ With Global State in the kernel, the Queue asks it about each packet. While the 
 
 ```ts file=main.ts
 import { Kernel, NO_CONTROL, defineSubsystem, type IPacketPort } from '@webkrnl/core';
-import {
-  GLOBAL_STATE_ID,
-  createGlobalState,
-  createStaticEnvironment,
-  type IGlobalStateControl,
-} from '@webkrnl/global-state';
+import { createState, createStaticEnvironment, type IDeviceControl } from '@webkrnl/state';
 import { QueueRejectedError, createQueue } from '@webkrnl/queue';
 
 let app: IPacketPort | undefined;
@@ -153,10 +148,11 @@ const sink = defineSubsystem({
 const queue = createQueue();
 const kernel = new Kernel(
   [
-    createGlobalState({
-      busyThreshold: 0,
-      environment: createStaticEnvironment(),
-      tabIdentity: false,
+    createState({
+      device: { busyThreshold: 0, environment: createStaticEnvironment(), tabIdentity: false },
+      settings: false,
+      storage: false,
+      sync: false,
     }),
     queue.subsystem,
     sender,
@@ -167,7 +163,7 @@ const kernel = new Kernel(
 await kernel.start();
 
 // A long import is in progress: with a threshold of 0, the platform is BUSY.
-const global = kernel.unit<IGlobalStateControl>(GLOBAL_STATE_ID).control!;
+const global = kernel.unit<IDeviceControl>('state/device').control!;
 global.commands.beginWork({ id: 'import', subsystemId: 'app', importance: 'CRITICAL' });
 
 for (const [eventId, importance] of [
@@ -197,7 +193,7 @@ A payment request fails while the billing service is down, and the user reloads 
 ```ts file=main.ts
 import { Kernel, NO_CONTROL, defineSubsystem, type IPacketPort } from '@webkrnl/core';
 import { QUEUE_ID, createQueue, type IQueueControl } from '@webkrnl/queue';
-import { createStorage } from '@webkrnl/storage';
+import { createState } from '@webkrnl/state';
 
 async function pageLoad() {
   let port: IPacketPort | undefined;
@@ -218,7 +214,11 @@ async function pageLoad() {
     control: () => NO_CONTROL,
   });
   const queue = createQueue({ retry: { retries: 0 } });
-  const storage = createStorage({ domain: 'shop', hosts: ['virtual'], keys: null, quota: false });
+  const storage = createState({
+    storage: { domain: 'shop', hosts: ['virtual'], keys: null, quota: false },
+    settings: false,
+    sync: false,
+  });
   const kernel = new Kernel([queue.subsystem, storage, app, billing], { router: queue.router });
   await kernel.start();
   return { kernel, port: port!, queue: kernel.unit<IQueueControl>(QUEUE_ID).control! };

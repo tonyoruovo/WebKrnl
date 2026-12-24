@@ -55,8 +55,8 @@ import { computed } from 'vue';
 import { usePlatform, useT, useUnit, useView } from '@webkrnl/vue';
 
 const platform = usePlatform();
-const state = useView(platform.unit('global-state')!.views.state);
-const settings = useUnit('settings');
+const state = useView(platform.unit('state/device')!.views.state);
+const settings = useUnit('state/settings');
 const t = useT();
 const offline = computed(() => !state.value.online);
 </script>

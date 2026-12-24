@@ -18,7 +18,7 @@ Design: [ARCHITECTURE §21.4](../../docs/ARCHITECTURE.md#214-design-system) and 
 {
   "peerDependencies": {
     "@webkrnl/core": "workspace:*",
-    "@webkrnl/settings": "workspace:*",
+    "@webkrnl/state": "workspace:*",
     "@webkrnl/design-system": "workspace:*"
   }
 }

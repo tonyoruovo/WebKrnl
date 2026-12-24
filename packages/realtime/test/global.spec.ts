@@ -3,6 +3,7 @@
  * HTTP fallback, invalid and expired envelopes, and the sign-out wipe.
  */
 import {
+  defineGroup,
   Kernel,
   NO_CONTROL,
   createEnvelope,
@@ -10,14 +11,10 @@ import {
   type ISubsystemDefinition,
 } from '@webkrnl/core';
 import { createTestAuth } from '@webkrnl/core/testing';
-import {
-  createGlobalState,
-  createStaticEnvironment,
-  type IStaticEnvironment,
-} from '@webkrnl/global-state';
 import { createNetwork } from '@webkrnl/network';
 import { createNotificationCenter } from '@webkrnl/notification';
 import { createQueue } from '@webkrnl/queue';
+import { createDevice, createStaticEnvironment, type IStaticEnvironment } from '@webkrnl/state';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import {
@@ -48,9 +45,14 @@ async function device(server: GlobalServer, options: DeviceOptions = {}) {
   const received: unknown[] = [];
   const errors: unknown[] = [];
   const units: ISubsystemDefinition[] = [
-    createGlobalState({
-      environment: options.environment ?? createStaticEnvironment(),
-    }) as ISubsystemDefinition,
+    defineGroup({
+      id: 'state',
+      members: [
+        createDevice({
+          environment: options.environment ?? createStaticEnvironment(),
+        }),
+      ],
+    }),
     createRealtime({
       url: 'wss://rt.test/socket',
       hosts: ['virtual'],

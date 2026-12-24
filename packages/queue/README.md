@@ -4,7 +4,7 @@
 
 The **Queue**: the platform's packet router. It is a centralized subsystem (id `queue`, Tab scope), and its `router` replaces the kernel's direct router, so every packet a subsystem sends goes through it. The Queue owns **scheduling**:
 
-- **admission**: asks Global State (`@webkrnl/global-state`) whether the packet's importance is accepted now, and registers it as pending work until it settles;
+- **admission**: asks Device (`@webkrnl/state`) whether the packet's importance is accepted now, and registers it as pending work until it settles;
 - **priorities**: `CRITICAL` > `HIGH` > `MEDIUM` > `LOW`, first in first out within a tier; `CRITICAL` packets are dispatched at once and never refused for depth;
 - **ordering**: packets that share an `orderingKey` are delivered one at a time, in order;
 - **retries**: a packet whose target is not running (waiting, starting, suspended or failed) is retried with backoff;
@@ -34,7 +34,7 @@ The kernel owns delivery, and the Notification Center (`@webkrnl/notification`) 
 
 ```ts
 import { Kernel } from '@webkrnl/core';
-import { createGlobalState } from '@webkrnl/global-state';
+import { createDevice } from '@webkrnl/state';
 import { createNotificationCenter } from '@webkrnl/notification';
 import { createQueue } from '@webkrnl/queue';
 
@@ -42,7 +42,7 @@ const notification = createNotificationCenter();
 const queue = createQueue({ fanOut: notification.fanOut });
 
 const kernel = new Kernel(
-  [createGlobalState(), queue.subsystem, notification.subsystem, ...subsystems],
+  [createDevice(), queue.subsystem, notification.subsystem, ...subsystems],
   { router: queue.router },
 );
 await kernel.start();
@@ -84,7 +84,7 @@ const stop = commands.observe((settled) => archive(settled));
 | ------------------------------------------------------ | -------------------------------------------------------------------------------- |
 | Sign-out, or another user signs in (ARCHITECTURE §5.1) | The dead letters are wiped, in memory, in the late-binding buffer and in Storage |
 | A broadcast outside its sender's scope                 | `QueueRejectedError` (`scope`)                                                   |
-| Global State does not admit the importance             | `QueueRejectedError` (`admission`)                                               |
+| Device does not admit the importance                   | `QueueRejectedError` (`admission`)                                               |
 | `maxDepth` packets are waiting (not for `CRITICAL`)    | `QueueRejectedError` (`overflow`)                                                |
 | The target is waiting, starting, suspended or failed   | Retried with backoff (`retry-scheduled`, WARN); a dead letter at the end         |
 | The target is destroyed                                | A dead letter                                                                    |
@@ -98,7 +98,7 @@ const stop = commands.observe((settled) => archive(settled));
 
 A completed request's trail reads `sent`, `enqueued`, `dispatched`, `delivered` (by the target), then whatever the target stamped, then `completed`. A broadcast's deliveries are recorded by the Notification Center.
 
-Without Global State in the kernel, every packet is admitted. Without a `fanOut`, broadcasts go to the kernel's direct broadcast.
+Without Device in the kernel, every packet is admitted. Without a `fanOut`, broadcasts go to the kernel's direct broadcast.
 
 ## Options
 

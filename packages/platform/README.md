@@ -4,7 +4,7 @@
 
 The **orchestrator** of WebKrnl. `createPlatform(options)` boots a chosen set of subsystems with one call, wired together the way the design says, so an app does not repeat the wiring that each package leaves to it.
 
-- **Always**: Global State, the Queue and the Notification Center (router and fan-out wired), and the Logger.
+- **Always**: Device, the Queue and the Notification Center (router and fan-out wired), and the Logger.
 - **On by default**: the Window transport (in a browser), Crypto, Storage, Consent, Settings, Network, Sync, Translation and the Design System. `false` turns one off; options configure it.
 - **On demand**: Auth (with its handlers), Realtime (with a URL), Analytics (with an endpoint or `send`).
 - **Wiring**: the kernel persistence (`<appName>-state`), Storage on the key store of Crypto (`<appName>-keys`), the appearance settings of the Design System in Settings, errors to the Logger, the route source of Page scope.
@@ -37,7 +37,7 @@ export const platform = createPlatform({
 });
 
 await platform.start();
-platform.unit('settings')?.commands.set('dataSaver', true); // typed: ISettingsControl
+platform.unit('state/settings')?.commands.set('dataSaver', true); // typed: ISettingsControl
 platform.unit('translation')?.commands.t('cart.items', { count: 3 });
 platform.controls.cart?.commands.add(item); // typed: `cart` is a unit of the options
 ```
@@ -49,7 +49,7 @@ platform.controls.cart?.commands.add(item); // typed: `cart` is a unit of the op
 ```ts
 import { assertControlInterface } from '@webkrnl/platform';
 
-const sync = platform.controls.sync; // ISyncControl | undefined
+const sync = platform.controls['state/sync']; // ISyncControl | undefined
 assertControlInterface(sync);
 await sync.commands.syncNow();
 ```

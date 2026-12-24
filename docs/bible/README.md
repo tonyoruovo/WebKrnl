@@ -24,16 +24,16 @@ The knowledge of the project is in four places. This folder links them:
 
 ## The words
 
-| Word                  | Meaning                                                                                        |
-| --------------------- | ---------------------------------------------------------------------------------------------- |
-| Kernel                | The runtime of `@webkrnl/core`. It starts and stops the units, and delivers the packets.       |
-| Platform              | A kernel with the pre-made subsystems, from `createPlatform` of `@webkrnl/platform`.           |
-| Subsystem             | A unit with an id, a scope and a packet port. Other subsystems can address it.                 |
-| Feature               | A unit inside a subsystem. It uses the identity of its parent.                                 |
-| Centralized subsystem | Global State, the Queue and the Notification Center. The others need them, so they always run. |
-| Control interface     | The commands and the views of a unit. It is the only public part of a unit.                    |
-| Host                  | Where a processor runs: a shared worker, a dedicated worker, or the main thread (`virtual`).   |
-| Route source          | The source of the current path. A change of the path ends Page scope.                          |
+| Word                  | Meaning                                                                                      |
+| --------------------- | -------------------------------------------------------------------------------------------- |
+| Kernel                | The runtime of `@webkrnl/core`. It starts and stops the units, and delivers the packets.     |
+| Platform              | A kernel with the pre-made subsystems, from `createPlatform` of `@webkrnl/platform`.         |
+| Subsystem             | A unit with an id, a scope and a packet port. Other subsystems can address it.               |
+| Feature               | A unit inside a subsystem. It uses the identity of its parent.                               |
+| Centralized subsystem | Device, the Queue and the Notification Center. The others need them, so they always run.     |
+| Control interface     | The commands and the views of a unit. It is the only public part of a unit.                  |
+| Host                  | Where a processor runs: a shared worker, a dedicated worker, or the main thread (`virtual`). |
+| Route source          | The source of the current path. A change of the path ends Page scope.                        |
 
 ## The site
 

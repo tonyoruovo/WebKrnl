@@ -17,10 +17,10 @@ const running = <C extends object>(control: C | undefined): C => {
   return control;
 };
 const { controls } = platform;
-const globalState = running(controls['global-state']);
-const sync = running(controls.sync);
+const device = running(controls['state/device']);
+const sync = running(controls['state/sync']);
 const translation = running(controls.translation);
-const settings = running(controls.settings);
+const settings = running(controls['state/settings']);
 const designSystem = running(controls['design-system']);
 const list = notes(platform);
 
@@ -44,7 +44,7 @@ const field = (name: string) => app.querySelector<HTMLElement>(`[data-test="${na
 let saved = 0;
 const t = translation.commands.t;
 function render() {
-  const state = globalState.views.state.getSnapshot();
+  const state = device.views.state.getSnapshot();
   field('title').textContent = t('title', { name: '{{name}}' });
   field('status').textContent = t('status', { status: state.status });
   field('status').dataset.value = state.status;
@@ -72,7 +72,7 @@ async function refreshSaved() {
   render();
 }
 
-for (const view of [globalState.views.state, sync.views.state, translation.views.state]) {
+for (const view of [device.views.state, sync.views.state, translation.views.state]) {
   view.subscribe(render);
 }
 sync.views.state.subscribe(() => {

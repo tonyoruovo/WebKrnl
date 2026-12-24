@@ -18,14 +18,14 @@
  * Wiring the three centralized subsystems
  * ```ts
  * import { Kernel } from '@webkrnl/core';
- * import { createGlobalState } from '@webkrnl/global-state';
+ * import { createDevice } from '@webkrnl/state';
  * import { createNotificationCenter } from '@webkrnl/notification';
  * import { createQueue } from '@webkrnl/queue';
  *
  * const notification = createNotificationCenter();
  * const queue = createQueue({ fanOut: notification.fanOut });
  * const kernel = new Kernel(
- *   [createGlobalState(), queue.subsystem, notification.subsystem, ...subsystems],
+ *   [createDevice(), queue.subsystem, notification.subsystem, ...subsystems],
  *   { router: queue.router },
  * );
  * ```

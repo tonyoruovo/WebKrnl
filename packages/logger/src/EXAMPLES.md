@@ -141,12 +141,17 @@ A support page shows the errors from before the last reload. With Storage in the
 ```ts file=main.ts
 import { Kernel } from '@webkrnl/core';
 import { LOGGER_ID, createLogger, type ILoggerControl } from '@webkrnl/logger';
-import { createStorage } from '@webkrnl/storage';
+import { createState } from '@webkrnl/state';
 
 async function pageLoad(sessionId: string) {
   const kernel = new Kernel([
     createLogger({ sessionId }),
-    createStorage({ domain: 'shop', hosts: ['virtual'], keys: null, quota: false }),
+    // The Logger keeps its entries in Storage, a member of the State group.
+    createState({
+      storage: { domain: 'shop', hosts: ['virtual'], keys: null, quota: false },
+      settings: false,
+      sync: false,
+    }),
   ]);
   await kernel.start();
   return { kernel, logger: kernel.unit<ILoggerControl>(LOGGER_ID).control! };

@@ -68,9 +68,9 @@ import { injectPlatform, injectT, injectUnit, viewSignal } from '@webkrnl/angula
   `,
 })
 export class Header {
-  readonly state = viewSignal(injectPlatform().unit('global-state')!.views.state);
+  readonly state = viewSignal(injectPlatform().unit('state/device')!.views.state);
   readonly offline = computed(() => !this.state().online);
-  readonly settings = injectUnit('settings');
+  readonly settings = injectUnit('state/settings');
   readonly t = injectT();
 }
 ```

@@ -22,8 +22,7 @@
     "@webkrnl/network": "workspace:*",
     "@webkrnl/notification": "workspace:*",
     "@webkrnl/queue": "workspace:*",
-    "@webkrnl/settings": "workspace:*",
-    "@webkrnl/storage": "workspace:*"
+    "@webkrnl/state": "workspace:*"
   },
   "license": "ISC",
   "publishConfig": {

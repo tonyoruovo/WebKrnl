@@ -16,7 +16,7 @@ import type { EXPORT_FORMATS, TRACE_KINDS } from './logger.const';
 
 /**
  * @summary The part of a Storage collection that the Logger uses.
- * @description The Logger does not import `@webkrnl/storage`. Any control
+ * @description The Logger does not import `@webkrnl/state`. Any control
  * with this shape works.
  * @public
  */

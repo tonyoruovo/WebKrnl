@@ -17,7 +17,7 @@
     "@angular/platform-browser": "^22.0.0",
     "@angular/router": "^22.0.0",
     "@webkrnl/angular": "{{dep:angular}}",
-    "@webkrnl/global-state": "{{dep:global-state}}",
+    "@webkrnl/state": "{{dep:state}}",
     "@webkrnl/platform": "{{dep:platform}}",
     "rxjs": "^7.8.0",
     "tslib": "^2.8.0"

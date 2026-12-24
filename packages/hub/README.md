@@ -35,7 +35,7 @@ import { createWindowTransport } from '@webkrnl/hub';
 
 const kernel = new Kernel(
   [
-    createGlobalState(),
+    createDevice(),
     queue.subsystem,
     notification.subsystem,
     createWindowTransport({ hubUrl: 'https://example.com/__platform/hub.html' }),

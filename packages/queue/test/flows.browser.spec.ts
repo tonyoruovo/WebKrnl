@@ -1,4 +1,4 @@
-import { createBrowserEnvironment } from '@webkrnl/global-state';
+import { createBrowserEnvironment } from '@webkrnl/state';
 import { it } from 'vitest';
 
 import { runFlows } from './flows';

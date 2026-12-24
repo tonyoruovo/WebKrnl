@@ -24,14 +24,14 @@ import { test } from 'node:test';
 
 import { Kernel, decodeWire, defineSubsystem, encodeWire, isLogLevel } from '@webkrnl/core';
 import { createTestClock, createTestPlatform } from '@webkrnl/core/testing';
+import { sanitize } from '@webkrnl/logger';
 import {
-  createGlobalState,
+  createDevice,
   createReachabilityProbe,
   createStaticEnvironment,
-  type IGlobalStateControl,
+  type IDeviceControl,
   type IReachabilityControl,
-} from '@webkrnl/global-state';
-import { sanitize } from '@webkrnl/logger';
+} from '@webkrnl/state';
 
 test('the kernel boots a subsystem and runs its commands', async () => {
   const clock = createTestClock(0);
@@ -102,7 +102,7 @@ test('the reachability probe sends a request that the fetch of Deno accepts (CC-
   const local = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
   const environment = createStaticEnvironment();
   const kernel = new Kernel([
-    createGlobalState({
+    createDevice({
       environment,
       tabIdentity: false,
       tabCount: false,
@@ -116,9 +116,8 @@ test('the reachability probe sends a request that the fetch of Deno accepts (CC-
     }),
   ]);
   await kernel.start();
-  const probe = kernel.unit<IReachabilityControl>('global-state/reachability').control!;
-  const state = () =>
-    kernel.unit<IGlobalStateControl>('global-state').control!.views.state.getSnapshot();
+  const probe = kernel.unit<IReachabilityControl>('device/reachability').control!;
+  const state = () => kernel.unit<IDeviceControl>('device').control!.views.state.getSnapshot();
   assert.equal(await probe.commands.check(), true); // a 404 counts as reached
   assert.equal(state().online, true);
 

@@ -51,7 +51,7 @@ import {
   NETWORK_ID,
   STORAGE_ID,
   SETTINGS_ID,
-  GLOBAL_STATE_ID,
+  DEVICE_ID,
   AUTH_ID,
 } from './analytics.const';
 import { postBatch, sendBeacon, watchPage, browserOnline } from './analytics.io';
@@ -145,7 +145,7 @@ export function createAnalytics(
         { target: NETWORK_ID, kind: DEPENDENCY_KIND.OPTIONAL },
         { target: STORAGE_ID, kind: DEPENDENCY_KIND.OPTIONAL },
         { target: SETTINGS_ID, kind: DEPENDENCY_KIND.OPTIONAL },
-        { target: GLOBAL_STATE_ID, kind: DEPENDENCY_KIND.OPTIONAL },
+        { target: DEVICE_ID, kind: DEPENDENCY_KIND.OPTIONAL },
         { target: AUTH_ID, kind: DEPENDENCY_KIND.OPTIONAL },
       ],
       state: {
@@ -190,7 +190,7 @@ export function createAnalytics(
         const granted = () => consent()?.commands.isGranted('analytics') ?? false;
         const online = () => {
           const fromState = ctx
-            .dependency<IOnlineSource>(GLOBAL_STATE_ID)
+            .dependency<IOnlineSource>(DEVICE_ID)
             ?.views.state.getSnapshot().online;
           if (typeof fromState === 'boolean') return fromState;
           return browserOnline();
@@ -367,7 +367,7 @@ export function createAnalytics(
 
         // Online again: send what waits.
         let stopOnline: (() => void) | undefined;
-        const stopGlobalState = ctx.watch<IOnlineSource>(GLOBAL_STATE_ID, (next) => {
+        const stopDevice = ctx.watch<IOnlineSource>(DEVICE_ID, (next) => {
           stopOnline?.();
           let last = next?.views.state.getSnapshot().online;
           stopOnline = next?.views.state.subscribe(() => {
@@ -396,7 +396,7 @@ export function createAnalytics(
           stopConsent();
           stopGrants?.();
           stopStorage();
-          stopGlobalState();
+          stopDevice();
           stopOnline?.();
           stopPage();
           api = null;

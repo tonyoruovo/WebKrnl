@@ -18,6 +18,7 @@
  */
 
 import {
+  defineGroup,
   Kernel,
   NO_CONTROL,
   makeFingerprint,
@@ -26,16 +27,15 @@ import {
   type ISubsystemDefinition,
 } from '@webkrnl/core';
 import {
-  GLOBAL_STATE_ID,
-  createGlobalState,
-  type IEnvironmentSource as GlobalEnvironment,
-  type IGlobalStateControl,
-} from '@webkrnl/global-state';
-import {
   NOTIFICATION_ID,
   createNotificationCenter,
   type INotificationControl,
 } from '@webkrnl/notification';
+import {
+  createDevice,
+  type IEnvironmentSource as GlobalEnvironment,
+  type IDeviceControl,
+} from '@webkrnl/state';
 import { expect, vi } from 'vitest';
 
 import { QUEUE_ID, createQueue, type IQueueControl } from '../src';
@@ -101,7 +101,7 @@ export async function runFlows(environment: GlobalEnvironment): Promise<void> {
   const queue = createQueue({ fanOut: notification.fanOut });
   const kernel = new Kernel(
     [
-      createGlobalState({ environment, tabIdentity: false }),
+      defineGroup({ id: 'state', members: [createDevice({ environment, tabIdentity: false })] }),
       queue.subsystem,
       notification.subsystem,
       ...subsystems,
@@ -112,7 +112,7 @@ export async function runFlows(environment: GlobalEnvironment): Promise<void> {
 
   const queueControl = kernel.unit<IQueueControl>(QUEUE_ID).control!;
   const notificationControl = kernel.unit<INotificationControl>(NOTIFICATION_ID).control!;
-  const globalState = kernel.unit<IGlobalStateControl>(GLOBAL_STATE_ID).control!;
+  const globalState = kernel.unit<IDeviceControl>('state/device').control!;
   const ui = vi.fn();
   notificationControl.commands.subscribe('auth:login', ui, { subscriber: 'ui' });
 

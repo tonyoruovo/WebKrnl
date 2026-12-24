@@ -2,7 +2,7 @@
  * The generated test: the app keeps a change while offline, and sends it
  * when the platform is online again.
  */
-import { createStaticEnvironment } from '@webkrnl/global-state';
+import { createStaticEnvironment } from '@webkrnl/state';
 import { assertControlInterface } from '@webkrnl/platform';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -20,14 +20,14 @@ describe('{{name}} offline', () => {
       return Response.json({ ok: true });
     };
     const platform = createAppPlatform({
-      globalState: { environment },
+      device: { environment },
       network: { fetch, baseUrl: 'http://localhost/' },
       persistence: false,
       routes: null,
       onError: () => {},
     });
     await platform.start();
-    const sync = platform.controls.sync;
+    const sync = platform.controls['state/sync'];
     assertControlInterface(sync);
 
     await notes(platform).create('n1', { text: 'Buy tea' });

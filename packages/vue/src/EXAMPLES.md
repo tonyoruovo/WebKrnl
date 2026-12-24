@@ -37,8 +37,8 @@ await platform.unit('translation')!.commands.ready();
 const scope = effectScope();
 const { state, settings, t } = app.runWithContext(() =>
   scope.run(() => ({
-    state: useView(usePlatform().unit('global-state')!.views.state),
-    settings: useUnit('settings'),
+    state: useView(usePlatform().unit('state/device')!.views.state),
+    settings: useUnit('state/settings'),
     t: useT(),
   }))!,
 );

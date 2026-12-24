@@ -27,7 +27,7 @@
  */
 
 import type { TTextDirection } from '@webkrnl/core';
-import type { ISettingDefinition } from '@webkrnl/settings';
+import type { ISettingDefinition } from '@webkrnl/state';
 
 import { APPEARANCE_KEYS, DEFAULT_APPEARANCE, THEME_STORAGE_KEY } from '../design-system.const';
 import { isAppearanceValue } from '../design-system.schema';

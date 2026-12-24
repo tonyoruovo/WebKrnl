@@ -3,11 +3,17 @@
  * catalog sources, offline catalogs, Settings, missing keys and formatting.
  */
 import { createConsent } from '@webkrnl/consent';
-import { Kernel, NO_CONTROL, type IScheduler, type ISubsystemDefinition } from '@webkrnl/core';
+import {
+  defineGroup,
+  Kernel,
+  NO_CONTROL,
+  type IScheduler,
+  type ISubsystemDefinition,
+} from '@webkrnl/core';
 import { createNetwork } from '@webkrnl/network';
 import { createNotificationCenter } from '@webkrnl/notification';
 import { createQueue } from '@webkrnl/queue';
-import { SETTINGS_ID, createSettings, type ISettingsControl } from '@webkrnl/settings';
+import { createSettings, type ISettingsControl } from '@webkrnl/state';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import {
@@ -53,8 +59,13 @@ const catalogs: IMessageCatalog[] = [
   { locale: 'ar', namespace: 'common', messages: { hello: 'مرحبا {name}' } },
 ];
 
-/** A Storage double: one in-memory map for each collection. */
+/** A Storage double in the State group (`state/storage`): one in-memory map for each collection. */
 function memoryStorage(maps = new Map<string, Map<string, unknown>>()): ISubsystemDefinition {
+  return defineGroup({ id: 'state', members: [storageDouble(maps)] });
+}
+
+/** The member of {@linkcode memoryStorage}. */
+function storageDouble(maps: Map<string, Map<string, unknown>>): ISubsystemDefinition {
   return {
     id: 'storage',
     scope: 'tab',
@@ -189,9 +200,9 @@ describe('Settings', () => {
   it('follows the setting locale, and setLocale changes the setting', async () => {
     const { kernel, i18n } = await boot({ catalogs, supportedLocales: ['en', 'fr'] }, [
       createConsent(),
-      createSettings(),
+      defineGroup({ id: 'state', members: [createSettings()] }),
     ]);
-    const settings = kernel.unit<ISettingsControl>(SETTINGS_ID).control!;
+    const settings = kernel.unit<ISettingsControl>('state/settings').control!;
     await settings.commands.set('locale', 'fr');
     await vi.waitFor(() => expect(i18n.views.state.getSnapshot().locale).toBe('fr'));
     await i18n.commands.ready();

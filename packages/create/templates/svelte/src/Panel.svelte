@@ -5,17 +5,17 @@
   import { notes } from './platform';
 
   interface Props {
-    globalState: IPlatformControls['global-state'];
-    sync: IPlatformControls['sync'];
-    settings: IPlatformControls['settings'];
+    device: IPlatformControls['state/device'];
+    sync: IPlatformControls['state/sync'];
+    settings: IPlatformControls['state/settings'];
     translation: IPlatformControls['translation'];
     designSystem: IPlatformControls['design-system'];
   }
-  const { globalState, sync, settings, translation, designSystem }: Props = $props();
+  const { device, sync, settings, translation, designSystem }: Props = $props();
 
   const t = translator();
   // A unit that restarts has a new control, so each store follows the props.
-  const status = $derived(viewStore(globalState.views.state));
+  const status = $derived(viewStore(device.views.state));
   const outbox = $derived(viewStore(sync.views.state));
   const theme = $derived(viewStore(designSystem.views.theme));
   const language = $derived(viewStore(translation.views.state));

@@ -32,12 +32,12 @@ import {
   withFeatures,
 } from '@webkrnl/core';
 import { DEPENDENCY_KIND, IMPORTANCE, SCOPE, SUBSYSTEM_KIND } from '@webkrnl/core';
-import { SETTINGS_ID } from '@webkrnl/settings';
 
 import {
   APPEARANCE_KEYS,
   DEFAULT_TOKENS,
   DESIGN_SYSTEM_ID,
+  SETTINGS_ID,
   DEFAULT_THEME,
   DEFAULT_APPEARANCE,
   THEME_STORAGE_KEY,

@@ -1,4 +1,5 @@
 import {
+  defineGroup,
   Kernel,
   NO_CONTROL,
   PacketExpiredError,
@@ -9,16 +10,11 @@ import {
   type ISubsystemDefinition,
 } from '@webkrnl/core';
 import {
-  GLOBAL_STATE_ID,
-  createGlobalState,
-  createStaticEnvironment,
-  type IGlobalStateControl,
-} from '@webkrnl/global-state';
-import {
   NOTIFICATION_ID,
   createNotificationCenter,
   type INotificationControl,
 } from '@webkrnl/notification';
+import { createDevice, createStaticEnvironment, type IDeviceControl } from '@webkrnl/state';
 import { describe, expect, it, vi } from 'vitest';
 
 import {
@@ -321,13 +317,18 @@ describe('retries and dead letters', () => {
 
 describe('admission', () => {
   it('refuses packets Global State does not admit, and tracks pending work', async () => {
-    const globalState = createGlobalState({
-      environment: createStaticEnvironment(),
-      tabIdentity: false,
-      busyThreshold: 1,
+    const globalState = defineGroup({
+      id: 'state',
+      members: [
+        createDevice({
+          environment: createStaticEnvironment(),
+          tabIdentity: false,
+          busyThreshold: 1,
+        }),
+      ],
     });
     const { kernel, port, control, release } = await setup({ extra: [globalState] });
-    const global = kernel.unit<IGlobalStateControl>(GLOBAL_STATE_ID).control!;
+    const global = kernel.unit<IDeviceControl>('state/device').control!;
 
     const blocked = port.send({ eventId: 'block', payload: null, target: 'echo' });
     await vi.waitFor(() => expect(global.views.state.getSnapshot().pending).toHaveLength(1));

@@ -254,9 +254,6 @@ importers:
       '@webkrnl/design-system':
         specifier: workspace:*
         version: link:packages/design-system
-      '@webkrnl/global-state':
-        specifier: workspace:*
-        version: link:packages/global-state
       '@webkrnl/hub':
         specifier: workspace:*
         version: link:packages/hub
@@ -275,15 +272,9 @@ importers:
       '@webkrnl/realtime':
         specifier: workspace:*
         version: link:packages/realtime
-      '@webkrnl/settings':
+      '@webkrnl/state':
         specifier: workspace:*
-        version: link:packages/settings
-      '@webkrnl/storage':
-        specifier: workspace:*
-        version: link:packages/storage
-      '@webkrnl/sync':
-        specifier: workspace:*
-        version: link:packages/sync
+        version: link:packages/state
       '@webkrnl/translation':
         specifier: workspace:*
         version: link:packages/translation
@@ -353,9 +344,6 @@ importers:
       '@webkrnl/core':
         specifier: workspace:*
         version: link:../core
-      '@webkrnl/global-state':
-        specifier: workspace:*
-        version: link:../global-state
       '@webkrnl/network':
         specifier: workspace:*
         version: link:../network
@@ -365,9 +353,9 @@ importers:
       '@webkrnl/queue':
         specifier: workspace:*
         version: link:../queue
-      '@webkrnl/settings':
+      '@webkrnl/state':
         specifier: workspace:*
-        version: link:../settings
+        version: link:../state
 
   packages/angular:
     devDependencies:
@@ -404,9 +392,9 @@ importers:
       '@webkrnl/queue':
         specifier: workspace:*
         version: link:../queue
-      '@webkrnl/storage':
+      '@webkrnl/state':
         specifier: workspace:*
-        version: link:../storage
+        version: link:../state
 
   packages/consent:
     devDependencies:
@@ -447,9 +435,9 @@ importers:
       '@webkrnl/queue':
         specifier: workspace:*
         version: link:../queue
-      '@webkrnl/settings':
+      '@webkrnl/state':
         specifier: workspace:*
-        version: link:../settings
+        version: link:../state
       '@webkrnl/translation':
         specifier: workspace:*
         version: link:../translation
@@ -468,12 +456,6 @@ importers:
       '@webkrnl/server-node':
         specifier: workspace:*
         version: link:../server-node
-
-  packages/global-state:
-    devDependencies:
-      '@webkrnl/core':
-        specifier: workspace:*
-        version: link:../core
 
   packages/hub:
     devDependencies:
@@ -519,12 +501,9 @@ importers:
       '@webkrnl/core':
         specifier: workspace:*
         version: link:../core
-      '@webkrnl/global-state':
+      '@webkrnl/state':
         specifier: workspace:*
-        version: link:../global-state
-      '@webkrnl/storage':
-        specifier: workspace:*
-        version: link:../storage
+        version: link:../state
 
   packages/next:
     devDependencies:
@@ -564,9 +543,6 @@ importers:
       '@webkrnl/design-system':
         specifier: workspace:*
         version: link:../design-system
-      '@webkrnl/global-state':
-        specifier: workspace:*
-        version: link:../global-state
       '@webkrnl/hub':
         specifier: workspace:*
         version: link:../hub
@@ -585,15 +561,9 @@ importers:
       '@webkrnl/realtime':
         specifier: workspace:*
         version: link:../realtime
-      '@webkrnl/settings':
+      '@webkrnl/state':
         specifier: workspace:*
-        version: link:../settings
-      '@webkrnl/storage':
-        specifier: workspace:*
-        version: link:../storage
-      '@webkrnl/sync':
-        specifier: workspace:*
-        version: link:../sync
+        version: link:../state
       '@webkrnl/translation':
         specifier: workspace:*
         version: link:../translation
@@ -603,12 +573,12 @@ importers:
       '@webkrnl/core':
         specifier: workspace:*
         version: link:../core
-      '@webkrnl/global-state':
-        specifier: workspace:*
-        version: link:../global-state
       '@webkrnl/notification':
         specifier: workspace:*
         version: link:../notification
+      '@webkrnl/state':
+        specifier: workspace:*
+        version: link:../state
 
   packages/react:
     devDependencies:
@@ -639,9 +609,6 @@ importers:
       '@webkrnl/core':
         specifier: workspace:*
         version: link:../core
-      '@webkrnl/global-state':
-        specifier: workspace:*
-        version: link:../global-state
       '@webkrnl/hub':
         specifier: workspace:*
         version: link:../hub
@@ -654,9 +621,9 @@ importers:
       '@webkrnl/queue':
         specifier: workspace:*
         version: link:../queue
-      '@webkrnl/storage':
+      '@webkrnl/state':
         specifier: workspace:*
-        version: link:../storage
+        version: link:../state
 
   packages/server-bun:
     devDependencies:
@@ -716,7 +683,7 @@ importers:
         specifier: workspace:*
         version: link:../server-core
 
-  packages/settings:
+  packages/state:
     devDependencies:
       '@webkrnl/consent':
         specifier: workspace:*
@@ -724,27 +691,21 @@ importers:
       '@webkrnl/core':
         specifier: workspace:*
         version: link:../core
-      '@webkrnl/hub':
-        specifier: workspace:*
-        version: link:../hub
-      '@webkrnl/notification':
-        specifier: workspace:*
-        version: link:../notification
-      '@webkrnl/queue':
-        specifier: workspace:*
-        version: link:../queue
-
-  packages/storage:
-    devDependencies:
-      '@webkrnl/core':
-        specifier: workspace:*
-        version: link:../core
       '@webkrnl/crypto':
         specifier: workspace:*
         version: link:../crypto
+      '@webkrnl/hub':
+        specifier: workspace:*
+        version: link:../hub
       '@webkrnl/logger':
         specifier: workspace:*
         version: link:../logger
+      '@webkrnl/network':
+        specifier: workspace:*
+        version: link:../network
+      '@webkrnl/notification':
+        specifier: workspace:*
+        version: link:../notification
       '@webkrnl/queue':
         specifier: workspace:*
         version: link:../queue
@@ -764,27 +725,6 @@ importers:
         specifier: ^5.63.0
         version: 5.63.0(@typescript-eslint/types@8.71.1)
 
-  packages/sync:
-    devDependencies:
-      '@webkrnl/core':
-        specifier: workspace:*
-        version: link:../core
-      '@webkrnl/global-state':
-        specifier: workspace:*
-        version: link:../global-state
-      '@webkrnl/network':
-        specifier: workspace:*
-        version: link:../network
-      '@webkrnl/notification':
-        specifier: workspace:*
-        version: link:../notification
-      '@webkrnl/queue':
-        specifier: workspace:*
-        version: link:../queue
-      '@webkrnl/storage':
-        specifier: workspace:*
-        version: link:../storage
-
   packages/translation:
     devDependencies:
       '@webkrnl/consent':
@@ -802,12 +742,9 @@ importers:
       '@webkrnl/queue':
         specifier: workspace:*
         version: link:../queue
-      '@webkrnl/settings':
+      '@webkrnl/state':
         specifier: workspace:*
-        version: link:../settings
-      '@webkrnl/storage':
-        specifier: workspace:*
-        version: link:../storage
+        version: link:../state
 
   packages/vue:
     devDependencies:

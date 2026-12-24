@@ -84,8 +84,8 @@ export interface IItem {
  *
  * @description
  * Admission (`canAccept`) and pending-work tracking (`beginWork`, `endWork`).
- * `@webkrnl/global-state`'s control interface satisfies it; the Queue reads
- * it through its optional dependency on `global-state`.
+ * `@webkrnl/state`'s control interface satisfies it; the Queue reads
+ * it through its optional dependency on `state/device`.
  *
  * @example
  * Example 1: What the Queue calls for each packet
@@ -603,7 +603,7 @@ export interface IQueueControl {
 
 /**
  * @summary The part of a Storage collection that the Queue uses.
- * @description The Queue does not import `@webkrnl/storage`. Any control
+ * @description The Queue does not import `@webkrnl/state`. Any control
  * with this shape works.
  * @template T The type of the values.
  * @public

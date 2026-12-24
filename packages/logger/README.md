@@ -34,7 +34,7 @@ Design: [ARCHITECTURE §7.2 and §13](../../docs/ARCHITECTURE.md#72-late-binding
 import { createLogger } from '@webkrnl/logger';
 
 const kernel = new Kernel(
-  [createGlobalState(), queue.subsystem, notification.subsystem, createLogger(), ...subsystems],
+  [createDevice(), queue.subsystem, notification.subsystem, createLogger(), ...subsystems],
   { router: queue.router, persistence },
 );
 ```

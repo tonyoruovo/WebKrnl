@@ -1,4 +1,5 @@
 import {
+  defineGroup,
   Kernel,
   NO_CONTROL,
   type IPacketPort,
@@ -26,13 +27,19 @@ describe('Queue sign-out (ARCHITECTURE §5.1)', () => {
       entries: async () => [...stored].map(([key, value]) => ({ key, value })),
       clear: async () => stored.clear(),
     };
-    const storage: ISubsystemDefinition = {
-      id: 'storage',
-      scope: 'tab',
-      kind: 'featurized',
-      state: { initial: {} },
-      control: () => ({ commands: { collection: () => collection }, views: {} }),
-    };
+    // A Storage double, in the State group: the Queue keeps its dead letters in `state/storage`.
+    const storage = defineGroup({
+      id: 'state',
+      members: [
+        {
+          id: 'storage',
+          scope: 'tab',
+          kind: 'featurized',
+          state: { initial: {} },
+          control: () => ({ commands: { collection: () => collection }, views: {} }),
+        } as ISubsystemDefinition,
+      ],
+    });
     let port: IPacketPort | undefined;
     const app: ISubsystemDefinition = {
       id: 'app',

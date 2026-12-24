@@ -9,7 +9,7 @@ import {
 import { NETWORK_ID, createNetwork, type INetworkControl } from '@webkrnl/network';
 import { createNotificationCenter } from '@webkrnl/notification';
 import { createQueue } from '@webkrnl/queue';
-import { createStorage } from '@webkrnl/storage';
+import { createState } from '@webkrnl/state';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import {
@@ -127,12 +127,16 @@ async function tab(
   ];
   if (database) {
     units.push(
-      createStorage({
-        domain: 'shop',
-        database,
-        hosts: ['virtual'],
-        keys: { source: { kind: 'device' }, database: `${database}-keys` },
-        quota: false,
+      createState({
+        settings: false,
+        sync: false,
+        storage: {
+          domain: 'shop',
+          database,
+          hosts: ['virtual'],
+          keys: { source: { kind: 'device' }, database: `${database}-keys` },
+          quota: false,
+        },
       }) as ISubsystemDefinition,
     );
   }

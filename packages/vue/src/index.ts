@@ -28,7 +28,7 @@
  * import { useT, useView, usePlatform } from '@webkrnl/vue';
  *
  * const t = useT();
- * const state = useView(usePlatform().unit('global-state')!.views.state);
+ * const state = useView(usePlatform().unit('state/device')!.views.state);
  * ```
  *
  * @author MathAid

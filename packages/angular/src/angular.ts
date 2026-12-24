@@ -12,8 +12,8 @@
  *   bootstrapApplication(App, { providers: [provideRouter(routes), provideWebKrnl(platform, { router: Router })] })
  *                                         WEBKRNL_PLATFORM, platform.start(), router.events --> kernel.changePage(path)
  *   class Status {
- *     state = viewSignal(injectPlatform().unit('global-state')!.views.state)   Signal<snapshot>
- *     settings = injectUnit('settings')                                         Signal<SettingsControl | undefined>
+ *     state = viewSignal(injectPlatform().unit('state/device')!.views.state)   Signal<snapshot>
+ *     settings = injectUnit('state/settings')                                         Signal<SettingsControl | undefined>
  *     t = injectT()                                                             renders again on a new catalog or locale
  *   }
  *   ```
@@ -21,7 +21,7 @@
  * @example
  * A status bar
  * ```ts
- * readonly state = viewSignal(injectPlatform().unit('global-state')!.views.state);
+ * readonly state = viewSignal(injectPlatform().unit('state/device')!.views.state);
  * // <span>{{ state().status }}</span>
  * ```
  *
@@ -73,7 +73,7 @@ export const WEBKRNL_PLATFORM: InjectionToken<IPlatform> = new InjectionToken<IP
  * @example
  * Example 1: The online state, in a component
  * ```ts
- * readonly state = viewSignal(injectPlatform().unit('global-state')!.views.state);
+ * readonly state = viewSignal(injectPlatform().unit('state/device')!.views.state);
  * readonly offline = computed(() => !this.state().online);
  * ```
  *
@@ -132,7 +132,7 @@ export function injectPlatform(): IPlatform {
  * @example
  * Example 1: Settings
  * ```ts
- * readonly settings = injectUnit('settings');
+ * readonly settings = injectUnit('state/settings');
  * save() { this.settings()?.commands.set('dataSaver', true); }
  * ```
  *

@@ -11,8 +11,8 @@
  *   <WebKrnlProvider platform={platform} router={router}>   context, platform.start()
  *                                                            router.subscribe --> kernel.changePage(path)
  *   function Status() {
- *     const state = useView(usePlatform().unit('global-state')!.views.state)   the snapshot
- *     const settings = useUnit('settings')                                   SettingsControl | undefined
+ *     const state = useView(usePlatform().unit('state/device')!.views.state)   the snapshot
+ *     const settings = useUnit('state/settings')                                   SettingsControl | undefined
  *     const t = useT()                                                         renders again on a new catalog or locale
  *   }
  *   ```
@@ -20,7 +20,7 @@
  * @example
  * A status bar
  * ```ts
- * const state = useView(usePlatform().unit('global-state')!.views.state);
+ * const state = useView(usePlatform().unit('state/device')!.views.state);
  * return createElement('span', null, state.status);
  * ```
  *
@@ -65,7 +65,7 @@ export const WebKrnlContext: Context<IPlatform | null> = createContext<IPlatform
  * @example
  * Example 1: The online state
  * ```ts
- * const { online } = useView(platform.unit('global-state')!.views.state);
+ * const { online } = useView(platform.unit('state/device')!.views.state);
  * ```
  *
  * @example
@@ -132,7 +132,7 @@ function usePlatformOr(given: IPlatform | undefined): IPlatform {
  * @example
  * Example 1: Settings
  * ```ts
- * const settings = useUnit('settings');
+ * const settings = useUnit('state/settings');
  * const save = () => settings?.commands.set('dataSaver', true);
  * ```
  *

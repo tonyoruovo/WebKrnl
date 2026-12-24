@@ -28,7 +28,7 @@
  * import { injectPlatform, injectT, viewSignal } from '@webkrnl/angular';
  *
  * readonly t = injectT();
- * readonly state = viewSignal(injectPlatform().unit('global-state')!.views.state);
+ * readonly state = viewSignal(injectPlatform().unit('state/device')!.views.state);
  * ```
  *
  * @author MathAid

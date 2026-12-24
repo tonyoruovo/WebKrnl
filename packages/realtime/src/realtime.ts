@@ -45,7 +45,7 @@ import {
   REALTIME_ID,
   REALTIME_CONNECTION_CHANGED,
   REALTIME_MESSAGE,
-  GLOBAL_STATE_ID,
+  DEVICE_ID,
   AUTH_ID,
   SOCKET_PROCESSOR_ID,
   DEFAULT_RECONNECT_BASE_MS,
@@ -63,7 +63,7 @@ import type {
   IAuthLike,
   IConnectionChanged,
   IRealtimeMessage,
-  IGlobalStateLike,
+  IDeviceLike,
   IPresence,
 } from './realtime.types';
 import {
@@ -175,7 +175,7 @@ export function createRealtime(
       processors: [processor],
       features: global ? [global.unit] : [],
       requires: [
-        { target: GLOBAL_STATE_ID, kind: DEPENDENCY_KIND.OPTIONAL },
+        { target: DEVICE_ID, kind: DEPENDENCY_KIND.OPTIONAL },
         { target: AUTH_ID, kind: DEPENDENCY_KIND.OPTIONAL },
       ],
       state: {
@@ -302,7 +302,7 @@ export function createRealtime(
         );
 
         let stopOnline: (() => void) | undefined;
-        const stopGlobal = ctx.watch<IGlobalStateLike>(GLOBAL_STATE_ID, (globalState) => {
+        const stopGlobal = ctx.watch<IDeviceLike>(DEVICE_ID, (globalState) => {
           stopOnline?.();
           stopOnline = undefined;
           if (!globalState) return;

@@ -32,8 +32,8 @@ await platform.start();
 await platform.unit('translation')!.commands.ready();
 
 // What a component does (it reads them as $state, $settings and $t):
-const state = viewStore(platform.unit('global-state')!.views.state);
-const settings = unitStore('settings', { platform });
+const state = viewStore(platform.unit('state/device')!.views.state);
+const settings = unitStore('state/settings', { platform });
 const t = translator({ platform });
 const stop = t.subscribe(() => {});
 

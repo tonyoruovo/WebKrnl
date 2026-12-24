@@ -73,7 +73,7 @@ describe('the stores', () => {
 
   it('unitStore and translator follow the platform', async () => {
     const platform = platformWith();
-    const settings = unitStore('settings', { platform });
+    const settings = unitStore('state/settings', { platform });
     const t = translator({ platform });
     const stopT = t.subscribe(() => {});
     expect(get(settings)).toBeUndefined();
@@ -134,7 +134,7 @@ describe('the context, in a compiled component', () => {
   import { getPlatform, setPlatform, translator, viewStore } from '../../src/index.ts';
   let { platform, set } = $props();
   if (set) setPlatform(platform, { start: false });
-  const state = viewStore(getPlatform().unit('global-state').views.state);
+  const state = viewStore(getPlatform().unit('state/device').views.state);
   const t = translator();
 </script>
 <p>{$state.status}: {$t('hi', { name: '<Ada>' })}</p>`;

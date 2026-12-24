@@ -282,6 +282,16 @@ export const TOKEN_DENSITIES = Object.freeze(['compact', 'spacious'] as const);
 export const TRANSLATION_ID = 'translation';
 
 /**
+ * @summary The full id of Settings, a member of the State group: `state/settings`.
+ * @description The Design System keeps the preferences of the user in
+ * Settings (ARCHITECTURE §26.3). It must equal the id of the group and the id
+ * of Settings of `@webkrnl/state`. A test in `@webkrnl/platform` checks this.
+ * @constant {'state/settings'}
+ * @internal
+ */
+export const SETTINGS_ID = 'state/settings';
+
+/**
  * @summary The smallest and the largest font scale that a user can choose.
  * @constant
  * @internal

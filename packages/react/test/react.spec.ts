@@ -40,7 +40,7 @@ describe('React adapter in Node', () => {
     platforms.push(platform);
     const seen: unknown[] = [];
     const Probe = () => {
-      seen.push(usePlatform(), useUnit('settings'));
+      seen.push(usePlatform(), useUnit('state/settings'));
       return null;
     };
     renderToString(

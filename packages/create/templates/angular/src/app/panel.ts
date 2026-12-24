@@ -47,7 +47,7 @@ export class Panel implements OnInit {
   readonly units = input.required<Units>();
   protected readonly t = injectT();
   protected readonly saved = signal(0);
-  protected status!: Signal<Snapshot<Units['globalState']['views']['state']>>;
+  protected status!: Signal<Snapshot<Units['device']['views']['state']>>;
   protected theme!: Signal<Snapshot<Units['designSystem']['views']['theme']>>;
   protected pending!: Signal<number>;
   private locale!: Signal<Snapshot<Units['translation']['views']['state']>['locale']>;
@@ -58,9 +58,9 @@ export class Panel implements OnInit {
   // The inputs exist from here. The home page makes a new panel when a unit restarts,
   // so each view gets one signal, which ends with the panel.
   ngOnInit(): void {
-    const { globalState, sync, translation, designSystem } = this.units();
+    const { device, sync, translation, designSystem } = this.units();
     const { destroyRef } = this;
-    this.status = viewSignal(globalState.views.state, { destroyRef });
+    this.status = viewSignal(device.views.state, { destroyRef });
     this.theme = viewSignal(designSystem.views.theme, { destroyRef });
     const outbox = viewSignal(sync.views.state, { destroyRef });
     this.pending = computed(() => outbox().pending ?? 0);

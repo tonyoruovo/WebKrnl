@@ -50,7 +50,7 @@ import {
   DEFAULT_RETRIES,
   DEFAULT_RETRY_BASE_MS,
   DEFAULT_RETRY_STRATEGY,
-  GLOBAL_STATE_ID,
+  DEVICE_ID,
   NETWORK_ID,
   RANK,
   STORAGE_ID,
@@ -75,7 +75,7 @@ import type {
   INetworkResponse,
   ICacheEntry,
   IRequestConfig,
-  IGlobalStateLike,
+  IDeviceLike,
   IPreparedRequest,
   IStorageLike,
 } from './network.types';
@@ -120,7 +120,7 @@ function retryAfterMs(header: string | undefined, now: number): number | null {
  * @example
  * Example 1: An app
  * ```ts
- * const kernel = new Kernel([createGlobalState(), createNetwork({ baseUrl: 'https://api.shop.example' })]);
+ * const kernel = new Kernel([createDevice(), createNetwork({ baseUrl: 'https://api.shop.example' })]);
  * ```
  *
  * @example
@@ -339,7 +339,7 @@ export function createNetwork(
     config.signal?.addEventListener('abort', onCallerAbort, { once: true });
     if (config.signal?.aborted) onCallerAbort();
 
-    const globalState = context?.dependency<IGlobalStateLike>(GLOBAL_STATE_ID);
+    const globalState = context?.dependency<IDeviceLike>(DEVICE_ID);
     const tracked =
       !config.background &&
       (globalState?.commands.beginWork({
@@ -536,7 +536,7 @@ export function createNetwork(
       scope: SCOPE.TAB,
       kind: SUBSYSTEM_KIND.FEATURIZED,
       requires: [
-        { target: GLOBAL_STATE_ID, kind: DEPENDENCY_KIND.OPTIONAL },
+        { target: DEVICE_ID, kind: DEPENDENCY_KIND.OPTIONAL },
         { target: STORAGE_ID, kind: DEPENDENCY_KIND.OPTIONAL },
         { target: AUTH_ID, kind: DEPENDENCY_KIND.OPTIONAL },
       ],
@@ -574,7 +574,7 @@ export function createNetwork(
         // Global State decides when it runs; the browser events decide otherwise.
         let fromGlobal = false;
         let stopView: (() => void) | undefined;
-        const stopGlobal = ctx.watch<IGlobalStateLike>(GLOBAL_STATE_ID, (globalState) => {
+        const stopGlobal = ctx.watch<IDeviceLike>(DEVICE_ID, (globalState) => {
           stopView?.();
           stopView = undefined;
           fromGlobal = globalState !== undefined;

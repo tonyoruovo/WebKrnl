@@ -76,7 +76,11 @@ describe('createWebKrnl', () => {
 
     const scope = effectScope();
     const { settings, t, injected } = app.runWithContext(() =>
-      scope.run(() => ({ injected: usePlatform(), settings: useUnit('settings'), t: useT() }))!,
+      scope.run(() => ({
+        injected: usePlatform(),
+        settings: useUnit('state/settings'),
+        t: useT(),
+      }))!,
     );
     expect(injected).toBe(platform);
     expect(settings.value).toBeDefined();

@@ -28,7 +28,7 @@
  * import { getPlatform, translator, viewStore } from '@webkrnl/svelte';
  *
  * const t = translator();
- * const state = viewStore(getPlatform().unit('global-state')!.views.state);
+ * const state = viewStore(getPlatform().unit('state/device')!.views.state);
  * ```
  *
  * @author MathAid

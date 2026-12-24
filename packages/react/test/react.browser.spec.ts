@@ -76,7 +76,7 @@ describe('React adapter in the browser', () => {
   it('starts the platform; useUnit and useT render again when they change', async () => {
     const platform = platformWith();
     const Greeting = () => {
-      const settings = useUnit('settings');
+      const settings = useUnit('state/settings');
       const t = useT();
       return createElement('p', null, settings ? t('hi', { name: '<Ada>' }) : 'loading');
     };
@@ -84,7 +84,7 @@ describe('React adapter in the browser', () => {
     await act(() => platform.ready);
     await act(() => platform.unit('translation')!.commands.ready());
     await vi.waitFor(() => expect(container.textContent).toBe('Hi, <Ada>!')); // React escapes it
-    await act(() => platform.unit('settings')!.commands.set('locale', 'fr'));
+    await act(() => platform.unit('state/settings')!.commands.set('locale', 'fr'));
     await vi.waitFor(() => expect(container.textContent).toBe('Salut, <Ada> !'));
   });
 

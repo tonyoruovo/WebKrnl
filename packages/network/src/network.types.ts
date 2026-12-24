@@ -65,7 +65,7 @@ export interface ICacheEntry {
 
 /**
  * @summary The part of a Storage collection that the cache uses.
- * @description The Network does not import `@webkrnl/storage`. Any object with this shape works.
+ * @description The Network does not import `@webkrnl/state`. Any object with this shape works.
  * @public
  */
 export interface ICacheCollection {
@@ -129,7 +129,7 @@ export type TCacheCollectionFactory = (definition: {
  * @summary The part of Global State that the Network uses. It does not import the package.
  * @internal
  */
-export interface IGlobalStateLike extends IControlInterface {
+export interface IDeviceLike extends IControlInterface {
   readonly commands: {
     beginWork(work: {
       id: string;
@@ -496,7 +496,7 @@ export interface INetworkData {
   /**
    * @summary Tells if the platform is online.
    * @description
-   * A copy of `IGlobalStateData.online` while Global State runs. Without
+   * A copy of `IDeviceData.online` while Global State runs. Without
    * Global State, Network reads the browser. Global State is the source:
    * an application reads `online` from Global State, and Network keeps its
    * copy only because Global State is an optional dependency (CC-09 item 1.4).

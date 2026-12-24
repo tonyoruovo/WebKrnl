@@ -3,13 +3,13 @@
  * session sampling, batches, the outbox, the beacon and the sign-out wipe.
  */
 import { createConsent, type IConsentControl } from '@webkrnl/consent';
-import { Kernel, type IScheduler, type ISubsystemDefinition } from '@webkrnl/core';
+import { Kernel, defineGroup, type IScheduler, type ISubsystemDefinition } from '@webkrnl/core';
 import { createTestAuth } from '@webkrnl/core/testing';
-import { createGlobalState, createStaticEnvironment } from '@webkrnl/global-state';
 import { createNetwork } from '@webkrnl/network';
 import { createNotificationCenter } from '@webkrnl/notification';
 import { createQueue } from '@webkrnl/queue';
-import { SETTINGS_ID, createSettings, type ISettingsControl } from '@webkrnl/settings';
+import { STATE_ID, createState, createStaticEnvironment } from '@webkrnl/state';
+import type { ISettingsControl } from '@webkrnl/state';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import {
@@ -35,8 +35,13 @@ afterEach(async () => {
   vi.unstubAllGlobals();
 });
 
-/** A Storage double: one in-memory map for each collection. */
+/** A Storage double in the State group (`state/storage`): one in-memory map for each collection. */
 function memoryStorage(maps = new Map<string, Map<string, unknown>>()): ISubsystemDefinition {
+  return defineGroup({ id: STATE_ID, members: [storageDouble(maps)] });
+}
+
+/** The member of {@linkcode memoryStorage}. */
+function storageDouble(maps: Map<string, Map<string, unknown>>): ISubsystemDefinition {
   return {
     id: 'storage',
     scope: 'tab',
@@ -211,7 +216,7 @@ describe('batches', () => {
   it('waits while offline, and sends when the platform is online', async () => {
     const environment = createStaticEnvironment({ online: false });
     const { analytics, consent, batches } = await boot({}, [
-      createGlobalState({ environment }) as ISubsystemDefinition,
+      createState({ device: { environment }, settings: false, storage: false, sync: false }),
     ]);
     consent.commands.grant('analytics');
     await vi.waitFor(() => expect(analytics.views.state.getSnapshot().collecting).toBe(true));
@@ -288,9 +293,9 @@ describe('the data saver', () => {
   it('stops the interval; full batches still go out', async () => {
     const { kernel, analytics, consent, batches } = await boot(
       { flushIntervalMs: 20, batchSize: 2 },
-      [createSettings()],
+      [createState({ storage: false, sync: false })],
     );
-    await kernel.unit<ISettingsControl>(SETTINGS_ID).control!.commands.set('dataSaver', true);
+    await kernel.unit<ISettingsControl>('state/settings').control!.commands.set('dataSaver', true);
     consent.commands.grant('analytics');
     await vi.waitFor(() => expect(analytics.views.state.getSnapshot().collecting).toBe(true));
     analytics.commands.track('one');

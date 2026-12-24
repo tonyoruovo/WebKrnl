@@ -7,7 +7,7 @@ import { createConsent } from '@webkrnl/consent';
 import { Kernel, type IScheduler, type ISubsystemDefinition } from '@webkrnl/core';
 import { createNotificationCenter } from '@webkrnl/notification';
 import { createQueue } from '@webkrnl/queue';
-import { SETTINGS_ID, createSettings, type ISettingsControl } from '@webkrnl/settings';
+import { createState, type ISettingsControl } from '@webkrnl/state';
 import { createTranslation } from '@webkrnl/translation';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -325,7 +325,7 @@ describe('the subsystem', () => {
   it('keeps the preferences in Settings, and follows Settings and Translation', async () => {
     const units = [
       createConsent(),
-      createSettings({ definitions: APPEARANCE_SETTINGS }),
+      createState({ settings: { definitions: APPEARANCE_SETTINGS }, storage: false, sync: false }),
       createTranslation({
         hosts: ['virtual'],
         supportedLocales: ['en', 'he'],
@@ -333,7 +333,7 @@ describe('the subsystem', () => {
       }),
     ] as ISubsystemDefinition[];
     const { kernel, root, ds, stored } = await boot({}, units);
-    const settings = kernel.unit<ISettingsControl>(SETTINGS_ID).control!;
+    const settings = kernel.unit<ISettingsControl>('state/settings').control!;
 
     await ds.commands.setAppearance({ colorScheme: 'dark' });
     expect(settings.commands.get('appearance.colorScheme')).toBe('dark');

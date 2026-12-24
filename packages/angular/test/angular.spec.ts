@@ -122,7 +122,7 @@ describe('provideWebKrnl', () => {
     const injector = environment([provideWebKrnl(platform)]);
     const { injected, settings, t } = runInInjectionContext(injector, () => ({
       injected: injectPlatform(),
-      settings: injectUnit('settings'),
+      settings: injectUnit('state/settings'),
       t: injectT(),
     }));
     expect(injected).toBe(platform);

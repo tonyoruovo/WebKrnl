@@ -38,7 +38,7 @@
  * const notification = createNotificationCenter();
  * const queue = createQueue({ fanOut: notification.fanOut });
  * const kernel = new Kernel(
- *   [createGlobalState(), queue.subsystem, notification.subsystem, ...subsystems],
+ *   [createDevice(), queue.subsystem, notification.subsystem, ...subsystems],
  *   { router: queue.router },
  * );
  * ```
@@ -84,7 +84,7 @@ import {
   QUEUE_ID,
   TASK_PRIORITY,
   DEAD_LETTER_COLLECTION,
-  GLOBAL_STATE_ID,
+  DEVICE_ID,
   STORAGE_ID,
   AUTH_ID,
   DEFAULT_RETRIES,
@@ -137,7 +137,7 @@ function finalStatusSet(): ReadonlySet<string> {
  *
  * @description
  * Returns the subsystem (id {@linkcode QUEUE_ID}, centralized, Tab scope,
- * optionally depending on `global-state` for admission) and the router.
+ * optionally depending on `state/device` for admission) and the router.
  * Broadcasts go to `options.fanOut` (the Notification Center's), or to the
  * kernel's direct broadcast without one.
  *
@@ -243,7 +243,7 @@ export function createQueue(options: IQueueOptions = {}): IQueue {
     }
   };
 
-  const admission = () => context?.dependency<IAdmissionControl>(GLOBAL_STATE_ID);
+  const admission = () => context?.dependency<IAdmissionControl>(DEVICE_ID);
 
   /**
    * @throws {QueueRejectedError} When the Queue refuses a packet.
@@ -470,7 +470,7 @@ export function createQueue(options: IQueueOptions = {}): IQueue {
       scope: SCOPE.TAB,
       kind: SUBSYSTEM_KIND.CENTRALIZED,
       requires: [
-        { target: GLOBAL_STATE_ID, kind: DEPENDENCY_KIND.OPTIONAL },
+        { target: DEVICE_ID, kind: DEPENDENCY_KIND.OPTIONAL },
         { target: STORAGE_ID, kind: DEPENDENCY_KIND.OPTIONAL },
         { target: AUTH_ID, kind: DEPENDENCY_KIND.OPTIONAL },
       ],

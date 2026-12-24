@@ -1,14 +1,9 @@
 import 'fake-indexeddb/auto';
 
-import type { ISubsystemDefinition } from '@webkrnl/core';
+import { defineGroup, type ISubsystemDefinition } from '@webkrnl/core';
 import { createTestPlatform } from '@webkrnl/core/testing';
-import {
-  GLOBAL_STATE_ID,
-  createGlobalState,
-  createStaticEnvironment,
-  type IGlobalStateControl,
-} from '@webkrnl/global-state';
-import { createStorage } from '@webkrnl/storage';
+import { createDevice, createStaticEnvironment, type IDeviceControl } from '@webkrnl/state';
+import { createStorage } from '@webkrnl/state';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import {
@@ -213,7 +208,7 @@ describe('cache', () => {
     );
     const environment = createStaticEnvironment();
     const { network, platform } = await start({ fetch, retry: { retries: 0 } }, [
-      createGlobalState({ environment }) as ISubsystemDefinition,
+      defineGroup({ id: 'state', members: [createDevice({ environment })] }),
     ]);
     await network.commands.get('/feed', { cache: 'network-first' });
     up = false;
@@ -242,13 +237,18 @@ describe('cache', () => {
   }
 
   const storage = (database: string, encryption: boolean) =>
-    createStorage({
-      domain: 'shop',
-      database,
-      hosts: ['virtual'],
-      keys: encryption ? { source: { kind: 'device' }, database: `${database}-keys` } : null,
-      quota: false,
-    }) as ISubsystemDefinition;
+    defineGroup({
+      id: 'state',
+      members: [
+        createStorage({
+          domain: 'shop',
+          database,
+          hosts: ['virtual'],
+          keys: encryption ? { source: { kind: 'device' }, database: `${database}-keys` } : null,
+          quota: false,
+        }),
+      ],
+    });
 
   it('keeps cached responses in Storage, encrypted by default, so a reload can use them', async () => {
     const database = `net-${Date.now()}`;
@@ -372,9 +372,12 @@ describe('circuit breaker, interceptors and pending work', () => {
       return Response.json('ok');
     });
     const { network, platform } = await start({ fetch }, [
-      createGlobalState({ environment: createStaticEnvironment() }) as ISubsystemDefinition,
+      defineGroup({
+        id: 'state',
+        members: [createDevice({ environment: createStaticEnvironment() })],
+      }),
     ]);
-    const globalState = platform.unit<IGlobalStateControl>(GLOBAL_STATE_ID).control!;
+    const globalState = platform.unit<IDeviceControl>('state/device').control!;
     const shown = network.commands.get('/a');
     const hidden = network.commands.get('/b', { background: true });
     await new Promise((resolve) => setTimeout(resolve, 5));

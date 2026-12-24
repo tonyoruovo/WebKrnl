@@ -6,7 +6,7 @@ Tasks about the units of an application. The kernel examples of `@webkrnl/core` 
 
 <!-- example id="bible/app-subsystem" runtime="any" -->
 
-A shop keeps its cart in a subsystem of its own. The platform boots it with the pre-made subsystems, and the cart waits for Settings. Its items are readable and persisted, and its draft stays private.
+A shop keeps its cart in a subsystem of its own. The platform boots it with the pre-made subsystems, and the cart waits for Settings, a member of the State group (`state/settings`). Its items are readable and persisted, and its draft stays private.
 
 ```ts file=main.ts
 import { assertControlInterface, createControlInterface, defineSubsystem } from '@webkrnl/core';
@@ -16,7 +16,7 @@ const cart = defineSubsystem({
   id: 'cart',
   scope: 'tab',
   kind: 'featurized',
-  requires: [{ target: 'settings' }],
+  requires: [{ target: 'state/settings' }], // a member of the State group, by its full id
   state: {
     initial: { items: [] as string[], draft: '' },
     policy: { items: { readable: true, persisted: true } },

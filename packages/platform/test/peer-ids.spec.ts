@@ -1,13 +1,11 @@
 import { AUTH_ID } from '@webkrnl/auth';
 import { CONSENT_ID } from '@webkrnl/consent';
-import { GLOBAL_STATE_ID } from '@webkrnl/global-state';
 import { WINDOW_TRANSPORT_ID } from '@webkrnl/hub';
 import { NETWORK_ID } from '@webkrnl/network';
 import { NOTIFICATION_ID } from '@webkrnl/notification';
 import { QUEUE_ID } from '@webkrnl/queue';
 import { REALTIME_ID } from '@webkrnl/realtime';
-import { SETTINGS_ID } from '@webkrnl/settings';
-import { STORAGE_ID } from '@webkrnl/storage';
+import * as State from '@webkrnl/state';
 import { TRANSLATION_ID } from '@webkrnl/translation';
 import { describe, expect, it } from 'vitest';
 
@@ -22,27 +20,33 @@ import * as Network from '../../network/src/network.const';
 import * as Queue from '../../queue/src/queue.const';
 import * as React from '../../react/src/react.const';
 import * as Realtime from '../../realtime/src/realtime.const';
-import * as Settings from '../../settings/src/settings.const';
+import * as Device from '../../state/src/device/device.const';
+import * as Settings from '../../state/src/settings/settings.const';
+import * as Sync from '../../state/src/sync/sync.const';
 import * as Svelte from '../../svelte/src/svelte.const';
-import * as Sync from '../../sync/src/sync.const';
 import * as Translation from '../../translation/src/translation.const';
 import * as Vue from '../../vue/src/vue.const';
 
 // A package that does not depend on another package keeps a copy of its id (CC-08).
-// Each copy must equal the id that the owner package exports.
+// Each copy must equal the id that the owner package exports. A copy of a member of a
+// group holds its full id (ARCHITECTURE §26.3): the id of the group, then the id of the member.
+const DEVICE_ID = `${State.STATE_ID}/${State.DEVICE_ID}`;
+const SETTINGS_ID = `${State.STATE_ID}/${State.SETTINGS_ID}`;
+const STORAGE_ID = `${State.STATE_ID}/${State.STORAGE_ID}`;
 describe('the copies of the subsystem ids', () => {
   const cases: [string, string, string, string][] = [
     ['analytics', 'CONSENT_ID', Analytics.CONSENT_ID, CONSENT_ID],
     ['analytics', 'NETWORK_ID', Analytics.NETWORK_ID, NETWORK_ID],
     ['analytics', 'STORAGE_ID', Analytics.STORAGE_ID, STORAGE_ID],
     ['analytics', 'SETTINGS_ID', Analytics.SETTINGS_ID, SETTINGS_ID],
-    ['analytics', 'GLOBAL_STATE_ID', Analytics.GLOBAL_STATE_ID, GLOBAL_STATE_ID],
+    ['analytics', 'DEVICE_ID', Analytics.DEVICE_ID, DEVICE_ID],
     ['analytics', 'AUTH_ID', Analytics.AUTH_ID, AUTH_ID],
     ['auth', 'NETWORK_ID', Auth.NETWORK_ID, NETWORK_ID],
     ['auth', 'STORAGE_ID', Auth.STORAGE_ID, STORAGE_ID],
     ['auth', 'WINDOW_TRANSPORT_ID', Auth.WINDOW_TRANSPORT_ID, WINDOW_TRANSPORT_ID],
     ['consent', 'WINDOW_TRANSPORT_ID', Consent.WINDOW_TRANSPORT_ID, WINDOW_TRANSPORT_ID],
     ['design-system', 'TRANSLATION_ID', DesignSystem.TRANSLATION_ID, TRANSLATION_ID],
+    ['design-system', 'SETTINGS_ID', DesignSystem.SETTINGS_ID, SETTINGS_ID],
     ['hub', 'QUEUE_ID', Hub.QUEUE_ID, QUEUE_ID],
     ['hub', 'NOTIFICATION_ID', Hub.NOTIFICATION_ID, NOTIFICATION_ID],
     ['hub', 'REALTIME_ID', Hub.REALTIME_ID, REALTIME_ID],
@@ -50,10 +54,10 @@ describe('the copies of the subsystem ids', () => {
     ['logger', 'NOTIFICATION_ID', Logger.NOTIFICATION_ID, NOTIFICATION_ID],
     ['logger', 'STORAGE_ID', Logger.STORAGE_ID, STORAGE_ID],
     ['logger', 'AUTH_ID', Logger.AUTH_ID, AUTH_ID],
-    ['network', 'GLOBAL_STATE_ID', Network.GLOBAL_STATE_ID, GLOBAL_STATE_ID],
+    ['network', 'DEVICE_ID', Network.DEVICE_ID, DEVICE_ID],
     ['network', 'STORAGE_ID', Network.STORAGE_ID, STORAGE_ID],
     ['network', 'AUTH_ID', Network.AUTH_ID, AUTH_ID],
-    ['queue', 'GLOBAL_STATE_ID', Queue.GLOBAL_STATE_ID, GLOBAL_STATE_ID],
+    ['queue', 'DEVICE_ID', Queue.DEVICE_ID, DEVICE_ID],
     ['queue', 'STORAGE_ID', Queue.STORAGE_ID, STORAGE_ID],
     ['queue', 'AUTH_ID', Queue.AUTH_ID, AUTH_ID],
     ['realtime', 'NOTIFICATION_ID', Realtime.NOTIFICATION_ID, NOTIFICATION_ID],
@@ -61,12 +65,14 @@ describe('the copies of the subsystem ids', () => {
     ['realtime', 'STORAGE_ID', Realtime.STORAGE_ID, STORAGE_ID],
     ['realtime', 'NETWORK_ID', Realtime.NETWORK_ID, NETWORK_ID],
     ['realtime', 'AUTH_ID', Realtime.AUTH_ID, AUTH_ID],
-    ['realtime', 'GLOBAL_STATE_ID', Realtime.GLOBAL_STATE_ID, GLOBAL_STATE_ID],
+    ['realtime', 'DEVICE_ID', Realtime.DEVICE_ID, DEVICE_ID],
     ['settings', 'CONSENT_ID', Settings.CONSENT_ID, CONSENT_ID],
     ['settings', 'WINDOW_TRANSPORT_ID', Settings.WINDOW_TRANSPORT_ID, WINDOW_TRANSPORT_ID],
     ['settings', 'AUTH_ID', Settings.AUTH_ID, AUTH_ID],
-    ['sync', 'GLOBAL_STATE_ID', Sync.GLOBAL_STATE_ID, GLOBAL_STATE_ID],
-    ['sync', 'STORAGE_ID', Sync.STORAGE_ID, STORAGE_ID],
+    // A member names a sibling of its group by the short id (ARCHITECTURE §26.3.2).
+    ['device', 'SETTINGS_ID', Device.SETTINGS_ID, State.SETTINGS_ID],
+    ['sync', 'DEVICE_ID', Sync.DEVICE_ID, State.DEVICE_ID],
+    ['sync', 'STORAGE_ID', Sync.STORAGE_ID, State.STORAGE_ID],
     ['sync', 'AUTH_ID', Sync.AUTH_ID, AUTH_ID],
     ['translation', 'SETTINGS_ID', Translation.SETTINGS_ID, SETTINGS_ID],
     ['translation', 'STORAGE_ID', Translation.STORAGE_ID, STORAGE_ID],

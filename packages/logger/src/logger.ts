@@ -117,7 +117,7 @@ export function formatEntry(entry: ILogEntry): string {
  * @example
  * Example 1: With the centralized subsystems
  * ```ts
- * new Kernel([createGlobalState(), queue.subsystem, notification.subsystem, createLogger()], {
+ * new Kernel([createDevice(), queue.subsystem, notification.subsystem, createLogger()], {
  *   router: queue.router,
  * });
  * ```

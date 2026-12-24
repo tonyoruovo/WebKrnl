@@ -103,5 +103,5 @@ export function assertX(x: unknown): asserts x is IX {
 A derived field is a state field that a pure function computes from other values, for example `IStorageData.persistent` (from `backend`) or `ITranslationData.direction` (from `locale`). Views read it, so it can stay in the state. The risk is a second writer that changes it in another way.
 
 1. The TSDoc of the field has a line `Derived from <fields>`, and it names the function that computes it.
-2. Only one function computes the field. When two call sites write it (`IGlobalStateData.status`), they call the same function, and a test checks after every change that the field equals the function result.
+2. Only one function computes the field. When two call sites write it (`IDeviceData.status`), they call the same function, and a test checks after every change that the field equals the function result.
 3. Do not add a derived field when a view can compute the value cheaply from the fields that it already reads.

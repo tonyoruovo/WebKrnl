@@ -20,34 +20,41 @@ import type {
 } from '@webkrnl/core';
 import type { ICryptoControl, ICryptoOptions } from '@webkrnl/crypto';
 import type { IDesignSystemControl, IDesignSystemOptions } from '@webkrnl/design-system';
-import type { IGlobalStateControl, IGlobalStateOptions } from '@webkrnl/global-state';
 import type { IWindowTransportControl, IWindowTransportOptions } from '@webkrnl/hub';
 import type { ILoggerControl, ILoggerOptions } from '@webkrnl/logger';
 import type { INetworkControl, INetworkOptions } from '@webkrnl/network';
 import type { INotificationControl, INotificationOptions } from '@webkrnl/notification';
 import type { IQueueControl, IQueueOptions } from '@webkrnl/queue';
 import type { IRealtimeControl, IRealtimeOptions } from '@webkrnl/realtime';
-import type { ISettingsControl, ISettingsOptions } from '@webkrnl/settings';
-import type { IStorageControl, IStorageOptions } from '@webkrnl/storage';
-import type { ISyncControl, ISyncOptions } from '@webkrnl/sync';
+import type {
+  IDeviceControl,
+  IDeviceOptions,
+  ISettingsControl,
+  ISettingsOptions,
+  IStorageControl,
+  IStorageOptions,
+  ISyncControl,
+  ISyncOptions,
+} from '@webkrnl/state';
 import type { ITranslationControl, ITranslationOptions } from '@webkrnl/translation';
 
 /**
  * @summary The control interface of each subsystem of the catalogue, by id.
+ * @description A member of a group has its full id: `state/device` (ARCHITECTURE §26.3).
  *
  * @example
  * A typed lookup
  * ```ts
- * const settings: IPlatformControls['settings'] | undefined = platform.unit('settings');
+ * const settings: IPlatformControls['state/settings'] | undefined = platform.unit('state/settings');
  * ```
  *
  * @public
  */
 export interface IPlatformControls {
   /**
-   * @summary Global State.
+   * @summary Device, a member of the State group (it was Global State).
    */
-  readonly 'global-state': IGlobalStateControl;
+  readonly 'state/device': IDeviceControl;
   /**
    * @summary The Queue.
    */
@@ -69,17 +76,17 @@ export interface IPlatformControls {
    */
   readonly crypto: ICryptoControl;
   /**
-   * @summary Storage.
+   * @summary Storage, a member of the State group.
    */
-  readonly storage: IStorageControl;
+  readonly 'state/storage': IStorageControl;
   /**
    * @summary Consent.
    */
   readonly consent: IConsentControl;
   /**
-   * @summary Settings.
+   * @summary Settings, a member of the State group.
    */
-  readonly settings: ISettingsControl;
+  readonly 'state/settings': ISettingsControl;
   /**
    * @summary Network.
    */
@@ -89,9 +96,9 @@ export interface IPlatformControls {
    */
   readonly auth: IAuthControl;
   /**
-   * @summary Sync.
+   * @summary Sync, a member of the State group.
    */
-  readonly sync: ISyncControl;
+  readonly 'state/sync': ISyncControl;
   /**
    * @summary Realtime.
    */
@@ -148,9 +155,9 @@ export interface IPlatformOptions<
    */
   readonly appName?: string;
   /**
-   * @summary The options of Global State.
+   * @summary The options of Device, the centralized member of the State group (it was `globalState`).
    */
-  readonly globalState?: IGlobalStateOptions;
+  readonly device?: IDeviceOptions;
   /**
    * @summary The options of the Queue (the fan-out comes from the Notification Center).
    */

@@ -12,7 +12,7 @@
   },
   "dependencies": {
     "@webkrnl/platform": "{{dep:platform}}",
-    "@webkrnl/global-state": "{{dep:global-state}}",
+    "@webkrnl/state": "{{dep:state}}",
     "@webkrnl/svelte": "{{dep:svelte}}",
     "svelte": "^5.0.0"
   },

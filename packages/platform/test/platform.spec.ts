@@ -31,17 +31,19 @@ describe('createPlatform', () => {
   it('boots the default set, wired together', async () => {
     const platform = await boot();
     // Node has no location: the Window transport is on only with an origin.
+    // The State group and its members by full id (ARCHITECTURE §26.3).
     expect(platform.ids).toEqual([
-      'global-state',
+      'state',
+      'state/device',
+      'state/settings',
+      'state/storage',
+      'state/sync',
       'queue',
       'notification',
       'logger',
       'crypto',
-      'storage',
       'consent',
-      'settings',
       'network',
-      'sync',
       'translation',
       'design-system',
     ]);
@@ -51,8 +53,8 @@ describe('createPlatform', () => {
     ).toEqual([]);
     await platform.ready;
     // The Design System added its appearance settings to Settings.
-    expect(platform.unit('settings')!.commands.keys()).toContain('appearance.colorScheme');
-    await platform.unit('settings')!.commands.set('appearance.colorScheme', 'dark');
+    expect(platform.unit('state/settings')!.commands.keys()).toContain('appearance.colorScheme');
+    await platform.unit('state/settings')!.commands.set('appearance.colorScheme', 'dark');
     await vi.waitFor(() =>
       expect(platform.unit('design-system')!.views.theme.getSnapshot().colorScheme).toBe('dark'),
     );
@@ -76,7 +78,9 @@ describe('createPlatform', () => {
     expect(platform.ids).toContain('realtime');
     expect(platform.ids).not.toContain('design-system');
     expect(platform.ids).not.toContain('sync');
-    expect(platform.unit('settings')!.commands.keys()).not.toContain('appearance.colorScheme');
+    expect(platform.unit('state/settings')!.commands.keys()).not.toContain(
+      'appearance.colorScheme',
+    );
   });
 
   it('adds the units of the app, and refuses the ids of the catalogue', async () => {
@@ -92,7 +96,7 @@ describe('createPlatform', () => {
     expect(platform.unit('nothing')).toBeUndefined();
     expect(() =>
       createPlatform({
-        units: [{ ...cart, id: 'settings', control: () => NO_CONTROL }],
+        units: [{ ...cart, id: 'state', control: () => NO_CONTROL }],
       }),
     ).toThrow(PlatformUnitIdError);
   });
@@ -145,14 +149,14 @@ describe('Kernel capabilities through the platform (ARCHITECTURE §24)', () => {
   });
 
   it('keeps a disabled subsystem off, with its property in the controls', async () => {
-    const platform = await boot({ kernel: { disabled: ['sync'] } });
-    expect(platform.kernel.unit('sync').lifecycle.getSnapshot().status).toBe('DISABLED');
-    expect('sync' in platform.controls).toBe(true);
-    expect(platform.controls.sync).toBeUndefined();
+    const platform = await boot({ kernel: { disabled: ['state/sync'] } });
+    expect(platform.kernel.unit('state/sync').lifecycle.getSnapshot().status).toBe('DISABLED');
+    expect('state/sync' in platform.controls).toBe(true);
+    expect(platform.controls['state/sync']).toBeUndefined();
     // A known subsystem that the options turn off also keeps its property.
     expect('auth' in platform.controls).toBe(true);
     expect(platform.controls.auth).toBeUndefined();
-    expect(platform.controls.settings).toBeDefined();
+    expect(platform.controls['state/settings']).toBeDefined();
   });
 
   it('loads and unloads a unit of the app', async () => {
@@ -165,7 +169,7 @@ describe('Kernel capabilities through the platform (ARCHITECTURE §24)', () => {
     await platform.unload('cart');
     expect(platform.ids).not.toContain('cart');
     expect('cart' in platform.controls).toBe(false);
-    await expect(platform.load({ ...cart, id: 'storage' })).rejects.toBeInstanceOf(
+    await expect(platform.load({ ...cart, id: 'queue' })).rejects.toBeInstanceOf(
       PlatformUnitIdError,
     );
   });

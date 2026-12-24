@@ -46,7 +46,7 @@ destroy() --> DESTROYING --> DESTROYED
 - A feature that fails moves its parent to `DEGRADED`, not `FAILED`.
 - `kernel.unit(id).disable()` switches a unit off on purpose, and `enable()` switches it on.
 - `kernel.load(definition)` adds a subsystem after the start, and `kernel.unload(id)` removes it.
-- The centralized subsystems (Global State, the Queue, the Notification Center) cannot be disabled or unloaded.
+- The centralized subsystems (Device, the Queue, the Notification Center) cannot be disabled or unloaded.
 
 ## The control interface
 

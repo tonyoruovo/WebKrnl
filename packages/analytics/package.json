@@ -18,11 +18,10 @@
   "devDependencies": {
     "@webkrnl/consent": "workspace:*",
     "@webkrnl/core": "workspace:*",
-    "@webkrnl/global-state": "workspace:*",
+    "@webkrnl/state": "workspace:*",
     "@webkrnl/network": "workspace:*",
     "@webkrnl/notification": "workspace:*",
-    "@webkrnl/queue": "workspace:*",
-    "@webkrnl/settings": "workspace:*"
+    "@webkrnl/queue": "workspace:*"
   },
   "license": "ISC",
   "publishConfig": {

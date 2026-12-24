@@ -143,13 +143,13 @@ export const SOCKET_AUTHS = Object.freeze(['query', 'message'] as const);
 export const AUTH_ID = 'auth';
 
 /**
- * @summary The id of the Global State subsystem (`@webkrnl/global-state`).
- * @description `@webkrnl/realtime` does not depend on `@webkrnl/global-state`, so it keeps its own copy.
- * It must equal `GLOBAL_STATE_ID` of `@webkrnl/global-state`. A test in `@webkrnl/platform` checks this.
+ * @summary The id of the Global State subsystem (`@webkrnl/state`).
+ * @description `@webkrnl/realtime` does not depend on `@webkrnl/state`, so it keeps its own copy.
+ * It must equal `DEVICE_ID` of `@webkrnl/state`. A test in `@webkrnl/platform` checks this.
  * @constant
  * @internal
  */
-export const GLOBAL_STATE_ID = 'global-state';
+export const DEVICE_ID = 'state/device';
 
 /**
  * @summary The id of the Network subsystem (`@webkrnl/network`).
@@ -179,13 +179,13 @@ export const NOTIFICATION_ID = 'notification';
 export const QUEUE_ID = 'queue';
 
 /**
- * @summary The id of the Storage subsystem (`@webkrnl/storage`).
- * @description `@webkrnl/realtime` does not depend on `@webkrnl/storage`, so it keeps its own copy.
- * It must equal `STORAGE_ID` of `@webkrnl/storage`. A test in `@webkrnl/platform` checks this.
+ * @summary The id of the Storage subsystem (`@webkrnl/state`).
+ * @description `@webkrnl/realtime` does not depend on `@webkrnl/state`, so it keeps its own copy.
+ * It must equal `STORAGE_ID` of `@webkrnl/state`. A test in `@webkrnl/platform` checks this.
  * @constant
  * @internal
  */
-export const STORAGE_ID = 'storage';
+export const STORAGE_ID = 'state/storage';
 
 /**
  * @summary The id of the socket processor, which holds the WebSocket in a worker.

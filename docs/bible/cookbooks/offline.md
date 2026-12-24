@@ -6,10 +6,10 @@ Tasks about the network and the changes of the user.
 
 <!-- example id="bible/offline-change" runtime="any" -->
 
-A notes app saves a note while the device is offline. Sync keeps the change in its outbox, and sends it once when Global State reports that the device is online again. A fake `fetch` stands in for the server, and a static environment stands in for the browser.
+A notes app saves a note while the device is offline. Sync keeps the change in its outbox, and sends it once when Device reports that the device is online again. A fake `fetch` stands in for the server, and a static environment stands in for the browser.
 
 ```ts file=main.ts
-import { createStaticEnvironment } from '@webkrnl/global-state';
+import { createStaticEnvironment } from '@webkrnl/state';
 import { assertControlInterface, createPlatform } from '@webkrnl/platform';
 
 interface INote {
@@ -29,12 +29,12 @@ const platform = createPlatform({
   routes: null,
   persistence: false,
   translation: false,
-  globalState: { environment },
+  device: { environment },
   network: { fetch, baseUrl: 'http://localhost/' },
   sync: { intervalMs: false },
 });
 await platform.start();
-const sync = platform.controls.sync;
+const sync = platform.controls['state/sync'];
 assertControlInterface(sync);
 
 const notes = sync.commands.entity<INote>({

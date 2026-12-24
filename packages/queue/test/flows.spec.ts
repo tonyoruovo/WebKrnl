@@ -1,4 +1,4 @@
-import { createStaticEnvironment } from '@webkrnl/global-state';
+import { createStaticEnvironment } from '@webkrnl/state';
 import { it } from 'vitest';
 
 import { runFlows } from './flows';

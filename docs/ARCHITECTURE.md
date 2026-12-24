@@ -1447,6 +1447,7 @@ A member is a feature that is also a subsystem. Today the kernel treats a unit w
 - Members are one level deep: the features of a group can be members, and the features of a member cannot.
 - A member with Page scope renews on a change of the path (§22.1), as a subsystem with Page scope does.
 - **Centralized members.** `disable` on a centralized member throws `CentralizedDisableError`, and so does the kernel option `disabled`. A group with a centralized member cannot be disabled (`CentralizedDisableError`) or unloaded (`CentralizedDestroyError`). It starts with the centralized subsystems and stops after the featurized ones. A centralized member cannot require a featurized unit.
+- **Dependencies inside a group** name a member by its short id. The kernel resolves a target of a member, or of one of its features, to a member of the same group first: in Sync, `device` is `state/device`. So the features of a member find their parent (the probe of Device names `device`), and a member still works alone in a test. A unit outside the group with the same short id does not take the place of the member.
 - **Dependencies** across groups name full ids: `{ target: 'state/device' }`. A dependency could already name a feature (§7), so `ctx.dependency` and `ctx.watch` do not change. Network, Sync, Realtime, Analytics and the Queue read Device this way, and no subsystem sends packets to Device.
 - `kernel.unload('diagnostics')` removes a whole group. To switch off one member, disable it.
 - `kernel.controls` and `TControlsOf` already key the features by full id, so the members are typed when `defineGroup` keeps the tuple of its members.
@@ -1458,6 +1459,7 @@ A member is a feature that is also a subsystem. Today the kernel treats a unit w
 - Two members can export the same name. A script checks that the root of each group package has no such name, and CI runs it.
 - `@webkrnl/platform` builds the five groups. Its options name the members: `device` (it was `globalState`), `settings`, `storage`, `sync`, `auth` and the others. `IPlatformControls` keys the members by full id (`'state/device'`), and so do the adapters (`useUnit('state/device')`).
 - The work goes one group at a time, State first. After each group, everything builds and the checks pass, and the next group follows.
+- **Progress (2026-12-24).** The kernel part and the State group are done: `packages/state` holds `device/`, `settings/`, `storage/` and `sync/`, moved with their history, and the four packages are gone.
 
 #### 26.3.4 The gate
 

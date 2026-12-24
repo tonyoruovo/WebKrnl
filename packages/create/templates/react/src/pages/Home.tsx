@@ -6,32 +6,32 @@ import { notes, type Note } from '../platform';
 
 /** The units that the page reads. Each one is `undefined` until it runs. */
 interface Units {
-  readonly globalState: IPlatformControls['global-state'];
-  readonly sync: IPlatformControls['sync'];
-  readonly settings: IPlatformControls['settings'];
+  readonly device: IPlatformControls['state/device'];
+  readonly sync: IPlatformControls['state/sync'];
+  readonly settings: IPlatformControls['state/settings'];
   readonly translation: IPlatformControls['translation'];
   readonly designSystem: IPlatformControls['design-system'];
 }
 
 export function Home() {
   const t = useT();
-  const globalState = useUnit('global-state');
-  const sync = useUnit('sync');
-  const settings = useUnit('settings');
+  const device = useUnit('state/device');
+  const sync = useUnit('state/sync');
+  const settings = useUnit('state/settings');
   const translation = useUnit('translation');
   const designSystem = useUnit('design-system');
-  if (!globalState || !sync || !settings || !translation || !designSystem) {
+  if (!device || !sync || !settings || !translation || !designSystem) {
     return <p data-test="status">{t('status', { status: 'BOOTING' })}</p>;
   }
-  return <Panel units={{ globalState, sync, settings, translation, designSystem }} />;
+  return <Panel units={{ device, sync, settings, translation, designSystem }} />;
 }
 
 function Panel({ units }: { readonly units: Units }) {
-  const { globalState, sync, settings, translation, designSystem } = units;
+  const { device, sync, settings, translation, designSystem } = units;
   const t = useT();
   const platform = usePlatform();
   const list = useMemo(() => notes(platform), [platform]);
-  const state = useView(globalState.views.state);
+  const state = useView(device.views.state);
   const pending = useView(sync.views.state).pending ?? 0;
   const theme = useView(designSystem.views.theme).colorScheme;
   const locale = useView(translation.views.state).locale;

@@ -86,22 +86,22 @@ export const RESPONSE_TYPES = Object.freeze([
 export const AUTH_ID = 'auth';
 
 /**
- * @summary The id of the Global State subsystem (`@webkrnl/global-state`).
- * @description `@webkrnl/network` does not depend on `@webkrnl/global-state`, so it keeps its own copy.
- * It must equal `GLOBAL_STATE_ID` of `@webkrnl/global-state`. A test in `@webkrnl/platform` checks this.
+ * @summary The id of the Global State subsystem (`@webkrnl/state`).
+ * @description `@webkrnl/network` does not depend on `@webkrnl/state`, so it keeps its own copy.
+ * It must equal `DEVICE_ID` of `@webkrnl/state`. A test in `@webkrnl/platform` checks this.
  * @constant
  * @internal
  */
-export const GLOBAL_STATE_ID = 'global-state';
+export const DEVICE_ID = 'state/device';
 
 /**
- * @summary The id of the Storage subsystem (`@webkrnl/storage`).
- * @description `@webkrnl/network` does not depend on `@webkrnl/storage`, so it keeps its own copy.
- * It must equal `STORAGE_ID` of `@webkrnl/storage`. A test in `@webkrnl/platform` checks this.
+ * @summary The id of the Storage subsystem (`@webkrnl/state`).
+ * @description `@webkrnl/network` does not depend on `@webkrnl/state`, so it keeps its own copy.
+ * It must equal `STORAGE_ID` of `@webkrnl/state`. A test in `@webkrnl/platform` checks this.
  * @constant
  * @internal
  */
-export const STORAGE_ID = 'storage';
+export const STORAGE_ID = 'state/storage';
 
 /**
  * @summary The default largest number of retries of a request.

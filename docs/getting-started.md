@@ -64,7 +64,7 @@ await platform.start();
 Read the state of a unit through its views. A view has `subscribe` and `getSnapshot`, so a framework can bind it.
 
 ```ts
-const state = platform.unit('global-state')?.views.state;
+const state = platform.unit('state/device')?.views.state;
 state?.subscribe(() => console.log(state.getSnapshot()));
 ```
 

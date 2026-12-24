@@ -30,7 +30,7 @@
  * @example
  * A control that must run
  * ```ts
- * const sync = platform.controls.sync; // ISyncControl | undefined
+ * const sync = platform.controls['state/sync']; // ISyncControl | undefined
  * assertControlInterface(sync); // throws ValidationError when Sync does not run
  * ```
  *

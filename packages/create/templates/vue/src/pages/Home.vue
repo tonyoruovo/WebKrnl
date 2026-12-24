@@ -6,14 +6,14 @@ import { notes } from '../platform';
 
 const platform = usePlatform();
 const t = useT();
-const globalState = useUnit('global-state');
-const sync = useUnit('sync');
-const settings = useUnit('settings');
+const device = useUnit('state/device');
+const sync = useUnit('state/sync');
+const settings = useUnit('state/settings');
 const translation = useUnit('translation');
 const designSystem = useUnit('design-system');
 
 await platform.ready;
-const state = useView(globalState.value!.views.state);
+const state = useView(device.value!.views.state);
 const syncState = useView(sync.value!.views.state);
 const pending = computed(() => syncState.value.pending ?? 0);
 const saved = ref(0);

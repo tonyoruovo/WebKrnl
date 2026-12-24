@@ -58,13 +58,13 @@ A news app keeps working in a tunnel. With `network-first`, the Network uses the
 
 ```ts file=main.ts
 import { Kernel } from '@webkrnl/core';
-import { createGlobalState, createStaticEnvironment } from '@webkrnl/global-state';
+import { createState, createStaticEnvironment } from '@webkrnl/state';
 import { NETWORK_ID, OfflineError, createNetwork, type INetworkControl } from '@webkrnl/network';
 
 const fetch = async () => Response.json(['Rain at noon', 'Market opens']);
 const environment = createStaticEnvironment();
 const kernel = new Kernel([
-  createGlobalState({ environment }),
+  createState({ device: { environment }, settings: false, storage: false, sync: false }),
   createNetwork({ baseUrl: 'https://news.example/', fetch }),
 ]);
 await kernel.start();

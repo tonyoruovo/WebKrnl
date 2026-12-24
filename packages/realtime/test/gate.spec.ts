@@ -6,14 +6,9 @@
 import 'fake-indexeddb/auto';
 
 import { Kernel, NO_CONTROL, type IPacketPort, type ISubsystemDefinition } from '@webkrnl/core';
-import {
-  createGlobalState,
-  createStaticEnvironment,
-  type IStaticEnvironment,
-} from '@webkrnl/global-state';
 import { createNotificationCenter } from '@webkrnl/notification';
 import { createQueue } from '@webkrnl/queue';
-import { createStorage } from '@webkrnl/storage';
+import { createState, createStaticEnvironment, type IStaticEnvironment } from '@webkrnl/state';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { REALTIME_ID, createRealtime, type IGlobalControl } from '../src';
@@ -50,10 +45,14 @@ async function device(server: GlobalServer, database: string, environment: IStat
   const queue = createQueue({ fanOut: notification.fanOut });
   const kernel = new Kernel(
     [
-      createGlobalState({ environment }),
+      createState({
+        device: { environment },
+        settings: false,
+        storage: { domain: 'app', database, hosts: ['virtual'], keys: null, quota: false },
+        sync: false,
+      }),
       queue.subsystem,
       notification.subsystem,
-      createStorage({ domain: 'app', database, hosts: ['virtual'], keys: null, quota: false }),
       createRealtime({
         url: 'wss://rt.test/socket',
         hosts: ['virtual'],

@@ -87,13 +87,13 @@ export const AUTH_ID = 'auth';
 export const CONSENT_ID = 'consent';
 
 /**
- * @summary The id of the Global State subsystem (`@webkrnl/global-state`).
- * @description `@webkrnl/analytics` does not depend on `@webkrnl/global-state`, so it keeps its own copy.
- * It must equal `GLOBAL_STATE_ID` of `@webkrnl/global-state`. A test in `@webkrnl/platform` checks this.
+ * @summary The id of the Global State subsystem (`@webkrnl/state`).
+ * @description `@webkrnl/analytics` does not depend on `@webkrnl/state`, so it keeps its own copy.
+ * It must equal `DEVICE_ID` of `@webkrnl/state`. A test in `@webkrnl/platform` checks this.
  * @constant
  * @internal
  */
-export const GLOBAL_STATE_ID = 'global-state';
+export const DEVICE_ID = 'state/device';
 
 /**
  * @summary The id of the Network subsystem (`@webkrnl/network`).
@@ -105,19 +105,19 @@ export const GLOBAL_STATE_ID = 'global-state';
 export const NETWORK_ID = 'network';
 
 /**
- * @summary The id of the Settings subsystem (`@webkrnl/settings`).
- * @description `@webkrnl/analytics` does not depend on `@webkrnl/settings`, so it keeps its own copy.
- * It must equal `SETTINGS_ID` of `@webkrnl/settings`. A test in `@webkrnl/platform` checks this.
+ * @summary The id of the Settings subsystem (`@webkrnl/state`).
+ * @description `@webkrnl/analytics` does not depend on `@webkrnl/state`, so it keeps its own copy.
+ * It must equal `SETTINGS_ID` of `@webkrnl/state`. A test in `@webkrnl/platform` checks this.
  * @constant
  * @internal
  */
-export const SETTINGS_ID = 'settings';
+export const SETTINGS_ID = 'state/settings';
 
 /**
- * @summary The id of the Storage subsystem (`@webkrnl/storage`).
- * @description `@webkrnl/analytics` does not depend on `@webkrnl/storage`, so it keeps its own copy.
- * It must equal `STORAGE_ID` of `@webkrnl/storage`. A test in `@webkrnl/platform` checks this.
+ * @summary The id of the Storage subsystem (`@webkrnl/state`).
+ * @description `@webkrnl/analytics` does not depend on `@webkrnl/state`, so it keeps its own copy.
+ * It must equal `STORAGE_ID` of `@webkrnl/state`. A test in `@webkrnl/platform` checks this.
  * @constant
  * @internal
  */
-export const STORAGE_ID = 'storage';
+export const STORAGE_ID = 'state/storage';

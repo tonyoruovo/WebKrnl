@@ -14,14 +14,14 @@
   "sideEffects": false,
   "peerDependencies": {
     "@webkrnl/core": "workspace:*",
-    "@webkrnl/settings": "workspace:*"
+    "@webkrnl/state": "workspace:*"
   },
   "devDependencies": {
     "@webkrnl/consent": "workspace:*",
     "@webkrnl/core": "workspace:*",
     "@webkrnl/notification": "workspace:*",
     "@webkrnl/queue": "workspace:*",
-    "@webkrnl/settings": "workspace:*",
+    "@webkrnl/state": "workspace:*",
     "@webkrnl/translation": "workspace:*"
   },
   "license": "ISC",

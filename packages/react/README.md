@@ -60,8 +60,8 @@ A component:
 import { usePlatform, useT, useUnit, useView } from '@webkrnl/react';
 
 export function Header() {
-  const state = useView(usePlatform().unit('global-state')!.views.state);
-  const settings = useUnit('settings');
+  const state = useView(usePlatform().unit('state/device')!.views.state);
+  const settings = useUnit('state/settings');
   const t = useT();
   return (
     <header>

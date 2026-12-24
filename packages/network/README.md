@@ -12,7 +12,7 @@ The **Network** subsystem (id `network`, featurized, Tab scope, no required depe
 - **Offline**: a request fails at once with `OfflineError`, unless the cache answers. Sync keeps work for later.
 - **Circuit breaker**: after repeated failures to one origin, requests to it fail at once for a cool-down.
 - **Interceptors**: other subsystems add request and response interceptors. Auth adds its token this way.
-- **Pending work**: each request shows in Global State while it runs, unless it is `background`.
+- **Pending work**: each request shows in Device while it runs, unless it is `background`.
 
 It runs on the main thread: a response body is a stream that callers need in their own realm. Design: [ARCHITECTURE §19.1](../../docs/ARCHITECTURE.md#191-network) and the amended [Network proposal](../../old-docs/proposals/network_PROPOSAL.md).
 
@@ -96,7 +96,7 @@ From another subsystem, declare `{ target: 'network' }` in `requires` and use `c
 | A cached response with `cachePersist: { encrypt: true }` and no Storage keys | Kept in memory only, never in plain text                                                         |
 | `cachePersist: false`                                                        | Kept in memory only                                                                              |
 
-`state.online` is a copy of the `online` field of Global State while Global State runs. Without Global State, Network reads the browser. An application reads `online` from Global State, which is the source (CC-09 item 1.4).
+`state.online` is a copy of the `online` field of Device while Device runs. Without Device, Network reads the browser. An application reads `online` from Device, which is the source (CC-09 item 1.4).
 
 ## Options
 

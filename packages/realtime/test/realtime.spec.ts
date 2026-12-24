@@ -1,7 +1,7 @@
 import { AUTH_ID, createAuth, type IAuthControl } from '@webkrnl/auth';
-import { NO_CONTROL, type ISubsystemDefinition } from '@webkrnl/core';
+import { defineGroup, NO_CONTROL, type ISubsystemDefinition } from '@webkrnl/core';
 import { createTestPlatform } from '@webkrnl/core/testing';
-import { createGlobalState, createStaticEnvironment } from '@webkrnl/global-state';
+import { createDevice, createStaticEnvironment } from '@webkrnl/state';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import {
@@ -190,7 +190,7 @@ describe('Realtime', () => {
     const server = new FakeServer();
     const environment = createStaticEnvironment();
     const { realtime, platform } = await start(server, {}, [
-      createGlobalState({ environment }) as ISubsystemDefinition,
+      defineGroup({ id: 'state', members: [createDevice({ environment })] }),
     ]);
     await expect.poll(() => realtime.views.state.getSnapshot().status).toBe('open');
     environment.set({ online: false });

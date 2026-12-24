@@ -5,16 +5,16 @@
 
   const t = translator();
   // Each store holds the control of a unit, or `undefined` until the unit runs.
-  const globalState = unitStore('global-state');
-  const sync = unitStore('sync');
-  const settings = unitStore('settings');
+  const device = unitStore('state/device');
+  const sync = unitStore('state/sync');
+  const settings = unitStore('state/settings');
   const translation = unitStore('translation');
   const designSystem = unitStore('design-system');
 </script>
 
-{#if $globalState && $sync && $settings && $translation && $designSystem}
+{#if $device && $sync && $settings && $translation && $designSystem}
   <Panel
-    globalState={$globalState}
+    device={$device}
     sync={$sync}
     settings={$settings}
     translation={$translation}

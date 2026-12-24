@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { isProbeUrl } from '@webkrnl/global-state';
+import { isProbeUrl } from '@webkrnl/state';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import {
@@ -230,7 +230,7 @@ describe('scaffold', () => {
     ).rejects.toThrow('The probe URL is not valid: localhost is a local host.');
   });
 
-  it('keeps the same URL rule as @webkrnl/global-state', () => {
+  it('keeps the same URL rule as @webkrnl/state', () => {
     const values = [
       DEFAULT_PROBE_URL,
       'https://api.example.com/health',

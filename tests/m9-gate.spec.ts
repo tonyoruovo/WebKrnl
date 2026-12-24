@@ -22,12 +22,6 @@ import {
   createDesignSystem,
   type IDesignSystemControl,
 } from '@webkrnl/design-system';
-import {
-  GLOBAL_STATE_ID,
-  createGlobalState,
-  createStaticEnvironment,
-  type IGlobalStateControl,
-} from '@webkrnl/global-state';
 import { createWindowTransport } from '@webkrnl/hub';
 import { createLogger } from '@webkrnl/logger';
 import { createNetwork } from '@webkrnl/network';
@@ -35,13 +29,12 @@ import { createNotificationCenter } from '@webkrnl/notification';
 import { createQueue } from '@webkrnl/queue';
 import { createRealtime, type ISocketLike } from '@webkrnl/realtime';
 import {
-  SETTINGS_ID,
-  createSettings,
-  type TSettingValue,
+  createState,
+  createStaticEnvironment,
+  type IDeviceControl,
   type ISettingsControl,
-} from '@webkrnl/settings';
-import { createStorage } from '@webkrnl/storage';
-import { createSync } from '@webkrnl/sync';
+  type TSettingValue,
+} from '@webkrnl/state';
 import { TRANSLATION_ID, createTranslation, type ITranslationControl } from '@webkrnl/translation';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -96,32 +89,34 @@ describe('M9 gate: the whole catalogue', () => {
     const errors: unknown[] = [];
     const kernel = new Kernel(
       [
-        createGlobalState({ environment: createStaticEnvironment() }),
+        createState({
+          device: { environment: createStaticEnvironment() },
+          storage: {
+            domain: 'app',
+            database: `m9-${stamp}`,
+            hosts: ['virtual'],
+            keys: { source: { kind: 'device' }, database: `m9-keys-${stamp}` },
+            quota: false,
+          },
+          settings: {
+            definitions: APPEARANCE_SETTINGS,
+            handlers: {
+              load: async () => Object.fromEntries(userSettings),
+              save: async (changes) => {
+                for (const [key, value] of Object.entries(changes)) userSettings.set(key, value);
+              },
+            },
+          },
+          sync: { intervalMs: false },
+        }),
         queue.subsystem,
         notification.subsystem,
         createLogger({ sessionId: 's1' }),
         createWindowTransport({ channel: `m9-${stamp}`, origin: 'https://app.test' }),
         createCrypto({ hosts: ['virtual'], database: `m9-keys-${stamp}` }),
-        createStorage({
-          domain: 'app',
-          database: `m9-${stamp}`,
-          hosts: ['virtual'],
-          keys: { source: { kind: 'device' }, database: `m9-keys-${stamp}` },
-          quota: false,
-        }),
         createConsent(),
-        createSettings({
-          definitions: APPEARANCE_SETTINGS,
-          handlers: {
-            load: async () => Object.fromEntries(userSettings),
-            save: async (changes) => {
-              for (const [key, value] of Object.entries(changes)) userSettings.set(key, value);
-            },
-          },
-        }),
         createNetwork({ fetch: async () => Response.json({}), baseUrl: 'https://app.test/' }),
         createAuth({ handlers, persist: false }),
-        createSync({ intervalMs: false }),
         createRealtime({ url: 'wss://rt.app.test/', hosts: ['virtual'], socket }),
         createTranslation({
           hosts: ['virtual'],
@@ -154,11 +149,11 @@ describe('M9 gate: the whole catalogue', () => {
       ([, s]) => !['READY', 'BUSY'].includes(s.status),
     );
     expect(notRunning).toEqual([]);
-    const globalState = kernel.unit<IGlobalStateControl>(GLOBAL_STATE_ID).control!;
+    const globalState = kernel.unit<IDeviceControl>('state/device').control!;
     await vi.waitFor(() => expect(globalState.views.state.getSnapshot().status).toBe('IDLE'));
     expect(globalState.views.state.getSnapshot().tabs).toBeGreaterThanOrEqual(1);
 
-    const settings = kernel.unit<ISettingsControl>(SETTINGS_ID).control!;
+    const settings = kernel.unit<ISettingsControl>('state/settings').control!;
     const i18n = kernel.unit<ITranslationControl>(TRANSLATION_ID).control!;
     const analytics = kernel.unit<IAnalyticsControl>(ANALYTICS_ID).control!;
     const consent = kernel.unit<IConsentControl>(CONSENT_ID).control!;

@@ -33,10 +33,10 @@ console.log(
   'every subsystem ready:',
   statuses.every((s) => s.status === 'READY'),
 );
-console.log('platform:', platform.unit('global-state')!.views.state.getSnapshot().status);
+console.log('platform:', platform.unit('state/device')!.views.state.getSnapshot().status);
 
-await platform.unit('settings')!.commands.set('dataSaver', true);
-console.log('data saver:', platform.unit('settings')!.commands.get('dataSaver'));
+await platform.unit('state/settings')!.commands.set('dataSaver', true);
+console.log('data saver:', platform.unit('state/settings')!.commands.get('dataSaver'));
 
 const i18n = platform.unit('translation')!;
 await i18n.commands.ready();

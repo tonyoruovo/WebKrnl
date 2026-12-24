@@ -44,8 +44,8 @@ await platform.unit('translation')!.commands.ready();
 
 // What the fields of a component do (a unit is there once the platform runs):
 const { state, settings, t } = runInInjectionContext(injector, () => ({
-  state: viewSignal(injectPlatform().unit('global-state')!.views.state),
-  settings: injectUnit('settings'),
+  state: viewSignal(injectPlatform().unit('state/device')!.views.state),
+  settings: injectUnit('state/settings'),
   t: injectT(),
 }));
 const greeting = computed(() => t('greeting', { name: 'Ada' })); // {{ t('greeting', ...) }}

@@ -18,21 +18,21 @@ import type { Units } from './units';
 })
 export class Home {
   protected readonly t = injectT();
-  private readonly globalState = injectUnit('global-state');
-  private readonly sync = injectUnit('sync');
-  private readonly settings = injectUnit('settings');
+  private readonly device = injectUnit('state/device');
+  private readonly sync = injectUnit('state/sync');
+  private readonly settings = injectUnit('state/settings');
   private readonly translation = injectUnit('translation');
   private readonly designSystem = injectUnit('design-system');
 
   /** The units, as a list of one, or an empty list until each one runs. */
   protected readonly units = computed<readonly Units[]>(() => {
-    const globalState = this.globalState();
+    const device = this.device();
     const sync = this.sync();
     const settings = this.settings();
     const translation = this.translation();
     const designSystem = this.designSystem();
-    return globalState && sync && settings && translation && designSystem
-      ? [{ globalState, sync, settings, translation, designSystem }]
+    return device && sync && settings && translation && designSystem
+      ? [{ device, sync, settings, translation, designSystem }]
       : [];
   });
 }

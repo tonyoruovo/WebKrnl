@@ -11,15 +11,15 @@
  * ```text
  *   root component:   setPlatform(platform, { routes })   setContext, platform.start()
  *                                                          routes.subscribe --> kernel.changePage(path)
- *   any component:    const state = viewStore(getPlatform().unit('global-state')!.views.state)   $state.status
- *                     const settings = unitStore('settings')                                     $settings?.commands
+ *   any component:    const state = viewStore(getPlatform().unit('state/device')!.views.state)   $state.status
+ *                     const settings = unitStore('state/settings')                                     $settings?.commands
  *                     const t = translator()                                                     $t('cart.title')
  *   ```
  *
  * @example
  * A status bar
  * ```ts
- * const state = viewStore(getPlatform().unit('global-state')!.views.state);
+ * const state = viewStore(getPlatform().unit('state/device')!.views.state);
  * // <span>{$state.status}</span>
  * ```
  *
@@ -58,7 +58,7 @@ export const WEBKRNL_KEY: unique symbol = Symbol('webkrnl');
  * @example
  * Example 1: The online state, in a component
  * ```ts
- * const state = viewStore(platform.unit('global-state')!.views.state);
+ * const state = viewStore(platform.unit('state/device')!.views.state);
  * // {#if !$state.online}<p>Offline</p>{/if}
  * ```
  *
@@ -156,7 +156,7 @@ export function getPlatform(): IPlatform {
  * @example
  * Example 1: Settings
  * ```ts
- * const settings = unitStore('settings');
+ * const settings = unitStore('state/settings');
  * // <button onclick={() => $settings?.commands.set('dataSaver', true)}>Save data</button>
  * ```
  *

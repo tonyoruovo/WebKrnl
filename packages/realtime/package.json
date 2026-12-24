@@ -20,10 +20,9 @@
   "devDependencies": {
     "@webkrnl/auth": "workspace:*",
     "@webkrnl/core": "workspace:*",
-    "@webkrnl/global-state": "workspace:*",
+    "@webkrnl/state": "workspace:*",
     "@webkrnl/notification": "workspace:*",
     "@webkrnl/queue": "workspace:*",
-    "@webkrnl/storage": "workspace:*",
     "@webkrnl/network": "workspace:*",
     "@webkrnl/hub": "workspace:*"
   },

@@ -94,7 +94,7 @@ export function isSupportedServer(server: TServer, platform: TServerPlatform): b
 /**
  * @summary Finds what is wrong with the URL of the reachability probe of a new app.
  * @description
- * The same rule as `isProbeUrl` of `@webkrnl/global-state`: an absolute
+ * The same rule as `isProbeUrl` of `@webkrnl/state`: an absolute
  * `http:` or `https:` URL without a user name or a password, on a host that
  * is not local. The scaffolder has no dependencies, so it keeps its own copy
  * of the rule. A test compares the two.

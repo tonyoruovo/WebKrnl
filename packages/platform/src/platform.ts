@@ -9,13 +9,13 @@
  *
  * ```text
  *   createPlatform({ appName, storage, settings, translation: {...}, auth: {...}, units })
- *     always    Global State, Queue + Notification Center (router, fan-out), Logger
+ *     always    State (Device always in), Queue + Notification Center (router, fan-out), Logger
  *     default   window (hub), crypto, storage, consent, settings, network, sync, translation, design-system
  *     on demand auth (handlers), realtime (url), analytics (endpoint or send)
  *     wiring    persistence = createStatePersistence('<appName>-state'), APPEARANCE_SETTINGS in Settings,
  *               onError, the route source; then the units of the app
- *   platform.start() --> kernel.start(); platform.unit('settings') --> SettingsControl
- *   platform.controls.settings --> SettingsControl | undefined (a known unit, ARCHITECTURE §24.3)
+ *   platform.start() --> kernel.start(); platform.unit('state/settings') --> SettingsControl
+ *   platform.controls['state/settings'] --> SettingsControl | undefined (a known unit, ARCHITECTURE §24.3)
  *   platform.load(unit) / platform.unload(id) --> kernel.load / kernel.unload (§24.2)
  *   ```
  *
@@ -24,7 +24,7 @@
  * ```ts
  * const platform = createPlatform({ appName: 'shop', translation: { supportedLocales: ['en', 'fr'] } });
  * await platform.start();
- * platform.unit('settings')?.commands.set('dataSaver', true);
+ * platform.unit('state/settings')?.commands.set('dataSaver', true);
  * ```
  *
  * @author MathAid
@@ -37,16 +37,21 @@ import { Kernel, type IControlInterface, type ISubsystemDefinition } from '@webk
 import { LOG_LEVEL } from '@webkrnl/core';
 import { CRYPTO_ID, createCrypto } from '@webkrnl/crypto';
 import { DESIGN_SYSTEM_ID, APPEARANCE_SETTINGS, createDesignSystem } from '@webkrnl/design-system';
-import { GLOBAL_STATE_ID, createGlobalState } from '@webkrnl/global-state';
 import { WINDOW_TRANSPORT_ID, createWindowTransport } from '@webkrnl/hub';
 import { LOGGER_ID, createLogger, type ILoggerControl } from '@webkrnl/logger';
 import { NETWORK_ID, createNetwork } from '@webkrnl/network';
 import { NOTIFICATION_ID, createNotificationCenter } from '@webkrnl/notification';
 import { QUEUE_ID, createQueue } from '@webkrnl/queue';
 import { REALTIME_ID, createRealtime } from '@webkrnl/realtime';
-import { SETTINGS_ID, createSettings } from '@webkrnl/settings';
-import { STORAGE_ID, createStorage, createStatePersistence } from '@webkrnl/storage';
-import { SYNC_ID, createSync } from '@webkrnl/sync';
+import {
+  DEVICE_ID,
+  SETTINGS_ID,
+  STATE_ID,
+  STORAGE_ID,
+  SYNC_ID,
+  createState,
+  createStatePersistence,
+} from '@webkrnl/state';
 import { TRANSLATION_ID, createTranslation } from '@webkrnl/translation';
 
 import { PlatformUnitIdError } from './platform.error';
@@ -56,6 +61,9 @@ import type { IPlatformOptions, IPlatform } from './platform.types';
 /** The ids of the catalogue, which the units of the app must not use. */
 let catalogIds: readonly string[] | undefined;
 
+/** The ids of the subsystems of the catalogue, the members of the groups by full id. */
+let catalogUnitIds: readonly string[] | undefined;
+
 /**
  * @summary Returns the ids of the catalogue, which the units of the app must not use.
  * @description Created on first use, then kept (C-06).
@@ -63,22 +71,43 @@ let catalogIds: readonly string[] | undefined;
  */
 function catalogIdList(): readonly string[] {
   return (catalogIds ??= [
-    GLOBAL_STATE_ID,
+    STATE_ID,
     QUEUE_ID,
     NOTIFICATION_ID,
     LOGGER_ID,
     WINDOW_TRANSPORT_ID,
     CRYPTO_ID,
-    STORAGE_ID,
     CONSENT_ID,
-    SETTINGS_ID,
     NETWORK_ID,
     AUTH_ID,
-    SYNC_ID,
     REALTIME_ID,
     TRANSLATION_ID,
     ANALYTICS_ID,
     DESIGN_SYSTEM_ID,
+  ]);
+}
+
+/**
+ * @summary Returns the ids of the subsystems of the catalogue: the members of the State group by full id.
+ * @description They are the keys of `platform.controls`. Created on first use, then kept (C-06).
+ * @returns {readonly string[]} The value.
+ */
+function catalogUnitIdList(): readonly string[] {
+  return (catalogUnitIds ??= [
+    ...catalogIdList().filter((id) => id !== STATE_ID),
+    ...[DEVICE_ID, SETTINGS_ID, STORAGE_ID, SYNC_ID].map((id) => `${STATE_ID}/${id}`),
+  ]);
+}
+
+/**
+ * @summary Lists the subsystems of some definitions: each one, and the members of a group by full id.
+ * @param {readonly ISubsystemDefinition[]} definitions The definitions.
+ * @returns {string[]} The ids.
+ */
+function subsystemIds(definitions: readonly ISubsystemDefinition[]): string[] {
+  return definitions.flatMap((definition) => [
+    definition.id,
+    ...(definition.group ? (definition.features ?? []).map((m) => `${definition.id}/${m.id}`) : []),
   ]);
 }
 
@@ -140,29 +169,11 @@ export function createPlatform<
 
   const notification = createNotificationCenter(options.notification);
   const queue = createQueue({ ...options.queue, fanOut: notification.fanOut });
-  const units: ISubsystemDefinition[] = [
-    createGlobalState(options.globalState) as ISubsystemDefinition,
-    queue.subsystem as ISubsystemDefinition,
-    notification.subsystem as ISubsystemDefinition,
-    createLogger(options.logger) as ISubsystemDefinition,
-  ];
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const add = (unit: ISubsystemDefinition<any, any> | null) => {
-    if (unit) units.push(unit);
-  };
-
   const designSystem = on(options.designSystem);
-  // The Window transport needs an origin: the page's, or one in the options (Node).
-  const hub = options.hub === undefined && !hasPageLocation() ? null : on(options.hub);
   const crypto = on(options.crypto);
   const storage = on(options.storage);
-  const consent = on(options.consent);
   const settings = on(options.settings);
-  const network = on(options.network);
   const sync = on(options.sync);
-  const translation = on(options.translation);
-
-  add(hub && createWindowTransport(hub));
   // Storage encrypts with the keys of Crypto: the same source and the same key store (§18.1).
   // Without IndexedDB (Node), keys live in memory and cannot be shared: Storage does not encrypt.
   const keys = !crypto
@@ -173,19 +184,40 @@ export function createPlatform<
           source: crypto.keys ?? { kind: 'device' as const },
           database: crypto.database ?? `${appName}-keys`,
         };
+  // The State group (ARCHITECTURE §26.3): Device is always in, the other members can be off.
+  const state = createState({
+    device: options.device,
+    settings: settings
+      ? {
+          ...settings,
+          definitions: { ...(designSystem ? APPEARANCE_SETTINGS : {}), ...settings.definitions },
+        }
+      : false,
+    storage: storage ? { database: `${appName}-data`, keys, ...storage } : false,
+    sync: sync ?? false,
+  });
+  const units: ISubsystemDefinition[] = [
+    state as ISubsystemDefinition,
+    queue.subsystem as ISubsystemDefinition,
+    notification.subsystem as ISubsystemDefinition,
+    createLogger(options.logger) as ISubsystemDefinition,
+  ];
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const add = (unit: ISubsystemDefinition<any, any> | null) => {
+    if (unit) units.push(unit);
+  };
+
+  // The Window transport needs an origin: the page's, or one in the options (Node).
+  const hub = options.hub === undefined && !hasPageLocation() ? null : on(options.hub);
+  const consent = on(options.consent);
+  const network = on(options.network);
+  const translation = on(options.translation);
+
+  add(hub && createWindowTransport(hub));
   add(crypto && createCrypto({ database: `${appName}-keys`, ...crypto }));
-  add(storage && createStorage({ database: `${appName}-data`, keys, ...storage }));
   add(consent && createConsent(consent));
-  add(
-    settings &&
-      createSettings({
-        ...settings,
-        definitions: { ...(designSystem ? APPEARANCE_SETTINGS : {}), ...settings.definitions },
-      }),
-  );
   add(network && createNetwork(network));
   add(options.auth ? createAuth(options.auth) : null);
-  add(sync && createSync(sync));
   add(options.realtime ? createRealtime(options.realtime) : null);
   add(translation && createTranslation(translation));
   add(options.analytics ? createAnalytics(options.analytics) : null);
@@ -219,9 +251,9 @@ export function createPlatform<
     ...(options.routes !== undefined ? { routes: options.routes } : {}),
   });
 
-  const ids = new Set(units.map((unit) => unit.id));
+  const ids = new Set(subsystemIds(units));
   // The known units (ARCHITECTURE §24.3): the catalogue and the units of the options keep their property.
-  const known = new Set([...catalogIdList(), ...ids]);
+  const known = new Set([...catalogUnitIdList(), ...ids]);
   const controls: Record<string, IControlInterface | undefined> = {};
   const defineControl = (id: string) =>
     Object.defineProperty(controls, id, {
@@ -250,14 +282,19 @@ export function createPlatform<
     async load(definition: ISubsystemDefinition) {
       assertAppId(definition.id);
       const handle = await kernel.load(definition);
-      ids.add(definition.id);
-      if (!known.has(definition.id)) defineControl(definition.id);
+      for (const id of subsystemIds([definition])) {
+        ids.add(id);
+        if (!known.has(id)) defineControl(id);
+      }
       return handle;
     },
     async unload(id: string) {
+      const removed = [...ids].filter((unit) => unit === id || unit.startsWith(`${id}/`));
       await kernel.unload(id);
-      ids.delete(id);
-      if (!known.has(id)) delete controls[id];
+      for (const unit of removed) {
+        ids.delete(unit);
+        if (!known.has(unit)) delete controls[unit];
+      }
     },
   } as unknown as IPlatform<TUnits, TOptional>;
 }

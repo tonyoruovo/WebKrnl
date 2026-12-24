@@ -52,8 +52,8 @@ A component:
 <script lang="ts">
   import { getPlatform, translator, unitStore, viewStore } from '@webkrnl/svelte';
 
-  const state = viewStore(getPlatform().unit('global-state')!.views.state);
-  const settings = unitStore('settings');
+  const state = viewStore(getPlatform().unit('state/device')!.views.state);
+  const settings = unitStore('state/settings');
   const t = translator();
 </script>
 

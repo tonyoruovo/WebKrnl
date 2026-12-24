@@ -12,7 +12,7 @@
   },
   "dependencies": {
     "@webkrnl/platform": "{{dep:platform}}",
-    "@webkrnl/global-state": "{{dep:global-state}}"
+    "@webkrnl/state": "{{dep:state}}"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",
