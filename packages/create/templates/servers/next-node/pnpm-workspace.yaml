@@ -1,0 +1,6 @@
+# pnpm 11 runs no install script of a dependency without a decision here.
+# esbuild (of tsx) and sharp (of Next) ship prebuilt binaries, so their
+# scripts are not needed. npm ignores this file.
+allowBuilds:
+  esbuild: false
+  sharp: false

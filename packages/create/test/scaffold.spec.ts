@@ -12,11 +12,17 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 import {
   DEFAULT_PROBE_URL,
+  isServer,
+  isServerPlatform,
+  isSupportedServer,
   nextSteps,
   parseArguments,
   probeUrlProblem,
   scaffold,
+  SERVER_PORT,
+  SERVER_SUPPORT,
   TEMPLATES,
+  type TServer,
 } from '../src/index.ts';
 
 const REPO = fileURLToPath(new URL('../../../', import.meta.url));
@@ -38,6 +44,9 @@ describe('parseArguments', () => {
         'shop',
         '--template',
         'vanilla',
+        '--server',
+        'plain',
+        '--platform=deno',
         '--name=my-shop',
         '--probe-url',
         'https://api.example.com/health',
@@ -47,6 +56,8 @@ describe('parseArguments', () => {
     ).toEqual({
       directory: 'shop',
       template: 'vanilla',
+      server: 'plain',
+      platform: 'deno',
       name: 'my-shop',
       probeUrl: 'https://api.example.com/health',
       local: '..',
@@ -79,7 +90,7 @@ describe('scaffold', () => {
         // The Angular CLI builds the app, and the mock API is a server of its own.
         const workspace = JSON.parse(readFileSync(join(directory, 'angular.json'), 'utf8'));
         expect(Object.keys(workspace.projects)).toEqual([`my-${template}`]);
-        expect(readFileSync(join(directory, 'mock-api.ts'), 'utf8')).toContain('createServer');
+        expect(readFileSync(join(directory, 'dev-api.ts'), 'utf8')).toContain('createServer');
       } else {
         const config = readFileSync(join(directory, 'vite.config.ts'), 'utf8');
         expect(config).toContain("allow: ['.']");
@@ -102,7 +113,14 @@ describe('scaffold', () => {
     expect(readFileSync(join(directory, 'vite.config.ts'), 'utf8')).toMatch(
       /allow: \['\.', ".*"\]/,
     );
-    const result = { directory, name: 'linked', template: 'vanilla' as const, files: ['a'] };
+    const result = {
+      directory,
+      name: 'linked',
+      template: 'vanilla' as const,
+      server: 'none' as const,
+      platform: 'node' as const,
+      files: ['a'],
+    };
     // The Vue app: TypeScript sees one copy of vue and vue-router; the registry app has no paths.
     const vue = join(temp(), 'linked-vue');
     await scaffold({ directory: vue, template: 'vue', local: REPO });
@@ -126,6 +144,79 @@ describe('scaffold', () => {
     const plain = JSON.parse(readFileSync(join(registry, 'tsconfig.json'), 'utf8'));
     expect(plain.compilerOptions.paths).toBeUndefined();
     expect(nextSteps(result, join(directory, '..'), true)).toContain('pnpm install');
+  });
+
+  it('writes each supported server in server/, and points the client at it', async () => {
+    for (const [server, platforms] of Object.entries(SERVER_SUPPORT)) {
+      for (const platform of platforms) {
+        const directory = join(temp(), `${server}-${platform}`);
+        const result = await scaffold({
+          directory,
+          template: 'react',
+          server: server as TServer,
+          platform,
+          version: '1.2.3',
+        });
+        expect([result.server, result.platform]).toEqual([server, platform]);
+        expect(result.files).toContain('server/package.json');
+        expect(result.files).toContain('server/src/auth.ts');
+        expect(result.files).toContain('server/README.md');
+        expect(result.files.some((file) => /^server\/tests\/server\.test\.ts$/.test(file))).toBe(
+          true,
+        );
+        const pkg = JSON.parse(readFileSync(join(directory, 'server/package.json'), 'utf8'));
+        expect(pkg.name).toBe(`${server}-${platform}-server`);
+        expect(pkg.dependencies['@webkrnl/server-core']).toBe('^1.2.3');
+        const devApi = readFileSync(join(directory, 'dev-api.ts'), 'utf8');
+        expect(devApi).toContain(`SERVER: string = 'http://localhost:${SERVER_PORT}'`);
+        const all = result.files.map((f) => readFileSync(join(directory, f), 'utf8')).join('\n');
+        expect(all).not.toMatch(
+          /\{\{(name|server|platform|serverUrl|serverReadme|apiScript|dep:|localDeno)/,
+        );
+      }
+    }
+    // Without a server, the client has the mock and no server folder.
+    const plain = join(temp(), 'no-server');
+    const result = await scaffold({ directory: plain, template: 'vue' });
+    expect(result.files.some((file) => file.startsWith('server/'))).toBe(false);
+    expect(readFileSync(join(plain, 'dev-api.ts'), 'utf8')).toContain("SERVER: string = ''");
+    // Angular with a server: no mock, and `npm run api` starts the server.
+    const angular = join(temp(), 'angular-server');
+    const withServer = await scaffold({ directory: angular, template: 'angular', server: 'plain' });
+    expect(withServer.files).not.toContain('dev-api.ts');
+    const scripts = JSON.parse(readFileSync(join(angular, 'package.json'), 'utf8')).scripts;
+    expect(scripts.api).toBe('npm --prefix server run dev');
+    // Deno with --local: sloppy imports for the linked sources.
+    const deno = join(temp(), 'deno');
+    await scaffold({
+      directory: deno,
+      template: 'vanilla',
+      server: 'plain',
+      platform: 'deno',
+      local: REPO,
+    });
+    expect(readFileSync(join(deno, 'server/deno.jsonc'), 'utf8')).toContain(
+      '"unstable": ["sloppy-imports"]',
+    );
+  });
+
+  it('refuses an unknown server, an unknown runtime, a runtime alone and an unsupported pair', async () => {
+    const at = () => join(temp(), 'x');
+    await expect(scaffold({ directory: at(), server: 'koa' as never })).rejects.toThrow(
+      'Unknown server "koa"',
+    );
+    await expect(
+      scaffold({ directory: at(), server: 'plain', platform: 'lambda' as never }),
+    ).rejects.toThrow('Unknown platform "lambda"');
+    await expect(scaffold({ directory: at(), platform: 'deno' })).rejects.toThrow(
+      'give --server too',
+    );
+    await expect(scaffold({ directory: at(), server: 'nest', platform: 'bun' })).rejects.toThrow(
+      'The server "nest" runs on node only. Use --server plain for bun.',
+    );
+    expect(isSupportedServer('plain', 'workers')).toBe(true);
+    expect(isSupportedServer('none', 'deno')).toBe(true);
+    expect(isServer('express') && isServerPlatform('bun')).toBe(true);
   });
 
   it('writes the probe URL that the user gives, and refuses a local one', async () => {

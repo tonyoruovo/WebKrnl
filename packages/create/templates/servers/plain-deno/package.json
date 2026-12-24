@@ -1,0 +1,20 @@
+{
+  "name": "{{name}}-server",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "deno run --watch --allow-net --allow-env src/main.ts",
+    "start": "deno run --allow-net --allow-env src/main.ts",
+    "test": "deno test --allow-net --allow-env tests/",
+    "typecheck": "deno check src tests"
+  },
+  "dependencies": {
+    "@webkrnl/core": "{{dep:core}}",
+    "@webkrnl/server-core": "{{dep:server-core}}",
+    "@webkrnl/server-deno": "{{dep:server-deno}}"
+  },
+  "devDependencies": {
+    "@webkrnl/realtime": "{{dep:realtime}}"
+  }
+}

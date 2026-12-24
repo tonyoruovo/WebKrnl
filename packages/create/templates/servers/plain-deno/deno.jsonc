@@ -1,0 +1,9 @@
+{
+  // Deno reads the packages that npm or pnpm installed in node_modules.
+  "nodeModulesDir": "manual",
+  // The packages of WebKrnl also run in browsers, so their types name the DOM.
+  "compilerOptions": { "lib": ["deno.ns", "dom", "dom.iterable", "esnext"] },
+  // Unstable features. An app that links a local checkout of WebKrnl gets "sloppy-imports",
+  // which lets Deno load the TypeScript sources of the checkout.
+  "unstable": [/* {{localDeno}} */]
+}

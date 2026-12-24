@@ -32,8 +32,28 @@
  * @author MathAid
  */
 
-export { DEFAULT_PROBE_URL, HELP, TEMPLATES } from './create.const.ts';
-export { isTemplate, probeUrlProblem } from './create.schema.ts';
-export type { IScaffoldOptions, IScaffoldResult, TTemplate } from './create.types.ts';
+export {
+  DEFAULT_PROBE_URL,
+  HELP,
+  SERVER_PLATFORMS,
+  SERVER_PORT,
+  SERVER_SUPPORT,
+  SERVERS,
+  TEMPLATES,
+} from './create.const.ts';
+export {
+  isServer,
+  isServerPlatform,
+  isSupportedServer,
+  isTemplate,
+  probeUrlProblem,
+} from './create.schema.ts';
+export type {
+  IScaffoldOptions,
+  IScaffoldResult,
+  TServer,
+  TServerPlatform,
+  TTemplate,
+} from './create.types.ts';
 export { nextSteps, parseArguments, scaffold } from './create.ts';
 export { CreateUsageError, ScaffoldError } from './create.error.ts';

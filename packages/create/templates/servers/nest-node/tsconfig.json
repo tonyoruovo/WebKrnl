@@ -1,0 +1,18 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "lib": ["ES2022", "DOM"],
+    "strict": true,
+    "noEmit": true,
+    "allowImportingTsExtensions": true,
+    "skipLibCheck": true,
+    "isolatedModules": true,
+    "types": ["node"],
+    // The decorators of Nest. tsx and Vitest compile them without type metadata,
+    // so a constructor parameter names its token with @Inject.
+    "experimentalDecorators": true
+  },
+  "include": ["src", "tests"]
+}

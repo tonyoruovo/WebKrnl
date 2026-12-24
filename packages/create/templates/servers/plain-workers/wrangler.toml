@@ -1,0 +1,15 @@
+# The Worker of {{name}}: the WebKrnl handler in a Durable Object, and the API of the app.
+name = "{{name}}-server"
+main = "src/worker.ts"
+compatibility_date = "2025-01-01"
+
+[dev]
+port = 8787
+
+[[durable_objects.bindings]]
+name = "WEBKRNL_HUB"
+class_name = "WebKrnlHub"
+
+[[migrations]]
+tag = "v1"
+new_classes = ["WebKrnlHub"]

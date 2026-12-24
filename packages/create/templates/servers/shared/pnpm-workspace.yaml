@@ -1,0 +1,5 @@
+# pnpm 11 runs no install script of a dependency without a decision here.
+# esbuild (of tsx) ships prebuilt binaries, so its script is not needed.
+# npm ignores this file.
+allowBuilds:
+  esbuild: false

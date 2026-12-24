@@ -4,13 +4,25 @@
  * @author MathAid
  */
 
-import type { TEMPLATES } from './create.const.ts';
+import type { SERVER_PLATFORMS, SERVERS, TEMPLATES } from './create.const.ts';
 
 /**
  * @summary The templates: a Vue, plain TypeScript, React, Svelte or Angular app.
  * @public
  */
 export type TTemplate = (typeof TEMPLATES)[number];
+
+/**
+ * @summary The servers of `--server`: `none`, `plain`, `express`, `nest` or `next`.
+ * @public
+ */
+export type TServer = (typeof SERVERS)[number];
+
+/**
+ * @summary The runtimes of `--platform`: `node`, `deno`, `bun` or `workers`.
+ * @public
+ */
+export type TServerPlatform = (typeof SERVER_PLATFORMS)[number];
 
 /**
  * @summary Options of {@linkcode scaffold}.
@@ -22,7 +34,13 @@ export type TTemplate = (typeof TEMPLATES)[number];
  * ```
  *
  * @example
- * Example 2: Against a local checkout of WebKrnl
+ * Example 2: A React app with an Express server
+ * ```ts
+ * const options: IScaffoldOptions = { directory: 'shop', template: 'react', server: 'express' };
+ * ```
+ *
+ * @example
+ * Example 3: Against a local checkout of WebKrnl
  * ```ts
  * const options: IScaffoldOptions = { directory: 'try', template: 'vanilla', local: '../webkrnl' };
  * ```
@@ -38,6 +56,16 @@ export interface IScaffoldOptions {
    * @summary The template. The default is `vue`.
    */
   readonly template?: TTemplate;
+  /**
+   * @summary The server in `server/`. The default is `none`.
+   */
+  readonly server?: TServer;
+  /**
+   * @summary The runtime of the server. The default is `node`.
+   * @description Give it only with a server. `plain` runs on each runtime,
+   * `express`, `nest` and `next` on `node` only ({@linkcode SERVER_SUPPORT}).
+   */
+  readonly platform?: TServerPlatform;
   /**
    * @summary The package name of the app. The default is the name of the folder.
    */
@@ -77,6 +105,14 @@ export interface IScaffoldResult {
    * @summary The template.
    */
   readonly template: TTemplate;
+  /**
+   * @summary The server, or `none`.
+   */
+  readonly server: TServer;
+  /**
+   * @summary The runtime of the server. It is `node` when the app has no server.
+   */
+  readonly platform: TServerPlatform;
   /**
    * @summary The files written, relative to the folder, sorted.
    */

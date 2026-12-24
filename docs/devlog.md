@@ -6,6 +6,18 @@ An entry has a date, a title, and short paragraphs. State facts that you checked
 
 ---
 
+## 2026-12-24: M19, the adapters, the scaffolder and the bible
+
+**What happened.** CC-25 (the React, Svelte and Angular adapters) and CC-31 (the scaffolder) are done, and the Markdown of CC-26 (the bible) is written. The owner answered two questions: a group of CC-19 is a unit, with Device as a feature of `@webkrnl/state`, and the site generator is a project of the owner that waits for WebKrnl to be ready for production. CC-19 waits for four more answers (PLAN Q13).
+
+**The templates.** The React and Svelte apps are Vite apps, like the Vue app. The Angular app uses the Angular CLI, because that is what an Angular developer expects. Its dev server takes no Vite plugin, so its mock API is a server of its own on port 8787. pnpm 11 stops an install when a dependency has an install script without a decision, so the Angular app and the servers have a `pnpm-workspace.yaml` that says no to the scripts that only check prebuilt binaries.
+
+**The servers.** A server is a package of its own in `server/`, because each runtime has its own tools (`tsx`, `deno`, `bun`, `wrangler`). The client reaches it through the proxy of its dev server (`dev-api.ts`), so the client code has no address of a server. The templates do not turn on Realtime: Realtime needs a token, and the templates have no sign-in. So the server accepts any token through `demoUserOf`, and the README says to replace it.
+
+**The gate.** Each server runs the conformance runner of `@webkrnl/realtime` in its generated test. The full pair runs the conformance runner through the proxy of the client, so the proxy of the WebSocket is checked too. Two things found on the way: Vitest in `server/` used the config of the client in the folder above, so each server has a config of its own. With `--local`, a server type-checks the sources of `@webkrnl/core`, which name DOM types, so each server has the DOM in `lib`.
+
+**The boot cost after the fixes.** Two CI runs confirm the fixes, and found CC-39: the catalogue is slower in Chromium, and the cause is not known yet.
+
 ## 2026-12-24: the three findings of the boot cost (CC-37, CC-36, CC-38)
 
 **What happened.** The owner asked to fix CC-37 and CC-36 before M19, and then CC-38 too. All three are done. Each one had a cause that was not the first guess.

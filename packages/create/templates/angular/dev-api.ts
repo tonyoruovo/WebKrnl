@@ -1,7 +1,9 @@
 /**
- * A small API for development: PUT and DELETE /api/notes/<id>, GET /api/notes,
- * on http://localhost:8787. `npm run api` starts it, and the dev server of
- * Angular sends /api to it (proxy.conf.json). Replace it with your server.
+ * The API of the app for development: a small mock with PUT and DELETE
+ * /api/notes/<id> and GET /api/notes, on http://localhost:8787. `npm run api`
+ * starts it, and the dev server of Angular sends /api to it
+ * (proxy.conf.json). Replace it with your server. A scaffold with a server
+ * (`npm init @webkrnl -- --server`) has no mock: the server answers there.
  */
 import { createServer } from 'node:http';
 

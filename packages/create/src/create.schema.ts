@@ -4,8 +4,8 @@
  * @author MathAid
  */
 
-import { TEMPLATES } from './create.const.ts';
-import type { TTemplate } from './create.types.ts';
+import { SERVER_PLATFORMS, SERVER_SUPPORT, SERVERS, TEMPLATES } from './create.const.ts';
+import type { TServer, TServerPlatform, TTemplate } from './create.types.ts';
 
 /**
  * @summary Tells whether a value is the name of a template ({@linkcode TTemplate}).
@@ -27,6 +27,68 @@ import type { TTemplate } from './create.types.ts';
  */
 export function isTemplate(value: unknown): value is TTemplate {
   return (TEMPLATES as readonly unknown[]).includes(value);
+}
+
+/**
+ * @summary Tells whether a value is the name of a server ({@linkcode TServer}).
+ * @example
+ * Example 1: A valid value
+ * ```ts
+ * isServer('express'); // true
+ * ```
+ * @example
+ * Example 2: An invalid value
+ * ```ts
+ * isServer('koa'); // false
+ * ```
+ * @param {unknown} value The value to test.
+ * @returns {boolean} `true` when `value` is a {@linkcode TServer}.
+ * @public
+ */
+export function isServer(value: unknown): value is TServer {
+  return (SERVERS as readonly unknown[]).includes(value);
+}
+
+/**
+ * @summary Tells whether a value is the name of a server runtime ({@linkcode TServerPlatform}).
+ * @example
+ * Example 1: A valid value
+ * ```ts
+ * isServerPlatform('deno'); // true
+ * ```
+ * @example
+ * Example 2: An invalid value
+ * ```ts
+ * isServerPlatform('lambda'); // false
+ * ```
+ * @param {unknown} value The value to test.
+ * @returns {boolean} `true` when `value` is a {@linkcode TServerPlatform}.
+ * @public
+ */
+export function isServerPlatform(value: unknown): value is TServerPlatform {
+  return (SERVER_PLATFORMS as readonly unknown[]).includes(value);
+}
+
+/**
+ * @summary Tells whether the scaffolder supports a server on a runtime ({@linkcode SERVER_SUPPORT}).
+ * @description `none` is supported on each runtime, because it writes no server.
+ * @example
+ * Example 1: A supported pair
+ * ```ts
+ * isSupportedServer('plain', 'workers'); // true
+ * ```
+ * @example
+ * Example 2: A framework that runs on Node only
+ * ```ts
+ * isSupportedServer('express', 'deno'); // false
+ * ```
+ * @param {TServer} server The server.
+ * @param {TServerPlatform} platform The runtime.
+ * @returns {boolean} `true` when the scaffolder can write this server for this runtime.
+ * @public
+ */
+export function isSupportedServer(server: TServer, platform: TServerPlatform): boolean {
+  return server === 'none' || SERVER_SUPPORT[server].includes(platform);
 }
 
 /**

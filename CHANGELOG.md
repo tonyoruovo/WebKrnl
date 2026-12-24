@@ -14,6 +14,19 @@ The same history, with the reasons for each change, is in [`docs/devlog.md`](doc
 - None of the three imports a router: each names the shape of the router that it reads. The repository has 31 packages.
 - Changed (PLAN §4.2): the alpha validation adds Angular, and the adapters.
 
+### The bible (M19, 2026-12-24: CC-26)
+
+- Added: `docs/bible/`, the reference for a new reader. The index and the words, one page for each primitive (unit, view, packet, scope, processor), the rules of the code for a human reader, and cookbooks. The recipes `bible/app-subsystem` and `bible/offline-change` run in Node and in the browser.
+- Changed: `pnpm check:examples` also runs the recipes of `docs/bible/cookbooks/`.
+
+### Scaffolder servers (M19, 2026-12-24: CC-31, part 2)
+
+- Added (`@webkrnl/create`): `--server none|plain|express|nest|next` and `--platform node|deno|bun|workers`. The server is a package of its own in `server/`. `plain` runs on each runtime, `express`, `nest` and `next` on Node only, and the command refuses another pair. New: `SERVERS`, `SERVER_PLATFORMS`, `SERVER_SUPPORT`, `SERVER_PORT` (8787), `isServer`, `isServerPlatform`, `isSupportedServer`, and the types `TServer` and `TServerPlatform`. `IScaffoldOptions` has `server` and `platform`, and `IScaffoldResult` has them too.
+- Each server answers the WebKrnl socket (`/socket`), the HTTP fallback (`/global`), the notes of Sync (`/api/notes`) and a health check (`/health`). Its generated test runs the conformance runner of `@webkrnl/realtime` against it, in its own runtime. `src/auth.ts` has `demoUserOf`, which accepts any token: the README says to replace it before production.
+- Changed (`@webkrnl/create`): `mock-api.ts` of the apps is now `dev-api.ts` (`devApi()`). Without a server it is the mock of the API. With a server it sends `/api`, `/health`, `/socket` and `/global` to the server. The Angular app has no mock with a server, and its `npm run api` starts the server.
+- Changed (CI): `pnpm check:templates` also checks each supported server alone (`typecheck`, `test`) and one full pair (`--template vue --server express`) through the proxy of the client. The job "Scaffolder templates" installs Deno and Bun.
+- Changed (format): Prettier writes `.jsonc` files without trailing commas.
+
 ### Scaffolder templates (M19, 2026-12-24: CC-31, part 1)
 
 - Added (`@webkrnl/create`): the templates `react` (React 19, a React Router data router, `@webkrnl/react`), `svelte` (Svelte 5, `@webkrnl/svelte`, `svelte-check`) and `angular` (Angular 22, zoneless, the Angular CLI, `@webkrnl/angular`). `npm init @webkrnl <folder> -- --template react|svelte|angular`. Each app has the page, the `notes` entity of Sync and the generated test of the other templates.

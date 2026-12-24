@@ -1,0 +1,27 @@
+{
+  "name": "{{name}}-server",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/main.ts",
+    "start": "tsx src/main.ts",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@webkrnl/core": "{{dep:core}}",
+    "@webkrnl/server-core": "{{dep:server-core}}",
+    "@webkrnl/express": "{{dep:express}}",
+    "@webkrnl/server-node": "{{dep:server-node}}",
+    "express": "^5.0.0"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.0",
+    "@types/node": "^24.0.0",
+    "@webkrnl/realtime": "{{dep:realtime}}",
+    "tsx": "^4.20.0",
+    "typescript": "^6.0.3",
+    "vitest": "^4.1.11"
+  }
+}

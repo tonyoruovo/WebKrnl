@@ -2,11 +2,11 @@ import { svelte } from '@sveltejs/vite-plugin-svelte';
 import { defineConfig } from 'vite';
 import { defineConfig as defineTestConfig, mergeConfig } from 'vitest/config';
 
-import { mockApi } from './mock-api.ts';
+import { devApi } from './dev-api.ts';
 
 export default mergeConfig(
   defineConfig({
-    plugins: [svelte(), mockApi()],
+    plugins: [svelte(), devApi()],
     // Vite may serve files of a local WebKrnl checkout (--local).
     server: { fs: { allow: ['.' /* {{localAllow}} */] } },
     // One copy of Svelte, also when a linked package of a local checkout has its own.

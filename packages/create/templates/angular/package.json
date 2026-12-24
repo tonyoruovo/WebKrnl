@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "ng serve",
-    "api": "node mock-api.ts",
+    "api": "{{apiScript}}",
     "build": "ng build",
     "test": "vitest run",
     "typecheck": "tsc --noEmit -p tsconfig.json"

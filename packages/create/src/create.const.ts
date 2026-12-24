@@ -4,7 +4,7 @@
  * @author MathAid
  */
 
-import type { TTemplate } from './create.types.ts';
+import type { TServer, TServerPlatform, TTemplate } from './create.types.ts';
 
 /**
  * @summary The templates that exist.
@@ -14,6 +14,79 @@ import type { TTemplate } from './create.types.ts';
  * @public
  */
 export const TEMPLATES = Object.freeze(['vue', 'vanilla', 'react', 'svelte', 'angular'] as const);
+
+/**
+ * @summary The servers that the scaffolder can write in `server/` (`--server`).
+ * @description `none` (the default) writes no server. `plain` is a binding of
+ * `@webkrnl/server-core` alone, and `express`, `nest` and `next` are the
+ * framework wrappers (ARCHITECTURE §26.2). The tuple is public, so it is
+ * frozen. Use {@linkcode isServer} to test a value.
+ * @constant
+ * @public
+ */
+export const SERVERS = Object.freeze(['none', 'plain', 'express', 'nest', 'next'] as const);
+
+/**
+ * @summary The runtimes of a server (`--platform`).
+ * @description The values of {@linkcode TServerPlatform}. The default is
+ * `node`. Use {@linkcode isServerPlatform} to test a value.
+ * @constant
+ * @public
+ */
+export const SERVER_PLATFORMS = Object.freeze(['node', 'deno', 'bun', 'workers'] as const);
+
+/**
+ * @summary The runtimes on which each server runs: the supported pairs of `--server` and `--platform`.
+ * @description `plain` runs on each runtime. The framework wrappers run on
+ * Node only. The scaffolder refuses another pair. Use
+ * {@linkcode isSupportedServer} to test a pair.
+ * @constant
+ * @public
+ */
+export const SERVER_SUPPORT: Readonly<
+  Record<Exclude<TServer, 'none'>, readonly TServerPlatform[]>
+> = Object.freeze({
+  plain: Object.freeze(['node', 'deno', 'bun', 'workers'] as const),
+  express: Object.freeze(['node'] as const),
+  nest: Object.freeze(['node'] as const),
+  next: Object.freeze(['node'] as const),
+});
+
+/**
+ * @summary The port of the server of a new app in development: 8787.
+ * @description The dev server of the client sends `/api`, `/health` and the
+ * paths of WebKrnl to `http://localhost:8787`. It is also the port of
+ * `wrangler dev`.
+ * @constant {8787}
+ * @public
+ */
+export const SERVER_PORT = 8787;
+
+/**
+ * @summary The server templates that answer with `fetch` handlers, and so share `templates/servers/fetch`.
+ * @constant
+ * @internal
+ */
+export const FETCH_SERVERS: readonly string[] = Object.freeze([
+  'plain-deno',
+  'plain-bun',
+  'plain-workers',
+]);
+
+/**
+ * @summary The files of a client template that a scaffold with a server leaves out.
+ * @description The mock API of the `angular` template is a server of its own
+ * on {@linkcode SERVER_PORT}. With a server, the server answers there.
+ * @constant
+ * @internal
+ */
+export const MOCK_SERVER_FILES: Readonly<Record<TTemplate, readonly string[]>> = Object.freeze({
+  vue: [],
+  vanilla: [],
+  react: [],
+  svelte: [],
+  angular: ['dev-api.ts'],
+});
 
 /**
  * @summary The default URL of the reachability probe of a new app: `https://www.gstatic.com/generate_204`.
@@ -34,11 +107,17 @@ export const DEFAULT_PROBE_URL = 'https://www.gstatic.com/generate_204';
  */
 export const HELP: string = `Create a WebKrnl app.
 
-Usage: npm init @webkrnl <folder> [--template vue|vanilla|react|svelte|angular] [--name <name>] [--probe-url <url>] [--local <path>]
+Usage: npm init @webkrnl <folder> [--template vue|vanilla|react|svelte|angular]
+         [--server none|plain|express|nest|next] [--platform node|deno|bun|workers]
+         [--name <name>] [--probe-url <url>] [--local <path>]
 
   --template   vue (Vue 3, vue-router, @webkrnl/vue), vanilla (TypeScript only), react (React 19,
                React Router, @webkrnl/react), svelte (Svelte 5, @webkrnl/svelte) or angular
                (Angular 22 with the Angular CLI, @webkrnl/angular). Default: vue.
+  --server     a server in server/: plain (@webkrnl/server-core alone), express, nest or next.
+               Default: none.
+  --platform   the runtime of the server: node, deno, bun or workers. plain runs on each one,
+               express, nest and next on node only. Default: node.
   --name       the package name of the app. Default: the name of the folder.
   --probe-url  the URL that the reachability probe requests: use the health endpoint of your server.
                It must not be localhost. Without it, the command asks in a terminal (Enter keeps

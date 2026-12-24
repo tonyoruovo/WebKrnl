@@ -1,0 +1,8 @@
+# pnpm 11 runs no install script of a dependency without a decision here.
+# workerd (the runtime of wrangler) sets up its binary in its script.
+# esbuild and sharp ship prebuilt binaries, so their scripts are not needed.
+# npm ignores this file.
+allowBuilds:
+  esbuild: false
+  sharp: false
+  workerd: true

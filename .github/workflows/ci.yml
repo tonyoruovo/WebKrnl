@@ -79,7 +79,16 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      # Scaffolds each template with --local, installs it, and runs its typecheck, test and build scripts.
+      # The servers of the scaffolder on Deno and Bun need their runtimes.
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+      # Scaffolds each template with --local, installs it, and runs its typecheck, test and build
+      # scripts; then each supported server alone (typecheck, test), and one full pair through the
+      # proxy of the client (ARCHITECTURE §26.2).
       - run: pnpm check:templates
 
   release:
