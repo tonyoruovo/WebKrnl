@@ -1413,15 +1413,56 @@ Each adapter maps the `IView` contract (§6.1) to the reactive primitive of its 
 
 ### 26.3 The groups (CC-19)
 
-- **The five groups** (owner decision, 2026-12-23): State (Settings, Device, Storage, Sync), Security (Auth, Crypto, Consent), Branding (Design System, Translation), Transport (Hub, Notification Center, Realtime, Queue, Network) and Diagnostics (Logger, Analytics).
-- **A group is a unit** (owner decision, 2026-12-24): "The package is the subsystem (unit) which becomes `@webkrnl/state` and 'device' (currently `@webkrnl/global-state`) is the name of a feature within said unit." So `@webkrnl/state` defines a subsystem, and Device is a feature of it. Device is the Global State of today. This replaces the first design of this section, in which a group was only a package that re-exports its members.
-- **Draft, to confirm before the code.** The unit `state` has the feature `device` (full id `state/device`). The features of Device today become its own features (`state/device/tab-count`, `state/device/reachability`). Global State is centralized (§24.1), so the unit `state` is centralized too: it cannot be disabled or unloaded, and its features can be disabled.
-- **Open questions (PLAN §6, Q13).** The draft depends on four answers:
-  1. Do the other four groups become units too, or only State?
-  2. Do Settings, Storage and Sync become features of `state` (`state/settings`, `state/storage`, `state/sync`), or do they stay subsystems that `@webkrnl/state` re-exports?
-  3. Do the member packages stay (`@webkrnl/global-state` exports the definition of the feature, and `@webkrnl/state` puts the features together), or does their code move into `@webkrnl/state`?
-  4. The ids change (`global-state` becomes `state/device`). The kernel keeps persisted state by id. Does the first boot after the change move the data of the old ids, or start without it?
-- **Checked (2026-12-24): the access of other subsystems.** Network, Sync, Realtime, Analytics and the Queue read Global State through dependencies (`ctx.dependency`, `ctx.watch`), and a dependency can already name a feature (`{ target: 'state/device' }`). No subsystem sends packets to Global State. So the rule of §3.1 (another subsystem cannot address a feature with a packet) does not block the change: these subsystems change the id of their dependency.
+The owner decided the groups on 2026-12-23 and 2026-12-24 (PLAN §6, Q13):
+
+1. Five groups: State, Security, Branding, Transport and Diagnostics.
+2. A group is a unit: "The package is the subsystem (unit) which becomes `@webkrnl/state` and 'device' (currently `@webkrnl/global-state`) is the name of a feature within said unit." This applies to all five groups.
+3. Every member of a group becomes a feature of the group.
+4. Device, the Queue and the Notification Center keep the centralized rule: they cannot be disabled. A group that holds one of them cannot be disabled or unloaded. The kernel gets centralized features.
+5. The member packages merge into the package of their group, and they are no longer published.
+6. The first boot after the change does not move the persisted data of the old ids. It starts without it.
+
+This replaces the first design of this section, in which a group was only a package that re-exports its members.
+
+#### 26.3.1 The groups and the ids
+
+| Group       | Package                | Unit          | Members (full ids)                                                                                                   | Centralized members                         |
+| ----------- | ---------------------- | ------------- | -------------------------------------------------------------------------------------------------------------------- | ------------------------------------------- |
+| State       | `@webkrnl/state`       | `state`       | `state/device`, `state/settings`, `state/storage`, `state/sync`                                                      | `state/device`                              |
+| Security    | `@webkrnl/security`    | `security`    | `security/auth`, `security/crypto`, `security/consent`                                                               | none                                        |
+| Branding    | `@webkrnl/branding`    | `branding`    | `branding/design-system`, `branding/translation`                                                                     | none                                        |
+| Transport   | `@webkrnl/transport`   | `transport`   | `transport/window` (the hub), `transport/notification`, `transport/realtime`, `transport/queue`, `transport/network` | `transport/queue`, `transport/notification` |
+| Diagnostics | `@webkrnl/diagnostics` | `diagnostics` | `diagnostics/logger`, `diagnostics/analytics`                                                                        | none                                        |
+
+- The features of a member keep their place under the member: `state/device/tab-count`, `state/device/reachability`, `transport/realtime/global`.
+- Global State becomes **Device**: the id `device`, `createDevice`, `DEVICE_ID`, and the names `IDevice…` in place of `IGlobalState…`. The other public names of the members stay.
+
+#### 26.3.2 The kernel: members
+
+A member is a feature that is also a subsystem. Today the kernel treats a unit without a parent as a subsystem, and every other unit as a feature (§3.1). The members of a group need more than a feature has: Settings has Window scope while Device has Tab scope, Design System has Page scope while Translation has Tab scope, and Settings, Storage, Auth and Consent receive packets.
+
+- **A group** is a subsystem whose features are subsystem definitions: `defineGroup({ id, members, features? })` of `@webkrnl/core`. Its state is empty, and its control has no commands and no views. It is `READY` when its members run, and `DEGRADED` while one of them does not (§3.3).
+- **A member** is a subsystem definition in the features of a group. It keeps its own scope, kind, `receive` and `subscribes`. The kernel addresses it by its full id (`state/settings`): a request to that id reaches its `receive`, a broadcast reaches it when it subscribes, and its packets carry its full id as the source and its own scope. The send rule (§11.2) and the Queue use the scope of the member.
+- The features of a member are ordinary features (§3.1). They send packets through the port of the member.
+- Members are one level deep: the features of a group can be members, and the features of a member cannot.
+- A member with Page scope renews on a change of the path (§22.1), as a subsystem with Page scope does.
+- **Centralized members.** `disable` on a centralized member throws `CentralizedDisableError`, and so does the kernel option `disabled`. A group with a centralized member cannot be disabled (`CentralizedDisableError`) or unloaded (`CentralizedDestroyError`). It starts with the centralized subsystems and stops after the featurized ones. A centralized member cannot require a featurized unit.
+- **Dependencies** across groups name full ids: `{ target: 'state/device' }`. A dependency could already name a feature (§7), so `ctx.dependency` and `ctx.watch` do not change. Network, Sync, Realtime, Analytics and the Queue read Device this way, and no subsystem sends packets to Device.
+- `kernel.unload('diagnostics')` removes a whole group. To switch off one member, disable it.
+- `kernel.controls` and `TControlsOf` already key the features by full id, so the members are typed when `defineGroup` keeps the tuple of its members.
+
+#### 26.3.3 The packages
+
+- Each group package has one module for each member: `packages/state/src/device/`, `settings/`, `storage/`, `sync/`. The code moves with `git mv`, so the history stays.
+- The root of a group package exports every member and the constructor of the group: `createState({ device?, settings?, storage?, sync?, features? })`. A member option is the options of the member. `false` leaves out a featurized member. A centralized member is always in.
+- Two members can export the same name. A script checks that the root of each group package has no such name, and CI runs it.
+- `@webkrnl/platform` builds the five groups. Its options name the members: `device` (it was `globalState`), `settings`, `storage`, `sync`, `auth` and the others. `IPlatformControls` keys the members by full id (`'state/device'`), and so do the adapters (`useUnit('state/device')`).
+- The work goes one group at a time, State first. After each group, everything builds and the checks pass, and the next group follows.
+
+#### 26.3.4 The gate
+
+- Node tests of the kernel: a group with a member of Window scope and one of Tab scope sends and receives packets with the scope of each member. A request to `state/settings` reaches the member. Disabling a centralized member throws, and unloading its group throws. A Page-scope member renews on a path change.
+- The tests, the examples and the templates of the repository pass with the new ids, and the boot cost measures the five groups.
 
 ### 26.4 The documentation (CC-26)
 

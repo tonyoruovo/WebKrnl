@@ -588,7 +588,8 @@ The owner set the first priority: **the code on the remote compiles, with no err
     | Transport   | `@webkrnl/transport`   | Hub, Notification Center, Realtime, Queue, Network |
     | Diagnostics | `@webkrnl/diagnostics` | Logger, Analytics                                  |
 
-- **Owner answer (2026-12-24):** "The package is the subsystem (unit) which becomes `@webkrnl/state` and 'device' (currently `@webkrnl/global-state`) is the name of a feature within said unit." A group is a unit, not only a package that re-exports its members. The draft and four open questions are in ARCHITECTURE §26.3 (PLAN §6, Q13).
+- **Owner answer (2026-12-24):** "The package is the subsystem (unit) which becomes `@webkrnl/state` and 'device' (currently `@webkrnl/global-state`) is the name of a feature within said unit." A group is a unit, not only a package that re-exports its members.
+- **Owner answers (2026-12-24, Q13):** all five groups are units, and every member is a feature of its group. Device, the Queue and the Notification Center keep the centralized rule: they cannot be disabled, and a group that holds one of them cannot be disabled or unloaded. The member packages merge into the group packages and are no longer published. The first boot after the change does not move the data of the old ids. The design is ARCHITECTURE §26.3.
 
 - **Open questions:** None. The rename to "Device" changes the package name, the unit id `global-state` and the names of the exports in 1.0: the work is in M19.
 - **Files:** `docs/ARCHITECTURE.md` §13 and §14, `pnpm-workspace.yaml`, and every package if option 2 or 4 is chosen.
