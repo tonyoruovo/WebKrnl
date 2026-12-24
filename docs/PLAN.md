@@ -355,6 +355,10 @@ Items: CC-25, CC-31, CC-26, CC-19.
 
 **Gate:** Each supported combination of the scaffolder builds, boots and passes its generated tests.
 
+**Design (2026-12-24):** ARCHITECTURE §26 records the design, written before the code: the five parts of each adapter, the options and the supported combinations of the scaffolder, the umbrella packages with one subpath per member, and the documentation.
+
+**Progress (2026-12-24):** Before M19, the owner asked to fix CC-37, CC-36 and CC-38, the findings of the boot cost. They are done (CI run 51584337888). CC-25 is done: `@webkrnl/react`, `@webkrnl/svelte` and `@webkrnl/angular`. CC-31 is next.
+
 ### M20 — Research and reference application
 
 _Goal: prove that the platform runs a real application, and study communication without a server._
@@ -422,7 +426,7 @@ The monorepo is named **WebKrnl**, and every package is in the npm scope `@webkr
 
 ### 4.2 Alpha validation
 
-After M12, the packages are installed into real applications built with **React, Vue, Svelte and Astro**. Each app exercises boot, offline and recovery, cross-tab and cross-subdomain broadcasts, and the framework bindings (the Vue adapter, and the plain `View` contract elsewhere). Findings are fixed before the first release.
+After M12, the packages are installed into real applications built with **React, Vue, Svelte, Angular and Astro**. Each app exercises boot, offline and recovery, cross-tab and cross-subdomain broadcasts, and the framework bindings (the Vue, React, Svelte and Angular adapters, and the plain `View` contract in Astro). Findings are fixed before the first release. (Angular and the three new adapters were added by CC-25, 2026-12-24.)
 
 ---
 

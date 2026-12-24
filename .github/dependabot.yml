@@ -30,6 +30,21 @@ updates:
           - 'vue-router'
           - '@vitejs/plugin-vue'
           - 'vue-tsc'
+      react:
+        patterns:
+          - 'react'
+          - 'react-dom'
+          - 'react-router'
+          - '@types/react'
+          - '@types/react-dom'
+      svelte:
+        patterns:
+          - 'svelte'
+          - '@sveltejs/*'
+      angular:
+        patterns:
+          - '@angular/*'
+          - 'rxjs'
 
   - package-ecosystem: 'github-actions'
     directory: '/'

@@ -6,6 +6,14 @@ The same history, with the reasons for each change, is in [`docs/devlog.md`](doc
 
 ## Unreleased (after 0.1.0-rc.2)
 
+### UI adapters (M19, 2026-12-24: CC-25)
+
+- Added: `@webkrnl/react`. `useView` (with `useSyncExternalStore`), `<WebKrnlProvider platform router? start?>`, `usePlatform`, `useUnit`, `useT`, `createReactRouterRouteSource` (a React Router 7 or 8 data router), `WebKrnlContext` and `WebKrnlNotInstalledError`. Peer: React 19.
+- Added: `@webkrnl/svelte`. `viewStore` (a `Readable` of `svelte/store`), `setPlatform`, `getPlatform`, `unitStore`, `translator`, `createSvelteKitRouteSource({ afterNavigate, path })`, `WEBKRNL_KEY` and `WebKrnlNotInstalledError`. Peer: Svelte 5.
+- Added: `@webkrnl/angular`. `viewSignal` (a read-only `Signal`), `provideWebKrnl(platform, { router?, start? })`, `injectPlatform`, `injectUnit`, `injectT`, `createAngularRouterRouteSource`, `WEBKRNL_PLATFORM` and `WebKrnlNotInstalledError`. Peer: Angular 21 or 22, the majors that Angular supported on 2026-12-24.
+- None of the three imports a router: each names the shape of the router that it reads. The repository has 31 packages.
+- Changed (PLAN §4.2): the alpha validation adds Angular, and the adapters.
+
 ### Fixes from the boot cost (2026-12-24: CC-37, CC-36, CC-38)
 
 - Fixed (`@webkrnl/crypto`, CC-37): in WebKit, Storage and Crypto waited 5 s at each boot after the first visit. A WebKit shared worker never ends a read of a stored `CryptoKey`, so the worker did not answer the handshake. In a worker, `KeyStore.open` now writes a test key in a transaction that it aborts, before it reads, and throws the new `KeyStoreUnsupportedError` at once when the write fails. It also closes the database when it fails. In WebKit the catalogue now boots in about 0.9 s (it was 5.8 s).

@@ -27,6 +27,17 @@ body:
         - '@webkrnl/design-system'
         - '@webkrnl/platform'
         - '@webkrnl/vue'
+        - '@webkrnl/react'
+        - '@webkrnl/svelte'
+        - '@webkrnl/angular'
+        - '@webkrnl/server-core'
+        - '@webkrnl/server-node'
+        - '@webkrnl/server-deno'
+        - '@webkrnl/server-bun'
+        - '@webkrnl/server-workers'
+        - '@webkrnl/express'
+        - '@webkrnl/nest'
+        - '@webkrnl/next'
         - '@webkrnl/create'
         - monorepo tooling (scripts, build, CI)
     validations:

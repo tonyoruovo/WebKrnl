@@ -31,28 +31,39 @@ The full design is in [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
 Each subsystem is its own package. Packages depend on each other through peer dependencies, and optional dependencies turn individual features on or off.
 
-| Package                  | Purpose                                                                                          |
-| ------------------------ | ------------------------------------------------------------------------------------------------ |
-| `@webkrnl/core`          | Units, lifecycle, dependency resolution, packets, scopes, worker hosts, the Global wire protocol |
-| `@webkrnl/global-state`  | Environment detection, platform status, tab identity, pending work                               |
-| `@webkrnl/queue`         | Single entry point for packets: admission, priority, retry, dead letters                         |
-| `@webkrnl/notification`  | Broadcast routing, subscriptions, access control                                                 |
-| `@webkrnl/logger`        | Logs and traces, buffered from the first moment of boot                                          |
-| `@webkrnl/crypto`        | Keys, encryption, signing                                                                        |
-| `@webkrnl/storage`       | One schema-validated interface over IndexedDB, OPFS, Cache, Web Storage, and memory              |
-| `@webkrnl/consent`       | Consent grants                                                                                   |
-| `@webkrnl/settings`      | User settings, with optimistic updates                                                           |
-| `@webkrnl/network`       | Requests with retry, deduplication, caching, and interceptors                                    |
-| `@webkrnl/auth`          | Tokens, refresh, permissions, elevation                                                          |
-| `@webkrnl/sync`          | Server sync with intervals, offline replay, and conflict resolution                              |
-| `@webkrnl/realtime`      | WebSocket and SSE connections, and the Global scope transport                                    |
-| `@webkrnl/translation`   | Translation catalogs                                                                             |
-| `@webkrnl/analytics`     | Consent-gated, sampled analytics                                                                 |
-| `@webkrnl/design-system` | Design tokens and the theme: color scheme, contrast, density, motion                             |
-| `@webkrnl/hub`           | The page that connects tabs across subdomains (Window scope)                                     |
-| `@webkrnl/platform`      | Boots a chosen set of subsystems                                                                 |
-| `@webkrnl/vue`           | Vue adapter                                                                                      |
-| `@webkrnl/create`        | Project scaffolder: `npm init @webkrnl`                                                          |
+| Package                   | Purpose                                                                                          |
+| ------------------------- | ------------------------------------------------------------------------------------------------ |
+| `@webkrnl/core`           | Units, lifecycle, dependency resolution, packets, scopes, worker hosts, the Global wire protocol |
+| `@webkrnl/global-state`   | Environment detection, platform status, tab identity, pending work                               |
+| `@webkrnl/queue`          | Single entry point for packets: admission, priority, retry, dead letters                         |
+| `@webkrnl/notification`   | Broadcast routing, subscriptions, access control                                                 |
+| `@webkrnl/logger`         | Logs and traces, buffered from the first moment of boot                                          |
+| `@webkrnl/crypto`         | Keys, encryption, signing                                                                        |
+| `@webkrnl/storage`        | One schema-validated interface over IndexedDB, OPFS, Cache, Web Storage, and memory              |
+| `@webkrnl/consent`        | Consent grants                                                                                   |
+| `@webkrnl/settings`       | User settings, with optimistic updates                                                           |
+| `@webkrnl/network`        | Requests with retry, deduplication, caching, and interceptors                                    |
+| `@webkrnl/auth`           | Tokens, refresh, permissions, elevation                                                          |
+| `@webkrnl/sync`           | Server sync with intervals, offline replay, and conflict resolution                              |
+| `@webkrnl/realtime`       | WebSocket and SSE connections, and the Global scope transport                                    |
+| `@webkrnl/translation`    | Translation catalogs                                                                             |
+| `@webkrnl/analytics`      | Consent-gated, sampled analytics                                                                 |
+| `@webkrnl/design-system`  | Design tokens and the theme: color scheme, contrast, density, motion                             |
+| `@webkrnl/hub`            | The page that connects tabs across subdomains (Window scope)                                     |
+| `@webkrnl/platform`       | Boots a chosen set of subsystems                                                                 |
+| `@webkrnl/vue`            | Vue adapter                                                                                      |
+| `@webkrnl/react`          | React adapter                                                                                    |
+| `@webkrnl/svelte`         | Svelte adapter                                                                                   |
+| `@webkrnl/angular`        | Angular adapter                                                                                  |
+| `@webkrnl/server-core`    | The server handler of the Global wire protocol, for any runtime                                  |
+| `@webkrnl/server-node`    | The handler on Node (with `ws`)                                                                  |
+| `@webkrnl/server-deno`    | The handler on Deno                                                                              |
+| `@webkrnl/server-bun`     | The handler on Bun                                                                               |
+| `@webkrnl/server-workers` | The handler on Cloudflare Workers (a Durable Object)                                             |
+| `@webkrnl/express`        | The handler in an Express app                                                                    |
+| `@webkrnl/nest`           | The handler in a Nest app                                                                        |
+| `@webkrnl/next`           | The HTTP fallback in a Next.js app                                                               |
+| `@webkrnl/create`         | Project scaffolder: `npm init @webkrnl`                                                          |
 
 ## Intended usage
 

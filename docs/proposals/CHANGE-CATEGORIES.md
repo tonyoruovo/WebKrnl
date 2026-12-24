@@ -72,7 +72,7 @@ A status has one of these values. **Open**: nobody answered the open questions y
 | CC-22 | 4     | Load a subsystem after the kernel starts                       | Done      |
 | CC-23 | 4     | `@webkrnl/server-core`: a handler for the wire protocol        | Decided   |
 | CC-24 | 4     | Runtime bindings: Node, Workers, Bun, Deno                     | Decided   |
-| CC-25 | 4     | UI adapters: React, Svelte, Angular                            | Decided   |
+| CC-25 | 4     | UI adapters: React, Svelte, Angular                            | Done      |
 | CC-26 | 4     | The "bible": primitives, conventions and cookbooks             | Open      |
 | CC-27 | 4     | WebTransport                                                   | Pending   |
 | CC-28 | 5     | WebRTC                                                         | Pending   |
@@ -756,6 +756,7 @@ The owner set the first priority: **the code on the remote compiles, with no err
 - **Owner answer (2026-12-23):** Support the Angular majors that Angular itself supports on the day the work starts.
 - **Open questions:** None.
 - **Files:** three new packages.
+- **Result (2026-12-24):** `@webkrnl/react`, `@webkrnl/svelte` and `@webkrnl/angular` exist (ARCHITECTURE §26.1), each with a route source, tests, examples and a README. On 2026-12-24 Angular supported v22 (active) and v21 (LTS until 2027-06), so the peer range is `^21.0.0 || ^22.0.0`. No adapter imports a router: React reads the shape of a data router, Svelte takes `afterNavigate` of SvelteKit, and Angular takes the token of its `Router`. The React tests run in the browsers, because subscriptions need a DOM. The Svelte tests compile a component with `svelte/compiler` and render it on the server, because the context of Svelte exists only while a component initializes. The Angular tests use an environment injector, without the Angular compiler. PLAN §4.2 names Angular now.
 
 ### CC-26: The "bible": primitives, conventions and cookbooks
 
