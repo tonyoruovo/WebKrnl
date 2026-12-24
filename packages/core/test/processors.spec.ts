@@ -149,22 +149,27 @@ describe('createScheduler', () => {
     expect(order).toEqual(['sync', 'microtask', 'task']);
   });
 
-  it('keeps a Node process alive only while tasks wait (port ref and unref)', async () => {
+  it('holds a channel only while tasks wait, so an idle scheduler keeps no process alive (CC-38)', async () => {
     const calls: string[] = [];
     class TrackedChannel extends MessageChannel {
       constructor() {
         super();
-        const port = this.port1 as MessagePort & { ref(): void; unref(): void };
-        const { ref, unref } = port;
-        port.ref = () => void (calls.push('ref'), ref.call(port));
-        port.unref = () => void (calls.push('unref'), unref.call(port));
+        calls.push('open');
+        const close = this.port1.close.bind(this.port1);
+        this.port1.close = () => void (calls.push('close'), close());
       }
     }
     const s = createScheduler({ MessageChannel: TrackedChannel, setTimeout });
-    expect(calls.at(-1)).toBe('unref'); // idle: does not hold the process
-    calls.length = 0;
+    expect(calls).toEqual([]); // idle: nothing is open
     await Promise.all([s.postTask(() => 1), s.postTask(() => 2)]);
-    expect(calls).toEqual(['ref', 'unref']); // held while the two tasks waited, then released
+    expect(calls).toEqual(['open', 'close']); // one channel for the two waiting tasks
+    // A task that queues another task keeps the channel open until the second one runs.
+    calls.length = 0;
+    await s.postTask(() => s.postTask(() => 3));
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    expect(calls).toEqual(['open', 'close']);
+    await expect(s.postTask(() => 'again')).resolves.toBe('again');
+    expect(calls).toEqual(['open', 'close', 'open', 'close']);
   });
 
   it('uses requestIdleCallback for idle work when present, and propagates errors', async () => {

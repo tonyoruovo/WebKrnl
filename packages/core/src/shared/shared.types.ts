@@ -1254,7 +1254,7 @@ export type TPromiseOutcome<TResult, TErrors extends unknown[] = []> = Promise<
  */
 export interface ITimerOptions {
   /**
-   * @summary When `true`, the timer does not keep a Node process alive.
+   * @summary When `true`, the timer does not keep a Node, Bun or Deno process alive.
    * @description Browsers have no such concept and ignore it. The default is `false`.
    */
   readonly unref?: boolean;

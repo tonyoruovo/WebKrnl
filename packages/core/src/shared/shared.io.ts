@@ -15,7 +15,7 @@ import type { ITimerOptions } from './shared.types';
  * @summary Calls a function once after a delay.
  * @description
  * Returns a cleanup function that cancels the call (C-09). With
- * `{ unref: true }`, the timer does not keep a Node process alive. Browsers
+ * `{ unref: true }`, the timer does not keep a Node, Bun or Deno process alive. Browsers
  * ignore that option.
  * @example
  * Example 1: A time-out that the caller can cancel
@@ -31,7 +31,7 @@ import type { ITimerOptions } from './shared.types';
  * ```
  * @param {number} ms The delay, in milliseconds.
  * @param {() => void} run The function.
- * @param {ITimerOptions} [options] `unref`: the timer does not keep a Node process alive.
+ * @param {ITimerOptions} [options] `unref`: the timer does not keep a Node, Bun or Deno process alive.
  * @returns {() => void} Cancels the call.
  * @public
  */
@@ -45,7 +45,7 @@ export function after(ms: number, run: () => void, options: ITimerOptions = {}):
  * @summary Calls a function at a fixed interval.
  * @description
  * Returns a cleanup function that stops the interval (C-09). With
- * `{ unref: true }`, the interval does not keep a Node process alive.
+ * `{ unref: true }`, the interval does not keep a Node, Bun or Deno process alive.
  * Browsers ignore that option.
  * @example
  * Example 1: A poll that stops with the unit
@@ -59,7 +59,7 @@ export function after(ms: number, run: () => void, options: ITimerOptions = {}):
  * ```
  * @param {number} ms The interval, in milliseconds.
  * @param {() => void} tick The function.
- * @param {ITimerOptions} [options] `unref`: the interval does not keep a Node process alive.
+ * @param {ITimerOptions} [options] `unref`: the interval does not keep a Node, Bun or Deno process alive.
  * @returns {() => void} Stops the interval.
  * @public
  */
@@ -109,12 +109,18 @@ export function sleep(ms: number, signal?: AbortSignal): Promise<void> {
 }
 
 /**
- * @summary Lets a Node process exit while the timer waits. Browsers have no `unref`.
+ * @summary Lets a Node, Bun or Deno process exit while the timer waits. Browsers have no `unref`.
+ * @description Node and Bun return a timer object with `unref`. Deno returns
+ * a number, and has `Deno.unrefTimer(id)`.
  * @param {unknown} timer The value that `setTimeout` or `setInterval` returned.
  * @returns {void}
  */
 function unrefTimer(timer: unknown): void {
-  (timer as { unref?: () => void }).unref?.();
+  if (typeof timer === 'number') {
+    (globalThis as { Deno?: { unrefTimer?: (id: number) => void } }).Deno?.unrefTimer?.(timer);
+    return;
+  }
+  (timer as { unref?: () => void } | null)?.unref?.();
 }
 
 /**

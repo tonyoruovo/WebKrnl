@@ -297,21 +297,26 @@ export function createScheduler(
     enqueue = (callback, priority) => void native.postTask!(callback, { priority });
   } else if (typeof env.MessageChannel === 'function') {
     kind = 'message-channel';
-    const channel = new env.MessageChannel();
+    const Channel = env.MessageChannel;
     const queue: (() => void)[] = [];
-    // Node keeps the process alive while a port is referenced. Reference the
-    // port only while tasks wait, so queued tasks run and an idle scheduler
-    // does not keep the process alive. Browsers have no ref() or unref().
-    // Setting onmessage refs a Node port, so unref after it.
-    const port = channel.port1 as { ref?: () => void; unref?: () => void };
-    channel.port1.onmessage = () => {
-      queue.shift()?.();
-      if (queue.length === 0) port.unref?.();
-    };
-    port.unref?.();
+    // A port that listens keeps Node and Deno alive, and Deno has no unref() for
+    // a port (CC-38). So a channel exists only while tasks wait: the first task
+    // opens it, and the last one closes it. Each message runs one task, so the
+    // queue is empty only when every message has arrived.
+    let channel: MessageChannel | null = null;
     enqueue = (callback) => {
-      if (queue.length === 0) port.ref?.();
       queue.push(callback);
+      if (!channel) {
+        const opened = new Channel();
+        opened.port1.onmessage = () => {
+          queue.shift()?.();
+          if (queue.length > 0 || channel !== opened) return;
+          channel = null;
+          opened.port1.close();
+          opened.port2.close();
+        };
+        channel = opened;
+      }
       channel.port2.postMessage(null);
     };
   } else {
