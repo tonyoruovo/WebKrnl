@@ -671,6 +671,8 @@ packages/
   server-core/          server handler of the wire protocol, runtime neutral (§25.1, M18)
   server-node/  server-deno/  server-bun/  server-workers/
                         runtime bindings of server-core (§25.2, M18)
+  express/  nest/  next/
+                        framework wrappers of the bindings (§25.3, M18)
 ```
 
 - Scope name: `@webkrnl/*` (the project is **WebKrnl**, decided 2026-10-06). The version stays `0.0.2` until all milestones and the alpha validation are done (docs/PLAN.md §4.1).
@@ -1328,11 +1330,18 @@ Each binding connects the sockets and the HTTP requests of one runtime to a core
 
 ### 25.3 The framework wrappers (CC-30)
 
-Each wrapper uses the binding of its runtime and adds only what the framework needs. The design of each wrapper is written when its work starts, after the bindings pass the gate:
+Each wrapper uses the binding of its runtime and adds only what the framework needs. No wrapper depends on its framework: each one names the few framework types that it uses (structural types), as the Deno and Bun bindings do. So a wrapper works with each major version of its framework that keeps these shapes, and the repository does not install the frameworks.
 
-- `@webkrnl/express`: middleware for the HTTP fallback (`createNodeHttpHandler`) and the attach of the socket to the server of `app.listen`.
-- `@webkrnl/nest`: a module that gives the core as a provider, and attaches the socket to the HTTP adapter of Nest.
-- `@webkrnl/next`: route handlers for the HTTP fallback (App Router). A Next route handler cannot accept a WebSocket, so the socket needs a custom server with `@webkrnl/server-node`, or the HTTP fallback alone.
+| Package            | API                                                                   | Use                                                                                                                                                    |
+| ------------------ | --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `@webkrnl/express` | `createExpressWebKrnl(core)` returns `{ middleware, attach(server) }` | `app.use(webkrnl.middleware)`, then `webkrnl.attach(app.listen(port))`. The middleware calls `next()` for a path that is not of WebKrnl.               |
+| `@webkrnl/nest`    | `attachToNest(app, core)`, `webkrnlProvider(core)`, `WEBKRNL_CORE`    | `attachToNest(app, core)` after `NestFactory.create` and before `app.listen`. The provider gives the core to the injector by the token `WEBKRNL_CORE`. |
+| `@webkrnl/next`    | `createNextHandlers(core)` returns `{ GET, POST }`                    | `export const { GET, POST } = createNextHandlers(core)` in `app/global/[...webkrnl]/route.ts` (App Router).                                            |
+
+- **Express.** The middleware is `createNodeHttpHandler` of `server-node`: it uses a body that `express.json()` parsed already. `attach` is `attachWebKrnl`.
+- **Nest without decorators.** Nest needs decorators and `reflect-metadata` for its own classes, but the wrapper has no class: `attachToNest` calls `app.use(middleware)` and attaches the socket to `app.getHttpServer()`. This works with the Express adapter and with the Fastify adapter of Nest (which runs `app.use` middleware). The application injects the core with `@Inject(WEBKRNL_CORE)`.
+- **Next.** A route handler of Next gets a web `Request` and returns a `Response`, so `GET` and `POST` call `core.handleHttp`. A route handler cannot accept a WebSocket: the socket needs a custom server with `server-node` (`createNodeServer(core, { fallback: nextHandler })`), or the application uses the HTTP fallback alone. On a serverless host each instance has its own core, so the application gives a bus (Redis or similar) and keeps the HTTP fallback on one instance (§25.1).
+- **The gate of the wrappers.** Unit tests run without the frameworks, with the shapes that the frameworks use. A CI job installs Express and Nest beside the repository (as for Miniflare) and runs the conformance runner against a real app of each. Next has no socket: its handlers serve the HTTP endpoints of the runner, with the sockets on a core in the same process.
 
 ### 25.4 Boot cost (CC-20)
 

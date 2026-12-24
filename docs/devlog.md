@@ -28,7 +28,11 @@ An entry has a date, a title, and short paragraphs. State facts that you checked
 
 **The runs on the real runtimes (CI).** Bun passed at the first run. Deno failed twice. First, no frame reached the core: the binding started the connection in the `open` event of the socket, and the error inside that event was silent. Second, with the connection started at once, the error showed: Deno closes the request when it upgrades it, so reading its headers throws "Request closed". The binding now copies the URL and the headers before the upgrade. Workers failed once in the harness, not in the binding: Miniflare names a module by its path from the working folder, and `workerd` refuses a name with "..". With `modulesRoot`, the gate passes on `workerd`: seven rules, isolation between users, and the fallback.
 
-**Open.** The wrappers (CC-30) and the boot cost (CC-20) are next.
+**The wrappers (2026-12-24).** `@webkrnl/express`, `@webkrnl/nest` and `@webkrnl/next` name the few shapes of their frameworks that they use, so they have no dependency on the frameworks, and the repository does not install them. Nest needs decorators for its own classes, but the wrapper has no class: it calls `app.use` and attaches the socket to `app.getHttpServer()`. The gate test with Nest calls the decorators of Nest as functions, so the repository needs no setting for legacy decorators. CI installs Express and Nest beside the repository, as it does for Miniflare. The declarations of the two Node wrappers need `/// <reference types="node" />`, as `create` has: they had no Node types in their own folder.
+
+**The owner's review (2026-12-24).** The owner asked why `receive` checks the closed state only after the authentication. The check before is in `enqueue`, which runs a task only while the socket is open, and `receive` checks at its start. The check after each `await` is needed because the socket can close while the task waits. The review found one real gap: the frames that waited for the identity ran on after the socket closed. They now stop. The owner also asked for one `isNil`: Storage had a copy, and now imports it from `@webkrnl/core`.
+
+**Open.** The boot cost (CC-20) is next.
 
 ---
 

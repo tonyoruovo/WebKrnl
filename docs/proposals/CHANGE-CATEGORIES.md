@@ -14,7 +14,7 @@ This file lists every item of the feedback. Each item has an identifier (`CC-nn`
 
 | Term      | Meaning                                                                                                                     |
 | --------- | --------------------------------------------------------------------------------------------------------------------------- |
-| WebKrnl   | The project. A pnpm monorepo of 25 packages in the npm scope `@webkrnl/*` (20 until M18). Written in TypeScript.            |
+| WebKrnl   | The project. A pnpm monorepo of 28 packages in the npm scope `@webkrnl/*` (20 until M18). Written in TypeScript.            |
 | Kernel    | `Kernel` in `@webkrnl/core`. It starts and stops units, and it enforces the dependencies between them.                      |
 | Unit      | The base building block of the kernel. A unit has a state, a lifecycle and a control interface.                             |
 | Subsystem | A unit that an application can use, for example Storage, Sync or Global State. Each subsystem is a package.                 |
