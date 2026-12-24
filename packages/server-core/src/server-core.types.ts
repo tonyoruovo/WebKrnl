@@ -4,7 +4,57 @@
  * @author MathAid
  */
 
-import type { SERVER_FRAME_TYPES } from './server-core.const';
+import type { RESERVED_PREFIX, SERVER_FRAME_TYPES } from './server-core.const';
+
+/**
+ * @summary The reserved topics of the protocol.
+ * @description They start with `platform:`. The protocol defines `platform:global`
+ * and `platform:window:<id>` with a non-empty id. The others are refused.
+ * @example
+ * Example 1: A reserved topic
+ * ```ts
+ * const topic: TReservedTopic = 'platform:global';
+ * ```
+ * @example
+ * Example 2: An application topic
+ * ```ts
+ * const topic: string = 'chat:room-1';
+ * ```
+ * @public
+ */
+export type TReservedTopic<S extends string = string> = `${typeof RESERVED_PREFIX}${S}`;
+/**
+ * @summary The reserved topics that the protocol defines.
+ * @description `platform:global` and `platform:window:<id>` with a non-empty id.
+ * @example
+ * Example 1: A Global broadcast
+ * ```ts
+ * const topic: TGlobalTopic = 'platform:global';
+ * ```
+ * @example
+ * Example 2: A Window relay
+ * ```ts
+ * const topic: TWindowTopic = 'platform:window:w-1';
+ * ```
+ * @public
+ */
+export type TGlobalTopic = TReservedTopic<'global'>;
+/**
+ * @summary The reserved topics of the Window relay.
+ * @description They start with `platform:window:` and have a non-empty id.
+ * @example
+ * Example 1: A Window relay
+ * ```ts
+ * const topic: TWindowTopic = 'platform:window:w-1';
+ * ```
+ * @example
+ * Example 2: An unknown reserved topic
+ * ```ts
+ * const topic: string = 'platform:other';
+ * ```
+ * @public
+ */
+export type TWindowTopic = TReservedTopic<`window:${string}`>;
 
 /**
  * @summary The user that a connection or an HTTP request belongs to.

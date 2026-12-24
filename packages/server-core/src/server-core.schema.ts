@@ -7,7 +7,7 @@
 import { decodeWire } from '@webkrnl/core';
 
 import { GLOBAL_TOPIC, RESERVED_PREFIX, WINDOW_TOPIC_PREFIX } from './server-core.const';
-import type { IServerCoreOptions } from './server-core.types';
+import type { IServerCoreOptions, TGlobalTopic, TReservedTopic, TWindowTopic } from './server-core.types';
 
 /**
  * @summary Tells whether a topic is reserved by the protocol (`platform:...`).
@@ -25,7 +25,7 @@ import type { IServerCoreOptions } from './server-core.types';
  * @returns {boolean} `true` when the topic starts with `platform:`.
  * @public
  */
-export function isReservedTopic(topic: string): boolean {
+export function isReservedTopic(topic: string): topic is TReservedTopic {
   return topic.startsWith(RESERVED_PREFIX);
 }
 
@@ -46,7 +46,7 @@ export function isReservedTopic(topic: string): boolean {
  * @returns {boolean} `true` for a topic of the protocol.
  * @public
  */
-export function isKnownReservedTopic(topic: string): boolean {
+export function isKnownReservedTopic(topic: string): topic is (TGlobalTopic | TWindowTopic) {
   return (
     topic === GLOBAL_TOPIC ||
     (topic.startsWith(WINDOW_TOPIC_PREFIX) && topic.length > WINDOW_TOPIC_PREFIX.length)
