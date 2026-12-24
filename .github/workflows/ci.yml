@@ -5,6 +5,14 @@ on:
     branches: [master]
   pull_request:
   workflow_dispatch:
+    inputs:
+      boot_cost:
+        description: Also measure the boot cost (CC-20); only these jobs run then
+        type: boolean
+        default: false
+      boot_cost_runs:
+        description: Runs of each case of the boot cost (the gate metric is the 95th percentile of 30)
+        default: '30'
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -15,6 +23,7 @@ permissions:
 
 jobs:
   check:
+    if: ${{ !inputs.boot_cost }}
     name: Type-check, lint, format, TSDoc, unit tests
     runs-on: ubuntu-latest
     steps:
@@ -35,6 +44,7 @@ jobs:
       - run: pnpm test:node
 
   browser:
+    if: ${{ !inputs.boot_cost }}
     name: Browser tests and examples
     runs-on: ubuntu-latest
     steps:
@@ -54,6 +64,7 @@ jobs:
       - run: pnpm check:reachability
 
   templates:
+    if: ${{ !inputs.boot_cost }}
     name: Scaffolder templates
     runs-on: ubuntu-latest
     steps:
@@ -70,6 +81,7 @@ jobs:
       - run: pnpm check:templates
 
   release:
+    if: ${{ !inputs.boot_cost }}
     name: Build and release checks
     runs-on: ubuntu-latest
     steps:
@@ -90,6 +102,7 @@ jobs:
         run: node scripts/jsr.ts check
 
   deno:
+    if: ${{ !inputs.boot_cost }}
     name: Deno smoke tests
     runs-on: ubuntu-latest
     steps:
@@ -111,6 +124,7 @@ jobs:
           --unstable-bare-node-builtins tests/deno/smoke.deno.ts tests/deno/server.deno.ts
 
   bun:
+    if: ${{ !inputs.boot_cost }}
     name: Bun smoke tests
     runs-on: ubuntu-latest
     steps:
@@ -130,6 +144,7 @@ jobs:
       - run: bun run tests/bun/server.bun.ts
 
   frameworks:
+    if: ${{ !inputs.boot_cost }}
     name: Framework wrappers (Express, Nest)
     runs-on: ubuntu-latest
     steps:
@@ -153,6 +168,7 @@ jobs:
           FRAMEWORKS_DIR: ${{ runner.temp }}/frameworks
 
   workerd:
+    if: ${{ !inputs.boot_cost }}
     name: Workers gate (workerd)
     runs-on: ubuntu-latest
     steps:
@@ -171,3 +187,75 @@ jobs:
       - run: node scripts/workerd-gate.ts
         env:
           MINIFLARE_DIR: ${{ runner.temp }}/miniflare
+
+  # CC-20 (ARCHITECTURE §25.4): the boot cost on CI machines, on demand only
+  # (gh workflow run ci.yml --ref staging -f boot_cost=true).
+  boot-cost-node-and-browsers:
+    if: ${{ inputs.boot_cost }}
+    env:
+      BOOT_COST: '1'
+      BOOT_COST_RUNS: ${{ inputs.boot_cost_runs }}
+    name: Boot cost (Node and browsers)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 11
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps chromium firefox webkit
+      - run: pnpm exec vitest run --project node tests/boot --silent=false | tee node.log
+      - run: pnpm exec vitest run --project browser tests/boot --silent=false | tee browsers.log
+      - run: node scripts/boot-cost-report.ts node.log browsers.log >> "$GITHUB_STEP_SUMMARY"
+
+  boot-cost-deno:
+    if: ${{ inputs.boot_cost }}
+    env:
+      BOOT_COST: '1'
+      BOOT_COST_RUNS: ${{ inputs.boot_cost_runs }}
+    name: Boot cost (Deno)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 11
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - run: >-
+          deno run --allow-all --unstable-sloppy-imports --unstable-byonm
+          --unstable-bare-node-builtins tests/deno/boot.deno.ts | tee deno.log
+      - run: node scripts/boot-cost-report.ts deno.log >> "$GITHUB_STEP_SUMMARY"
+
+  boot-cost-bun:
+    if: ${{ inputs.boot_cost }}
+    env:
+      BOOT_COST: '1'
+      BOOT_COST_RUNS: ${{ inputs.boot_cost_runs }}
+    name: Boot cost (Bun)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 11
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+      - run: bun run tests/bun/boot.bun.ts | tee bun.log
+      - run: node scripts/boot-cost-report.ts bun.log >> "$GITHUB_STEP_SUMMARY"
