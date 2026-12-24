@@ -44,7 +44,7 @@ describe('Crypto in the browser', () => {
     await start({ database, hosts: ['virtual'] });
     // A new shared worker then opens the same key database, as after a reload.
     // In WebKit its read of a stored CryptoKey never ends, so without the check
-    // of KeyStore.open the host waits for the handshake timeout (5000 ms).
+    // of KeyStore.open the host waits for the handshake timeout.
     const started = performance.now();
     const worker = await start({ database });
     const webkit =
@@ -53,7 +53,9 @@ describe('Crypto in the browser', () => {
       host: webkit ? 'dedicated' : 'shared',
       persistent: true,
     });
-    expect(performance.now() - started).toBeLessThan(2_500);
+    // createTestPlatform sets a handshake timeout of 30 s, so a worker that never answers takes
+    // 30 s. The limit leaves room for a loaded CI machine (WebKit took 3 s there once).
+    expect(performance.now() - started).toBeLessThan(10_000);
   });
 
   it('falls back to a dedicated worker, then signs and verifies there', async () => {
