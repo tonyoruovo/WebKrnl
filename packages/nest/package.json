@@ -1,0 +1,48 @@
+{
+  "name": "@webkrnl/nest",
+  "version": "0.1.0-rc.2",
+  "description": "The Nest wrapper of @webkrnl/server-core: the HTTP fallback and the socket on a Nest application, and a provider of the core.",
+  "type": "module",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "files": [
+    "dist"
+  ],
+  "sideEffects": false,
+  "peerDependencies": {
+    "@webkrnl/server-core": "workspace:*",
+    "@webkrnl/server-node": "workspace:*"
+  },
+  "devDependencies": {
+    "@webkrnl/core": "workspace:*",
+    "@webkrnl/server-core": "workspace:*",
+    "@webkrnl/server-node": "workspace:*",
+    "@webkrnl/realtime": "workspace:*"
+  },
+  "license": "ISC",
+  "publishConfig": {
+    "main": "./dist/index.js",
+    "types": "./dist/index.d.ts",
+    "exports": {
+      ".": {
+        "types": "./dist/index.d.ts",
+        "import": "./dist/index.js"
+      }
+    },
+    "access": "public",
+    "registry": "https://npm.pkg.github.com"
+  },
+  "author": "MathAid",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/tonyoruovo/WebKrnl.git",
+    "directory": "packages/nest"
+  },
+  "homepage": "https://github.com/tonyoruovo/WebKrnl/tree/master/packages/nest#readme",
+  "bugs": {
+    "url": "https://github.com/tonyoruovo/WebKrnl/issues"
+  }
+}

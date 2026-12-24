@@ -415,6 +415,21 @@ importers:
         specifier: workspace:*
         version: link:../translation
 
+  packages/express:
+    devDependencies:
+      '@webkrnl/core':
+        specifier: workspace:*
+        version: link:../core
+      '@webkrnl/realtime':
+        specifier: workspace:*
+        version: link:../realtime
+      '@webkrnl/server-core':
+        specifier: workspace:*
+        version: link:../server-core
+      '@webkrnl/server-node':
+        specifier: workspace:*
+        version: link:../server-node
+
   packages/global-state:
     devDependencies:
       '@webkrnl/core':
@@ -445,6 +460,21 @@ importers:
         specifier: workspace:*
         version: link:../queue
 
+  packages/nest:
+    devDependencies:
+      '@webkrnl/core':
+        specifier: workspace:*
+        version: link:../core
+      '@webkrnl/realtime':
+        specifier: workspace:*
+        version: link:../realtime
+      '@webkrnl/server-core':
+        specifier: workspace:*
+        version: link:../server-core
+      '@webkrnl/server-node':
+        specifier: workspace:*
+        version: link:../server-node
+
   packages/network:
     devDependencies:
       '@webkrnl/core':
@@ -456,6 +486,18 @@ importers:
       '@webkrnl/storage':
         specifier: workspace:*
         version: link:../storage
+
+  packages/next:
+    devDependencies:
+      '@webkrnl/core':
+        specifier: workspace:*
+        version: link:../core
+      '@webkrnl/realtime':
+        specifier: workspace:*
+        version: link:../realtime
+      '@webkrnl/server-core':
+        specifier: workspace:*
+        version: link:../server-core
 
   packages/notification:
     devDependencies:
