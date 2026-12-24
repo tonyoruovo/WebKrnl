@@ -763,7 +763,7 @@ The owner set the first priority: **the code on the remote compiles, with no err
 ### CC-26: The "bible": primitives, conventions and cookbooks
 
 - **Source:** Request. The owner compares it to the JVM and JRE documentation.
-- **Status:** Open.
+- **Status:** The Markdown is written (2026-12-24): `docs/bible/`. The site waits for the generator of the owner (see the owner answer of 2026-12-24).
 - **Summary:** A reference for every primitive of the platform, every convention and a set of recipes.
 - **Context:** Today the knowledge is in ARCHITECTURE (the design), the READMEs (the use), the TSDoc blocks (the API) and the EXAMPLES files (the recipes). There is no single entry that links them and that names every term in one place.
 - **Required result:** A new `docs/bible/` (name to decide) with three parts. Primitives: unit, view, packet, scope and processor. Conventions: the content of the skill, for a reader who is not an LLM. Cookbooks: tasks such as "run a processor in a worker" and "add a subsystem". Each recipe has runnable code that `check:examples` runs.

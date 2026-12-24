@@ -130,7 +130,7 @@ packages/        one folder per package
 
 Precedence when documents disagree: [`old-docs/proposals/README.md`](old-docs/proposals/README.md) > [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) > the per-subsystem proposals in `old-docs/proposals/`.
 
-New here? Start with [`docs/getting-started.md`](docs/getting-started.md). To change the code, read [`docs/contributing.md`](docs/contributing.md).
+New here? Start with [`docs/getting-started.md`](docs/getting-started.md), then the reference in [`docs/bible/`](docs/bible/README.md): the primitives, the rules of the code, and cookbooks. To change the code, read [`docs/contributing.md`](docs/contributing.md).
 
 ## Development
 

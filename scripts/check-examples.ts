@@ -8,7 +8,7 @@
  * and deterministic.
  *
  * ```text
- *   packages/<name>/src/**\/EXAMPLES.md
+ *   packages/<name>/src/**\/EXAMPLES.md, and docs/bible/cookbooks/*.md (not README.md)
  *     --> parse: headings, markers, code blocks, output blocks   (format errors)
  *     --> write each example to .examples/<id>/
  *     --> tsc on all examples, with @webkrnl/* mapped to the sources
@@ -58,7 +58,7 @@ interface Example {
 const problems: string[] = [];
 const problem = (where: string, message: string) => problems.push(`${where}: ${message}`);
 
-/** @summary Every `EXAMPLES.md` under the `src` directory of a package. */
+/** @summary Every `EXAMPLES.md` under the `src` directory of a package, and every cookbook of the bible. */
 function exampleFiles(): string[] {
   const found: string[] = [];
   const walk = (directory: string) => {
@@ -75,6 +75,13 @@ function exampleFiles(): string[] {
       if (!only && !statSync(join(src, 'EXAMPLES.md'), { throwIfNoEntry: false })) {
         problem(relative(root, src), 'no EXAMPLES.md');
       }
+    }
+  }
+  // The cookbooks of the bible (CC-26) have the same format. Their README is an index.
+  const cookbooks = join(root, 'docs', 'bible', 'cookbooks');
+  if (statSync(cookbooks, { throwIfNoEntry: false })?.isDirectory()) {
+    for (const name of readdirSync(cookbooks)) {
+      if (name.endsWith('.md') && name !== 'README.md') found.push(join(cookbooks, name));
     }
   }
   return found;
