@@ -1419,8 +1419,9 @@ Each adapter maps the `IView` contract (§6.1) to the reactive primitive of its 
 - **Open questions (PLAN §6, Q13).** The draft depends on four answers:
   1. Do the other four groups become units too, or only State?
   2. Do Settings, Storage and Sync become features of `state` (`state/settings`, `state/storage`, `state/sync`), or do they stay subsystems that `@webkrnl/state` re-exports?
-  3. Another subsystem cannot address a feature (§3.1), and most subsystems read Global State and Settings. Either the unit `state` shows the views and commands of its features in its own control (`state.views.device`), or the rule of §3.1 changes for the features of a group.
+  3. Do the member packages stay (`@webkrnl/global-state` exports the definition of the feature, and `@webkrnl/state` puts the features together), or does their code move into `@webkrnl/state`?
   4. The ids change (`global-state` becomes `state/device`). The kernel keeps persisted state by id. Does the first boot after the change move the data of the old ids, or start without it?
+- **Checked (2026-12-24): the access of other subsystems.** Network, Sync, Realtime, Analytics and the Queue read Global State through dependencies (`ctx.dependency`, `ctx.watch`), and a dependency can already name a feature (`{ target: 'state/device' }`). No subsystem sends packets to Global State. So the rule of §3.1 (another subsystem cannot address a feature with a packet) does not block the change: these subsystems change the id of their dependency.
 
 ### 26.4 The documentation (CC-26)
 
