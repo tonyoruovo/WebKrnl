@@ -65,14 +65,29 @@ export function isIndexableRecord(value: unknown): value is Record<PropertyKey, 
   );
 }
 /**
- * Checks is the input value is `null` or `undefined`. Note that this function will return
- * `false` for other falsy values like `0`, `false`, or `''`.
- * @param {any} value The input value to be checked.
- * @returns {value is undefined | null} `true` if the value is `null` or `undefined`,
- * `false` otherwise.
+ * @summary Tells if a value is `null` or `undefined`.
+ * @description Other falsy values (`0`, `false`, `''`, `NaN`) are not nil.
+ * This is the one `isNil` of the project: other packages import it from
+ * `@webkrnl/core`.
+ *
+ * @example
+ * Example 1: A missing segment
+ * ```ts
+ * isNil(segments.domain); // true when the domain is not set
+ * ```
+ *
+ * @example
+ * Example 2: A zero is not nil
+ * ```ts
+ * isNil(0); // false
+ * ```
+ *
+ * @param {unknown} value Any value.
+ * @returns {value is null | undefined} `true` for `null` and `undefined`.
+ *
+ * @public
  */
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-export function isNil(value: any): value is undefined | null {
+export function isNil(value: unknown): value is null | undefined {
   return value === undefined || value === null;
 }
 /**

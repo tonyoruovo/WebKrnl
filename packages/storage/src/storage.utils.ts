@@ -3,8 +3,8 @@
  * @summary Small helpers that the backends and the key functions share.
  * @description
  * `sizeOf` estimates the memory size of a value for quota and eviction
- * decisions. `isNil` and `anyNil` check for `null` and `undefined`. They came
- * from the old `src/libs` and live here so the package has no app-level import.
+ * decisions. `anyNil` checks for `null` and `undefined` with `isNil` of
+ * `@webkrnl/core`. It came from the old `src/libs`.
  *
  * @example
  * Sizing an envelope before eviction
@@ -15,8 +15,9 @@
  * @author MathAid
  */
 
+import { isNil } from '@webkrnl/core';
+
 import {
-  isNil,
   assertCanonicalKeySegments,
   assertCorruptEntry,
   assertListResult,

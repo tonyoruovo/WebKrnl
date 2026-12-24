@@ -74,7 +74,6 @@ export {
   UnknownTransactionError,
 } from './storage.error';
 export {
-  isNil,
   isKeyCheck,
   isUnderlyingPlatform,
   isBackendKind,

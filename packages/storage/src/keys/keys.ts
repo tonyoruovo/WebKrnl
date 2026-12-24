@@ -4,9 +4,11 @@
  * @author MathAid
  */
 
+import { isNil } from '@webkrnl/core';
+
 import { SEP } from '../storage.const';
 import { CanonicalKeyError } from '../storage.error';
-import { isNil, isUnderlyingPlatform } from '../storage.schema';
+import { isUnderlyingPlatform } from '../storage.schema';
 import type { TUnderlyingPlatform, ICanonicalKeySegments, TCanonicalKey } from '../storage.types';
 import { anyNil } from '../storage.utils';
 

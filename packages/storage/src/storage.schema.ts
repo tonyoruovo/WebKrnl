@@ -35,30 +35,6 @@ import type {
 } from './storage.types';
 
 /**
- * @summary Tells if a value is `null` or `undefined`.
- *
- * @example
- * Example 1: A missing segment
- * ```ts
- * isNil(segments.domain); // true when the domain is not set
- * ```
- *
- * @example
- * Example 2: A zero is not nil
- * ```ts
- * isNil(0); // false
- * ```
- *
- * @param {unknown} value Any value.
- * @returns {boolean} `true` for `null` and `undefined`.
- *
- * @public
- */
-export function isNil(value: unknown): value is null | undefined {
-  return value === null || value === undefined;
-}
-
-/**
  * @summary Tells whether a value is a key check ({@linkcode TKeyCheck}).
  * @description Use it to check a value that comes from outside the program,
  * for example from a configuration file or a message.
