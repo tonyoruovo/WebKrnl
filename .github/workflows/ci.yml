@@ -129,6 +129,29 @@ jobs:
       # The M18 gate on Bun: the conformance runner against @webkrnl/server-bun (ARCHITECTURE §25.5).
       - run: bun run tests/bun/server.bun.ts
 
+  frameworks:
+    name: Framework wrappers (Express, Nest)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 11
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # The frameworks are not dependencies of the repository: install them beside it.
+      - run: >-
+          npm install --no-audit --no-fund --prefix "$RUNNER_TEMP/frameworks"
+          express @nestjs/core @nestjs/common @nestjs/platform-express @nestjs/platform-fastify
+          reflect-metadata rxjs
+      # The M18 gate of the wrappers (ARCHITECTURE §25.3): the conformance runner against real apps.
+      - run: pnpm exec vitest run --project node packages/express packages/nest
+        env:
+          FRAMEWORKS_DIR: ${{ runner.temp }}/frameworks
+
   workerd:
     name: Workers gate (workerd)
     runs-on: ubuntu-latest
