@@ -38,3 +38,6 @@ bin/
 # The documentation site (pnpm docs)
 docs-site/
 .api-extractor-temp/
+
+# Dev created UI templates
+ui/
