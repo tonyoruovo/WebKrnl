@@ -12,7 +12,7 @@ import {
   type IScheduler,
   type ISubsystemDefinition,
 } from '@webkrnl/core';
-import { LOGGER_ID, createLogger, type ILoggerControl } from '@webkrnl/logger';
+import { LOGGER_ID, createLogger, type ILoggerControl } from '@webkrnl/diagnostics';
 import { QUEUE_ID, createQueue, type IQueueControl } from '@webkrnl/transport';
 import { afterEach, describe, expect, it } from 'vitest';
 

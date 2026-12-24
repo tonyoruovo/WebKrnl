@@ -24,7 +24,7 @@ import { test } from 'node:test';
 
 import { Kernel, decodeWire, defineSubsystem, encodeWire, isLogLevel } from '@webkrnl/core';
 import { createTestClock, createTestPlatform } from '@webkrnl/core/testing';
-import { sanitize } from '@webkrnl/logger';
+import { sanitize } from '@webkrnl/diagnostics';
 import {
   createDevice,
   createReachabilityProbe,

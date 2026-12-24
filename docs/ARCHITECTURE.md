@@ -1461,7 +1461,7 @@ A member is a feature that is also a subsystem. Today the kernel treats a unit w
 - Two members can export the same name. A script checks that the root of each group package has no such name, and CI runs it.
 - `@webkrnl/platform` builds the five groups. Its options name the members: `device` (it was `globalState`), `settings`, `storage`, `sync`, `auth` and the others. `IPlatformControls` keys the members by full id (`'state/device'`), and so do the adapters (`useUnit('state/device')`).
 - The work goes one group at a time, State first. After each group, everything builds and the checks pass, and the next group follows.
-- **Progress (2026-12-24).** The kernel part and the State, Security, Branding and Transport groups are done: `packages/state` holds `device/`, `settings/`, `storage/` and `sync/`, `packages/security` holds `auth/`, `crypto/` and `consent/`, `packages/branding` holds `design-system/` and `translation/`, and `packages/transport` holds `hub/`, `notification/`, `queue/`, `realtime/` and `network/`, moved with their history. The fourteen old packages are gone.
+- **Progress (2026-12-24).** The kernel part and the five groups are done: `packages/state` holds `device/`, `settings/`, `storage/` and `sync/`, `packages/security` holds `auth/`, `crypto/` and `consent/`, `packages/branding` holds `design-system/` and `translation/`, `packages/transport` holds `hub/`, `notification/`, `queue/`, `realtime/` and `network/`, and `packages/diagnostics` holds `logger/` and `analytics/`, moved with their history. The sixteen old packages are gone, and the repository has 20 packages. The model of §26.3 stays open until pre-alpha (Q14).
 
 #### 26.3.4 The gate
 

@@ -7,19 +7,17 @@
 import 'fake-indexeddb/auto';
 
 import {
-  ANALYTICS_ID,
-  createAnalytics,
-  type IAnalyticsBatch,
-  type IAnalyticsControl,
-} from '@webkrnl/analytics';
-import {
   APPEARANCE_SETTINGS,
   type IDesignSystemControl,
   createBranding,
   type ITranslationControl,
 } from '@webkrnl/branding';
 import { defineGroup, Kernel, type ISubsystemDefinition } from '@webkrnl/core';
-import { createLogger } from '@webkrnl/logger';
+import {
+  createDiagnostics,
+  type IAnalyticsBatch,
+  type IAnalyticsControl,
+} from '@webkrnl/diagnostics';
 import {
   createSecurity,
   type IAuthControl,
@@ -115,7 +113,10 @@ describe('M9 gate: the whole catalogue', () => {
         }),
         queue.subsystem,
         notification.subsystem,
-        createLogger({ sessionId: 's1' }),
+        createDiagnostics({
+          logger: { sessionId: 's1' },
+          analytics: { send: async (batch) => void batches.push(batch), random: () => 0 },
+        }),
         createWindowTransport({ channel: `m9-${stamp}`, origin: 'https://app.test' }),
         createSecurity({
           crypto: { hosts: ['virtual'], database: `m9-keys-${stamp}` },
@@ -148,7 +149,6 @@ describe('M9 gate: the whole catalogue', () => {
           },
           designSystem: { root: null, matchMedia: () => null, storage: null },
         }),
-        createAnalytics({ send: async (batch) => void batches.push(batch), random: () => 0 }),
       ] as ISubsystemDefinition[],
       { router: queue.router, onError: (error) => void errors.push(error) },
     );
@@ -167,7 +167,7 @@ describe('M9 gate: the whole catalogue', () => {
 
     const settings = kernel.unit<ISettingsControl>('state/settings').control!;
     const i18n = kernel.unit<ITranslationControl>('branding/translation').control!;
-    const analytics = kernel.unit<IAnalyticsControl>(ANALYTICS_ID).control!;
+    const analytics = kernel.unit<IAnalyticsControl>('diagnostics/analytics').control!;
     const consent = kernel.unit<IConsentControl>('security/consent').control!;
     const auth = kernel.unit<IAuthControl<{ user: string }>>('security/auth').control!;
     await i18n.commands.ready();

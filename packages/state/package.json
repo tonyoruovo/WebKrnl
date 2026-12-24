@@ -20,7 +20,7 @@
   },
   "devDependencies": {
     "@webkrnl/core": "workspace:*",
-    "@webkrnl/logger": "workspace:*",
+    "@webkrnl/diagnostics": "workspace:*",
     "@webkrnl/security": "workspace:*",
     "@webkrnl/transport": "workspace:*",
     "zod": "^4.6.5"

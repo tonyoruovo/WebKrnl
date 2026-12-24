@@ -4,11 +4,11 @@ import * as State from '@webkrnl/state';
 import * as Transport from '@webkrnl/transport';
 import { describe, expect, it } from 'vitest';
 
-import * as Analytics from '../../analytics/src/analytics.const';
 import * as Angular from '../../angular/src/angular.const';
 import * as DesignSystem from '../../branding/src/design-system/design-system.const';
 import * as Translation from '../../branding/src/translation/translation.const';
-import * as Logger from '../../logger/src/logger.const';
+import * as Analytics from '../../diagnostics/src/analytics/analytics.const';
+import * as Logger from '../../diagnostics/src/logger/logger.const';
 import * as React from '../../react/src/react.const';
 import * as Auth from '../../security/src/auth/auth.const';
 import * as Consent from '../../security/src/consent/consent.const';

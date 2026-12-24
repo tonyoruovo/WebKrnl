@@ -4,7 +4,6 @@
  * @author MathAid
  */
 
-import type { IAnalyticsControl, IAnalyticsOptions } from '@webkrnl/analytics';
 import type {
   IDesignSystemControl,
   IDesignSystemOptions,
@@ -22,7 +21,12 @@ import type {
   TControlsOf,
   TKernelControls,
 } from '@webkrnl/core';
-import type { ILoggerControl, ILoggerOptions } from '@webkrnl/logger';
+import type {
+  IAnalyticsControl,
+  IAnalyticsOptions,
+  ILoggerControl,
+  ILoggerOptions,
+} from '@webkrnl/diagnostics';
 import type {
   ICryptoControl,
   ICryptoOptions,
@@ -80,9 +84,9 @@ export interface IPlatformControls {
    */
   readonly 'transport/notification': INotificationControl;
   /**
-   * @summary The Logger.
+   * @summary The Logger, a member of the Diagnostics group.
    */
-  readonly logger: ILoggerControl;
+  readonly 'diagnostics/logger': ILoggerControl;
   /**
    * @summary The Window transport (the hub), a member of the Transport group.
    */
@@ -124,9 +128,9 @@ export interface IPlatformControls {
    */
   readonly 'branding/translation': ITranslationControl;
   /**
-   * @summary Analytics.
+   * @summary Analytics, a member of the Diagnostics group.
    */
-  readonly analytics: IAnalyticsControl;
+  readonly 'diagnostics/analytics': IAnalyticsControl;
   /**
    * @summary The Design System, a member of the Branding group.
    */

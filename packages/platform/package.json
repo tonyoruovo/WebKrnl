@@ -13,10 +13,9 @@
   ],
   "sideEffects": false,
   "dependencies": {
-    "@webkrnl/analytics": "workspace:*",
     "@webkrnl/branding": "workspace:*",
     "@webkrnl/core": "workspace:*",
-    "@webkrnl/logger": "workspace:*",
+    "@webkrnl/diagnostics": "workspace:*",
     "@webkrnl/security": "workspace:*",
     "@webkrnl/state": "workspace:*",
     "@webkrnl/transport": "workspace:*"

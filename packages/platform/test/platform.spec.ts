@@ -42,7 +42,8 @@ describe('createPlatform', () => {
       'transport/queue',
       'transport/notification',
       'transport/network',
-      'logger',
+      'diagnostics',
+      'diagnostics/logger',
       'security',
       'security/crypto',
       'security/consent',
@@ -75,7 +76,7 @@ describe('createPlatform', () => {
       analytics: { send: async () => {} },
       realtime: { url: 'wss://rt.test/', hosts: ['virtual'], autoConnect: false },
     });
-    expect(platform.ids).toContain('analytics');
+    expect(platform.ids).toContain('diagnostics/analytics');
     const withHub = await boot({
       hub: { origin: 'https://app.test', channel: `hub-${Date.now()}` },
     });
@@ -133,7 +134,7 @@ describe('createPlatform', () => {
     const platform = createPlatform({ appName: `log-${Date.now()}`, routes: null, units: [noisy] });
     platforms.push(platform);
     await platform.start();
-    const entries = platform.unit('logger')!.commands.query({ levels: ['ERROR'] });
+    const entries = platform.unit('diagnostics/logger')!.commands.query({ levels: ['ERROR'] });
     expect(entries.map((e) => [e.subsystemId, e.message])).toContainEqual([
       'noisy',
       'the disk is full',

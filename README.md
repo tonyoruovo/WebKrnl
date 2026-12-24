@@ -29,17 +29,16 @@ The full design is in [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
 ## Packages
 
-Each subsystem is its own package, except the members of a group (ARCHITECTURE §26.3): `@webkrnl/state` holds Device (it was Global State), Settings, Storage and Sync, `@webkrnl/security` holds Auth, Crypto and Consent, `@webkrnl/branding` holds the Design System and Translation, and `@webkrnl/transport` holds the hub, the Notification Center, the Queue, Realtime and Network. Packages depend on each other through peer dependencies, and optional dependencies turn individual features on or off.
+Each subsystem is its own package, except the members of a group (ARCHITECTURE §26.3): `@webkrnl/state` holds Device (it was Global State), Settings, Storage and Sync, `@webkrnl/security` holds Auth, Crypto and Consent, `@webkrnl/branding` holds the Design System and Translation, `@webkrnl/transport` holds the hub, the Notification Center, the Queue, Realtime and Network, and `@webkrnl/diagnostics` holds the Logger and Analytics. Packages depend on each other through peer dependencies, and optional dependencies turn individual features on or off.
 
 | Package                   | Purpose                                                                                                                                                                    |
 | ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `@webkrnl/core`           | Units, lifecycle, dependency resolution, packets, scopes, worker hosts, the Global wire protocol                                                                           |
 | `@webkrnl/state`          | The State group: Device (environment, platform status, tab identity, pending work), Settings, Storage over IndexedDB, OPFS, Cache, Web Storage and memory, and Sync        |
 | `@webkrnl/transport`      | The Transport group: the Queue (the router), the Notification Center (the fan-out), the hub (Window scope), Realtime (sockets and the Global scope) and Network (requests) |
-| `@webkrnl/logger`         | Logs and traces, buffered from the first moment of boot                                                                                                                    |
+| `@webkrnl/diagnostics`    | The Diagnostics group: the Logger (logs and traces, buffered from the first moment of boot) and Analytics (consent-gated, sampled)                                         |
 | `@webkrnl/security`       | The Security group: Auth (tokens, refresh, permissions, elevation), Crypto (keys, encryption, signing) and Consent (grants)                                                |
 | `@webkrnl/branding`       | The Branding group: the Design System (design tokens and the theme) and Translation (catalogs, the locale, formats)                                                        |
-| `@webkrnl/analytics`      | Consent-gated, sampled analytics                                                                                                                                           |
 | `@webkrnl/platform`       | Boots a chosen set of subsystems                                                                                                                                           |
 | `@webkrnl/vue`            | Vue adapter                                                                                                                                                                |
 | `@webkrnl/react`          | React adapter                                                                                                                                                              |

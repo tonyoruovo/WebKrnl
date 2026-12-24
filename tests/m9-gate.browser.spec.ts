@@ -5,15 +5,14 @@
  * System in the other, and Analytics in
  * the other tab sends nothing until the analytics grant reaches it.
  */
-import {
-  ANALYTICS_ID,
-  createAnalytics,
-  type IAnalyticsBatch,
-  type IAnalyticsControl,
-} from '@webkrnl/analytics';
 import { APPEARANCE_SETTINGS } from '@webkrnl/branding';
 import { createBranding, type ITranslationControl } from '@webkrnl/branding';
 import { Kernel, type ISubsystemDefinition } from '@webkrnl/core';
+import {
+  createDiagnostics,
+  type IAnalyticsBatch,
+  type IAnalyticsControl,
+} from '@webkrnl/diagnostics';
 import { createSecurity, type IConsentControl } from '@webkrnl/security';
 import { createState, type IDeviceControl, type ISettingsControl } from '@webkrnl/state';
 import { createTransport, type IWindowTransportControl } from '@webkrnl/transport';
@@ -61,7 +60,10 @@ async function tab(channel: string, batches: IAnalyticsBatch[]) {
         },
         designSystem: { root, storage: null },
       }),
-      createAnalytics({ send: async (batch) => void batches.push(batch), random: () => 0 }),
+      createDiagnostics({
+        logger: false,
+        analytics: { send: async (batch) => void batches.push(batch), random: () => 0 },
+      }),
     ] as ISubsystemDefinition[],
     { router: transportGroup.router },
   );
@@ -72,7 +74,7 @@ async function tab(channel: string, batches: IAnalyticsBatch[]) {
   return {
     settings: kernel.unit<ISettingsControl>('state/settings').control!,
     i18n: kernel.unit<ITranslationControl>('branding/translation').control!,
-    analytics: kernel.unit<IAnalyticsControl>(ANALYTICS_ID).control!,
+    analytics: kernel.unit<IAnalyticsControl>('diagnostics/analytics').control!,
     consent: kernel.unit<IConsentControl>('security/consent').control!,
     globalState: kernel.unit<IDeviceControl>('state/device').control!,
     root,

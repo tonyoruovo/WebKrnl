@@ -30,7 +30,6 @@
  * @author MathAid
  */
 
-import { ANALYTICS_ID, createAnalytics } from '@webkrnl/analytics';
 import {
   APPEARANCE_SETTINGS,
   BRANDING_ID,
@@ -40,7 +39,13 @@ import {
 } from '@webkrnl/branding';
 import { Kernel, type IControlInterface, type ISubsystemDefinition } from '@webkrnl/core';
 import { LOG_LEVEL } from '@webkrnl/core';
-import { LOGGER_ID, createLogger, type ILoggerControl } from '@webkrnl/logger';
+import {
+  ANALYTICS_ID,
+  DIAGNOSTICS_ID,
+  LOGGER_ID,
+  createDiagnostics,
+  type ILoggerControl,
+} from '@webkrnl/diagnostics';
 import { AUTH_ID, CONSENT_ID, CRYPTO_ID, SECURITY_ID, createSecurity } from '@webkrnl/security';
 import {
   DEVICE_ID,
@@ -77,14 +82,7 @@ let catalogUnitIds: readonly string[] | undefined;
  * @returns {readonly string[]} The value.
  */
 function catalogIdList(): readonly string[] {
-  return (catalogIds ??= [
-    STATE_ID,
-    SECURITY_ID,
-    TRANSPORT_ID,
-    LOGGER_ID,
-    ANALYTICS_ID,
-    BRANDING_ID,
-  ]);
+  return (catalogIds ??= [STATE_ID, SECURITY_ID, TRANSPORT_ID, DIAGNOSTICS_ID, BRANDING_ID]);
 }
 
 /**
@@ -97,6 +95,7 @@ function catalogUnitIdList(): readonly string[] {
     [STATE_ID]: [DEVICE_ID, SETTINGS_ID, STORAGE_ID, SYNC_ID],
     [SECURITY_ID]: [AUTH_ID, CRYPTO_ID, CONSENT_ID],
     [BRANDING_ID]: [DESIGN_SYSTEM_ID, TRANSLATION_ID],
+    [DIAGNOSTICS_ID]: [LOGGER_ID, ANALYTICS_ID],
     [TRANSPORT_ID]: [QUEUE_ID, NOTIFICATION_ID, WINDOW_TRANSPORT_ID, REALTIME_ID, NETWORK_ID],
   };
   return (catalogUnitIds ??= catalogIdList().flatMap((id) =>
@@ -213,7 +212,11 @@ export function createPlatform<
   const units: ISubsystemDefinition[] = [
     state as ISubsystemDefinition,
     transport.subsystem as ISubsystemDefinition,
-    createLogger(options.logger) as ISubsystemDefinition,
+    // The Diagnostics group (ARCHITECTURE §26.3): the Logger always, Analytics with its options.
+    createDiagnostics({
+      ...(options.logger ? { logger: options.logger } : {}),
+      ...(options.analytics ? { analytics: options.analytics } : {}),
+    }) as ISubsystemDefinition,
   ];
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const add = (unit: ISubsystemDefinition<any, any> | null) => {
@@ -231,7 +234,6 @@ export function createPlatform<
       consent: consent ?? false,
     }),
   );
-  add(options.analytics ? createAnalytics(options.analytics) : null);
   // The Branding group (ARCHITECTURE §26.3).
   add(
     createBranding({
@@ -241,14 +243,16 @@ export function createPlatform<
   );
   units.push(...(options.units ?? []));
 
+  // The full id of the Logger, a member of the Diagnostics group: errors without a caller go to it.
+  const loggerId = `${DIAGNOSTICS_ID}/${LOGGER_ID}`;
   const onError =
     options.onError ??
     ((error: unknown, unitId: string) => {
       console.error(`[webkrnl] ${unitId}:`, error);
-      if (unitId === LOGGER_ID) return;
+      if (unitId === loggerId) return;
       try {
         kernel
-          .unit<ILoggerControl>(LOGGER_ID)
+          .unit<ILoggerControl>(loggerId)
           .control?.commands.log(LOG_LEVEL.ERROR, String((error as Error)?.message ?? error), {
             subsystemId: unitId,
           });

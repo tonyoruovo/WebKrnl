@@ -236,18 +236,15 @@ importers:
       '@vitest/coverage-v8':
         specifier: 5.0.3
         version: 5.0.3(@vitest/browser@5.0.3)(vitest@5.0.3)
-      '@webkrnl/analytics':
-        specifier: workspace:*
-        version: link:packages/analytics
       '@webkrnl/branding':
         specifier: workspace:*
         version: link:packages/branding
       '@webkrnl/core':
         specifier: workspace:*
         version: link:packages/core
-      '@webkrnl/logger':
+      '@webkrnl/diagnostics':
         specifier: workspace:*
-        version: link:packages/logger
+        version: link:packages/diagnostics
       '@webkrnl/security':
         specifier: workspace:*
         version: link:packages/security
@@ -315,21 +312,6 @@ importers:
         specifier: ^5.4.0
         version: 5.4.0(@vue/compiler-sfc@3.5.43)(rolldown@1.2.13)(vite@8.3.1(@types/node@26.6.4)(yaml@2.9.1))(vue@3.5.43(@typescript/typescript6@6.0.2))
 
-  packages/analytics:
-    devDependencies:
-      '@webkrnl/core':
-        specifier: workspace:*
-        version: link:../core
-      '@webkrnl/security':
-        specifier: workspace:*
-        version: link:../security
-      '@webkrnl/state':
-        specifier: workspace:*
-        version: link:../state
-      '@webkrnl/transport':
-        specifier: workspace:*
-        version: link:../transport
-
   packages/angular:
     devDependencies:
       '@angular/core':
@@ -364,6 +346,21 @@ importers:
 
   packages/create: {}
 
+  packages/diagnostics:
+    devDependencies:
+      '@webkrnl/core':
+        specifier: workspace:*
+        version: link:../core
+      '@webkrnl/security':
+        specifier: workspace:*
+        version: link:../security
+      '@webkrnl/state':
+        specifier: workspace:*
+        version: link:../state
+      '@webkrnl/transport':
+        specifier: workspace:*
+        version: link:../transport
+
   packages/express:
     devDependencies:
       '@webkrnl/core':
@@ -375,15 +372,6 @@ importers:
       '@webkrnl/server-node':
         specifier: workspace:*
         version: link:../server-node
-      '@webkrnl/transport':
-        specifier: workspace:*
-        version: link:../transport
-
-  packages/logger:
-    devDependencies:
-      '@webkrnl/core':
-        specifier: workspace:*
-        version: link:../core
       '@webkrnl/transport':
         specifier: workspace:*
         version: link:../transport
@@ -417,18 +405,15 @@ importers:
 
   packages/platform:
     dependencies:
-      '@webkrnl/analytics':
-        specifier: workspace:*
-        version: link:../analytics
       '@webkrnl/branding':
         specifier: workspace:*
         version: link:../branding
       '@webkrnl/core':
         specifier: workspace:*
         version: link:../core
-      '@webkrnl/logger':
+      '@webkrnl/diagnostics':
         specifier: workspace:*
-        version: link:../logger
+        version: link:../diagnostics
       '@webkrnl/security':
         specifier: workspace:*
         version: link:../security
@@ -535,9 +520,9 @@ importers:
       '@webkrnl/core':
         specifier: workspace:*
         version: link:../core
-      '@webkrnl/logger':
+      '@webkrnl/diagnostics':
         specifier: workspace:*
-        version: link:../logger
+        version: link:../diagnostics
       '@webkrnl/security':
         specifier: workspace:*
         version: link:../security

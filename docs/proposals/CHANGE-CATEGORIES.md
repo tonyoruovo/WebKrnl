@@ -552,7 +552,7 @@ The owner set the first priority: **the code on the remote compiles, with no err
 ### CC-19: Regroup the subsystems
 
 - **Source:** Request.
-- **Status:** Decided on 2026-12-23. The work is in M19.
+- **Status:** Done (2026-12-24) as groups and members; the model stays open until pre-alpha (Q14). See ARCHITECTURE §26.3.
 - **Summary:** The owner proposes four groups.
 
   | Group     | Subsystems                                                                                     |
