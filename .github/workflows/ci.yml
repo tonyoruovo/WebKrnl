@@ -132,8 +132,8 @@ jobs:
       - name: The Deno process ends by itself after the stop (CC-38)
         run: |
           status=0
-          for name in import base crypto storage consent settings network sync translation designSystem catalogue-twice; do
-            if CASE=$name timeout 30 deno run --allow-all --unstable-sloppy-imports --unstable-byonm \
+          for name in probe-caches probe-local-storage probe-broadcast probe-storage-memory probe-storage-no-quota probe-storage-no-keys probe-storage-no-persistence probe-consent-no-persistence storage consent; do
+            if CASE=$name timeout 20 deno run --allow-all --unstable-sloppy-imports --unstable-byonm \
               --unstable-bare-node-builtins tests/deno/exit.deno.ts; then
               echo "$name: the process ended"
             else
