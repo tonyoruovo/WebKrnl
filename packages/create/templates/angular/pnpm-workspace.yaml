@@ -1,0 +1,8 @@
+# pnpm 11 runs no install script of a dependency without a decision here.
+# These packages of the Angular CLI ship prebuilt binaries, so their scripts
+# are not needed. npm ignores this file.
+allowBuilds:
+  '@parcel/watcher': false
+  esbuild: false
+  lmdb: false
+  msgpackr-extract: false

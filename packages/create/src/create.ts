@@ -7,11 +7,11 @@
  * the files of a template, and replaces a few placeholders.
  *
  * ```text
- *   templates/shared/**  +  templates/<vue|vanilla>/**  -->  <directory>/**
+ *   templates/shared/**  +  templates/<template>/**  -->  <directory>/**   (a file of the template replaces a shared one)
  *     {{name}} {{template}} {{version}}       the app name, the template, the WebKrnl version
  *     {{dep:<package>}}                       '^<version>', or 'link:<local>/packages/<package>' with --local
  *     /* {{localAllow}} *\/                   the local checkout, for Vite's server.fs.allow
- *     /* {{localPaths}} *\/                   one copy of vue and vue-router for TypeScript, with --local
+ *     /* {{localPaths}} *\/                   one copy of the framework for TypeScript, with --local (LOCAL_PATHS)
  *     {{probeUrl}}                            the URL of the reachability probe (--probe-url, or DEFAULT_PROBE_URL)
  *     _gitignore                              .gitignore (npm drops .gitignore files from packages)
  *   ```
@@ -27,7 +27,7 @@
 
 import { basename, join, relative, resolve } from 'node:path';
 
-import { DEFAULT_PROBE_URL, LOCAL_PATHS, TEMPLATES } from './create.const.ts';
+import { DEFAULT_PROBE_URL, LOCAL_PATHS, TEMPLATES, TYPES_PACKAGES } from './create.const.ts';
 import { CreateUsageError, ScaffoldError } from './create.error.ts';
 import { copyFile, exists, isNotEmpty, list, ownVersion, TEMPLATES_DIR } from './create.io.ts';
 import { isTemplate, probeUrlProblem } from './create.schema.ts';
@@ -95,7 +95,7 @@ export async function scaffold(options: IScaffoldOptions): Promise<IScaffoldResu
         local ? `link:${local}/packages/${pkg}` : `^${version}`,
       )
       .replaceAll(' /* {{localAllow}} */', local ? `, ${JSON.stringify(local)}` : '')
-      .replaceAll(' /* {{localPaths}} */', local ? LOCAL_PATHS : '');
+      .replaceAll(' /* {{localPaths}} */', local ? localPaths(template) : '');
 
   const written: string[] = [];
   for (const source of ['shared', template]) {
@@ -107,6 +107,35 @@ export async function scaffold(options: IScaffoldOptions): Promise<IScaffoldResu
     }
   }
   return { directory, name, template, files: written.sort() };
+}
+
+/**
+ * @summary Makes the `paths` entry of a `tsconfig.json` for an app that links a local checkout.
+ * @description Each package of {@linkcode LOCAL_PATHS} resolves to the copy in
+ * the `node_modules` of the app. A pattern with `/*` maps the subpaths too.
+ * @example
+ * Example 1: The Vue template
+ * ```ts
+ * localPaths('vue'); // ',\n    "paths": {\n      "vue": ["./node_modules/vue"], ...'
+ * ```
+ * @example
+ * Example 2: The vanilla template has no framework
+ * ```ts
+ * localPaths('vanilla'); // ''
+ * ```
+ * @param {TTemplate} template The template.
+ * @returns {string} The text to put after the last compiler option, or `''`.
+ * @internal
+ */
+function localPaths(template: TTemplate): string {
+  const patterns = LOCAL_PATHS[template];
+  if (patterns.length === 0) return '';
+  const entries = patterns.map((pattern) => {
+    const root = pattern.replace(/\/\*$/, '');
+    const folder = `./node_modules/${TYPES_PACKAGES[root] ?? root}${pattern.endsWith('/*') ? '/*' : ''}`;
+    return `      ${JSON.stringify(pattern)}: [${JSON.stringify(folder)}]`;
+  });
+  return `,\n    "paths": {\n${entries.join(',\n')}\n    }`;
 }
 
 /**

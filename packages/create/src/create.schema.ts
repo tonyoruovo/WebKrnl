@@ -19,7 +19,7 @@ import type { TTemplate } from './create.types.ts';
  * @example
  * Example 2: An invalid value
  * ```ts
- * isTemplate('react'); // false
+ * isTemplate('solid'); // false
  * ```
  * @param {unknown} value The value to test.
  * @returns {boolean} `true` when `value` is a {@linkcode TTemplate}.

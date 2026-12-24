@@ -75,8 +75,15 @@ describe('scaffold', () => {
       const pkg = JSON.parse(readFileSync(join(directory, 'package.json'), 'utf8'));
       expect(pkg.name).toBe(`my-${template}`);
       expect(pkg.dependencies['@webkrnl/platform']).toBe('^1.2.3');
-      const config = readFileSync(join(directory, 'vite.config.ts'), 'utf8');
-      expect(config).toContain("allow: ['.']");
+      if (template === 'angular') {
+        // The Angular CLI builds the app, and the mock API is a server of its own.
+        const workspace = JSON.parse(readFileSync(join(directory, 'angular.json'), 'utf8'));
+        expect(Object.keys(workspace.projects)).toEqual([`my-${template}`]);
+        expect(readFileSync(join(directory, 'mock-api.ts'), 'utf8')).toContain('createServer');
+      } else {
+        const config = readFileSync(join(directory, 'vite.config.ts'), 'utf8');
+        expect(config).toContain("allow: ['.']");
+      }
       const platform = readFileSync(join(directory, 'src/platform.ts'), 'utf8');
       expect(platform).toContain(`appName: 'my-${template}'`);
       expect(platform).toContain(`PROBE_URL = '${DEFAULT_PROBE_URL}'`);
@@ -103,6 +110,16 @@ describe('scaffold', () => {
     expect(tsconfig.compilerOptions.paths).toEqual({
       vue: ['./node_modules/vue'],
       'vue-router': ['./node_modules/vue-router'],
+    });
+    const react = join(temp(), 'linked-react');
+    await scaffold({ directory: react, template: 'react', local: REPO });
+    const reactConfig = JSON.parse(readFileSync(join(react, 'tsconfig.json'), 'utf8'));
+    expect(reactConfig.compilerOptions.paths).toEqual({
+      react: ['./node_modules/@types/react'],
+      'react/*': ['./node_modules/@types/react/*'],
+      'react-dom': ['./node_modules/@types/react-dom'],
+      'react-dom/*': ['./node_modules/@types/react-dom/*'],
+      'react-router': ['./node_modules/react-router'],
     });
     const registry = join(temp(), 'registry-vue');
     await scaffold({ directory: registry, template: 'vue', version: '1.2.3' });
@@ -153,7 +170,7 @@ describe('scaffold', () => {
       'not a valid package name',
     );
     await expect(
-      scaffold({ directory: join(temp(), 'a'), template: 'svelte' as never }),
+      scaffold({ directory: join(temp(), 'a'), template: 'solid' as never }),
     ).rejects.toThrow('Unknown template');
     const notRepo = temp();
     mkdirSync(join(notRepo, 'packages'));

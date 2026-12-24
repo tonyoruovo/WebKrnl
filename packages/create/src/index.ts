@@ -26,7 +26,7 @@
  * ```ts
  * import { TEMPLATES } from '@webkrnl/create';
  *
- * console.log(TEMPLATES); // ['vue', 'vanilla']
+ * console.log(TEMPLATES); // ['vue', 'vanilla', 'react', 'svelte', 'angular']
  * ```
  *
  * @author MathAid

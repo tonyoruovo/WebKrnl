@@ -14,6 +14,13 @@ The same history, with the reasons for each change, is in [`docs/devlog.md`](doc
 - None of the three imports a router: each names the shape of the router that it reads. The repository has 31 packages.
 - Changed (PLAN §4.2): the alpha validation adds Angular, and the adapters.
 
+### Scaffolder templates (M19, 2026-12-24: CC-31, part 1)
+
+- Added (`@webkrnl/create`): the templates `react` (React 19, a React Router data router, `@webkrnl/react`), `svelte` (Svelte 5, `@webkrnl/svelte`, `svelte-check`) and `angular` (Angular 22, zoneless, the Angular CLI, `@webkrnl/angular`). `npm init @webkrnl <folder> -- --template react|svelte|angular`. Each app has the page, the `notes` entity of Sync and the generated test of the other templates.
+- The `angular` app has a mock API that is a server of its own (`npm run api`, port 8787), because the dev server of Angular takes no Vite plugin. Its `pnpm-workspace.yaml` lets pnpm 11 install the Angular CLI.
+- Changed (`@webkrnl/create`): with `--local`, each app with a framework gets TypeScript `paths` for it (`LOCAL_PATHS` is now one list for each template). The shared files now include `README.md` and `tests/offline.test.ts`, and a file of a template replaces a shared file with the same path.
+- Changed (CI): `pnpm check:templates` runs the `typecheck`, `test` and `build` scripts of each app (it ran `typecheck` only). The browser gate of `@webkrnl/create` covers the five templates (`TEMPLATES=` selects some).
+
 ### Fixes from the boot cost (2026-12-24: CC-37, CC-36, CC-38)
 
 - Fixed (`@webkrnl/crypto`, CC-37): in WebKit, Storage and Crypto waited 5 s at each boot after the first visit. A WebKit shared worker never ends a read of a stored `CryptoKey`, so the worker did not answer the handshake. In a worker, `KeyStore.open` now writes a test key in a transaction that it aborts, before it reads, and throws the new `KeyStoreUnsupportedError` at once when the write fails. It also closes the database when it fails. In WebKit the catalogue now boots in about 0.9 s (it was 5.8 s).

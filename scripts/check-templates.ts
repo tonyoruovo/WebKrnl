@@ -1,12 +1,14 @@
 /**
  * @fileoverview
- * @summary Type-checks each app template of the scaffolder.
+ * @summary Type-checks, tests and builds each app template of the scaffolder.
  * @description
  * Run with `pnpm check:templates`. For each template, the script scaffolds an
  * app in a temporary folder with `--local` (the app links the packages of this
- * checkout), installs it with pnpm, and runs the `typecheck` script of the app
- * (`tsc` or `vue-tsc`). This is the check that a user runs, so a template that
- * uses a removed or renamed name fails here and not in a new app.
+ * checkout), installs it with pnpm, and runs the scripts `typecheck` (`tsc`,
+ * `vue-tsc` or `svelte-check`), `test` (the generated test boots the platform)
+ * and `build` (Vite, or the Angular CLI) of the app. These are the checks that
+ * a user runs, so a template that uses a removed or renamed name fails here
+ * and not in a new app (ARCHITECTURE §22.4 and §26.2).
  *
  * Select templates with `TEMPLATES=vue,vanilla`. Keep the folders with
  * `KEEP=1`. The script exits with code 1 when a template fails.
@@ -69,13 +71,16 @@ try {
       console.log(`FAIL ${template}: pnpm install\n${install.output}`);
       continue;
     }
-    const typecheck = pnpm(directory, ['run', 'typecheck']);
-    if (typecheck.code !== 0) {
+    const step = ['typecheck', 'test', 'build'].find((script) => {
+      const run = pnpm(directory, ['run', script]);
+      if (run.code !== 0) console.log(`FAIL ${template}: ${script}\n${run.output}`);
+      return run.code !== 0;
+    });
+    if (step) {
       failed++;
-      console.log(`FAIL ${template}: typecheck\n${typecheck.output}`);
       continue;
     }
-    console.log(`OK   ${template}`);
+    console.log(`OK   ${template} (typecheck, test, build)`);
   }
 } finally {
   if (process.env.KEEP === '1') console.log(`The apps are in ${ROOT}.`);

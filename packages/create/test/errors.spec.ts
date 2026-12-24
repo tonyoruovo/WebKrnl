@@ -11,7 +11,7 @@ describe('the errors of the scaffolder', () => {
 
   it('scaffold throws ScaffoldError for a bad template or name', async () => {
     await expect(
-      scaffold({ directory: 'never-written', template: 'angular' as never }),
+      scaffold({ directory: 'never-written', template: 'solid' as never }),
     ).rejects.toThrow(ScaffoldError);
     await expect(scaffold({ directory: 'never-written', name: 'Bad Name' })).rejects.toThrow(
       ScaffoldError,

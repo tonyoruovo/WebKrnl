@@ -79,7 +79,7 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      # Scaffolds each template with --local, installs it and runs its typecheck script.
+      # Scaffolds each template with --local, installs it, and runs its typecheck, test and build scripts.
       - run: pnpm check:templates
 
   release:

@@ -1112,13 +1112,13 @@ This section is the design of milestone M10. The monorepo is named **WebKrnl**, 
 
 ### 22.4 The scaffolder: `@webkrnl/create`
 
-- `npm init @webkrnl <dir> [--template vue|vanilla] [--local <path>]` writes a Vite app. Templates: **vue** (Vue 3, `vue-router`, the adapter) and **vanilla** (TypeScript only, which proves that the core needs no framework).
+- `npm init @webkrnl <dir> [--template vue|vanilla|react|svelte|angular] [--local <path>]` writes an app. Templates: **vue** (Vue 3, `vue-router`, the adapter) and **vanilla** (TypeScript only, which proves that the core needs no framework). M19 adds **react**, **svelte** and **angular** (§26.2).
 - Each app has `src/platform.ts` (one `createPlatform` call with the common options and comments), `src/main.ts`, a page that shows the platform status, online state, pending work, a setting, a translated message and the theme, a `public/i18n` catalog, `vite.config.ts`, `tsconfig.json`, and **generated tests**: a Node test that boots the platform, goes offline, queues a change, goes online, and checks that the change reached a fake server.
 - `--local <path>` links the packages of a local checkout of this monorepo (`link:`), for the gate and for development before the first release. Without it, the app depends on `@webkrnl/*` from the registry, at the version of the scaffolder.
-- With `--local`, a linked package resolves `vue` and `vue-router` from the checkout, so TypeScript sees two copies. Vite removes the second copy at run time (`@vitejs/plugin-vue` sets `resolve.dedupe`). For TypeScript, the scaffolder writes `paths` for `vue` and `vue-router` in the `tsconfig.json` of the Vue app (the `{{localPaths}}` placeholder). An app from the registry has no `paths`.
+- With `--local`, a linked package resolves its framework (`vue`, `react`, `svelte`, `@angular/core`) from the checkout, so TypeScript sees two copies. Vite removes the second copy at run time (`resolve.dedupe`). For TypeScript, the scaffolder writes `paths` for the framework in the `tsconfig.json` of the app (the `{{localPaths}}` placeholder, `LOCAL_PATHS`). An app from the registry has no `paths`.
 - `--probe-url <url>` sets `PROBE_URL` in `src/platform.ts`, the URL of the reachability probe (§10.1.1). Without it, the command asks in a terminal, and Enter keeps the default. Without a terminal (CI, a script), it uses the default without a question. The default, `DEFAULT_PROBE_URL`, is `https://www.gstatic.com/generate_204`, a public connectivity check: each user of the app then sends it a request at each interval. The scaffolder refuses a local URL with the same rule as `isProbeUrl` (it has no dependencies, so it keeps a copy, and a test compares the two).
-- `pnpm check:templates` scaffolds each template with `--local`, installs it, and runs the `typecheck` script of the app (`tsc` or `vue-tsc`). CI runs it in the job "Scaffolder templates".
-- The scaffolder has no dependencies. It copies template files and replaces `{{name}}` and `{{version}}`.
+- `pnpm check:templates` scaffolds each template with `--local`, installs it, and runs the `typecheck` (`tsc`, `vue-tsc` or `svelte-check`), `test` and `build` scripts of the app. CI runs it in the job "Scaffolder templates".
+- The scaffolder has no dependencies. It copies `templates/shared`, then the folder of the template (a file of the template replaces a shared file with the same path), and replaces `{{name}}` and `{{version}}`.
 
 ### 22.5 Build and release
 

@@ -4,6 +4,8 @@
  * @author MathAid
  */
 
+import type { TTemplate } from './create.types.ts';
+
 /**
  * @summary The templates that exist.
  * @description The values of {@linkcode TTemplate}, in a fixed order. The tuple is
@@ -11,7 +13,7 @@
  * @constant
  * @public
  */
-export const TEMPLATES = Object.freeze(['vue', 'vanilla'] as const);
+export const TEMPLATES = Object.freeze(['vue', 'vanilla', 'react', 'svelte', 'angular'] as const);
 
 /**
  * @summary The default URL of the reachability probe of a new app: `https://www.gstatic.com/generate_204`.
@@ -32,9 +34,11 @@ export const DEFAULT_PROBE_URL = 'https://www.gstatic.com/generate_204';
  */
 export const HELP: string = `Create a WebKrnl app.
 
-Usage: npm init @webkrnl <folder> [--template vue|vanilla] [--name <name>] [--probe-url <url>] [--local <path>]
+Usage: npm init @webkrnl <folder> [--template vue|vanilla|react|svelte|angular] [--name <name>] [--probe-url <url>] [--local <path>]
 
-  --template   vue (Vue 3, vue-router, @webkrnl/vue) or vanilla (TypeScript only). Default: vue.
+  --template   vue (Vue 3, vue-router, @webkrnl/vue), vanilla (TypeScript only), react (React 19,
+               React Router, @webkrnl/react), svelte (Svelte 5, @webkrnl/svelte) or angular
+               (Angular 22 with the Angular CLI, @webkrnl/angular). Default: vue.
   --name       the package name of the app. Default: the name of the folder.
   --probe-url  the URL that the reachability probe requests: use the health endpoint of your server.
                It must not be localhost. Without it, the command asks in a terminal (Enter keeps
@@ -43,16 +47,33 @@ Usage: npm init @webkrnl <folder> [--template vue|vanilla] [--name <name>] [--pr
   --help       this text.`;
 
 /**
- * @summary The TypeScript `paths` of an app that links a local checkout.
+ * @summary The TypeScript `paths` of an app that links a local checkout, for each template.
  * @description
- * With `--local`, a package of the checkout resolves `vue` and `vue-router`
- * from the checkout, so TypeScript sees two copies, and a `Ref` of one copy
- * is not a `Ref` of the other. Vite removes the second copy at run time
- * (`@vitejs/plugin-vue` sets `resolve.dedupe`). These paths do the same for
+ * With `--local`, a package of the checkout resolves its framework (for
+ * example `vue` or `react`) from the checkout, so TypeScript sees two copies,
+ * and a type of one copy is not a type of the other. Vite removes the second
+ * copy at run time (`resolve.dedupe`). These paths do the same for
  * TypeScript. The scaffolder writes them in place of the `{{localPaths}}`
- * placeholder of a `tsconfig.json`.
+ * placeholder of a `tsconfig.json`. A template without a framework has no
+ * paths.
  * @constant
  * @internal
  */
-export const LOCAL_PATHS: string =
-  ',\n    "paths": {\n      "vue": ["./node_modules/vue"],\n      "vue-router": ["./node_modules/vue-router"]\n    }';
+export const LOCAL_PATHS: Readonly<Record<TTemplate, readonly string[]>> = Object.freeze({
+  vue: ['vue', 'vue-router'],
+  vanilla: [],
+  react: ['react', 'react/*', 'react-dom', 'react-dom/*', 'react-router'],
+  svelte: ['svelte', 'svelte/*'],
+  angular: ['@angular/core', '@angular/core/*', 'rxjs', 'rxjs/*'],
+});
+
+/**
+ * @summary The folder in `node_modules` that has the types of a package, for {@linkcode LOCAL_PATHS}.
+ * @description React has its types in `@types/react` and `@types/react-dom`. The other packages have their own.
+ * @constant
+ * @internal
+ */
+export const TYPES_PACKAGES: Readonly<Record<string, string>> = Object.freeze({
+  react: '@types/react',
+  'react-dom': '@types/react-dom',
+});

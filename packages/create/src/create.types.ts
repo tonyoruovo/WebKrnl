@@ -7,7 +7,7 @@
 import type { TEMPLATES } from './create.const.ts';
 
 /**
- * @summary The templates: a Vue app, or a plain TypeScript app.
+ * @summary The templates: a Vue, plain TypeScript, React, Svelte or Angular app.
  * @public
  */
 export type TTemplate = (typeof TEMPLATES)[number];

@@ -1,8 +1,9 @@
 /// <reference types="node" />
 /**
- * The M10 gate (docs/ARCHITECTURE.md §22.6): a freshly scaffolded Vue app and
- * a plain TypeScript app install, pass their generated tests, build, and in
- * real browsers boot, go offline, keep a change, and recover.
+ * The M10 gate (docs/ARCHITECTURE.md §22.6), with the templates of M19 (§26.2):
+ * a freshly scaffolded app of each template installs, passes its generated
+ * tests, builds, and in real browsers boots, goes offline, keeps a change, and
+ * recovers. Select templates with `TEMPLATES=react,angular`.
  */
 import { spawnSync } from 'node:child_process';
 import {
@@ -10,13 +11,16 @@ import {
   lstatSync,
   mkdirSync,
   readdirSync,
+  readFileSync,
   rmSync,
   rmdirSync,
+  statSync,
   unlinkSync,
 } from 'node:fs';
+import { createServer } from 'node:http';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { extname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 import { chromium, firefox, webkit, type Browser, type Page } from 'playwright';
@@ -27,12 +31,18 @@ import {
   launchOptionsFor,
   selectInstallations,
 } from '../../../playwright.config';
-import { scaffold, type TTemplate } from '../src/index.ts';
+import { scaffold, TEMPLATES as ALL_TEMPLATES, type TTemplate } from '../src/index.ts';
 
 const REPO = fileURLToPath(new URL('../../../', import.meta.url));
 const ROOT = join(tmpdir(), `webkrnl-gate-${Date.now()}`);
-const TEMPLATES: readonly TTemplate[] = ['vue', 'vanilla'];
-const PORTS: Record<TTemplate, number> = { vue: 41730, vanilla: 41731 };
+const TEMPLATES = (process.env.TEMPLATES?.split(',') ?? [...ALL_TEMPLATES]) as TTemplate[];
+const PORTS: Record<TTemplate, number> = {
+  vue: 41730,
+  vanilla: 41731,
+  react: 41732,
+  svelte: 41733,
+  angular: 41734,
+};
 const PROBE_URL = 'https://health.example.test/health';
 
 interface PreviewServer {
@@ -43,7 +53,9 @@ const results = new Map<TTemplate, { test: number; build: number; output: string
 
 /** Runs pnpm in a folder; returns the exit code and the output. */
 function pnpm(cwd: string, args: string[]) {
-  const run = spawnSync('pnpm', args, { cwd, shell: true, encoding: 'utf8', timeout: 600_000 });
+  // One command string: Node deprecates separate arguments with `shell: true` (DEP0190).
+  const command = ['pnpm', ...args].join(' ');
+  const run = spawnSync(command, { cwd, shell: true, encoding: 'utf8', timeout: 600_000 });
   return { code: run.status ?? 1, output: `${run.stdout}\n${run.stderr}` };
 }
 
@@ -65,6 +77,45 @@ function removeApp(folder: string) {
   rmSync(folder, { recursive: true, force: true });
 }
 
+const TYPES: Record<string, string> = {
+  '.html': 'text/html',
+  '.js': 'text/javascript',
+  '.css': 'text/css',
+  '.json': 'application/json',
+};
+
+/**
+ * Serves a built app, with the routes of the app to index.html, and the API of
+ * mock-api.ts (PUT and DELETE /api/notes/<id>, GET /api/notes) in memory.
+ */
+async function serveStatic(root: string, port: number): Promise<PreviewServer> {
+  const notes = new Map<string, unknown>();
+  const server = createServer((request, response) => {
+    const path = new URL(request.url ?? '/', 'http://localhost').pathname;
+    if (path.startsWith('/api/notes')) {
+      let body = '';
+      request.on('data', (chunk: Buffer) => (body += chunk.toString()));
+      request.on('end', () => {
+        const id = decodeURIComponent(path.slice('/api/notes/'.length));
+        if (request.method === 'PUT') notes.set(id, body ? JSON.parse(body) : null);
+        if (request.method === 'DELETE') notes.delete(id);
+        response.setHeader('content-type', 'application/json');
+        response.end(JSON.stringify(request.method === 'GET' ? [...notes.keys()] : { ok: true }));
+      });
+      return;
+    }
+    const file = join(root, path);
+    const target =
+      file.startsWith(root) && existsSync(file) && statSync(file).isFile()
+        ? file
+        : join(root, 'index.html');
+    response.setHeader('content-type', TYPES[extname(target)] ?? 'application/octet-stream');
+    response.end(readFileSync(target));
+  });
+  await new Promise<void>((resolve) => server.listen(port, resolve));
+  return { close: () => new Promise<void>((resolve) => server.close(() => resolve())) };
+}
+
 beforeAll(async () => {
   mkdirSync(ROOT, { recursive: true });
   for (const template of TEMPLATES) {
@@ -83,18 +134,18 @@ beforeAll(async () => {
       output: test.output + build.output,
     });
     if (build.code !== 0) continue;
+    const preview = { port: PORTS[template], strictPort: true };
+    if (template === 'angular') {
+      // The Angular CLI builds to dist/browser, and has no preview server.
+      servers.push(await serveStatic(join(directory, 'dist', 'browser'), preview.port));
+      continue;
+    }
     // Vite of the app, so its config and plugins resolve from the app.
     const vitePath = createRequire(join(directory, 'package.json')).resolve('vite');
     const vite = (await import(pathToFileURL(vitePath).href)) as {
       preview(config: object): Promise<PreviewServer>;
     };
-    servers.push(
-      await vite.preview({
-        root: directory,
-        logLevel: 'silent',
-        preview: { port: PORTS[template], strictPort: true },
-      }),
-    );
+    servers.push(await vite.preview({ root: directory, logLevel: 'silent', preview }));
   }
 }, 900_000);
 
@@ -104,7 +155,7 @@ afterAll(async () => {
   rmSync(ROOT, { recursive: true, force: true });
 }, 120_000);
 
-describe('M10 gate: the scaffolded apps', () => {
+describe('M10 and M19 gate: the scaffolded apps', () => {
   for (const template of TEMPLATES) {
     it(`${template}: the generated tests pass, and the app builds`, () => {
       const result = results.get(template)!;

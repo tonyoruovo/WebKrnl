@@ -8,7 +8,7 @@ describe('isTemplate', () => {
   });
 
   it('refuses unknown values, other cases and other types', () => {
-    expect(isTemplate('react')).toBe(false);
+    expect(isTemplate('solid')).toBe(false);
     expect(isTemplate('VUE')).toBe(false);
     expect(isTemplate(1)).toBe(false);
     expect(isTemplate(null)).toBe(false);
