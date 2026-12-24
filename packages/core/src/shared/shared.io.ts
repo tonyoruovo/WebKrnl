@@ -16,7 +16,8 @@ import type { ITimerOptions } from './shared.types';
  * @description
  * Returns a cleanup function that cancels the call (C-09). With
  * `{ unref: true }`, the timer does not keep a Node, Bun or Deno process alive. Browsers
- * ignore that option.
+ * ignore that option. With `waitUntil`, the function gets a promise that settles when the
+ * call runs (also when it throws) or when the cleanup cancels it.
  * @example
  * Example 1: A time-out that the caller can cancel
  * ```ts
@@ -31,6 +32,8 @@ import type { ITimerOptions } from './shared.types';
  * ```
  *
  * @example
+ * Example 3: A Cloudflare Worker that answers at once and keeps running until the timer fires
+ * ```ts
  * export default {
  *   async fetch(_req: Request, _env: unknown, ctx: ExecutionContext) {
  *     after(1_000, () => console.log('flushed'), {
@@ -39,10 +42,11 @@ import type { ITimerOptions } from './shared.types';
  *     return new Response('ok');
  *   },
  * };
- *
+ * ```
  * @param {number} ms The delay, in milliseconds.
  * @param {() => void} run The function.
  * @param {ITimerOptions} [options] `unref`: the timer does not keep a Node, Bun or Deno process alive.
+ * `waitUntil`: gets a promise that settles when the call runs or is cancelled.
  * @returns {() => void} Cancels the call.
  * @public
  */
@@ -58,7 +62,11 @@ export function after(ms: number, run: () => void, options: ITimerOptions = {}):
   }, ms);
 
   if (options.unref) unrefTimer(timer);
-  options.waitUntil?.(new Promise<void>((resolve) => { settle = resolve; }));
+  options.waitUntil?.(
+    new Promise<void>((resolve) => {
+      settle = resolve;
+    }),
+  );
 
   return () => {
     clearTimeout(timer);
@@ -71,7 +79,8 @@ export function after(ms: number, run: () => void, options: ITimerOptions = {}):
  * @description
  * Returns a cleanup function that stops the interval (C-09). With
  * `{ unref: true }`, the interval does not keep a Node, Bun or Deno process alive.
- * Browsers ignore that option.
+ * Browsers ignore that option. With `waitUntil`, the function gets a promise that settles
+ * only when the cleanup stops the interval, so give the interval a stop condition.
  * @example
  * Example 1: A poll that stops with the unit
  * ```ts
@@ -83,7 +92,7 @@ export function after(ms: number, run: () => void, options: ITimerOptions = {}):
  * const stop = every(10_000, sweep, { unref: true });
  * ```
  * @example
- * Example 3: Always give it a stopping condition:
+ * Example 3: A Worker interval with a stop condition (the promise settles only at the stop)
  * ```ts
  * let attempts = 0;
  * const stop = every(1_000, () => {
@@ -91,10 +100,10 @@ export function after(ms: number, run: () => void, options: ITimerOptions = {}):
  *   if (attempts === 5) stop();
  * }, { waitUntil: (promise) => ctx.waitUntil(promise) });
  * ```
- *
  * @param {number} ms The interval, in milliseconds.
  * @param {() => void} tick The function.
  * @param {ITimerOptions} [options] `unref`: the interval does not keep a Node, Bun or Deno process alive.
+ * `waitUntil`: gets a promise that settles when the cleanup stops the interval.
  * @returns {() => void} Stops the interval.
  * @public
  */
@@ -104,7 +113,11 @@ export function every(ms: number, tick: () => void, options: ITimerOptions = {})
   const timer = setInterval(tick, ms);
 
   if (options.unref) unrefTimer(timer);
-  options.waitUntil?.(new Promise<void>((resolve) => { settle = resolve; }));
+  options.waitUntil?.(
+    new Promise<void>((resolve) => {
+      settle = resolve;
+    }),
+  );
 
   return () => {
     clearInterval(timer);

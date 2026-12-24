@@ -1254,13 +1254,18 @@ export type TPromiseOutcome<TResult, TErrors extends unknown[] = []> = Promise<
  */
 export interface ITimerOptions {
   /**
-   * @summary Don't keep the process alive for this timer (Node, Bun, Deno).
-   * @description When `true`, the timer does not keep a Node, Bun or Deno process alive.
-   * Browsers have no such concept and ignore it. The default is `false`.
+   * @summary When `true`, the timer does not keep a Node, Bun or Deno process alive.
+   * @description Browsers have no such concept and ignore it. The default is `false`.
    */
   readonly unref?: boolean;
-  /** Keep the request alive until the timer fires or is cancelled (Workers). */
-  waitUntil?: (promise: Promise<unknown>) => void;
+  /**
+   * @summary Keeps a request alive until the timer fires or is cancelled (Workers).
+   * @description The timer calls this function once, when it starts, with a promise. `after`
+   * settles the promise when the call runs or is cancelled. `every` settles it only when it
+   * is stopped. Pass `(promise) => ctx.waitUntil(promise)` in a Cloudflare Worker or in a
+   * runtime with the same contract.
+   */
+  readonly waitUntil?: (promise: Promise<unknown>) => void;
 }
 
 /**

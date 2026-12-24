@@ -21,6 +21,7 @@ The same history, with the reasons for each change, is in [`docs/devlog.md`](doc
 - Added (CI): the browser job runs `packages/global-state/test/tab-identity.e2e.spec.ts`, which reloads and duplicates real tabs in each engine.
 - Fixed (`@webkrnl/core`, CC-38): a Deno process did not end after `platform.stop()`. The scheduler (`createScheduler`) listened on its `MessageChannel` all the time, and Deno has no `unref()` for a port. The scheduler now opens its channel when a task waits, and closes it when the queue is empty.
 - Changed (`@webkrnl/core`): `after` and `every` with `{ unref: true }` call `Deno.unrefTimer` in Deno.
+- Added (`@webkrnl/core`, 2026-12-24): the timer option `waitUntil`. `after` and `every` give it a promise when they start. `after` settles the promise when the call runs (also when it throws) or is cancelled, and `every` settles it when it stops. In a Cloudflare Worker, pass `(promise) => ctx.waitUntil(promise)`.
 - Added (CI): the Deno job boots and stops each case of the boot cost with the sanitizers of `Deno.test` (`tests/deno/stop.deno.ts`), and in a process of its own that must end by itself (`tests/deno/exit.deno.ts`).
 
 ### Server runtimes (M18, 2026-12-23: CC-23, CC-24)
