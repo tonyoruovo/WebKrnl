@@ -81,7 +81,7 @@ A status has one of these values. **Open**: nobody answered the open questions y
 | CC-31 | 5     | The scaffolder gets `--server` and `--platform`                | Decided   |
 | CC-32 | 5     | A reference application: federated, multi-tenant, on AWS       | Decided   |
 | CC-35 | 4     | Conformance rules for `core` and the major subsystems          | Decided   |
-| CC-36 | 2     | The tab identity adds 100 ms to a boot                         | Open      |
+| CC-36 | 2     | The tab identity adds 100 ms to a boot                         | Done      |
 | CC-37 | 3     | Storage waits 5 s for the shared worker in WebKit              | Done      |
 | CC-38 | 2     | The Deno process stays alive after `platform.stop()`           | Open      |
 
@@ -900,13 +900,19 @@ The milestones of [`../PLAN.md`](../PLAN.md) follow this order.
 ### CC-36: The tab identity adds 100 ms to a boot
 
 - **Source:** The boot cost of M18 (CC-20, [`../BOOT-COST.md`](../BOOT-COST.md), CI run 51568716126).
-- **Status:** Open.
+- **Status:** Done (2026-12-24), with the first option (the owner approved the fix of CC-36 and CC-37). See **Result**.
 - **Summary:** In the browsers and in Deno, Global State is `INITIALIZING` for about 100 ms on each boot after the first load of a tab, and every unit waits for it.
 - **Context:** `resolveTabIdentity` (`packages/global-state/src/tab-identity/tab-identity.ts`) reads the id of the tab from `sessionStorage`. A duplicated tab copies `sessionStorage`, so when an id is there, it asks the other tabs on a `BroadcastChannel` and sleeps `probeTimeoutMs` (100 ms) for an answer. A reload of a tab has an id, so it always waits.
 - **Required result:** The boot does not wait for the probe when no other tab can have the id. Our proposal: ask the Web Locks first. The tab count already holds the lock `platform:tab:<id>` for each tab (§21.5), so `navigator.locks.query()` tells at once whether a live tab uses the id. Use the probe only without Web Locks. A second option: give the stored id at once, and change it later if a tab answers (the state changes after `READY`).
 - **Constraints:** A duplicated tab must still get a new id.
 - **Open questions:** Can the id of a tab change after `READY` (the second option)? We recommend the first option, which keeps the id stable.
 - **Files:** `packages/global-state/src/tab-identity/*`, `docs/ARCHITECTURE.md` §10.1.
+- **Result (2026-12-24):**
+  - The tab count is a feature that can be off, so the tab identity holds a lock of its own: `platform:tab-id:<id>`. The tab count does not count it. The identity releases the lock in `pagehide`, so the page can still enter the back-forward cache, and takes it again in `pageshow`.
+  - A stored id whose lock is free is kept at once. A held lock means a duplicated tab, or a reload where the old page has not released its lock yet. Then the probe runs as before, and it now ends at the first answer. So the id stays stable, and a duplicated tab still gets a new id. Without Web Locks the probe runs for every stored id, as before.
+  - `ITabIdentityOptions` has two new options for tests: `locks` and `page`.
+  - A new e2e test (`packages/global-state/test/tab-identity.e2e.spec.ts`) reloads a real page 8 times, opens a duplicated tab, and opens a tab with `window.open`. CI runs it in the browser job. In WebKit 26.6 (desktop and mobile), each reload kept the id in 3 to 8 ms. With the old code, each reload took 105 to 114 ms. In WebKit the old page released its lock before the new page ran its script.
+  - Deno has no Web Locks, so the boot loop on Deno still waits from the second run. A Deno process boots once, with no stored id, so it does not wait.
 
 ### CC-37: Storage waits 5 s for the shared worker in WebKit
 

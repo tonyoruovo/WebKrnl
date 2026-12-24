@@ -9,6 +9,8 @@ The same history, with the reasons for each change, is in [`docs/devlog.md`](doc
 ### Fixes from the boot cost (2026-12-24: CC-37, CC-36, CC-38)
 
 - Fixed (`@webkrnl/crypto`, CC-37): in WebKit, Storage and Crypto waited 5 s at each boot after the first visit. A WebKit shared worker never ends a read of a stored `CryptoKey`, so the worker did not answer the handshake. In a worker, `KeyStore.open` now writes a test key in a transaction that it aborts, before it reads, and throws the new `KeyStoreUnsupportedError` at once when the write fails. It also closes the database when it fails. In WebKit the catalogue now boots in about 0.9 s (it was 5.8 s).
+- Fixed (`@webkrnl/global-state`, CC-36): a reload no longer waits 100 ms for the tab identity. Each tab holds the Web Lock `platform:tab-id:<id>` while its page is shown, and a stored id whose lock is free is kept at once. When the lock is held (a duplicated tab), the probe on the `BroadcastChannel` runs as before, and it now ends at the first answer. New options of `ITabIdentityOptions`: `locks` and `page`.
+- Added (CI): the browser job runs `packages/global-state/test/tab-identity.e2e.spec.ts`, which reloads and duplicates real tabs in each engine.
 
 ### Server runtimes (M18, 2026-12-23: CC-23, CC-24)
 

@@ -470,7 +470,7 @@ const kernel = new Kernel([globalState, queue.subsystem, notification.subsystem,
 - Tracks pending work (`beginWork` / `endWork`). The Queue registers every in-flight packet, so the user-visible "work in progress" is always accurate (guarantee 3, §1).
 - Admission (`canAccept(importance)`): `CRITICAL` always; nothing else while `BUSY`; no `LOW` while `DEGRADED`.
 - Environment: online and visibility, observable.
-- Tab identity that survives reloads and is unique for duplicated tabs: an id kept in `sessionStorage`, confirmed with a `BroadcastChannel` probe. If another live tab answers with the same id (a duplicated tab copies `sessionStorage`), a new id is minted.
+- Tab identity that survives reloads and is unique for duplicated tabs: an id kept in `sessionStorage`. Each tab holds the Web Lock `platform:tab-id:<id>` while its page is shown (it releases the lock in `pagehide`). When the lock of a stored id is free, no live tab has the id, and the tab keeps it at once. When the lock is held, or without Web Locks, a `BroadcastChannel` probe asks the other tabs. If a live tab answers with the same id (a duplicated tab copies `sessionStorage`), a new id is minted. The probe ends at the first answer, or after 100 ms. Before CC-36, every reload waited the 100 ms of the probe, and every unit waited for Global State. A reload now keeps its id in about 5 ms (WebKit, measured by `tab-identity.e2e.spec.ts`).
 
 **Queue** (`queue`), the kernel's packet router
 
