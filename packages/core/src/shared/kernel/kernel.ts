@@ -80,6 +80,7 @@ import {
 import { UNIT_STATUS } from '../../unit/unit.const';
 import { UnitDefinitionError } from '../../unit/unit.error';
 import type {
+  IDependency,
   IDependencyNode,
   ILifecycleSnapshot,
   IUnitDefinition,
@@ -255,13 +256,6 @@ export class Kernel<
       if (this.#runtimes.has(runtime.id) || added.has(runtime.id))
         throw new DuplicateUnitError(runtime.id);
       added.set(runtime.id, runtime);
-      const implicitParent = runtime.parent
-        ? [{ target: runtime.parent.id, when: UNIT_STATUS.INITIALIZING }]
-        : [];
-      nodes.push({
-        id: runtime.id,
-        requires: [...implicitParent, ...(runtime.definition.requires ?? [])],
-      });
       runtime.features.forEach(visit);
     };
     for (const definition of definitions) {
@@ -271,12 +265,25 @@ export class Kernel<
     }
     const lookup = (id: string) => this.#runtimes.get(id) ?? added.get(id);
 
+    // Inside a group, a target names a member of the same group first (ARCHITECTURE §26.3.2).
+    for (const runtime of added.values()) {
+      const group = runtime.root.definition as ISubsystemDefinition;
+      runtime.resolveRequires((target) => {
+        const local = `${group.id}/${target}`;
+        return group.group === true && runtime.root !== runtime && lookup(local) ? local : target;
+      });
+      const implicitParent = runtime.parent
+        ? [{ target: runtime.parent.id, when: UNIT_STATUS.INITIALIZING }]
+        : [];
+      nodes.push({ id: runtime.id, requires: [...implicitParent, ...runtime.requires] });
+    }
+
     // Centralized subsystems are infrastructure: they may only require each other.
     // A centralized member and a group that holds one count too (ARCHITECTURE §26.3).
     for (const runtime of [...this.#runtimes.values(), ...added.values()]) {
       if (!runtime.centralized) continue;
       if (this.#disabled.has(runtime.id)) throw new CentralizedDisableError(runtime.id);
-      for (const dependency of runtime.definition.requires ?? []) {
+      for (const dependency of runtime.requires) {
         const target = lookup(dependency.target);
         if (isRequired(dependency) && target && !target.owner.centralized) {
           throw new UnitDefinitionError(
@@ -802,7 +809,7 @@ export class Kernel<
     const parent = runtime.parent;
     if (parent && !(parent.status === UNIT_STATUS.INITIALIZING || parent.running))
       unmet.push(parent.id);
-    for (const dependency of runtime.definition.requires ?? []) {
+    for (const dependency of runtime.requires) {
       if (!isRequired(dependency)) continue;
       const target = this.#runtimes.get(dependency.target);
       const met =
@@ -935,6 +942,9 @@ export class UnitRuntime {
   /** One runtime per feature, in declaration order. */
   readonly features: readonly UnitRuntime[];
 
+  #requires: readonly IDependency[];
+  /** The target of each dependency, as the definition names it, then the full id it resolves to. */
+  #targets = new Map<string, string>();
   #control: IControlInterface | undefined;
   #processors = new Map<string, ProcessorRunner>();
   #context: IUnitContext<object> | null = null;
@@ -978,6 +988,7 @@ export class UnitRuntime {
       }
     }
     this.lifecycle = new Lifecycle(this.id);
+    this.#requires = definition.requires ?? [];
     this.state = createStateCell(this.id, definition.state, host.schedule);
     this.features = (definition.features ?? []).map((f) => new UnitRuntime(f, this, host));
     const processorIds = (definition.processors ?? []).map((def) => {
@@ -995,6 +1006,31 @@ export class UnitRuntime {
    */
   get root(): UnitRuntime {
     return this.parent ? this.parent.root : this;
+  }
+
+  /**
+   * @summary The dependencies of the unit, with each target as a full id.
+   * @description Inside a group, a target names a member of the same group
+   * first: in a member of `state`, `device` is `state/device` (ARCHITECTURE §26.3.2).
+   * @returns {readonly IDependency[]} The dependencies.
+   */
+  get requires(): readonly IDependency[] {
+    return this.#requires;
+  }
+
+  /**
+   * @summary Resolves the targets of the dependencies to full ids. The kernel calls it once, when it registers the unit.
+   * @param {(target: string) => string} resolve Gives the full id of a target.
+   * @returns {void} Nothing.
+   */
+  resolveRequires(resolve: (target: string) => string): void {
+    this.#targets.clear();
+    this.#requires = (this.definition.requires ?? []).map((dependency) => {
+      const target = resolve(dependency.target);
+      this.#targets.set(dependency.target, target);
+      this.#targets.set(target, target);
+      return target === dependency.target ? dependency : { ...dependency, target };
+    });
   }
 
   /**
@@ -1462,34 +1498,34 @@ export class UnitRuntime {
    * @internal
    */
   #createContext(signal: AbortSignal): IUnitContext<object> {
-    const declared = new Set((this.definition.requires ?? []).map((d) => d.target));
+    const targets = this.#targets;
     /**
      * @throws {UnitContextError} When `target` is not a declared dependency of the unit.
      */
-    const assertDeclared = (target: string) => {
-      if (!declared.has(target)) {
+    const assertDeclared = (target: string): string => {
+      const resolved = targets.get(target);
+      if (resolved === undefined) {
         throw new UnitContextError(`[${this.id}] "${target}" is not a declared dependency.`);
       }
+      return resolved;
     };
     return {
       id: this.id,
       state: this.state,
       signal,
       port: this.host.port(this),
-      dependency: <C extends IControlInterface>(target: string) => {
-        assertDeclared(target);
-        return this.host.runtime(target)?.control as C | undefined;
-      },
+      dependency: <C extends IControlInterface>(target: string) =>
+        this.host.runtime(assertDeclared(target))?.control as C | undefined,
       watch: <C extends IControlInterface>(
         target: string,
         listener: (control: C | undefined) => void,
       ) => {
-        assertDeclared(target);
+        const resolved = assertDeclared(target);
         let first = true;
         let last: IControlInterface | undefined;
         const check = () => {
           if (signal.aborted) return;
-          const control = this.host.runtime(target)?.control;
+          const control = this.host.runtime(resolved)?.control;
           if (!first && control === last) return;
           first = false;
           last = control;

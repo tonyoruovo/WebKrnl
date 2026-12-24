@@ -152,7 +152,7 @@ handle.lifecycle.subscribe(() => {
 });
 ```
 
-`kernel.statuses` holds every unit's snapshot in one view. Units read the same view as `ctx.statuses` (Global State derives the platform status from it).
+`kernel.statuses` holds every unit's snapshot in one view. Units read the same view as `ctx.statuses` (Device derives the platform status from it).
 
 ### Load, unload, and switch off (M16)
 
@@ -297,7 +297,7 @@ A router builds on these kernel methods:
 
 `computeBackoff({ base, attempts, strategy })` computes retry waits (`exponential`, `exponential-jitter`, `decorrelated-jitter`, `linear`, `multiplicative-exponential`).
 
-**Centralized** subsystems (`kind: 'centralized'`: Global State, the Queue, the Notification Center) boot before every featurized one, and only the platform destroys them.
+**Centralized** subsystems (`kind: 'centralized'`: Device, the Queue, the Notification Center) boot before every featurized one, and only the platform destroys them.
 
 ### Processors and workers
 

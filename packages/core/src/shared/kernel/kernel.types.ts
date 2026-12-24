@@ -1082,9 +1082,9 @@ export type TKernelControls<TKnown, TOptional = Record<never, never>> = {
  * @description The type keeps the literal ids of the built-in features and of
  * the added ones, so `kernel.controls` knows them (ARCHITECTURE §24.3, §24.5).
  * @example
- * Global State with a probe
+ * Device with a probe
  * ```ts
- * type TGlobalState = TWithFeatures<typeof globalState, readonly [typeof probe]>;
+ * type TDevice = TWithFeatures<typeof device, readonly [typeof probe]>;
  * ```
  * @template TDefinition The subsystem definition.
  * @template TFeatures The added features.

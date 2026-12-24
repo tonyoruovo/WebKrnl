@@ -222,7 +222,7 @@ export function createControlInterface<
  * @example
  * Example 1: A probe as a feature of Global State
  * ```ts
- * const globalState = withFeatures(createGlobalState(), [probe]);
+ * const device = withFeatures(createDevice(), [probe]);
  * ```
  *
  * @example

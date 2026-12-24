@@ -179,6 +179,33 @@ describe('groups and members (ARCHITECTURE §26.3)', () => {
     );
   });
 
+  it('resolves a target inside a group to a member of the same group first', async () => {
+    const seen: string[] = [];
+    const settings = member('settings', 'window');
+    const reader = defineSubsystem({
+      id: 'device',
+      scope: 'tab',
+      kind: 'featurized',
+      requires: [{ target: 'settings', kind: 'optional' }],
+      state: { initial: {} },
+      init: (ctx) =>
+        void ctx.watch('settings', (control) => seen.push(String(control !== undefined))),
+      control: () => ({ commands: {}, views: {} }),
+    });
+    // A unit outside the group with the same short id does not take the place of the member.
+    const outsider = member('settings', 'tab');
+    const kernel = new Kernel(
+      [defineGroup({ id: 'state', members: [reader, settings.definition] }), outsider.definition],
+      { routes: null },
+    );
+    await kernel.start();
+    expect(kernel.unit('state/device').lifecycle.getSnapshot().status).toBe('READY');
+    expect(seen.at(-1)).toBe('true');
+    await kernel.unit('state/settings').disable();
+    expect(seen.at(-1)).toBe('false');
+    await kernel.stop();
+  });
+
   it('renews a Page-scope member on a change of the path, and leaves a Tab-scope member', async () => {
     const routes = createMemoryRouteSource('/a');
     const page = member('design-system', 'page');
