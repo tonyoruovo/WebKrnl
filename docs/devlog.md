@@ -6,6 +6,18 @@ An entry has a date, a title, and short paragraphs. State facts that you checked
 
 ---
 
+## 2026-12-24: the three findings of the boot cost (CC-37, CC-36, CC-38)
+
+**What happened.** The owner asked to fix CC-37 and CC-36 before M19, and then CC-38 too. All three are done. Each one had a cause that was not the first guess.
+
+**CC-37: the 5 s of Storage in WebKit.** The shared worker of Storage starts and answers in WebKit. The first boot of a site was fast: the worker refused at once, because a WebKit shared worker cannot store a `CryptoKey` (`DataCloneError`). The wait came after the first visit. Then the key database has keys, and in a WebKit shared worker a read of a stored `CryptoKey` never ends: `count()` answers, `getAll()` does not. The worker never answered the handshake. A dedicated worker reads the keys without a problem. The boot cost showed it because each boot used a new database, so each boot started a new shared worker. In a worker, `KeyStore.open` now writes a test key in a transaction that it aborts, before it reads, and throws `KeyStoreUnsupportedError` when the write fails. Crypto had the same wait on each reload in Safari, and the boot cost did not show it. In WebKit the catalogue now boots in about 0.9 s (it was 5.8 s, measured locally).
+
+**CC-36: the 100 ms of the tab identity.** The proposal was to ask the lock of the tab count. The tab count is a feature that can be off, so the identity now holds a lock of its own, `platform:tab-id:<id>`, and releases it in `pagehide` for the back-forward cache. A stored id whose lock is free is kept at once. A held lock runs the probe as before. The risk was a reload where the old page still holds its lock: then the probe runs, no tab answers, and the id stays. The e2e test measured it: in Chromium, Firefox and WebKit (desktop and mobile), the old page released its lock before the new page ran, and each reload kept its id in 1 to 8 ms (it was about 110 ms).
+
+**CC-38: the Deno process that did not end.** Deno is not installed on this machine, so the search ran in CI. The sanitizers of `Deno.test` found nothing. One `deno run` for each case showed that only Storage, Consent and the catalogue stayed alive, and the resources of Deno after the stop showed `MessageChannel` ports. The scheduler of `@webkrnl/core` listens on a `MessageChannel`. Node lets the process exit after `port.unref()`, but Deno has no `unref()` for a port. The scheduler now opens its channel only while tasks wait. The same trace showed `webLock` resources, so Deno has Web Locks: an earlier note that said otherwise is corrected.
+
+**Tests and CI.** The CC-37 tests in Crypto and Storage store the keys from the main thread, then start a new shared worker. A first limit of 2.5 s failed once in WebKit on a loaded CI machine (3 s), so the limit is 10 s: the test platform waits 30 s for a worker that never answers. The browser job runs the tab identity e2e test. The Deno job runs the two CC-38 tests. Chromium and Firefox did not start on this machine during the work ("spawn UNKNOWN"), so CI checked those engines.
+
 ## 2026-12-23: M18 starts: the server handler and the four runtime bindings
 
 **What happened.** The owner kept the Logger out of Transport: a fifth group, Diagnostics, has the Logger and Analytics (CC-19). Then M18 started. ARCHITECTURE §25 records the design, written before the code. `@webkrnl/server-core` and four bindings (`server-node`, `server-deno`, `server-bun`, `server-workers`) exist, so the repository has 25 packages.

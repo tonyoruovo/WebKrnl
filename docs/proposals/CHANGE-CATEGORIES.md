@@ -83,7 +83,7 @@ A status has one of these values. **Open**: nobody answered the open questions y
 | CC-35 | 4     | Conformance rules for `core` and the major subsystems          | Decided   |
 | CC-36 | 2     | The tab identity adds 100 ms to a boot                         | Done      |
 | CC-37 | 3     | Storage waits 5 s for the shared worker in WebKit              | Done      |
-| CC-38 | 2     | The Deno process stays alive after `platform.stop()`           | Open      |
+| CC-38 | 2     | The Deno process stays alive after `platform.stop()`           | Done      |
 
 ### Priority order (2026-12-17)
 
@@ -912,7 +912,7 @@ The milestones of [`../PLAN.md`](../PLAN.md) follow this order.
   - A stored id whose lock is free is kept at once. A held lock means a duplicated tab, or a reload where the old page has not released its lock yet. Then the probe runs as before, and it now ends at the first answer. So the id stays stable, and a duplicated tab still gets a new id. Without Web Locks the probe runs for every stored id, as before.
   - `ITabIdentityOptions` has two new options for tests: `locks` and `page`.
   - A new e2e test (`packages/global-state/test/tab-identity.e2e.spec.ts`) reloads a real page 8 times, opens a duplicated tab, and opens a tab with `window.open`. CI runs it in the browser job. In WebKit 26.6 (desktop and mobile), each reload kept the id in 3 to 8 ms. With the old code, each reload took 105 to 114 ms. In WebKit the old page released its lock before the new page ran its script.
-  - Deno has no Web Locks, so the boot loop on Deno still waits from the second run. A Deno process boots once, with no stored id, so it does not wait.
+  - Deno has Web Locks too (the CI trace of CC-38 lists its `webLock` resources), so the boot loop on Deno should not wait either. The next measurement of the boot cost checks it.
 
 ### CC-37: Storage waits 5 s for the shared worker in WebKit
 
@@ -936,9 +936,16 @@ The milestones of [`../PLAN.md`](../PLAN.md) follow this order.
 ### CC-38: The Deno process stays alive after `platform.stop()`
 
 - **Source:** The boot cost of M18 (CC-20): the first run of the Deno job measured every case, and then the process did not end until the job was cancelled.
-- **Status:** Open.
+- **Status:** Done (2026-12-24). See **Result**.
 - **Summary:** After `platform.stop()`, something that the platform started keeps the event loop of Deno alive.
 - **Context:** The measurement now ends with `Deno.exit(0)`. Node and Bun end by themselves. The suspects are a worker that is not terminated, a `BroadcastChannel` that is not closed, or a timer without `unref`.
 - **Required result:** Find what stays alive, and close it in the `stop` of its subsystem. A Deno test boots and stops the platform, and the process ends by itself.
 - **Open questions:** None.
 - **Files:** to find; first `packages/global-state`, `packages/crypto`, `packages/translation`.
+- **Result (2026-12-24):**
+  1. A Deno test with the sanitizers (`tests/deno/stop.deno.ts`) booted and stopped each case of the boot cost, and found no leak. So the cause was not an operation that a test starts.
+  2. Each case then ran in its own `deno run` (`tests/deno/exit.deno.ts`). Only the Storage case, the Consent case and the catalogue did not end.
+  3. The resources that Deno had open after the stop showed `MessageChannel` ports. The scheduler of `@webkrnl/core` (`createScheduler`) keeps one `MessageChannel` and listens on it. In Node it called `port.unref()` while idle. Deno has no `unref()` for a port, so a scheduler that ran one task kept the process alive. Storage runs its coordinator on the main thread in Deno, with a scheduler of its own, and the packets of Consent use the scheduler of the kernel.
+  - The fix: the scheduler opens a channel when the first task waits, and closes it when the queue is empty. An idle scheduler holds nothing, in every runtime.
+  - Also: `after` and `every` with `{ unref: true }` now call `Deno.unrefTimer` in Deno, as they call `unref()` in Node and Bun.
+  - CI runs both Deno tests. Each case of the boot cost must end by itself within 30 s.
