@@ -38,6 +38,24 @@ describe('Crypto in the browser', () => {
     expect(main.views.state.getSnapshot().active).toEqual(worker.views.state.getSnapshot().active);
   });
 
+  it('fails over at once when a new shared worker opens stored keys (CC-37)', async () => {
+    const database = `crypto-test-${crypto.randomUUID()}`;
+    // The main thread stores the keys first, as on the first visit to a site.
+    await start({ database, hosts: ['virtual'] });
+    // A new shared worker then opens the same key database, as after a reload.
+    // In WebKit its read of a stored CryptoKey never ends, so without the check
+    // of KeyStore.open the host waits for the handshake timeout (5000 ms).
+    const started = performance.now();
+    const worker = await start({ database });
+    const webkit =
+      navigator.userAgent.includes('AppleWebKit') && !navigator.userAgent.includes('Chrome');
+    expect(worker.views.state.getSnapshot()).toMatchObject({
+      host: webkit ? 'dedicated' : 'shared',
+      persistent: true,
+    });
+    expect(performance.now() - started).toBeLessThan(2_500);
+  });
+
   it('falls back to a dedicated worker, then signs and verifies there', async () => {
     const crypto = await start({
       database: `crypto-test-${globalThis.crypto.randomUUID()}`,

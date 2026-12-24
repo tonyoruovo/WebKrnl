@@ -84,3 +84,22 @@ export class CryptoProcessorError extends Error {
    */
   override readonly name = 'CryptoProcessorError';
 }
+
+/**
+ * @summary This scope cannot store a `CryptoKey` in IndexedDB, so the key store cannot open here.
+ * @description WebKit cannot store a `CryptoKey` from a shared worker. There, a write of a key
+ * fails, and a read of a stored key never ends. `KeyStore.open` checks first and throws this
+ * error at once, so the host of the processor fails over to the next host (CC-37).
+ * @example
+ * Example 1: The processor host fails over
+ * ```ts
+ * await KeyStore.open(config, self.indexedDB); // throws KeyStoreUnsupportedError in a WebKit shared worker
+ * ```
+ * @public
+ */
+export class KeyStoreUnsupportedError extends Error {
+  /**
+   * @summary The name of the error class: `'KeyStoreUnsupportedError'`.
+   */
+  override readonly name = 'KeyStoreUnsupportedError';
+}

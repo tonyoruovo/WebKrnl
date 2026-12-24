@@ -104,3 +104,11 @@ export const KEY_USAGE = namedValues(['encrypt', 'decrypt', 'sign', 'verify'] as
  * @internal
  */
 export const KEY_STORE = 'keys';
+
+/**
+ * @summary The id of the test record that the key store writes to check that it can store a `CryptoKey`.
+ * @description The transaction of the check is aborted, so the record is never saved (CC-37).
+ * @constant
+ * @internal
+ */
+export const KEY_STORE_CHECK_ID = '__key-store-check__';

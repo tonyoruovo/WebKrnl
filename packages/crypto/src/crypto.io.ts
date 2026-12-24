@@ -5,7 +5,7 @@
  * @author MathAid
  */
 
-import { KEY_STORE } from './crypto.const';
+import { KEY_STORE, KEY_STORE_CHECK_ID } from './crypto.const';
 import { KeyMaterialError } from './crypto.error';
 import type { IKeyMaterial } from './crypto.types';
 
@@ -17,6 +17,44 @@ export function openDatabase(factory: IDBFactory, name: string): Promise<IDBData
     open.onsuccess = () => resolve(open.result);
     open.onerror = () => reject(open.error);
   });
+}
+
+/**
+ * @summary Tells whether this scope can store a `CryptoKey` in the key database.
+ * @description
+ * WebKit cannot store a `CryptoKey` from a shared worker: the write fails at
+ * once with `DataCloneError`, and a read of a stored key never ends (CC-37).
+ * The check writes a test key in a transaction and aborts the transaction,
+ * so nothing is saved. Run it before the first read.
+ * @param {IDBDatabase} database The open key database.
+ * @returns {Promise<boolean>} `false` when the write of a `CryptoKey` fails with `DataCloneError`.
+ * @throws {DOMException} Any other error of the write.
+ * @internal
+ */
+export async function canStoreCryptoKey(database: IDBDatabase): Promise<boolean> {
+  const key = await crypto.subtle.generateKey({ name: 'AES-GCM', length: 128 }, false, ['encrypt']);
+  const tx = database.transaction(KEY_STORE, 'readwrite');
+  try {
+    tx.objectStore(KEY_STORE).put({ id: KEY_STORE_CHECK_ID, key });
+    return true;
+  } catch (error) {
+    if ((error as DOMException | undefined)?.name === 'DataCloneError') return false;
+    throw error;
+  } finally {
+    tx.abort();
+  }
+}
+
+/**
+ * @summary Tells whether the code runs in a worker (dedicated, shared or service).
+ * @returns {boolean} `true` in a worker scope.
+ * @internal
+ */
+export function inWorkerScope(): boolean {
+  const scope = globalThis as { WorkerGlobalScope?: abstract new () => unknown };
+  return (
+    typeof scope.WorkerGlobalScope === 'function' && globalThis instanceof scope.WorkerGlobalScope
+  );
 }
 
 /** @summary Resolves when an IndexedDB transaction completes. @internal */

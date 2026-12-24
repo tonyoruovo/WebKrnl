@@ -43,8 +43,8 @@ import {
   KEY_SOURCE_KIND,
   HASH_ALGORITHM,
 } from '../crypto.const';
-import { KeyMaterialError, KeyStoreClosedError } from '../crypto.error';
-import { done, fetchMaterial, openDatabase } from '../crypto.io';
+import { KeyMaterialError, KeyStoreClosedError, KeyStoreUnsupportedError } from '../crypto.error';
+import { canStoreCryptoKey, done, fetchMaterial, inWorkerScope, openDatabase } from '../crypto.io';
 import type { TKeyPurpose, IKeyRecord, ICryptoConfig, IKeyMaterial } from '../crypto.types';
 import { toHex, utf8, fromBase64Url } from '../encoding/encoding';
 
@@ -141,32 +141,45 @@ export class KeyStore {
    * @param {IDBFactory | undefined} factory The IndexedDB factory, or `undefined` to keep keys in memory.
    * @returns {Promise<KeyStore>} The open store.
    * @throws {KeyMaterialError} When the fetch fails, or the key material is not valid.
+   * @throws {KeyStoreUnsupportedError} In a worker that cannot store a `CryptoKey` in IndexedDB (a WebKit shared worker).
    */
   static async open(config: ICryptoConfig, factory: IDBFactory | undefined): Promise<KeyStore> {
     const database = factory
       ? await openDatabase(factory, config.database ?? DEFAULT_DATABASE)
       : null;
-    const persisted = database
-      ? await request(
-          database.transaction(KEY_STORE).objectStore(KEY_STORE).getAll() as IDBRequest<
-            IKeyRecord[]
-          >,
-        )
-      : [];
-    const store = new KeyStore(database, persisted);
-    const source = config.source;
+    try {
+      // A WebKit shared worker cannot store a CryptoKey, and its read of a stored key never
+      // ends. Check before the read, so the host fails over at once (CC-37).
+      if (database && inWorkerScope() && !(await canStoreCryptoKey(database))) {
+        throw new KeyStoreUnsupportedError(
+          'This worker cannot store a CryptoKey in IndexedDB. Use another host.',
+        );
+      }
+      const persisted = database
+        ? await request(
+            database.transaction(KEY_STORE).objectStore(KEY_STORE).getAll() as IDBRequest<
+              IKeyRecord[]
+            >,
+          )
+        : [];
+      const store = new KeyStore(database, persisted);
+      const source = config.source;
 
-    if (source.kind === KEY_SOURCE_KIND.DEVICE) {
-      await store.#ensure(KEY_PURPOSE.ENCRYPT);
-      await store.#ensure(KEY_PURPOSE.HMAC);
-    } else {
-      const material =
-        source.kind === 'material' ? source : await fetchMaterial(source.url, source.headers);
-      await store.#importMaterial(material);
-      if (!material.hmac) await store.#ensure(KEY_PURPOSE.HMAC);
+      if (source.kind === KEY_SOURCE_KIND.DEVICE) {
+        await store.#ensure(KEY_PURPOSE.ENCRYPT);
+        await store.#ensure(KEY_PURPOSE.HMAC);
+      } else {
+        const material =
+          source.kind === 'material' ? source : await fetchMaterial(source.url, source.headers);
+        await store.#importMaterial(material);
+        if (!material.hmac) await store.#ensure(KEY_PURPOSE.HMAC);
+      }
+      await store.#ensure(KEY_PURPOSE.SIGN);
+      return store;
+    } catch (error) {
+      database?.close();
+      throw error;
     }
-    await store.#ensure(KEY_PURPOSE.SIGN);
-    return store;
   }
 
   /**

@@ -44,6 +44,7 @@ export {
   CryptoProcessorError,
   KeyMaterialError,
   KeyStoreClosedError,
+  KeyStoreUnsupportedError,
   UnknownKeyError,
 } from './crypto.error';
 export { createCrypto } from './crypto';

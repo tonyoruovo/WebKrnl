@@ -74,17 +74,17 @@ Signing keys are always device keys.
 
 ## Behaviour
 
-| Situation                                          | Result                                                                                                |
-| -------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| `rotate(purpose)`                                  | A new active key. Old keys still decrypt and verify. `crypto:keys-changed` is broadcast.              |
-| `forget()`                                         | Every key is deleted and new keys are made. Data that the old keys encrypted can never be read again. |
-| A token was changed                                | `decrypt` rejects                                                                                     |
-| A token names a key that is not known              | `decrypt` rejects with `UnknownKeyError`                                                              |
-| No IndexedDB                                       | Keys stay in memory. `state.persistent` is `false`: encrypted data does not survive a reload.         |
-| No `SharedWorker` (Chrome for Android)             | Crypto runs in a dedicated worker                                                                     |
-| WebKit: a shared worker cannot store a `CryptoKey` | Setup fails there, and Crypto runs in a dedicated worker. The keys are still shared.                  |
-| Bad key material, or the key fetch fails           | The subsystem is `FAILED`                                                                             |
-| The subsystem stops                                | The keys are removed from memory. The persisted keys stay.                                            |
+| Situation                                          | Result                                                                                                                    |
+| -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `rotate(purpose)`                                  | A new active key. Old keys still decrypt and verify. `crypto:keys-changed` is broadcast.                                  |
+| `forget()`                                         | Every key is deleted and new keys are made. Data that the old keys encrypted can never be read again.                     |
+| A token was changed                                | `decrypt` rejects                                                                                                         |
+| A token names a key that is not known              | `decrypt` rejects with `UnknownKeyError`                                                                                  |
+| No IndexedDB                                       | Keys stay in memory. `state.persistent` is `false`: encrypted data does not survive a reload.                             |
+| No `SharedWorker` (Chrome for Android)             | Crypto runs in a dedicated worker                                                                                         |
+| WebKit: a shared worker cannot store a `CryptoKey` | Setup fails there at once (`KeyStoreUnsupportedError`), and Crypto runs in a dedicated worker. The keys are still shared. |
+| Bad key material, or the key fetch fails           | The subsystem is `FAILED`                                                                                                 |
+| The subsystem stops                                | The keys are removed from memory. The persisted keys stay.                                                                |
 
 ## Options
 
