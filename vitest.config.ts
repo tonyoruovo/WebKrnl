@@ -66,6 +66,11 @@ export default defineConfig({
           // health servers of the reachability probe (port: inject('probeControlPort')).
           globalSetup: ['./scripts/test-ws-server.ts', './scripts/test-probe-server.ts'],
           exclude: ['**/node_modules/**', '**/dist/**'],
+          // The boot cost (CC-20) runs only with BOOT_COST=1 (tests/boot/boot-cost.browser.spec.ts).
+          provide: {
+            bootCost: process.env.BOOT_COST === '1',
+            bootCostRuns: Number(process.env.BOOT_COST_RUNS ?? 30),
+          },
           // Windows can reserve the default port (63315) for Hyper-V; BROWSER_PORT moves it.
           api: { port: Number(process.env.BROWSER_PORT ?? 63315) },
           browser: {

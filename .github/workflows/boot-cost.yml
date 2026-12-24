@@ -1,0 +1,76 @@
+name: Boot cost
+
+# CC-20 (ARCHITECTURE §25.4): the boot cost of each subsystem on each runtime.
+# It runs on demand, on CI machines, so the numbers state a known machine.
+on:
+  workflow_dispatch:
+    inputs:
+      runs:
+        description: Runs of each case (the gate metric is the 95th percentile of 30 runs)
+        default: '30'
+
+permissions:
+  contents: read
+
+env:
+  BOOT_COST: '1'
+  BOOT_COST_RUNS: ${{ inputs.runs }}
+
+jobs:
+  node-and-browsers:
+    name: Node and browsers
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 11
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps chromium firefox webkit
+      - run: pnpm exec vitest run --project node tests/boot --silent=false | tee node.log
+      - run: pnpm exec vitest run --project browser tests/boot --silent=false | tee browsers.log
+      - run: node scripts/boot-cost-report.ts node.log browsers.log >> "$GITHUB_STEP_SUMMARY"
+
+  deno:
+    name: Deno
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 11
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - run: >-
+          deno run --allow-all --unstable-sloppy-imports --unstable-byonm
+          --unstable-bare-node-builtins tests/deno/boot.deno.ts | tee deno.log
+      - run: node scripts/boot-cost-report.ts deno.log >> "$GITHUB_STEP_SUMMARY"
+
+  bun:
+    name: Bun
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 11
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+      - run: bun run tests/bun/boot.bun.ts | tee bun.log
+      - run: node scripts/boot-cost-report.ts bun.log >> "$GITHUB_STEP_SUMMARY"
