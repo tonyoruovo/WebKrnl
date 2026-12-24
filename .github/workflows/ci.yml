@@ -62,6 +62,8 @@ jobs:
       - run: pnpm check:examples
       # CC-15: the probe request (no-cors) tells "the server answered" from "not reached" in each engine.
       - run: pnpm check:reachability
+      # CC-36: a reload keeps the tab id without the wait of the probe; a duplicated tab gets a new id.
+      - run: pnpm test:e2e packages/global-state/test/tab-identity.e2e.spec.ts --silent=false
 
   templates:
     if: ${{ !inputs.boot_cost }}
