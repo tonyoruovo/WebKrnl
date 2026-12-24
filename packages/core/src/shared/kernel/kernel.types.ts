@@ -739,6 +739,14 @@ export interface ISubsystemDefinition<
    */
   readonly kind: TSubsystemKind;
   /**
+   * @summary `true` for a group: its features are members (ARCHITECTURE §26.3).
+   * @description A member is a subsystem definition. It keeps its own scope,
+   * kind and `receive`, and the kernel addresses it by its full id
+   * (`state/settings`). A group is centralized when one of its members is.
+   * Build a group with {@linkcode defineGroup}. The default is `false`.
+   */
+  readonly group?: boolean;
+  /**
    * @summary The event ids of the broadcasts that this subsystem receives.
    * @description The subsystem must also have a `receive` handler.
    */
@@ -1089,4 +1097,69 @@ export type TWithFeatures<
 > = TDefinition & {
   /** @summary The built-in features, then the added ones. */
   readonly features?: readonly [...NonNullable<TDefinition['features']>, ...TFeatures];
+};
+
+/**
+ * @summary The input of {@linkcode defineGroup}: the id of the group and its members.
+ * @example
+ * Example 1: The State group
+ * ```ts
+ * const draft: IGroupDraft<'state', readonly [typeof device, typeof settings]> = {
+ *   id: 'state',
+ *   members: [device, settings],
+ * };
+ * ```
+ * @example
+ * Example 2: A group with another scope
+ * ```ts
+ * defineGroup({ id: 'shop', scope: 'window', members: [cart, orders] });
+ * ```
+ * @template TId The literal id of the group.
+ * @template TMembers The member definitions.
+ * @public
+ */
+export interface IGroupDraft<TId extends string, TMembers extends readonly ISubsystemDefinition[]> {
+  /**
+   * @summary The id of the group, for example `state`.
+   */
+  readonly id: TId;
+  /**
+   * @summary The members: subsystem definitions, each with its own scope, kind and `receive`.
+   */
+  readonly members: TMembers;
+  /**
+   * @summary The scope of the group itself. The default is `tab`.
+   * @description The group sends no packets, so its scope matters only for its
+   * lifecycle. Each member keeps its own scope.
+   */
+  readonly scope?: TScope;
+}
+
+/**
+ * @summary A group definition: what {@linkcode defineGroup} returns (ARCHITECTURE §26.3).
+ * @description A subsystem with `group: true`, no state and no control, and
+ * the members as its features. The type keeps the tuple of the members, so
+ * `kernel.controls` keys each member by its full id (`'state/device'`).
+ * @example
+ * Example 1: The type of a group
+ * ```ts
+ * type TState = TDefinedGroup<'state', readonly [typeof device, typeof settings]>;
+ * ```
+ * @example
+ * Example 2: The controls of its members
+ * ```ts
+ * type TKnown = TControlsOf<[TState]>; // { state: ...; 'state/device': ...; 'state/settings': ... }
+ * ```
+ * @template TId The literal id of the group.
+ * @template TMembers The member definitions.
+ * @public
+ */
+export type TDefinedGroup<
+  TId extends string,
+  TMembers extends readonly ISubsystemDefinition[],
+> = ISubsystemDefinition<Record<never, never>, IControlInterface, never, TId> & {
+  /** @summary Always `true`: the features are members. */
+  readonly group: true;
+  /** @summary The members. */
+  readonly features: TMembers;
 };

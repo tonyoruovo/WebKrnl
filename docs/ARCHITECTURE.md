@@ -97,7 +97,7 @@ The context gives a unit its state cell, an `AbortSignal` that fires on destruct
 
 - Features inside one subsystem call each other directly, by identity, with no packets.
 - To reach another subsystem, a feature sends packets through its parent's port, under the parent's identity.
-- External subsystems cannot address a feature.
+- External subsystems cannot address a feature. A member of a group is the exception: it is a subsystem too, with its own scope and `receive` (§26.3.2).
 - A failed feature moves its parent to `DEGRADED`, not `FAILED` (§4). The parent's control interface reports which features are off and why.
 
 ### 3.2 The initializer token

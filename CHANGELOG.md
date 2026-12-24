@@ -14,6 +14,11 @@ The same history, with the reasons for each change, is in [`docs/devlog.md`](doc
 - None of the three imports a router: each names the shape of the router that it reads. The repository has 31 packages.
 - Changed (PLAN §4.2): the alpha validation adds Angular, and the adapters.
 
+### The groups (M19, 2026-12-24: CC-19, in progress)
+
+- Added (`@webkrnl/core`): `defineGroup({ id, members, scope? })`, a subsystem whose features are subsystems, its members (ARCHITECTURE §26.3). A member keeps its own scope, kind, `receive` and `subscribes`, and the kernel addresses it by its full id (`state/settings`): requests, broadcasts, the send rule and the Page scope use the member. New types: `IGroupDraft`, `TDefinedGroup`. New option of `ISubsystemDefinition`: `group`.
+- Added (`@webkrnl/core`): centralized members. A centralized member cannot be disabled (`CentralizedDisableError`). A group with a centralized member is centralized: it starts with the centralized subsystems, stops after the featurized ones, and cannot be disabled or unloaded. A centralized member cannot require a featurized unit.
+
 ### The bible (M19, 2026-12-24: CC-26)
 
 - Added: `docs/bible/`, the reference for a new reader. The index and the words, one page for each primitive (unit, view, packet, scope, processor), the rules of the code for a human reader, and cookbooks. The recipes `bible/app-subsystem` and `bible/offline-change` run in Node and in the browser.

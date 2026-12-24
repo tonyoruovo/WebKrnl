@@ -13,6 +13,7 @@ export { assertControlInterface, isControlInterface, isSubsystemKind } from './k
 export type {
   IControlInterface,
   IControlParts,
+  IGroupDraft,
   IKernelOptions,
   IPacketRouter,
   IRuntimeHost,
@@ -25,6 +26,7 @@ export type {
   TControlOf,
   TControlsOf,
   TControlViews,
+  TDefinedGroup,
   TDefinedSubsystem,
   TKernelControls,
   TSubsystemDraft,
@@ -33,6 +35,7 @@ export type {
 } from './kernel.types';
 export {
   createControlInterface,
+  defineGroup,
   defineSubsystem,
   watchSignOut,
   withFeatures,

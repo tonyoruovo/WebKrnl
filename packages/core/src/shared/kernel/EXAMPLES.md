@@ -478,3 +478,75 @@ replace: true
 features: global-state, global-state/tab-count, global-state/probe
 online: false
 ```
+
+## Put subsystems together in a group
+
+<!-- example id="core/group" runtime="any" -->
+
+A group is a subsystem whose features are subsystems, its members. Each member keeps its own scope and `receive`, and the kernel addresses it by its full id, so another subsystem asks `state/settings` directly. The group is centralized when one member is, so it cannot be unloaded, and that member cannot be disabled. A featurized member can.
+
+```ts file=main.ts
+import {
+  CentralizedDisableError,
+  Kernel,
+  NO_CONTROL,
+  defineGroup,
+  defineSubsystem,
+  isControlInterface,
+} from '@webkrnl/core';
+
+const device = defineSubsystem({
+  id: 'device',
+  scope: 'tab',
+  kind: 'centralized',
+  state: { initial: {} },
+  control: () => NO_CONTROL,
+});
+const settings = defineSubsystem({
+  id: 'settings',
+  scope: 'window',
+  kind: 'featurized',
+  state: { initial: {} },
+  receive: (packet) => (packet.take() === 'locale' ? 'fr' : null),
+  control: () => NO_CONTROL,
+});
+const page = defineSubsystem({
+  id: 'page',
+  scope: 'tab',
+  kind: 'featurized',
+  state: { initial: {} },
+  control: (ctx) => ({
+    commands: {
+      locale: () =>
+        ctx.port.request<string>({ eventId: 'get', payload: 'locale', target: 'state/settings' }),
+    },
+    views: {},
+  }),
+});
+
+const state = defineGroup({ id: 'state', members: [device, settings] });
+const kernel = new Kernel([state, page], { routes: null });
+await kernel.start();
+console.log('group:', state.kind, kernel.statuses.getSnapshot().state?.status);
+console.log('scope of state/settings:', kernel.scopeOf('state/settings'));
+
+const control = kernel.controls.page;
+if (isControlInterface(control)) console.log('locale:', await control.commands.locale());
+
+try {
+  await kernel.unit('state/device').disable();
+} catch (error) {
+  console.log('disable device:', error instanceof CentralizedDisableError);
+}
+await kernel.unit('state/settings').disable();
+console.log('settings:', kernel.statuses.getSnapshot()['state/settings']?.status);
+await kernel.stop();
+```
+
+```text output
+group: centralized READY
+scope of state/settings: window
+locale: fr
+disable device: true
+settings: DISABLED
+```

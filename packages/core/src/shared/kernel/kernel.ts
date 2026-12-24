@@ -272,16 +272,13 @@ export class Kernel<
     const lookup = (id: string) => this.#runtimes.get(id) ?? added.get(id);
 
     // Centralized subsystems are infrastructure: they may only require each other.
-    for (const runtime of [...this.#roots, ...roots]) {
-      if (runtime.subsystem.kind !== SUBSYSTEM_KIND.CENTRALIZED) continue;
+    // A centralized member and a group that holds one count too (ARCHITECTURE §26.3).
+    for (const runtime of [...this.#runtimes.values(), ...added.values()]) {
+      if (!runtime.centralized) continue;
       if (this.#disabled.has(runtime.id)) throw new CentralizedDisableError(runtime.id);
       for (const dependency of runtime.definition.requires ?? []) {
         const target = lookup(dependency.target);
-        if (
-          isRequired(dependency) &&
-          target &&
-          target.root.subsystem.kind !== SUBSYSTEM_KIND.CENTRALIZED
-        ) {
+        if (isRequired(dependency) && target && !target.owner.centralized) {
           throw new UnitDefinitionError(
             `Centralized subsystem "${runtime.id}" cannot require "${dependency.target}": it is not centralized.`,
           );
@@ -401,18 +398,20 @@ export class Kernel<
    * @param {string} id The id of a subsystem.
    * @returns {Promise<void>} Resolves after the subsystem is gone and the dependents changed.
    * @throws {UnknownUnitError} For an id that the kernel does not have.
-   * @throws {UnitDefinitionError} For a feature: disable it instead.
-   * @throws {CentralizedDestroyError} For a centralized subsystem: only the platform destroys those.
+   * @throws {UnitDefinitionError} For a feature or a member of a group: disable it instead.
+   * @throws {CentralizedDestroyError} For a centralized subsystem, or a group with a centralized member: only the platform destroys those.
    */
   async unload(id: string): Promise<void> {
     const runtime = this.#runtimes.get(id);
     if (!runtime) throw new UnknownUnitError(`Unknown unit "${id}".`);
     if (runtime.parent) {
       throw new UnitDefinitionError(
-        `"${id}" is a feature: only a subsystem can be unloaded. Disable the feature instead.`,
+        runtime.isSubsystem
+          ? `"${id}" is a member of a group: disable it, or unload the group.`
+          : `"${id}" is a feature: only a subsystem can be unloaded. Disable the feature instead.`,
       );
     }
-    if (runtime.subsystem.kind === SUBSYSTEM_KIND.CENTRALIZED) {
+    if (runtime.centralized) {
       throw new CentralizedDestroyError(
         `"${id}" is centralized: only the platform can destroy it.`,
       );
@@ -488,7 +487,10 @@ export class Kernel<
       aggregated: [UnitRuntime[], UnitRuntime[]],
       current: UnitRuntime,
     ): typeof aggregated => {
-      groupByRoot(current, aggregated[runtimePtr(current.subsystem.kind)]);
+      const kind = current.root.centralized
+        ? SUBSYSTEM_KIND.CENTRALIZED
+        : SUBSYSTEM_KIND.FEATURIZED;
+      groupByRoot(current, aggregated[runtimePtr(kind)]);
       return aggregated;
     };
 
@@ -528,7 +530,7 @@ export class Kernel<
       if (this.#stopping || path === this.#path) return;
       this.#path = path;
       for (const runtime of this.#order) {
-        if (!runtime.parent && runtime.subsystem.scope === SCOPE.PAGE)
+        if (runtime.isSubsystem && runtime.subsystem.scope === SCOPE.PAGE)
           await runtime.changePage(path);
       }
       await this.settled();
@@ -549,8 +551,7 @@ export class Kernel<
     // The mirror of start: featurized subsystems first, then (after the Queue has
     // delivered what they sent) the centralized ones, each group in reverse order.
     const roots = [...this.#order].reverse().filter((runtime) => !runtime.parent);
-    for (const runtime of roots)
-      if (runtime.subsystem.kind !== SUBSYSTEM_KIND.CENTRALIZED) await runtime.destroy();
+    for (const runtime of roots) if (!runtime.centralized) await runtime.destroy();
     // A delivery that never ends (a request without a reply) must not hold the stop.
     let cancel = () => {};
     await Promise.race([
@@ -559,8 +560,7 @@ export class Kernel<
     ]);
     cancel();
     await this.settled();
-    for (const runtime of roots)
-      if (runtime.subsystem.kind === SUBSYSTEM_KIND.CENTRALIZED) await runtime.destroy();
+    for (const runtime of roots) if (runtime.centralized) await runtime.destroy();
   }
 
   /**
@@ -644,7 +644,7 @@ export class Kernel<
         await this.settled();
       },
       disable: async (reason = DISABLED_REASON) => {
-        if (!runtime.parent && runtime.subsystem.kind === SUBSYSTEM_KIND.CENTRALIZED) {
+        if (runtime.centralized) {
           throw new CentralizedDisableError(id);
         }
         await runtime.disable(reason);
@@ -655,7 +655,7 @@ export class Kernel<
         await this.settled();
       },
       destroy: async () => {
-        if (!runtime.parent && runtime.subsystem.kind === SUBSYSTEM_KIND.CENTRALIZED) {
+        if (runtime.centralized) {
           throw new CentralizedDestroyError(
             `"${id}" is centralized: only the platform can destroy it.`,
           );
@@ -668,14 +668,25 @@ export class Kernel<
   }
 
   /**
+   * @summary Lists the runtimes of the subsystems, the members of the groups included, in registration order.
+   * @internal
+   */
+  #subsystems(): UnitRuntime[] {
+    return this.#roots.flatMap((root) =>
+      root.subsystem.group === true ? [root, ...root.features] : [root],
+    );
+  }
+
+  /**
    * @summary Returns a subsystem's scope.
    * @description Routers use it to check the send rule for envelopes they did not build.
-   * @param {string} id A subsystem id.
-   * @returns {TScope | undefined} The scope, or `undefined` for an unknown id or a feature.
+   * A member of a group has its own scope (ARCHITECTURE §26.3).
+   * @param {string} id A subsystem id, or the full id of a member (`state/settings`).
+   * @returns {TScope | undefined} The scope, or `undefined` for an unknown id or a feature that is not a member.
    */
   scopeOf(id: string): TScope | undefined {
     const runtime = this.#runtimes.get(id);
-    return runtime && !runtime.parent ? runtime.subsystem.scope : undefined;
+    return runtime?.isSubsystem ? runtime.subsystem.scope : undefined;
   }
 
   /**
@@ -686,7 +697,7 @@ export class Kernel<
    * @returns {string[]} Their ids.
    */
   subscribers(eventId: string): string[] {
-    return this.#roots
+    return this.#subsystems()
       .filter(
         (runtime) =>
           runtime.running &&
@@ -707,7 +718,7 @@ export class Kernel<
    * @param {IPacketEnvelope} envelope The envelope.
    * @param {object} [options] `to`: the subsystem to deliver to; `clone`: give it a copy; `onTrail`: receives the trail after `receive` returns or throws.
    * @returns {Promise<unknown>} The subsystem's reply.
-   * @throws {UnitUnavailableError} When the target is unknown, a feature, not running, or has no `receive`.
+   * @throws {UnitUnavailableError} When the target is unknown, a feature that is not a member, not running, or has no `receive`.
    * @throws {PacketExpiredError} When the envelope's time to live has passed.
    */
   async deliver(
@@ -720,7 +731,7 @@ export class Kernel<
   ): Promise<unknown> {
     const targetId = options.to ?? envelope.metadata.target;
     const runtime = targetId === null ? undefined : this.#runtimes.get(targetId);
-    if (!runtime || runtime.parent) {
+    if (!runtime || !runtime.isSubsystem) {
       throw new UnitUnavailableError(
         String(targetId),
         runtime ? 'features are not addressable' : 'unknown',
@@ -750,7 +761,7 @@ export class Kernel<
    */
   async broadcast(envelope: IPacketEnvelope): Promise<void> {
     this.#assertFresh(envelope);
-    for (const runtime of this.#roots) {
+    for (const runtime of this.#subsystems()) {
       const subsystem = runtime.subsystem;
       if (
         runtime.id === envelope.metadata.source ||
@@ -846,8 +857,9 @@ export class Kernel<
    * @internal
    */
   #port(runtime: UnitRuntime): IPacketPort {
-    const root = runtime.root;
-    const componentId = runtime.parent ? runtime.id.slice(root.id.length + 1) : null;
+    // A feature sends as its owner: the subsystem, or the member of a group, above it.
+    const root = runtime.owner;
+    const componentId = runtime === root ? null : runtime.id.slice(root.id.length + 1);
     const prepare = <P>(draft: IOutgoingPacket<P>, correlationId?: string): IPacketEnvelope<P> => {
       const { scope } = root.subsystem;
       const envelope = createEnvelope(draft, {
@@ -952,6 +964,19 @@ export class UnitRuntime {
       );
     }
     this.id = parent ? `${parent.id}/${definition.id}` : definition.id;
+    const subsystem = definition as Partial<ISubsystemDefinition>;
+    if (parent && subsystem.group === true) {
+      throw new UnitDefinitionError(
+        `[${this.id}] A group cannot be inside another unit: groups are one level deep.`,
+      );
+    }
+    if (parent && (parent.definition as ISubsystemDefinition).group === true) {
+      if (subsystem.scope === undefined || subsystem.kind === undefined) {
+        throw new UnitDefinitionError(
+          `[${this.id}] A member of a group is a subsystem: give it a scope and a kind.`,
+        );
+      }
+    }
     this.lifecycle = new Lifecycle(this.id);
     this.state = createStateCell(this.id, definition.state, host.schedule);
     this.features = (definition.features ?? []).map((f) => new UnitRuntime(f, this, host));
@@ -970,6 +995,35 @@ export class UnitRuntime {
    */
   get root(): UnitRuntime {
     return this.parent ? this.parent.root : this;
+  }
+
+  /**
+   * @summary Tells whether the unit is a subsystem: a unit without a parent, or a member of a group (ARCHITECTURE §26.3).
+   * @returns {boolean} `true` for a subsystem.
+   */
+  get isSubsystem(): boolean {
+    return this.parent === null || (this.parent.definition as ISubsystemDefinition).group === true;
+  }
+
+  /**
+   * @summary The subsystem that this unit belongs to: itself for a subsystem, else the nearest one above it.
+   * @description A feature sends packets with the identity and the scope of its owner.
+   * @returns {UnitRuntime} The runtime of the subsystem.
+   */
+  get owner(): UnitRuntime {
+    return this.isSubsystem ? this : this.parent!.owner;
+  }
+
+  /**
+   * @summary Tells whether the unit is centralized: a centralized subsystem, or a group with a centralized member.
+   * @description A feature that is not a member is never centralized: it can be disabled.
+   * @returns {boolean} `true` for a centralized subsystem or group.
+   */
+  get centralized(): boolean {
+    if (!this.isSubsystem) return false;
+    const definition = this.definition as ISubsystemDefinition;
+    if (definition.kind === SUBSYSTEM_KIND.CENTRALIZED) return true;
+    return definition.group === true && this.features.some((member) => member.centralized);
   }
 
   /**
@@ -1033,7 +1087,7 @@ export class UnitRuntime {
    * @returns {ISubsystemDefinition} The root's definition.
    */
   get subsystem(): ISubsystemDefinition {
-    return this.root.definition as ISubsystemDefinition;
+    return this.owner.definition as ISubsystemDefinition;
   }
 
   /**

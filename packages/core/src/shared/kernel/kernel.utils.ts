@@ -1,16 +1,20 @@
+import { SCOPE } from '../../scope/scope.const';
 import type { IAuthStateSource, TPolicyShape } from '../../state/state.types';
 import type { IUnitDefinition, TSignOutReason } from '../../unit/unit.types';
 
+import { NO_CONTROL, SUBSYSTEM_KIND } from './kernel.const';
 import { FeatureConflictError } from './kernel.error';
 import { assertControlInterface } from './kernel.schema';
 import type {
   IControlInterface,
   IControlParts,
+  IGroupDraft,
   ISubsystemDefinition,
   IUnitContext,
   TControlCommands,
   TControlInterfaceOf,
   TControlViews,
+  TDefinedGroup,
   TDefinedSubsystem,
   TSubsystemDraft,
   TWithFeatures,
@@ -252,4 +256,54 @@ export function withFeatures<
     ...definition,
     features: [...(definition.features ?? []), ...features],
   } as TWithFeatures<TDefinition, TFeatures>;
+}
+
+/**
+ * @summary Defines a group: a subsystem whose features are subsystems, its members (ARCHITECTURE §26.3).
+ *
+ * @description
+ * Each member keeps its own scope, kind, `receive` and `subscribes`, and the
+ * kernel addresses it by its full id (`state/settings`). The group has no
+ * state and no control. It is `READY` while its members run, and `DEGRADED`
+ * while one of them does not. It is centralized when one of its members is:
+ * then it starts with the centralized subsystems, and it cannot be disabled
+ * or unloaded. A featurized member can be disabled. A centralized member
+ * cannot. Members are one level deep: a member cannot be a group.
+ *
+ * @example
+ * Example 1: A group of two members
+ * ```ts
+ * const state = defineGroup({ id: 'state', members: [device, settings] });
+ * const kernel = new Kernel([state]);
+ * await kernel.start();
+ * kernel.controls['state/settings']; // the control of the member
+ * ```
+ *
+ * @example
+ * Example 2: Another group needs a member of this one
+ * ```ts
+ * requires: [{ target: 'state/device', kind: 'optional' }],
+ * ```
+ *
+ * @template TId The literal id of the group.
+ * @template TMembers The members, inferred as a tuple.
+ * @param {IGroupDraft<TId, TMembers>} draft The id, the members and the scope of the group.
+ * @returns {TDefinedGroup<TId, TMembers>} The definition of the group.
+ *
+ * @public
+ */
+export function defineGroup<
+  const TId extends string,
+  const TMembers extends readonly ISubsystemDefinition[],
+>(draft: IGroupDraft<TId, TMembers>): TDefinedGroup<TId, TMembers> {
+  const centralized = draft.members.some((member) => member.kind === SUBSYSTEM_KIND.CENTRALIZED);
+  return {
+    id: draft.id,
+    scope: draft.scope ?? SCOPE.TAB,
+    kind: centralized ? SUBSYSTEM_KIND.CENTRALIZED : SUBSYSTEM_KIND.FEATURIZED,
+    group: true,
+    state: { initial: {} },
+    features: draft.members,
+    control: () => NO_CONTROL,
+  };
 }
