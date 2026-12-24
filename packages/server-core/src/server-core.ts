@@ -146,7 +146,11 @@ export function createServerCore(options: IServerCoreOptions): IServerCore {
       report(error);
     }
   };
-  /** Runs the tasks of one connection one after the other, so the order of the frames holds. */
+  /**
+   * Runs the tasks of one connection one after the other, so the order of the frames holds.
+   * It checks that the socket is open before each task. A task checks again after each
+   * `await`, because the socket can close while it waits.
+   */
   const enqueue = (state: IConnectionState, task: () => void | Promise<void>) => {
     state.chain = state.chain.then(() => (state.open ? task() : undefined)).catch(report);
   };
@@ -237,7 +241,10 @@ export function createServerCore(options: IServerCoreOptions): IServerCore {
     state.identity = identity;
     state.stopTimer?.();
     state.stopTimer = null;
-    for (const frame of state.pending.splice(0)) await handle(state, frame);
+    for (const frame of state.pending.splice(0)) {
+      if (!state.open) return; // the socket closed while an earlier frame ran
+      await handle(state, frame);
+    }
   };
   const receive = (state: IConnectionState, text: string) => {
     if (!state.open || typeof text !== 'string') return;
