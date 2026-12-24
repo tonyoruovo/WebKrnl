@@ -950,3 +950,15 @@ The milestones of [`../PLAN.md`](../PLAN.md) follow this order.
   - The fix: the scheduler opens a channel when the first task waits, and closes it when the queue is empty. An idle scheduler holds nothing, in every runtime.
   - Also: `after` and `every` with `{ unref: true }` now call `Deno.unrefTimer` in Deno, as they call `unref()` in Node and Bun.
   - CI runs both Deno tests. Each case of the boot cost must end by itself within 30 s.
+
+### CC-39: The catalogue boots slower in Chromium after CC-36, CC-37 and CC-38
+
+- **Source:** The boot cost after the fixes (CI runs 51590283997 and 51655196557, [`docs/BOOT-COST.md`](../BOOT-COST.md), finding 4).
+- **Status:** Open (2026-12-24).
+- **Summary:** In Chromium, the 95th percentile of the catalogue went from 634 ms to 1455 and 1707 ms. The own init of Storage in the catalogue went from 199 ms to 635 and 1234 ms.
+- **Context:** Storage alone, Crypto alone and Translation alone did not get slower, so the cost comes when they start together. WebKit, Firefox, Node and Bun did not get slower. The two runs after the fixes used another CI machine than the run before (an AMD EPYC 9V74, not an Intel Xeon 8370C). Two candidates:
+  1. The check of CC-37: `KeyStore.open` in a worker writes a test key in a transaction that it aborts. The Crypto worker and the Storage worker can do it at the same time, on the same database.
+  2. The order of the runs: before CC-36, each run waited 100 ms for Global State. Now a run can start before the previous run has closed its databases and its workers, so a new connection can wait for an old one.
+- **Required result:** Find the cause with a CI run that changes one thing at a time (for example, a pause between the runs, or the check only in WebKit). Fix it, or record why the cost is in the measurement only. The catalogue in Chromium must come back to the cost before the fixes, without the 100 ms of Global State.
+- **Open questions:** None yet.
+- **Files:** `packages/crypto/src/keys/keys.ts`, `packages/crypto/src/crypto.io.ts`, `packages/storage/src/coordinator/coordinator.ts`, `tests/boot/boot.ts`.

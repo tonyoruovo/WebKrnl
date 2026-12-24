@@ -23,6 +23,7 @@ The same history, with the reasons for each change, is in [`docs/devlog.md`](doc
 - Changed (`@webkrnl/core`): `after` and `every` with `{ unref: true }` call `Deno.unrefTimer` in Deno.
 - Added (`@webkrnl/core`, 2026-12-24): the timer option `waitUntil`. `after` and `every` give it a promise when they start. `after` settles the promise when the call runs (also when it throws) or is cancelled, and `every` settles it when it stops. In a Cloudflare Worker, pass `(promise) => ctx.waitUntil(promise)`.
 - Added (CI): the Deno job boots and stops each case of the boot cost with the sanitizers of `Deno.test` (`tests/deno/stop.deno.ts`), and in a process of its own that must end by itself (`tests/deno/exit.deno.ts`).
+- Measured (CI runs 51590283997 and 51655196557): the base boots in 1 to 2 ms in Deno (it was 104 ms) and in 9 to 23 ms in Chromium and WebKit (it was 112 to 124 ms). The catalogue boots in 813 to 887 ms in WebKit (it was 5.4 s). Open (CC-39): in Chromium the catalogue got slower (95th percentile 1455 and 1707 ms, it was 634 ms), and the cause is not known yet. See `docs/BOOT-COST.md`.
 
 ### Server runtimes (M18, 2026-12-23: CC-23, CC-24)
 
