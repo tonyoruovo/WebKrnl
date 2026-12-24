@@ -56,7 +56,7 @@ new_classes = ["WebKrnlHub"]
 
 ## Tests
 
-The tests run the conformance runner of `@webkrnl/realtime/conformance` through the `fetch` of the Worker to the object, with stand-ins for `WebSocketPair` and the namespace:
+The tests run the conformance runner of `@webkrnl/transport/conformance` through the `fetch` of the Worker to the object, with stand-ins for `WebSocketPair` and the namespace:
 
 ```bash
 pnpm exec vitest run --project node packages/server-workers

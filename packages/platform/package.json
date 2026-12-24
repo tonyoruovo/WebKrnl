@@ -16,14 +16,10 @@
     "@webkrnl/analytics": "workspace:*",
     "@webkrnl/branding": "workspace:*",
     "@webkrnl/core": "workspace:*",
-    "@webkrnl/hub": "workspace:*",
     "@webkrnl/logger": "workspace:*",
-    "@webkrnl/network": "workspace:*",
-    "@webkrnl/notification": "workspace:*",
-    "@webkrnl/queue": "workspace:*",
-    "@webkrnl/realtime": "workspace:*",
     "@webkrnl/security": "workspace:*",
-    "@webkrnl/state": "workspace:*"
+    "@webkrnl/state": "workspace:*",
+    "@webkrnl/transport": "workspace:*"
   },
   "devDependencies": {},
   "license": "ISC",

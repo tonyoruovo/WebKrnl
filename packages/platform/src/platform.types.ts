@@ -22,12 +22,7 @@ import type {
   TControlsOf,
   TKernelControls,
 } from '@webkrnl/core';
-import type { IWindowTransportControl, IWindowTransportOptions } from '@webkrnl/hub';
 import type { ILoggerControl, ILoggerOptions } from '@webkrnl/logger';
-import type { INetworkControl, INetworkOptions } from '@webkrnl/network';
-import type { INotificationControl, INotificationOptions } from '@webkrnl/notification';
-import type { IQueueControl, IQueueOptions } from '@webkrnl/queue';
-import type { IRealtimeControl, IRealtimeOptions } from '@webkrnl/realtime';
 import type {
   ICryptoControl,
   ICryptoOptions,
@@ -46,6 +41,18 @@ import type {
   ISyncControl,
   ISyncOptions,
 } from '@webkrnl/state';
+import type {
+  IWindowTransportControl,
+  IWindowTransportOptions,
+  INetworkControl,
+  INetworkOptions,
+  INotificationControl,
+  INotificationOptions,
+  IQueueControl,
+  IQueueOptions,
+  IRealtimeControl,
+  IRealtimeOptions,
+} from '@webkrnl/transport';
 
 /**
  * @summary The control interface of each subsystem of the catalogue, by id.
@@ -65,21 +72,21 @@ export interface IPlatformControls {
    */
   readonly 'state/device': IDeviceControl;
   /**
-   * @summary The Queue.
+   * @summary The Queue, a member of the Transport group.
    */
-  readonly queue: IQueueControl;
+  readonly 'transport/queue': IQueueControl;
   /**
-   * @summary The Notification Center.
+   * @summary The Notification Center, a member of the Transport group.
    */
-  readonly notification: INotificationControl;
+  readonly 'transport/notification': INotificationControl;
   /**
    * @summary The Logger.
    */
   readonly logger: ILoggerControl;
   /**
-   * @summary The Window transport (`@webkrnl/hub`).
+   * @summary The Window transport (the hub), a member of the Transport group.
    */
-  readonly window: IWindowTransportControl;
+  readonly 'transport/window': IWindowTransportControl;
   /**
    * @summary Crypto, a member of the Security group.
    */
@@ -97,9 +104,9 @@ export interface IPlatformControls {
    */
   readonly 'state/settings': ISettingsControl;
   /**
-   * @summary Network.
+   * @summary Network, a member of the Transport group.
    */
-  readonly network: INetworkControl;
+  readonly 'transport/network': INetworkControl;
   /**
    * @summary Auth, a member of the Security group.
    */
@@ -109,9 +116,9 @@ export interface IPlatformControls {
    */
   readonly 'state/sync': ISyncControl;
   /**
-   * @summary Realtime.
+   * @summary Realtime, a member of the Transport group.
    */
-  readonly realtime: IRealtimeControl;
+  readonly 'transport/realtime': IRealtimeControl;
   /**
    * @summary Translation, a member of the Branding group.
    */

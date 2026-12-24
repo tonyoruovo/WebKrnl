@@ -7,8 +7,8 @@
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
 
-import { runConformance } from '@webkrnl/realtime/conformance';
 import { createServerCore } from '@webkrnl/server-core';
+import { runConformance } from '@webkrnl/transport/conformance';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { WEBKRNL_CORE, attachToNest, webkrnlProvider, type INestAppLike } from '../src';

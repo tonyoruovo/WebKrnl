@@ -3,8 +3,8 @@
  * sockets in one process, each rule of the protocol, the HTTP fallback, the
  * bus between cores, and the conformance runner of Realtime.
  */
-import { GLOBAL_TOPIC as REALTIME_GLOBAL_TOPIC, type ISocketLike } from '@webkrnl/realtime';
-import { runConformance, testEnvelope } from '@webkrnl/realtime/conformance';
+import { GLOBAL_TOPIC as REALTIME_GLOBAL_TOPIC, type ISocketLike } from '@webkrnl/transport';
+import { runConformance, testEnvelope } from '@webkrnl/transport/conformance';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import {

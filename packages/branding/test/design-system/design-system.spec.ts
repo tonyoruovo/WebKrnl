@@ -4,10 +4,9 @@
  * fake root, fake media queries, Settings and Translation.
  */
 import { defineGroup, Kernel, type IScheduler, type ISubsystemDefinition } from '@webkrnl/core';
-import { createNotificationCenter } from '@webkrnl/notification';
-import { createQueue } from '@webkrnl/queue';
 import { createConsent } from '@webkrnl/security';
 import { createState, type ISettingsControl } from '@webkrnl/state';
+import { createNotificationCenter, createQueue } from '@webkrnl/transport';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { createTranslation } from '@webkrnl/branding';

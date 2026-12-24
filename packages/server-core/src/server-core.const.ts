@@ -9,7 +9,7 @@ import { namedValues } from '@webkrnl/core';
 /**
  * @summary The reserved topic of Global broadcasts: `platform:global`.
  * @description The audience is the other connections of the same user
- * (docs/WIRE-PROTOCOL.md §2). It equals `GLOBAL_TOPIC` of `@webkrnl/realtime`.
+ * (docs/WIRE-PROTOCOL.md §2). It equals `GLOBAL_TOPIC` of `@webkrnl/transport`.
  * @constant {'platform:global'}
  * @public
  */

@@ -2,7 +2,7 @@
  * The generated test of the server: the conformance runner of WebKrnl passes
  * against it with real sockets, and the API keeps a note.
  */
-import { runConformance } from '@webkrnl/realtime/conformance';
+import { runConformance } from '@webkrnl/transport/conformance';
 
 import { createApp } from '../src/app.ts';
 

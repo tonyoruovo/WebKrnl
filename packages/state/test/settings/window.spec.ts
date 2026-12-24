@@ -4,14 +4,13 @@
  */
 import { defineGroup, Kernel, type IScheduler, type IStatePersistence } from '@webkrnl/core';
 import { createMemoryPersistence } from '@webkrnl/core/testing';
+import { createConsent } from '@webkrnl/security';
 import {
   WINDOW_TRANSPORT_ID,
   createWindowTransport,
   type IWindowTransportControl,
-} from '@webkrnl/hub';
-import { createNotificationCenter } from '@webkrnl/notification';
-import { createQueue } from '@webkrnl/queue';
-import { createConsent } from '@webkrnl/security';
+} from '@webkrnl/transport';
+import { createNotificationCenter, createQueue } from '@webkrnl/transport';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import {

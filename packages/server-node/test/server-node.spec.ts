@@ -5,8 +5,8 @@
  */
 import type { AddressInfo } from 'node:net';
 
-import { runConformance, testEnvelope } from '@webkrnl/realtime/conformance';
 import { createServerCore, type IServerCore } from '@webkrnl/server-core';
+import { runConformance, testEnvelope } from '@webkrnl/transport/conformance';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { createNodeServer } from '../src';

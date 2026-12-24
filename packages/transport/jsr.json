@@ -1,0 +1,13 @@
+{
+  "name": "@webkrnl/transport",
+  "version": "0.1.0-rc.2",
+  "license": "ISC",
+  "exports": {
+    ".": "./src/index.ts",
+    "./realtime-worker": "./src/realtime/socket/socket.worker.ts",
+    "./conformance": "./src/realtime/conformance/index.ts"
+  },
+  "publish": {
+    "exclude": ["test", "**/*.spec.ts", "**/*.test.ts", "FIXES.md"]
+  }
+}

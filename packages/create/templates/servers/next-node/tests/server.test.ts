@@ -5,7 +5,7 @@
  */
 import type { AddressInfo } from 'node:net';
 
-import { runConformance } from '@webkrnl/realtime/conformance';
+import { runConformance } from '@webkrnl/transport/conformance';
 import { createNodeServer } from '@webkrnl/server-node';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 

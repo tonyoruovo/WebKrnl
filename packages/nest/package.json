@@ -20,7 +20,7 @@
     "@webkrnl/core": "workspace:*",
     "@webkrnl/server-core": "workspace:*",
     "@webkrnl/server-node": "workspace:*",
-    "@webkrnl/realtime": "workspace:*"
+    "@webkrnl/transport": "workspace:*"
   },
   "license": "ISC",
   "publishConfig": {

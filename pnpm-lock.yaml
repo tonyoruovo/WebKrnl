@@ -245,30 +245,18 @@ importers:
       '@webkrnl/core':
         specifier: workspace:*
         version: link:packages/core
-      '@webkrnl/hub':
-        specifier: workspace:*
-        version: link:packages/hub
       '@webkrnl/logger':
         specifier: workspace:*
         version: link:packages/logger
-      '@webkrnl/network':
-        specifier: workspace:*
-        version: link:packages/network
-      '@webkrnl/notification':
-        specifier: workspace:*
-        version: link:packages/notification
-      '@webkrnl/queue':
-        specifier: workspace:*
-        version: link:packages/queue
-      '@webkrnl/realtime':
-        specifier: workspace:*
-        version: link:packages/realtime
       '@webkrnl/security':
         specifier: workspace:*
         version: link:packages/security
       '@webkrnl/state':
         specifier: workspace:*
         version: link:packages/state
+      '@webkrnl/transport':
+        specifier: workspace:*
+        version: link:packages/transport
       browserslist:
         specifier: ^4.29.3
         version: 4.29.3
@@ -332,21 +320,15 @@ importers:
       '@webkrnl/core':
         specifier: workspace:*
         version: link:../core
-      '@webkrnl/network':
-        specifier: workspace:*
-        version: link:../network
-      '@webkrnl/notification':
-        specifier: workspace:*
-        version: link:../notification
-      '@webkrnl/queue':
-        specifier: workspace:*
-        version: link:../queue
       '@webkrnl/security':
         specifier: workspace:*
         version: link:../security
       '@webkrnl/state':
         specifier: workspace:*
         version: link:../state
+      '@webkrnl/transport':
+        specifier: workspace:*
+        version: link:../transport
 
   packages/angular:
     devDependencies:
@@ -368,21 +350,15 @@ importers:
       '@webkrnl/core':
         specifier: workspace:*
         version: link:../core
-      '@webkrnl/network':
-        specifier: workspace:*
-        version: link:../network
-      '@webkrnl/notification':
-        specifier: workspace:*
-        version: link:../notification
-      '@webkrnl/queue':
-        specifier: workspace:*
-        version: link:../queue
       '@webkrnl/security':
         specifier: workspace:*
         version: link:../security
       '@webkrnl/state':
         specifier: workspace:*
         version: link:../state
+      '@webkrnl/transport':
+        specifier: workspace:*
+        version: link:../transport
 
   packages/core: {}
 
@@ -393,81 +369,51 @@ importers:
       '@webkrnl/core':
         specifier: workspace:*
         version: link:../core
-      '@webkrnl/realtime':
-        specifier: workspace:*
-        version: link:../realtime
       '@webkrnl/server-core':
         specifier: workspace:*
         version: link:../server-core
       '@webkrnl/server-node':
         specifier: workspace:*
         version: link:../server-node
-
-  packages/hub:
-    devDependencies:
-      '@webkrnl/core':
+      '@webkrnl/transport':
         specifier: workspace:*
-        version: link:../core
-      '@webkrnl/notification':
-        specifier: workspace:*
-        version: link:../notification
-      '@webkrnl/queue':
-        specifier: workspace:*
-        version: link:../queue
+        version: link:../transport
 
   packages/logger:
     devDependencies:
       '@webkrnl/core':
         specifier: workspace:*
         version: link:../core
-      '@webkrnl/notification':
+      '@webkrnl/transport':
         specifier: workspace:*
-        version: link:../notification
-      '@webkrnl/queue':
-        specifier: workspace:*
-        version: link:../queue
+        version: link:../transport
 
   packages/nest:
     devDependencies:
       '@webkrnl/core':
         specifier: workspace:*
         version: link:../core
-      '@webkrnl/realtime':
-        specifier: workspace:*
-        version: link:../realtime
       '@webkrnl/server-core':
         specifier: workspace:*
         version: link:../server-core
       '@webkrnl/server-node':
         specifier: workspace:*
         version: link:../server-node
-
-  packages/network:
-    devDependencies:
-      '@webkrnl/core':
+      '@webkrnl/transport':
         specifier: workspace:*
-        version: link:../core
-      '@webkrnl/state':
-        specifier: workspace:*
-        version: link:../state
+        version: link:../transport
 
   packages/next:
     devDependencies:
       '@webkrnl/core':
         specifier: workspace:*
         version: link:../core
-      '@webkrnl/realtime':
-        specifier: workspace:*
-        version: link:../realtime
       '@webkrnl/server-core':
         specifier: workspace:*
         version: link:../server-core
-
-  packages/notification:
-    devDependencies:
-      '@webkrnl/core':
+      '@webkrnl/transport':
         specifier: workspace:*
-        version: link:../core
+        version: link:../transport
 
   packages/platform:
     dependencies:
@@ -480,42 +426,18 @@ importers:
       '@webkrnl/core':
         specifier: workspace:*
         version: link:../core
-      '@webkrnl/hub':
-        specifier: workspace:*
-        version: link:../hub
       '@webkrnl/logger':
         specifier: workspace:*
         version: link:../logger
-      '@webkrnl/network':
-        specifier: workspace:*
-        version: link:../network
-      '@webkrnl/notification':
-        specifier: workspace:*
-        version: link:../notification
-      '@webkrnl/queue':
-        specifier: workspace:*
-        version: link:../queue
-      '@webkrnl/realtime':
-        specifier: workspace:*
-        version: link:../realtime
       '@webkrnl/security':
         specifier: workspace:*
         version: link:../security
       '@webkrnl/state':
         specifier: workspace:*
         version: link:../state
-
-  packages/queue:
-    devDependencies:
-      '@webkrnl/core':
+      '@webkrnl/transport':
         specifier: workspace:*
-        version: link:../core
-      '@webkrnl/notification':
-        specifier: workspace:*
-        version: link:../notification
-      '@webkrnl/state':
-        specifier: workspace:*
-        version: link:../state
+        version: link:../transport
 
   packages/react:
     devDependencies:
@@ -538,50 +460,17 @@ importers:
         specifier: ^19.3.1
         version: 19.3.1(react@19.3.1)
 
-  packages/realtime:
-    devDependencies:
-      '@webkrnl/core':
-        specifier: workspace:*
-        version: link:../core
-      '@webkrnl/hub':
-        specifier: workspace:*
-        version: link:../hub
-      '@webkrnl/network':
-        specifier: workspace:*
-        version: link:../network
-      '@webkrnl/notification':
-        specifier: workspace:*
-        version: link:../notification
-      '@webkrnl/queue':
-        specifier: workspace:*
-        version: link:../queue
-      '@webkrnl/security':
-        specifier: workspace:*
-        version: link:../security
-      '@webkrnl/state':
-        specifier: workspace:*
-        version: link:../state
-
   packages/security:
     devDependencies:
       '@webkrnl/core':
         specifier: workspace:*
         version: link:../core
-      '@webkrnl/hub':
-        specifier: workspace:*
-        version: link:../hub
-      '@webkrnl/network':
-        specifier: workspace:*
-        version: link:../network
-      '@webkrnl/notification':
-        specifier: workspace:*
-        version: link:../notification
-      '@webkrnl/queue':
-        specifier: workspace:*
-        version: link:../queue
       '@webkrnl/state':
         specifier: workspace:*
         version: link:../state
+      '@webkrnl/transport':
+        specifier: workspace:*
+        version: link:../transport
 
   packages/server-bun:
     devDependencies:
@@ -597,9 +486,9 @@ importers:
       '@webkrnl/core':
         specifier: workspace:*
         version: link:../core
-      '@webkrnl/realtime':
+      '@webkrnl/transport':
         specifier: workspace:*
-        version: link:../realtime
+        version: link:../transport
 
   packages/server-deno:
     devDependencies:
@@ -622,48 +511,39 @@ importers:
       '@webkrnl/core':
         specifier: workspace:*
         version: link:../core
-      '@webkrnl/realtime':
-        specifier: workspace:*
-        version: link:../realtime
       '@webkrnl/server-core':
         specifier: workspace:*
         version: link:../server-core
+      '@webkrnl/transport':
+        specifier: workspace:*
+        version: link:../transport
 
   packages/server-workers:
     devDependencies:
       '@webkrnl/core':
         specifier: workspace:*
         version: link:../core
-      '@webkrnl/realtime':
-        specifier: workspace:*
-        version: link:../realtime
       '@webkrnl/server-core':
         specifier: workspace:*
         version: link:../server-core
+      '@webkrnl/transport':
+        specifier: workspace:*
+        version: link:../transport
 
   packages/state:
     devDependencies:
       '@webkrnl/core':
         specifier: workspace:*
         version: link:../core
-      '@webkrnl/hub':
-        specifier: workspace:*
-        version: link:../hub
       '@webkrnl/logger':
         specifier: workspace:*
         version: link:../logger
-      '@webkrnl/network':
-        specifier: workspace:*
-        version: link:../network
-      '@webkrnl/notification':
-        specifier: workspace:*
-        version: link:../notification
-      '@webkrnl/queue':
-        specifier: workspace:*
-        version: link:../queue
       '@webkrnl/security':
         specifier: workspace:*
         version: link:../security
+      '@webkrnl/transport':
+        specifier: workspace:*
+        version: link:../transport
       zod:
         specifier: ^4.6.5
         version: 4.6.5
@@ -679,6 +559,18 @@ importers:
       svelte:
         specifier: ^5.63.0
         version: 5.63.0(@typescript-eslint/types@8.71.1)
+
+  packages/transport:
+    devDependencies:
+      '@webkrnl/core':
+        specifier: workspace:*
+        version: link:../core
+      '@webkrnl/security':
+        specifier: workspace:*
+        version: link:../security
+      '@webkrnl/state':
+        specifier: workspace:*
+        version: link:../state
 
   packages/vue:
     devDependencies:

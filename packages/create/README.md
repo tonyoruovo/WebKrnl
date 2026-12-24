@@ -65,7 +65,7 @@ With `--server`, the app gets a folder `server/`, a package of its own with its 
 | `nest`, `node`     | A Nest 12 app with `attachToNest`, `webkrnlProvider` and a controller for the API                                                     |
 | `next`, `node`     | Next 16 in a custom server of `@webkrnl/server-node` (a route handler cannot accept a socket), with route handlers for the API        |
 
-Each server answers `/socket` and `/global` (WebKrnl), `/api/notes` (the notes of Sync, in memory) and `/health` (`204`, for the reachability probe in production). It listens on port 8787 (`SERVER_PORT`), and the dev server of the client sends these paths to it. Its generated test runs the conformance runner of `@webkrnl/realtime` against it. `src/auth.ts` has `demoUserOf`, which accepts any token: replace it with the check of your sign-in before production.
+Each server answers `/socket` and `/global` (WebKrnl), `/api/notes` (the notes of Sync, in memory) and `/health` (`204`, for the reachability probe in production). It listens on port 8787 (`SERVER_PORT`), and the dev server of the client sends these paths to it. Its generated test runs the conformance runner of `@webkrnl/transport` against it. `src/auth.ts` has `demoUserOf`, which accepts any token: replace it with the check of your sign-in before production.
 
 ## In this monorepo
 

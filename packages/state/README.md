@@ -24,11 +24,11 @@ Design: [ARCHITECTURE §26.3](../../docs/ARCHITECTURE.md#263-the-groups-cc-19).
 }
 ```
 
-| Dependency          | Why                                                     |
-| ------------------- | ------------------------------------------------------- |
-| `@webkrnl/core`     | The kernel (peer)                                       |
-| `@webkrnl/security` | The keys of the encrypted collections of Storage (peer) |
-| `@webkrnl/network`  | The transport of Sync (peer)                            |
+| Dependency           | Why                                                     |
+| -------------------- | ------------------------------------------------------- |
+| `@webkrnl/core`      | The kernel (peer)                                       |
+| `@webkrnl/security`  | The keys of the encrypted collections of Storage (peer) |
+| `@webkrnl/transport` | The transport of Sync (peer)                            |
 
 ## Usage
 
@@ -219,7 +219,7 @@ The **Settings** subsystem (id `settings`, featurized, Window scope, requires Co
 - **Definitions**: each setting has a default, an optional check, and a kind: `device` (the default) or `user`. Built in: `syncInterval`, `bandwidthMode`, `dataSaver` and `locale`. The app adds its own.
 - **Live**: a change applies at once. No reload.
 - **Persisted**: the values are kept through the kernel's persistence, and saved after each change.
-- **Shared by every tab of the site** (Window scope, with the Window transport of `@webkrnl/hub`): a change reaches the other tabs, and a new tab asks the open ones (`settings:sync`). For each key, the newer change wins.
+- **Shared by every tab of the site** (Window scope, with the Window transport of `@webkrnl/transport`): a change reaches the other tabs, and a new tab asks the open ones (`settings:sync`). For each key, the newer change wins.
 - **On the server (optional)**: with `handlers.save`, user settings go to the server, and a failed save rolls the change back in every tab. With `handlers.load`, the user settings of the server apply when a user signs in.
 - **Analytics opt-out**: `enableAnalytics` and `disableAnalytics` change the `analytics` grant of Consent. Opting out never stops essential work.
 - **`optimisticUpdate(apply, commit, rollback)`**: the primitive that Settings uses for saves, exported for the app.

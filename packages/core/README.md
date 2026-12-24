@@ -277,7 +277,7 @@ The kernel fills in ids, source, scope, timestamps and trace ids, and stamps `se
 
 ### Routers
 
-Every packet a port produces goes through the kernel's **router**, an `IPacketRouter` with one method, `route(envelope, expectReply)`. The default, `directRouter`, hands requests to `kernel.deliver` and broadcasts to `kernel.broadcast`, in the same realm, at once. In an application the Queue (`@webkrnl/queue`) replaces it, adding admission, priorities, ordering, retries and dead letters:
+Every packet a port produces goes through the kernel's **router**, an `IPacketRouter` with one method, `route(envelope, expectReply)`. The default, `directRouter`, hands requests to `kernel.deliver` and broadcasts to `kernel.broadcast`, in the same realm, at once. In an application the Queue (`@webkrnl/transport`) replaces it, adding admission, priorities, ordering, retries and dead letters:
 
 ```ts
 const queue = createQueue({ fanOut: notification.fanOut });

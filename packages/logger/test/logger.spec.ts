@@ -1,4 +1,5 @@
 import {
+  defineGroup,
   Kernel,
   NO_CONTROL,
   type IPacketPort,
@@ -11,8 +12,7 @@ import {
   createTestClock,
   createTestPlatform,
 } from '@webkrnl/core/testing';
-import { createNotificationCenter } from '@webkrnl/notification';
-import { createQueue } from '@webkrnl/queue';
+import { createNotificationCenter, createQueue } from '@webkrnl/transport';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import {
@@ -64,8 +64,8 @@ async function wired() {
   const errors: unknown[] = [];
   const kernel = new Kernel(
     [
-      queue.subsystem,
-      notification.subsystem,
+      // The Logger observes the Queue and the Notification Center as `transport/queue` and `transport/notification`.
+      defineGroup({ id: 'transport', members: [queue.subsystem, notification.subsystem] }),
       createLogger({ sessionId: 's1', now }),
       subsystem('app', { init: (ctx) => void (port = ctx.port) }),
       subsystem('sync', {
@@ -239,7 +239,7 @@ describe('trails', () => {
         level: 'ERROR',
         message: 'sync:pull failed: HTTP 503',
         subsystemId: 'app',
-        context: { recordedBy: 'queue' },
+        context: { recordedBy: 'transport/queue' },
       },
     ]);
   });
@@ -260,9 +260,9 @@ describe('trails', () => {
 
   it('stops observing while the Queue is suspended, and resumes with it', async () => {
     const { kernel, port, logger } = await wired();
-    await kernel.unit('queue').suspend();
+    await kernel.unit('transport/queue').suspend();
     await Promise.resolve();
-    await kernel.unit('queue').resume();
+    await kernel.unit('transport/queue').resume();
     await new Promise((resolve) => setTimeout(resolve));
     await port.send({ eventId: 'ping', payload: null, target: 'nobody' }).catch(() => {});
     expect(logger.views.traces.getSnapshot()).toHaveLength(1); // observed once, not twice

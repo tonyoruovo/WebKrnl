@@ -10,12 +10,10 @@ import {
   type ISubsystemDefinition,
 } from '@webkrnl/core';
 import { createTestAuth } from '@webkrnl/core/testing';
-import { createNetwork } from '@webkrnl/network';
-import { createNotificationCenter } from '@webkrnl/notification';
-import { createQueue } from '@webkrnl/queue';
 import { createConsent, type IConsentControl } from '@webkrnl/security';
 import { STATE_ID, createState, createStaticEnvironment } from '@webkrnl/state';
 import type { ISettingsControl } from '@webkrnl/state';
+import { createNetwork, createNotificationCenter, createQueue } from '@webkrnl/transport';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import {
@@ -269,7 +267,10 @@ describe('batches', () => {
       return new Response(null, { status: 204 });
     });
     const { analytics, consent } = await boot({ send: undefined, endpoint: '/t/batch' }, [
-      createNetwork({ fetch, baseUrl: 'https://app.test/' }) as ISubsystemDefinition,
+      defineGroup({
+        id: 'transport',
+        members: [createNetwork({ fetch, baseUrl: 'https://app.test/' })],
+      }),
     ]);
     consent.commands.grant('analytics');
     await vi.waitFor(() => expect(analytics.views.state.getSnapshot().collecting).toBe(true));

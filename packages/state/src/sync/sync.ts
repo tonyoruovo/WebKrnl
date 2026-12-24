@@ -42,10 +42,10 @@ import {
   withFeatures,
 } from '@webkrnl/core';
 import { DEPENDENCY_KIND, IMPORTANCE, SCOPE, SUBSYSTEM_KIND } from '@webkrnl/core';
-import { NETWORK_ID } from '@webkrnl/network';
 
 import { Outbox, mergeOps } from './outbox/outbox';
 import {
+  NETWORK_ID,
   SYNC_ID,
   SYNC_FAILED,
   SYNC_COMPLETED,

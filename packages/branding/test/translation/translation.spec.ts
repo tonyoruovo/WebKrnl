@@ -9,11 +9,9 @@ import {
   type IScheduler,
   type ISubsystemDefinition,
 } from '@webkrnl/core';
-import { createNetwork } from '@webkrnl/network';
-import { createNotificationCenter } from '@webkrnl/notification';
-import { createQueue } from '@webkrnl/queue';
 import { createConsent } from '@webkrnl/security';
 import { createSettings, type ISettingsControl } from '@webkrnl/state';
+import { createNetwork, createNotificationCenter, createQueue } from '@webkrnl/transport';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import {
@@ -275,7 +273,10 @@ describe('catalog sources', () => {
   it('fetches through Network when it runs', async () => {
     const fetch = vi.fn(async () => Response.json({ hello: 'Hi via Network' }));
     const { i18n } = await boot({ url: '/i18n/{locale}/{namespace}.json' }, [
-      createNetwork({ fetch, baseUrl: 'https://app.test/' }) as ISubsystemDefinition,
+      defineGroup({
+        id: 'transport',
+        members: [createNetwork({ fetch, baseUrl: 'https://app.test/' })],
+      }),
     ]);
     expect(i18n.commands.t('hello')).toBe('Hi via Network');
     expect(fetch).toHaveBeenCalledTimes(1);

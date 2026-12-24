@@ -4,7 +4,7 @@
  * @description
  * Bundles `tests/workers/worker.ts` with rolldown, runs it in Miniflare (the
  * local `workerd` runtime) with the Durable Object binding `WEBKRNL_HUB`, and
- * runs the conformance runner of `@webkrnl/realtime/conformance` against it.
+ * runs the conformance runner of `@webkrnl/transport/conformance` against it.
  * Miniflare is not a dependency of the repository: give the folder where it
  * is installed with `MINIFLARE_DIR` (CI: `npm install --prefix <dir> miniflare`).
  * The script exits with code 1 when a rule fails.
@@ -23,7 +23,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 import { rolldown } from 'rolldown';
 
-import type * as Conformance from '../packages/realtime/src/conformance/index.ts';
+import type * as Conformance from '../packages/transport/src/realtime/conformance/index.ts';
 
 const directory = process.env.MINIFLARE_DIR;
 if (!directory) {
@@ -51,7 +51,7 @@ const out = mkdtempSync(join(tmpdir(), 'webkrnl-workerd-'));
 // One ES module for workerd, and one for the runner of the client.
 const script = await bundle('../tests/workers/worker.ts', join(out, 'worker.mjs'));
 const runner = await bundle(
-  '../packages/realtime/src/conformance/index.ts',
+  '../packages/transport/src/realtime/conformance/index.ts',
   join(out, 'conformance.mjs'),
 );
 const { runConformance, testEnvelope } = (await import(

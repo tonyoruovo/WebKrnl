@@ -2,7 +2,7 @@
 
 > **Recreated:** 2026-12-17. The protocol did not change. The first copy is in [`old-docs/WIRE-PROTOCOL.md`](../old-docs/WIRE-PROTOCOL.md). A runtime-neutral server handler for this protocol is planned (CC-23 in [`proposals/CHANGE-CATEGORIES.md`](proposals/CHANGE-CATEGORIES.md)).
 
-This document is the contract between the platform and **your server**. The platform ships the protocol only: the envelope schema (`@webkrnl/core`), the fixtures, and a conformance runner (`@webkrnl/realtime/conformance`). Your backend team builds the server. The design is in [ARCHITECTURE §11.4 and §20](ARCHITECTURE.md#20-global-scope-m8).
+This document is the contract between the platform and **your server**. The platform ships the protocol only: the envelope schema (`@webkrnl/core`), the fixtures, and a conformance runner (`@webkrnl/transport/conformance`). Your backend team builds the server. The design is in [ARCHITECTURE §11.4 and §20](ARCHITECTURE.md#20-global-scope-m8).
 
 > **Change of 2026-12-23 (PLAN question Q3).** The project will also publish a server handler, `@webkrnl/server-core`, with bindings for Node, Workers, Bun and Deno (M18). Until it ships, your backend team builds the server. This document stays the contract for every server, also for a server that the project does not ship.
 
@@ -298,7 +298,7 @@ A client uses HTTP while its socket cannot open. Both endpoints take the same `A
 Run the conformance runner against your server, for example in CI:
 
 ```ts
-import { runConformance } from '@webkrnl/realtime/conformance';
+import { runConformance } from '@webkrnl/transport/conformance';
 
 const results = await runConformance({
   url: 'wss://staging.example.com/socket',

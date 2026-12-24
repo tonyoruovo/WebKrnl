@@ -19,11 +19,9 @@
   },
   "devDependencies": {
     "@webkrnl/core": "workspace:*",
-    "@webkrnl/network": "workspace:*",
-    "@webkrnl/notification": "workspace:*",
-    "@webkrnl/queue": "workspace:*",
     "@webkrnl/security": "workspace:*",
-    "@webkrnl/state": "workspace:*"
+    "@webkrnl/state": "workspace:*",
+    "@webkrnl/transport": "workspace:*"
   },
   "license": "ISC",
   "publishConfig": {

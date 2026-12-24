@@ -21,7 +21,7 @@
   "devDependencies": {
     "@webkrnl/core": "workspace:*",
     "@webkrnl/server-core": "workspace:*",
-    "@webkrnl/realtime": "workspace:*",
+    "@webkrnl/transport": "workspace:*",
     "@types/ws": "^8.5.12"
   },
   "license": "ISC",

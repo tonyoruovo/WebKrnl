@@ -96,13 +96,13 @@ export const CONSENT_ID = 'security/consent';
 export const DEVICE_ID = 'state/device';
 
 /**
- * @summary The id of the Network subsystem (`@webkrnl/network`).
- * @description `@webkrnl/analytics` does not depend on `@webkrnl/network`, so it keeps its own copy.
- * It must equal `NETWORK_ID` of `@webkrnl/network`. A test in `@webkrnl/platform` checks this.
+ * @summary The id of the Network subsystem (`@webkrnl/transport`).
+ * @description `@webkrnl/analytics` does not depend on `@webkrnl/transport`, so it keeps its own copy.
+ * It must equal `NETWORK_ID` of `@webkrnl/transport`. A test in `@webkrnl/platform` checks this.
  * @constant
  * @internal
  */
-export const NETWORK_ID = 'network';
+export const NETWORK_ID = 'transport/network';
 
 /**
  * @summary The id of the Settings subsystem (`@webkrnl/state`).

@@ -289,7 +289,7 @@ export type TConflictStrategy = (typeof CONFLICT_STRATEGIES)[number];
 
 /**
  * @summary The part of the Network control that Sync gives to handlers.
- * @description Sync does not import `@webkrnl/network`. Errors with a
+ * @description Sync does not import `@webkrnl/transport`. Errors with a
  * `status` of 4xx (except 408, 425 and 429) are permanent; other errors are transient.
  * @public
  */

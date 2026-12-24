@@ -13,7 +13,7 @@ import {
   type ISubsystemDefinition,
 } from '@webkrnl/core';
 import { LOGGER_ID, createLogger, type ILoggerControl } from '@webkrnl/logger';
-import { QUEUE_ID, createQueue, type IQueueControl } from '@webkrnl/queue';
+import { QUEUE_ID, createQueue, type IQueueControl } from '@webkrnl/transport';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { STORAGE_ID, createStorage, type IStorageControl } from '../../src/storage';

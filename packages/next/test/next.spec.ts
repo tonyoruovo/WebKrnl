@@ -4,9 +4,9 @@
  * a WebSocket, so the sockets of the runner go to the same core in this
  * process, as a custom server with `@webkrnl/server-node` would do it.
  */
-import type { ISocketLike } from '@webkrnl/realtime';
-import { runConformance } from '@webkrnl/realtime/conformance';
 import { createServerCore, type IServerCore } from '@webkrnl/server-core';
+import type { ISocketLike } from '@webkrnl/transport';
+import { runConformance } from '@webkrnl/transport/conformance';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { createNextHandlers } from '../src';

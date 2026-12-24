@@ -38,13 +38,14 @@ describe('createPlatform', () => {
       'state/settings',
       'state/storage',
       'state/sync',
-      'queue',
-      'notification',
+      'transport',
+      'transport/queue',
+      'transport/notification',
+      'transport/network',
       'logger',
       'security',
       'security/crypto',
       'security/consent',
-      'network',
       'branding',
       'branding/design-system',
       'branding/translation',
@@ -78,10 +79,10 @@ describe('createPlatform', () => {
     const withHub = await boot({
       hub: { origin: 'https://app.test', channel: `hub-${Date.now()}` },
     });
-    expect(withHub.ids).toContain('window');
-    expect(platform.ids).toContain('realtime');
-    expect(platform.ids).not.toContain('design-system');
-    expect(platform.ids).not.toContain('sync');
+    expect(withHub.ids).toContain('transport/window');
+    expect(platform.ids).toContain('transport/realtime');
+    expect(platform.ids).not.toContain('branding/design-system');
+    expect(platform.ids).not.toContain('state/sync');
     expect(platform.unit('state/settings')!.commands.keys()).not.toContain(
       'appearance.colorScheme',
     );
@@ -173,7 +174,7 @@ describe('Kernel capabilities through the platform (ARCHITECTURE §24)', () => {
     await platform.unload('cart');
     expect(platform.ids).not.toContain('cart');
     expect('cart' in platform.controls).toBe(false);
-    await expect(platform.load({ ...cart, id: 'queue' })).rejects.toBeInstanceOf(
+    await expect(platform.load({ ...cart, id: 'transport' })).rejects.toBeInstanceOf(
       PlatformUnitIdError,
     );
   });

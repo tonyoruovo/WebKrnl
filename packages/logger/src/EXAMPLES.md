@@ -46,8 +46,7 @@ The Logger observes each packet that the Queue settles. A failed request becomes
 ```ts file=main.ts
 import { Kernel, NO_CONTROL, defineSubsystem, type IPacketPort } from '@webkrnl/core';
 import { LOGGER_ID, createLogger, type ILoggerControl } from '@webkrnl/logger';
-import { createNotificationCenter } from '@webkrnl/notification';
-import { createQueue } from '@webkrnl/queue';
+import { createTransport } from '@webkrnl/transport';
 
 let checkout: IPacketPort | undefined;
 const app = defineSubsystem({
@@ -69,12 +68,12 @@ const payments = defineSubsystem({
   control: () => NO_CONTROL,
 });
 
-const notification = createNotificationCenter();
-const queue = createQueue({ fanOut: notification.fanOut });
-const kernel = new Kernel(
-  [queue.subsystem, notification.subsystem, createLogger(), app, payments],
-  { router: queue.router, onError: () => {} },
-);
+// The Transport group: the Queue routes the packets, and the Logger follows it.
+const transport = createTransport({ network: false });
+const kernel = new Kernel([transport.subsystem, createLogger(), app, payments], {
+  router: transport.router,
+  onError: () => {},
+});
 await kernel.start();
 
 await checkout!

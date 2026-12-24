@@ -7,7 +7,7 @@ import type { AddressInfo } from 'node:net';
 
 import type { INestApplication } from '@nestjs/common';
 import type { IServerCore } from '@webkrnl/server-core';
-import { runConformance } from '@webkrnl/realtime/conformance';
+import { runConformance } from '@webkrnl/transport/conformance';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { createApp } from '../src/app.ts';

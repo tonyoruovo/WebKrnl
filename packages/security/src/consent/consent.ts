@@ -137,7 +137,7 @@ export function mergeConsentRecords(
  * Window scope). Decisions persist through the kernel's `persistence`. Every
  * change is broadcast as {@linkcode CONSENT_CHANGED}; a failed broadcast is
  * reported, and the change stands. With the Window transport (`window`,
- * `@webkrnl/hub`), every tab of the site shares the decisions; Consent
+ * `@webkrnl/transport`), every tab of the site shares the decisions; Consent
  * starts after it, so its first `consent:sync` leaves the tab.
  *
  * @example

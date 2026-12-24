@@ -16,12 +16,10 @@
     "@webkrnl/core": "workspace:*"
   },
   "devDependencies": {
-    "@webkrnl/security": "workspace:*",
     "@webkrnl/core": "workspace:*",
+    "@webkrnl/security": "workspace:*",
     "@webkrnl/state": "workspace:*",
-    "@webkrnl/network": "workspace:*",
-    "@webkrnl/notification": "workspace:*",
-    "@webkrnl/queue": "workspace:*"
+    "@webkrnl/transport": "workspace:*"
   },
   "license": "ISC",
   "publishConfig": {

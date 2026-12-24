@@ -3,7 +3,7 @@
  * conformance runner of WebKrnl passes against it with real sockets, and the
  * API keeps a note.
  */
-import { runConformance } from '@webkrnl/realtime/conformance';
+import { runConformance } from '@webkrnl/transport/conformance';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { unstable_startWorker } from 'wrangler';
 

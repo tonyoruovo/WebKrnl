@@ -65,7 +65,7 @@ server.listen(8080);
 
 ## Tests
 
-The tests run the conformance runner of `@webkrnl/realtime/conformance` against a real server with real sockets (the M18 gate):
+The tests run the conformance runner of `@webkrnl/transport/conformance` against a real server with real sockets (the M18 gate):
 
 ```bash
 pnpm exec vitest run --project node packages/server-node

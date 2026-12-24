@@ -52,7 +52,7 @@ Then give the core to the binding of your runtime, for example `attachWebKrnl(ht
 
 ## Authentication
 
-The handler finds the token in this order: the `Authorization: Bearer` header, the `access_token` query parameter, and the first `auth` frame of the socket (the default of `@webkrnl/realtime`). Without a token, `authenticate` gets `token: null` and the request, so you can read a cookie or allow an anonymous session.
+The handler finds the token in this order: the `Authorization: Bearer` header, the `access_token` query parameter, and the first `auth` frame of the socket (the default of `@webkrnl/transport`). Without a token, `authenticate` gets `token: null` and the request, so you can read a cookie or allow an anonymous session.
 
 | Case                                      | Result                                                          |
 | ----------------------------------------- | --------------------------------------------------------------- |
@@ -137,7 +137,7 @@ When `publish` rejects, the handler does not acknowledge the envelope, so the cl
 
 ## Conformance
 
-The tests of this package run the conformance runner of `@webkrnl/realtime/conformance` against the handler. Each binding runs it again on its own runtime.
+The tests of this package run the conformance runner of `@webkrnl/transport/conformance` against the handler. Each binding runs it again on its own runtime.
 
 ```bash
 pnpm exec vitest run --project node packages/server-core

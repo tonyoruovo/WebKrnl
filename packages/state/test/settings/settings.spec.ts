@@ -10,9 +10,8 @@ import {
   type ISubsystemDefinition,
 } from '@webkrnl/core';
 import { createMemoryPersistence, createTestAuth } from '@webkrnl/core/testing';
-import { createNotificationCenter } from '@webkrnl/notification';
-import { createQueue } from '@webkrnl/queue';
 import { createConsent, type IConsentControl } from '@webkrnl/security';
+import { createNotificationCenter, createQueue } from '@webkrnl/transport';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import {

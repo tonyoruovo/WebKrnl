@@ -5,10 +5,8 @@
  */
 import 'fake-indexeddb/auto';
 
-import { Kernel, type ISubsystemDefinition } from '@webkrnl/core';
-import { createNetwork } from '@webkrnl/network';
-import { createNotificationCenter } from '@webkrnl/notification';
-import { createQueue } from '@webkrnl/queue';
+import { defineGroup, Kernel, type ISubsystemDefinition } from '@webkrnl/core';
+import { createNetwork, createNotificationCenter, createQueue } from '@webkrnl/transport';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { createState } from '@webkrnl/state';
@@ -49,7 +47,10 @@ describe('M7 gate: offline to online', () => {
         }),
         queue.subsystem,
         notification.subsystem,
-        createNetwork({ fetch: server.fetch, retry: { baseMs: 1, retries: 3 } }),
+        defineGroup({
+          id: 'transport',
+          members: [createNetwork({ fetch: server.fetch, retry: { baseMs: 1, retries: 3 } })],
+        }),
       ] as ISubsystemDefinition[],
       { router: queue.router },
     );

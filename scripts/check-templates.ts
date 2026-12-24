@@ -52,7 +52,7 @@ import {
   type TServerPlatform,
   type TTemplate,
 } from '../packages/create/src/index.ts';
-import type * as Conformance from '../packages/realtime/src/conformance/index.ts';
+import type * as Conformance from '../packages/transport/src/realtime/conformance/index.ts';
 
 const REPO = fileURLToPath(new URL('../', import.meta.url));
 const ROOT = join(tmpdir(), `webkrnl-templates-${Date.now()}`);
@@ -128,13 +128,15 @@ function stop(child: ChildProcess) {
 }
 
 /**
- * Bundles the conformance runner of `@webkrnl/realtime` into one module and
+ * Bundles the conformance runner of `@webkrnl/transport` into one module and
  * loads it. Node cannot load the sources, which import without extensions.
  */
 async function loadConformance(): Promise<typeof Conformance> {
   const file = join(ROOT, 'conformance.mjs');
   const build = await rolldown({
-    input: fileURLToPath(new URL('../packages/realtime/src/conformance/index.ts', import.meta.url)),
+    input: fileURLToPath(
+      new URL('../packages/transport/src/realtime/conformance/index.ts', import.meta.url),
+    ),
     platform: 'neutral',
     logLevel: 'silent',
   });

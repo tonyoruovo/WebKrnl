@@ -40,10 +40,10 @@ export const CONSENT_STATE = 'consent:state';
 export const NECESSARY = 'necessary';
 
 /**
- * @summary The id of the Window transport subsystem (`@webkrnl/hub`).
- * @description `@webkrnl/security` does not depend on `@webkrnl/hub`, so it keeps its own copy.
- * It must equal `WINDOW_TRANSPORT_ID` of `@webkrnl/hub`. A test in `@webkrnl/platform` checks this.
+ * @summary The id of the Window transport subsystem (`@webkrnl/transport`).
+ * @description `@webkrnl/security` does not depend on `@webkrnl/transport`, so it keeps its own copy.
+ * It must equal `WINDOW_TRANSPORT_ID` of `@webkrnl/transport`. A test in `@webkrnl/platform` checks this.
  * @constant
  * @internal
  */
-export const WINDOW_TRANSPORT_ID = 'window';
+export const WINDOW_TRANSPORT_ID = 'transport/window';

@@ -4,8 +4,8 @@
  * conformance runner of Realtime goes through the `fetch` of the Worker to
  * the object, as on Cloudflare.
  */
-import type { ISocketLike } from '@webkrnl/realtime';
-import { runConformance } from '@webkrnl/realtime/conformance';
+import type { ISocketLike } from '@webkrnl/transport';
+import { runConformance } from '@webkrnl/transport/conformance';
 import { describe, expect, it } from 'vitest';
 
 import {

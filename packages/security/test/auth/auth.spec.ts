@@ -1,15 +1,15 @@
 import 'fake-indexeddb/auto';
 
-import { Kernel, type ISubsystemDefinition } from '@webkrnl/core';
+import { defineGroup, Kernel, type ISubsystemDefinition } from '@webkrnl/core';
+import { createState } from '@webkrnl/state';
 import {
   WINDOW_TRANSPORT_ID,
   createWindowTransport,
   type IWindowTransportControl,
-} from '@webkrnl/hub';
-import { NETWORK_ID, createNetwork, type INetworkControl } from '@webkrnl/network';
-import { createNotificationCenter } from '@webkrnl/notification';
-import { createQueue } from '@webkrnl/queue';
-import { createState } from '@webkrnl/state';
+  createNetwork,
+  type INetworkControl,
+} from '@webkrnl/transport';
+import { createNotificationCenter, createQueue } from '@webkrnl/transport';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import {
@@ -113,11 +113,16 @@ async function tab(
       origin: 'https://shop.test',
       channel: channel ?? `auth-${Math.random()}`,
     }) as ISubsystemDefinition,
-    createNetwork({
-      fetch: server.fetch,
-      retry: { baseMs: 1 },
-      baseUrl: 'https://shop.test/',
-    }) as ISubsystemDefinition,
+    defineGroup({
+      id: 'transport',
+      members: [
+        createNetwork({
+          fetch: server.fetch,
+          retry: { baseMs: 1 },
+          baseUrl: 'https://shop.test/',
+        }),
+      ],
+    }),
     createAuth<Credentials>({
       handlers: server.handlers,
       protectedOrigins: ['https://api.test'],
@@ -148,7 +153,7 @@ async function tab(
   return {
     kernel,
     auth: kernel.unit<IAuthControl<Credentials>>(AUTH_ID).control!,
-    network: kernel.unit<INetworkControl>(NETWORK_ID).control!,
+    network: kernel.unit<INetworkControl>('transport/network').control!,
   };
 }
 

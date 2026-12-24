@@ -4,7 +4,7 @@
  */
 import { afterAll, describe, expect, it } from 'bun:test';
 
-import { runConformance } from '@webkrnl/realtime/conformance';
+import { runConformance } from '@webkrnl/transport/conformance';
 
 import { createApp } from '../src/app.ts';
 

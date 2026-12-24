@@ -9,7 +9,7 @@
  */
 import assert from 'node:assert/strict';
 
-import { runConformance, testEnvelope } from '@webkrnl/realtime/conformance';
+import { runConformance, testEnvelope } from '@webkrnl/transport/conformance';
 
 import { createBunHandlers } from '../../packages/server-bun/src/index.ts';
 import { createServerCore } from '../../packages/server-core/src/index.ts';

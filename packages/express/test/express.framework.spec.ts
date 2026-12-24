@@ -9,8 +9,8 @@ import { createRequire } from 'node:module';
 import type { AddressInfo } from 'node:net';
 import { join } from 'node:path';
 
-import { runConformance, testEnvelope } from '@webkrnl/realtime/conformance';
 import { createServerCore } from '@webkrnl/server-core';
+import { runConformance, testEnvelope } from '@webkrnl/transport/conformance';
 import { describe, expect, it } from 'vitest';
 
 import { createExpressWebKrnl, type TExpressMiddleware } from '../src';

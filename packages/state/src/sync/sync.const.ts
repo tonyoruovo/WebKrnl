@@ -108,6 +108,16 @@ export const REMOTE_CHANGE_OPS = Object.freeze(['upsert', 'delete'] as const);
 export const CONFLICT_CHOICES = Object.freeze(['local', 'remote'] as const);
 
 /**
+ * @summary The full id of Network, a member of the Transport group: `transport/network`.
+ * @description Sync pushes and pulls through Network (ARCHITECTURE §26.3). It
+ * must equal the id of the group and the id of Network of `@webkrnl/transport`.
+ * A test in `@webkrnl/platform` checks this.
+ * @constant {'transport/network'}
+ * @internal
+ */
+export const NETWORK_ID = 'transport/network';
+
+/**
  * @summary The id of the Auth subsystem (`@webkrnl/security`).
  * @description `@webkrnl/state` does not depend on `@webkrnl/security`, so it keeps its own copy.
  * It must equal `AUTH_ID` of `@webkrnl/security`. A test in `@webkrnl/platform` checks this.

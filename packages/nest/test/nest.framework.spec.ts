@@ -12,8 +12,8 @@ import { createRequire } from 'node:module';
 import type { AddressInfo } from 'node:net';
 import { join } from 'node:path';
 
-import { runConformance } from '@webkrnl/realtime/conformance';
 import { createServerCore } from '@webkrnl/server-core';
+import { runConformance } from '@webkrnl/transport/conformance';
 import { describe, expect, it } from 'vitest';
 
 import { WEBKRNL_CORE, attachToNest, webkrnlProvider, type INestAppLike } from '../src';

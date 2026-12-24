@@ -14,15 +14,9 @@ import {
 import { APPEARANCE_SETTINGS } from '@webkrnl/branding';
 import { createBranding, type ITranslationControl } from '@webkrnl/branding';
 import { Kernel, type ISubsystemDefinition } from '@webkrnl/core';
-import {
-  WINDOW_TRANSPORT_ID,
-  createWindowTransport,
-  type IWindowTransportControl,
-} from '@webkrnl/hub';
-import { createNotificationCenter } from '@webkrnl/notification';
-import { createQueue } from '@webkrnl/queue';
 import { createSecurity, type IConsentControl } from '@webkrnl/security';
 import { createState, type IDeviceControl, type ISettingsControl } from '@webkrnl/state';
+import { createTransport, type IWindowTransportControl } from '@webkrnl/transport';
 import { afterEach, describe, expect, it } from 'vitest';
 
 const kernels: Kernel[] = [];
@@ -37,8 +31,8 @@ async function tab(channel: string, batches: IAnalyticsBatch[]) {
   const root = document.createElement('div');
   document.body.append(root);
   roots.push(root);
-  const notification = createNotificationCenter();
-  const queue = createQueue({ fanOut: notification.fanOut });
+  // The Transport group: the Queue routes, and the hub joins the two tabs (`transport/window`).
+  const transportGroup = createTransport({ hub: { channel }, network: false });
   const kernel = new Kernel(
     [
       createState({
@@ -46,9 +40,7 @@ async function tab(channel: string, batches: IAnalyticsBatch[]) {
         storage: false,
         sync: false,
       }),
-      queue.subsystem,
-      notification.subsystem,
-      createWindowTransport({ channel }),
+      transportGroup.subsystem,
       createSecurity({ crypto: false }),
       createBranding({
         translation: {
@@ -71,11 +63,11 @@ async function tab(channel: string, batches: IAnalyticsBatch[]) {
       }),
       createAnalytics({ send: async (batch) => void batches.push(batch), random: () => 0 }),
     ] as ISubsystemDefinition[],
-    { router: queue.router },
+    { router: transportGroup.router },
   );
   kernels.push(kernel);
   await kernel.start();
-  const transport = kernel.unit<IWindowTransportControl>(WINDOW_TRANSPORT_ID).control!;
+  const transport = kernel.unit<IWindowTransportControl>('transport/window').control!;
   await expect.poll(() => transport.views.state.getSnapshot().connection).toBe('connected');
   return {
     settings: kernel.unit<ISettingsControl>('state/settings').control!,

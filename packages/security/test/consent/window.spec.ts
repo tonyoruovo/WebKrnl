@@ -4,9 +4,8 @@ import {
   WINDOW_TRANSPORT_ID,
   createWindowTransport,
   type IWindowTransportControl,
-} from '@webkrnl/hub';
-import { createNotificationCenter } from '@webkrnl/notification';
-import { createQueue } from '@webkrnl/queue';
+} from '@webkrnl/transport';
+import { createNotificationCenter, createQueue } from '@webkrnl/transport';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { CONSENT_ID, createConsent, type IConsentControl } from '../../src/consent';

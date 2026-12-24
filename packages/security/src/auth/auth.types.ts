@@ -144,7 +144,7 @@ export interface IElevation {
 
 /**
  * @summary The part of the Network control that Auth gives to handlers.
- * @description Auth does not import `@webkrnl/network`. Requests made through
+ * @description Auth does not import `@webkrnl/transport`. Requests made through
  * it skip the token refresh of Auth, so a refresh handler cannot loop.
  * @public
  */

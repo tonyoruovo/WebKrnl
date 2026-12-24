@@ -9,14 +9,14 @@ The outbox keeps the changes that wait for the server. It merges the changes to 
 A to-do app works on a train. The changes wait in the outbox, and changes to one item merge. The pending work in Global State shows what waits. Back online, Sync sends each change once, even when a response is lost and the request is sent again.
 
 ```ts file=main.ts
-import { Kernel } from '@webkrnl/core';
+import { defineGroup, Kernel } from '@webkrnl/core';
 import {
   DEVICE_ID,
   createDevice,
   createStaticEnvironment,
   type IDeviceControl,
 } from '@webkrnl/state';
-import { createNetwork } from '@webkrnl/network';
+import { createNetwork } from '@webkrnl/transport';
 import { SYNC_ID, createSync, type ISyncControl } from '@webkrnl/state';
 
 const applied = new Set<string>(); // the idempotency keys that the server applied
@@ -36,7 +36,10 @@ const fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
 const environment = createStaticEnvironment({ online: false });
 const kernel = new Kernel([
   createDevice({ environment }),
-  createNetwork({ baseUrl: 'https://api.todo.example/', fetch, retry: { baseMs: 1 } }),
+  defineGroup({
+    id: 'transport',
+    members: [createNetwork({ baseUrl: 'https://api.todo.example/', fetch, retry: { baseMs: 1 } })],
+  }),
   createSync({ intervalMs: false, retry: { baseMs: 1 } }),
 ]);
 await kernel.start();

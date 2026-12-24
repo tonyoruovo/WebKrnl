@@ -42,8 +42,8 @@ const IO_FILES = ['packages/*/src/**/*.io.ts'];
 // `renderHubPage` writes the source of `hubMain` into the hub page, and the
 // conformance kit is a separate entry point for server teams.
 const IO_EXCEPTIONS = [
-  'packages/hub/src/page/page.ts',
-  'packages/realtime/src/conformance/conformance.ts',
+  'packages/transport/src/hub/page/page.ts',
+  'packages/transport/src/realtime/conformance/conformance.ts',
 ];
 const STRUCTURE_BANS = [
   { selector: 'TSEnumDeclaration', message: 'Use an `as const` tuple in *.const.ts (C-02).' },

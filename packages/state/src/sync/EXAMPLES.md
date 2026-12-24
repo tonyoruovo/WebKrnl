@@ -9,8 +9,8 @@ Sync keeps the changes of the user in an outbox until the server confirms each o
 Two people edit the same document. The server answers `409` with its version. With the `manual` strategy, the change waits in `conflicts` until the user chooses.
 
 ```ts file=main.ts
-import { Kernel } from '@webkrnl/core';
-import { createNetwork } from '@webkrnl/network';
+import { defineGroup, Kernel } from '@webkrnl/core';
+import { createNetwork } from '@webkrnl/transport';
 import { SYNC_ID, createSync, type ISyncControl } from '@webkrnl/state';
 
 let serverTitle = 'Plan (edited by Bo)';
@@ -25,7 +25,10 @@ const fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
 };
 
 const kernel = new Kernel([
-  createNetwork({ baseUrl: 'https://api.docs.example/', fetch }),
+  defineGroup({
+    id: 'transport',
+    members: [createNetwork({ baseUrl: 'https://api.docs.example/', fetch })],
+  }),
   createSync({ intervalMs: false }),
 ]);
 await kernel.start();

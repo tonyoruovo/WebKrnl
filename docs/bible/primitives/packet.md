@@ -34,4 +34,4 @@ Design: [ARCHITECTURE §9 and §10](../../ARCHITECTURE.md#9-packets).
 | --------------------------------------- | ------------------------------------------------------------------------------ |
 | Ask for data, and announce a change     | [`core/request-and-broadcast`](../../../packages/core/src/packet/EXAMPLES.md)  |
 | Check what a subsystem sends, in a test | [`core/test-recorded-packets`](../../../packages/core/src/testing/EXAMPLES.md) |
-| Retry and keep dead letters             | The `EXAMPLES.md` of `packages/queue`                                          |
+| Retry and keep dead letters             | The `EXAMPLES.md` of `packages/transport/src/queue`                            |

@@ -1,8 +1,8 @@
 import 'fake-indexeddb/auto';
 
-import type { ISubsystemDefinition } from '@webkrnl/core';
+import { defineGroup, type ISubsystemDefinition } from '@webkrnl/core';
 import { createTestAuth, createTestPlatform } from '@webkrnl/core/testing';
-import { createNetwork } from '@webkrnl/network';
+import { createNetwork } from '@webkrnl/transport';
 import { describe, expect, it } from 'vitest';
 
 import { createStaticEnvironment } from '@webkrnl/state';
@@ -31,7 +31,10 @@ describe('Sync sign-out (ARCHITECTURE §5.1)', () => {
         },
         sync: { intervalMs: false, retry: { baseMs: 1 } },
       }) as ISubsystemDefinition,
-      createNetwork({ fetch: server.fetch, retry: { baseMs: 1 } }) as ISubsystemDefinition,
+      defineGroup({
+        id: 'transport',
+        members: [createNetwork({ fetch: server.fetch, retry: { baseMs: 1 } })],
+      }),
     ]);
     await platform.start();
     await platform.settle();

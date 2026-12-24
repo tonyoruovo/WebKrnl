@@ -10,7 +10,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { runConformance, testEnvelope } from '@webkrnl/realtime/conformance';
+import { runConformance, testEnvelope } from '@webkrnl/transport/conformance';
 
 import { createServerCore } from '../../packages/server-core/src/index.ts';
 import { createDenoHandler } from '../../packages/server-deno/src/index.ts';

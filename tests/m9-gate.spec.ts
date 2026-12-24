@@ -18,13 +18,8 @@ import {
   createBranding,
   type ITranslationControl,
 } from '@webkrnl/branding';
-import { Kernel, type ISubsystemDefinition } from '@webkrnl/core';
-import { createWindowTransport } from '@webkrnl/hub';
+import { defineGroup, Kernel, type ISubsystemDefinition } from '@webkrnl/core';
 import { createLogger } from '@webkrnl/logger';
-import { createNetwork } from '@webkrnl/network';
-import { createNotificationCenter } from '@webkrnl/notification';
-import { createQueue } from '@webkrnl/queue';
-import { createRealtime, type ISocketLike } from '@webkrnl/realtime';
 import {
   createSecurity,
   type IAuthControl,
@@ -38,6 +33,13 @@ import {
   type ISettingsControl,
   type TSettingValue,
 } from '@webkrnl/state';
+import {
+  createWindowTransport,
+  createNetwork,
+  createNotificationCenter,
+  createQueue,
+} from '@webkrnl/transport';
+import { createRealtime, type ISocketLike } from '@webkrnl/transport';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 const kernels: Kernel[] = [];
@@ -119,7 +121,12 @@ describe('M9 gate: the whole catalogue', () => {
           crypto: { hosts: ['virtual'], database: `m9-keys-${stamp}` },
           auth: { handlers, persist: false },
         }),
-        createNetwork({ fetch: async () => Response.json({}), baseUrl: 'https://app.test/' }),
+        defineGroup({
+          id: 'transport',
+          members: [
+            createNetwork({ fetch: async () => Response.json({}), baseUrl: 'https://app.test/' }),
+          ],
+        }),
         createRealtime({ url: 'wss://rt.app.test/', hosts: ['virtual'], socket }),
         createBranding({
           translation: {

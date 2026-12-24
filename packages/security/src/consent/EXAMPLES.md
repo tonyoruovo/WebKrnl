@@ -49,8 +49,8 @@ import {
   type TConsentChange,
   type IConsentControl,
 } from '@webkrnl/security';
-import { createNotificationCenter } from '@webkrnl/notification';
-import { createQueue } from '@webkrnl/queue';
+import { createNotificationCenter } from '@webkrnl/transport';
+import { createQueue } from '@webkrnl/transport';
 
 const analytics = defineSubsystem({
   id: 'analytics',
@@ -171,9 +171,9 @@ import {
   WINDOW_TRANSPORT_ID,
   createWindowTransport,
   type IWindowTransportControl,
-} from '@webkrnl/hub';
-import { createNotificationCenter } from '@webkrnl/notification';
-import { createQueue } from '@webkrnl/queue';
+} from '@webkrnl/transport';
+import { createNotificationCenter } from '@webkrnl/transport';
+import { createQueue } from '@webkrnl/transport';
 
 const kernels: Kernel[] = [];
 async function openTab(): Promise<IConsentControl> {

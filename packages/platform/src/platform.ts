@@ -40,12 +40,7 @@ import {
 } from '@webkrnl/branding';
 import { Kernel, type IControlInterface, type ISubsystemDefinition } from '@webkrnl/core';
 import { LOG_LEVEL } from '@webkrnl/core';
-import { WINDOW_TRANSPORT_ID, createWindowTransport } from '@webkrnl/hub';
 import { LOGGER_ID, createLogger, type ILoggerControl } from '@webkrnl/logger';
-import { NETWORK_ID, createNetwork } from '@webkrnl/network';
-import { NOTIFICATION_ID, createNotificationCenter } from '@webkrnl/notification';
-import { QUEUE_ID, createQueue } from '@webkrnl/queue';
-import { REALTIME_ID, createRealtime } from '@webkrnl/realtime';
 import { AUTH_ID, CONSENT_ID, CRYPTO_ID, SECURITY_ID, createSecurity } from '@webkrnl/security';
 import {
   DEVICE_ID,
@@ -56,6 +51,15 @@ import {
   createState,
   createStatePersistence,
 } from '@webkrnl/state';
+import {
+  NETWORK_ID,
+  NOTIFICATION_ID,
+  QUEUE_ID,
+  REALTIME_ID,
+  TRANSPORT_ID,
+  WINDOW_TRANSPORT_ID,
+  createTransport,
+} from '@webkrnl/transport';
 
 import { PlatformUnitIdError } from './platform.error';
 import { hasIndexedDB, hasPageLocation } from './platform.io';
@@ -76,12 +80,8 @@ function catalogIdList(): readonly string[] {
   return (catalogIds ??= [
     STATE_ID,
     SECURITY_ID,
-    QUEUE_ID,
-    NOTIFICATION_ID,
+    TRANSPORT_ID,
     LOGGER_ID,
-    WINDOW_TRANSPORT_ID,
-    NETWORK_ID,
-    REALTIME_ID,
     ANALYTICS_ID,
     BRANDING_ID,
   ]);
@@ -97,6 +97,7 @@ function catalogUnitIdList(): readonly string[] {
     [STATE_ID]: [DEVICE_ID, SETTINGS_ID, STORAGE_ID, SYNC_ID],
     [SECURITY_ID]: [AUTH_ID, CRYPTO_ID, CONSENT_ID],
     [BRANDING_ID]: [DESIGN_SYSTEM_ID, TRANSLATION_ID],
+    [TRANSPORT_ID]: [QUEUE_ID, NOTIFICATION_ID, WINDOW_TRANSPORT_ID, REALTIME_ID, NETWORK_ID],
   };
   return (catalogUnitIds ??= catalogIdList().flatMap((id) =>
     groups[id] ? groups[id].map((member) => `${id}/${member}`) : [id],
@@ -171,8 +172,17 @@ export function createPlatform<
   };
   for (const unit of options.units ?? []) assertAppId(unit.id);
 
-  const notification = createNotificationCenter(options.notification);
-  const queue = createQueue({ ...options.queue, fanOut: notification.fanOut });
+  // The Window transport needs an origin: the page's, or one in the options (Node).
+  const hub = options.hub === undefined && !hasPageLocation() ? null : on(options.hub);
+  const network = on(options.network);
+  // The Transport group (ARCHITECTURE §26.3): the Queue routes every packet of the kernel.
+  const transport = createTransport({
+    ...(options.queue ? { queue: options.queue } : {}),
+    ...(options.notification ? { notification: options.notification } : {}),
+    ...(hub ? { hub } : {}),
+    ...(options.realtime ? { realtime: options.realtime } : {}),
+    network: network ?? false,
+  });
   const designSystem = on(options.designSystem);
   const crypto = on(options.crypto);
   const storage = on(options.storage);
@@ -202,8 +212,7 @@ export function createPlatform<
   });
   const units: ISubsystemDefinition[] = [
     state as ISubsystemDefinition,
-    queue.subsystem as ISubsystemDefinition,
-    notification.subsystem as ISubsystemDefinition,
+    transport.subsystem as ISubsystemDefinition,
     createLogger(options.logger) as ISubsystemDefinition,
   ];
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -211,13 +220,9 @@ export function createPlatform<
     if (unit) units.push(unit);
   };
 
-  // The Window transport needs an origin: the page's, or one in the options (Node).
-  const hub = options.hub === undefined && !hasPageLocation() ? null : on(options.hub);
   const consent = on(options.consent);
-  const network = on(options.network);
   const translation = on(options.translation);
 
-  add(hub && createWindowTransport(hub));
   // The Security group (ARCHITECTURE §26.3): Auth only with its options.
   add(
     createSecurity({
@@ -226,8 +231,6 @@ export function createPlatform<
       consent: consent ?? false,
     }),
   );
-  add(network && createNetwork(network));
-  add(options.realtime ? createRealtime(options.realtime) : null);
   add(options.analytics ? createAnalytics(options.analytics) : null);
   // The Branding group (ARCHITECTURE §26.3).
   add(
@@ -259,7 +262,7 @@ export function createPlatform<
       : (options.persistence ?? createStatePersistence({ database: `${appName}-state` }));
   const kernel: Kernel = new Kernel(units, {
     ...options.kernel,
-    router: queue.router,
+    router: transport.router,
     persistence,
     onError,
     ...(options.routes !== undefined ? { routes: options.routes } : {}),

@@ -76,13 +76,13 @@ export const AUTH_CHANGE_REASONS = Object.freeze([
 export const AUTH_PERSIST_MODES = Object.freeze(['encrypted', 'plain'] as const);
 
 /**
- * @summary The id of the Network subsystem (`@webkrnl/network`).
- * @description `@webkrnl/security` does not depend on `@webkrnl/network`, so it keeps its own copy.
- * It must equal `NETWORK_ID` of `@webkrnl/network`. A test in `@webkrnl/platform` checks this.
+ * @summary The id of the Network subsystem (`@webkrnl/transport`).
+ * @description `@webkrnl/security` does not depend on `@webkrnl/transport`, so it keeps its own copy.
+ * It must equal `NETWORK_ID` of `@webkrnl/transport`. A test in `@webkrnl/platform` checks this.
  * @constant
  * @internal
  */
-export const NETWORK_ID = 'network';
+export const NETWORK_ID = 'transport/network';
 
 /**
  * @summary The id of the Storage subsystem (`@webkrnl/state`).
@@ -94,13 +94,13 @@ export const NETWORK_ID = 'network';
 export const STORAGE_ID = 'state/storage';
 
 /**
- * @summary The id of the Window transport subsystem (`@webkrnl/hub`).
- * @description `@webkrnl/security` does not depend on `@webkrnl/hub`, so it keeps its own copy.
- * It must equal `WINDOW_TRANSPORT_ID` of `@webkrnl/hub`. A test in `@webkrnl/platform` checks this.
+ * @summary The id of the Window transport subsystem (`@webkrnl/transport`).
+ * @description `@webkrnl/security` does not depend on `@webkrnl/transport`, so it keeps its own copy.
+ * It must equal `WINDOW_TRANSPORT_ID` of `@webkrnl/transport`. A test in `@webkrnl/platform` checks this.
  * @constant
  * @internal
  */
-export const WINDOW_TRANSPORT_ID = 'window';
+export const WINDOW_TRANSPORT_ID = 'transport/window';
 
 /**
  * @summary The name of the Web Lock that lets one tab at a time refresh the session.
