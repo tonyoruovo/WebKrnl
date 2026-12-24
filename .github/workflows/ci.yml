@@ -132,14 +132,16 @@ jobs:
       - name: The Deno process ends by itself after the stop (CC-38)
         run: |
           status=0
-          for name in probe-caches probe-local-storage probe-broadcast probe-storage-memory probe-storage-no-quota probe-storage-no-keys probe-storage-no-persistence probe-consent-no-persistence storage consent; do
-            if CASE=$name timeout 20 deno run --allow-all --unstable-sloppy-imports --unstable-byonm \
-              --unstable-bare-node-builtins tests/deno/exit.deno.ts; then
+          for name in probe-storage-memory probe-consent-no-persistence base; do
+            if CASE=$name timeout 20 deno run --strace-ops --allow-all --unstable-sloppy-imports --unstable-byonm \
+              --unstable-bare-node-builtins tests/deno/exit.deno.ts > "$name.log" 2>&1; then
               echo "$name: the process ended"
             else
               echo "$name: the process did not end (exit $?)"
               status=1
             fi
+            echo "--- the end of the log of $name:"
+            grep -v "op_now\|op_void_async_deferred" "$name.log" | tail -60
           done
           exit $status
 

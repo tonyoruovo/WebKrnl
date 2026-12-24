@@ -68,3 +68,24 @@ else if (name !== 'import') {
   for (let i = 0; i < (name.endsWith('-twice') ? 2 : 1); i++) await boot(item.options, i);
 }
 console.log(`${name}: the platform stopped. The process must end now.`);
+
+// CC-38: list what Deno still has open, and end a process that stays alive after 5 s.
+const denoInternal = globalThis as unknown as {
+  Deno: Record<symbol | string, unknown> & {
+    internal: symbol;
+    exit(code: number): never;
+    unrefTimer(id: number): void;
+  };
+};
+const core = (
+  denoInternal.Deno[denoInternal.Deno.internal] as { core?: Record<string, () => unknown> }
+)?.core;
+console.log(`${name}: resources ${JSON.stringify(core?.resources?.() ?? null)}`);
+console.log(`${name}: metrics ${JSON.stringify(core?.metrics?.() ?? null)}`);
+const timer = setTimeout(() => {
+  console.log(
+    `${name}: still alive after 5 s, resources ${JSON.stringify(core?.resources?.() ?? null)}`,
+  );
+  denoInternal.Deno.exit(3);
+}, 5_000) as unknown as number;
+denoInternal.Deno.unrefTimer(timer);
