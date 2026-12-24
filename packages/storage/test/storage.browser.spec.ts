@@ -59,6 +59,26 @@ describe('Storage in the browser', () => {
     ).toBe('4512');
   });
 
+  it('fails over at once when a new shared worker opens stored keys (CC-37)', async () => {
+    const database = unique();
+    // The main thread stores the keys first, as on the first visit to a site.
+    await start(
+      createStorage({ ...options(database), hosts: ['virtual'] }) as ISubsystemDefinition,
+    );
+    // A new coordinator in a shared worker then opens the same keys, as after a reload.
+    // In WebKit its read of a stored CryptoKey never ends, so without the check of
+    // KeyStore.open the boot waits for the handshake timeout (5000 ms).
+    const started = performance.now();
+    const worker = await start(createStorage(options(database)) as ISubsystemDefinition);
+    const webkit =
+      navigator.userAgent.includes('AppleWebKit') && !navigator.userAgent.includes('Chrome');
+    expect(worker.views.state.getSnapshot()).toMatchObject({
+      host: webkit ? 'virtual' : 'shared',
+      persistent: true,
+    });
+    expect(performance.now() - started).toBeLessThan(2_500);
+  });
+
   it('fails over without data loss when the shared worker dies during a write', async () => {
     const database = unique();
     const definition = createStorage(options(database)) as ISubsystemDefinition;
