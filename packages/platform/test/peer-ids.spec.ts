@@ -12,6 +12,7 @@ import { TRANSLATION_ID } from '@webkrnl/translation';
 import { describe, expect, it } from 'vitest';
 
 import * as Analytics from '../../analytics/src/analytics.const';
+import * as Angular from '../../angular/src/angular.const';
 import * as Auth from '../../auth/src/auth.const';
 import * as Consent from '../../consent/src/consent.const';
 import * as DesignSystem from '../../design-system/src/design-system.const';
@@ -19,8 +20,10 @@ import * as Hub from '../../hub/src/hub.const';
 import * as Logger from '../../logger/src/logger.const';
 import * as Network from '../../network/src/network.const';
 import * as Queue from '../../queue/src/queue.const';
+import * as React from '../../react/src/react.const';
 import * as Realtime from '../../realtime/src/realtime.const';
 import * as Settings from '../../settings/src/settings.const';
+import * as Svelte from '../../svelte/src/svelte.const';
 import * as Sync from '../../sync/src/sync.const';
 import * as Translation from '../../translation/src/translation.const';
 import * as Vue from '../../vue/src/vue.const';
@@ -69,6 +72,9 @@ describe('the copies of the subsystem ids', () => {
     ['translation', 'STORAGE_ID', Translation.STORAGE_ID, STORAGE_ID],
     ['translation', 'NETWORK_ID', Translation.NETWORK_ID, NETWORK_ID],
     ['vue', 'TRANSLATION_ID', Vue.TRANSLATION_ID, TRANSLATION_ID],
+    ['react', 'TRANSLATION_ID', React.TRANSLATION_ID, TRANSLATION_ID],
+    ['svelte', 'TRANSLATION_ID', Svelte.TRANSLATION_ID, TRANSLATION_ID],
+    ['angular', 'TRANSLATION_ID', Angular.TRANSLATION_ID, TRANSLATION_ID],
   ];
 
   it.each(cases)('%s: %s equals the id of the owner package', (_pkg, _name, copy, original) => {
