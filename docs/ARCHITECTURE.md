@@ -1358,3 +1358,59 @@ The conformance runner (`@webkrnl/realtime/conformance`) passes against each bin
 
 - **Deno closes the upgrade request.** After `Deno.upgradeWebSocket(request)`, reading the headers of the request throws "Request closed". The Deno binding gives the core a copy of the URL and the headers.
 - **The connection starts with the socket.** A binding starts the connection when it makes the socket, not in its `open` event, and keeps what the core sends until the socket opens. So no frame is lost, whatever the order of the events of a runtime.
+
+## 26. UI adapters, scaffolder, regrouping and documentation (M19)
+
+This section is the design of milestone M19 (CC-25, CC-31, CC-19, CC-26). It was written before the code. Each part can ship alone, in this order: the adapters, the scaffolder, the umbrella packages, the documentation.
+
+```text
+  @webkrnl/vue      useView -> ShallowRef      plugin       vue-router
+  @webkrnl/react    useView -> useSyncExternalStore   <WebKrnlProvider>   React Router (data router)
+  @webkrnl/svelte   viewStore -> Readable      setPlatform  SvelteKit (afterNavigate)
+  @webkrnl/angular  viewSignal -> Signal       provideWebKrnl   Angular Router (NavigationEnd)
+                        |
+                        v  the same contract: a view, the platform, a unit, t, a route source
+  npm init @webkrnl my-app -- --template react --server express --platform node
+  @webkrnl/state | security | branding | transport | diagnostics   (umbrella packages)
+```
+
+### 26.1 The UI adapters (CC-25)
+
+Each adapter maps the `IView` contract (§6.1) to the reactive primitive of its framework, and adds nothing that the core lacks (§14.1). Each one has the same five parts as `@webkrnl/vue` (§22.3):
+
+| Part             | React (`@webkrnl/react`)                      | Svelte (`@webkrnl/svelte`)                             | Angular (`@webkrnl/angular`)                   |
+| ---------------- | --------------------------------------------- | ------------------------------------------------------ | ---------------------------------------------- |
+| A view           | `useView(view)`, with `useSyncExternalStore`  | `viewStore(view)`, a `Readable` of `svelte/store`      | `viewSignal(view)`, a read-only `Signal`       |
+| The platform     | `<WebKrnlProvider platform>`, `usePlatform()` | `setPlatform(platform)`, `getPlatform()` (the context) | `provideWebKrnl(platform)`, `injectPlatform()` |
+| A unit           | `useUnit(id)`                                 | `unitStore(id)`                                        | `injectUnit(id)`                               |
+| Translation      | `useT()`                                      | `translator()`, a store of `t`                         | `injectT()`                                    |
+| The route source | `createReactRouterRouteSource(router)`        | `createSvelteKitRouteSource({ afterNavigate, path })`  | `createAngularRouterRouteSource(router)`       |
+
+- **Start.** The provider (React), `setPlatform` (Svelte) and `provideWebKrnl` (Angular) start the platform unless `start: false`, as the Vue plugin does. They do not wait for the start: a component reads a unit as `undefined` until it runs.
+- **Routes.** With a router, each navigation calls `kernel.changePage(path)`, so Page scope follows the router of the framework. Give the platform `routes: null` then (§11.2.1).
+  - React Router: the data router (`createBrowserRouter`) has `state.location.pathname` and `subscribe(listener)`. The adapter names this shape and does not import React Router.
+  - SvelteKit: `$app/navigation` exists only inside a SvelteKit build, so the application passes `afterNavigate` and a function that returns the path.
+  - Angular Router: `router.url` and `router.events`, filtered to `NavigationEnd`.
+- **Translation.** `t` renders again when the catalogs or the locale change. React and Svelte escape text themselves, and Angular escapes interpolation, so an app with these frameworks turns `escapeParams` of Translation off, as with Vue.
+- **Versions.** React `^19.0.0`, React Router `^7.0.0 || ^8.0.0` (optional), Svelte `^5.0.0`, Angular `^21.0.0 || ^22.0.0` (owner rule: the majors that Angular supports on the day the work starts, 2026-12-24: v22 active, v21 LTS until 2027-06).
+- **Framework imports** are allowed only in the adapter packages. Each framework is a peer dependency of its adapter.
+- **Tests.** React needs a DOM for subscriptions, so its tests run in the browser project. Svelte stores and Angular signals and injectors run in Node, without a compiler: the adapters have no component that needs one.
+
+### 26.2 The scaffolder (CC-31)
+
+- `npm init @webkrnl <name> -- --template <ui> [--server <framework>] [--platform <runtime>]`. The command stays `npm init @webkrnl` (owner decision).
+- `--template`: `vanilla`, `vue`, `react`, `svelte`, `angular`. Each is a Vite app, except `angular`, which uses the Angular CLI builder.
+- `--server`: `none` (the default), `plain` (a binding of §25.2 alone), `express`, `nest`, `next`. `--platform`: the runtime of the server, `node` (the default), `deno`, `bun` or `workers`.
+- **Supported combinations.** The server is a folder of its own (`server/`), and it meets the client only through the wire protocol. So any `--template` works with any server. The supported servers are `plain` on each runtime, and `express`, `nest` and `next` on `node`. The command refuses another pair with a clear error.
+- **The gate** builds, boots and runs the generated tests of each template alone (5), of each supported server alone (7), and of one full pair, in CI. A template and a server that pass alone pass together, because they share only the protocol, which the conformance runner checks.
+
+### 26.3 The umbrella packages (CC-19)
+
+- Five packages re-export their members (owner decision, 2026-12-23): `@webkrnl/state` (Settings, Device, Storage, Sync), `@webkrnl/security` (Auth, Crypto, Consent), `@webkrnl/branding` (Design System, Translation), `@webkrnl/transport` (Hub, Notification Center, Realtime, Queue, Network) and `@webkrnl/diagnostics` (Logger, Analytics). The member packages stay.
+- Each umbrella has one subpath per member (`@webkrnl/state/storage`), and its root re-exports every member. Two members can export the same name, and `export *` then drops the name without an error. A script checks that the root of each umbrella has no such name. A name that two members share is exported only from the subpaths.
+- "Device" is the name of Global State in the groups. Whether the package and the id change too (`@webkrnl/device`, id `device`) is an open question for the owner (§6 of the PLAN).
+
+### 26.4 The documentation (CC-26)
+
+- `docs/bible/` has three parts: primitives (unit, view, packet, scope, processor), conventions (the rules of `webkrnl-conventions`, for a human reader) and cookbooks (tasks, each with code that `check:examples` runs).
+- The site generator and the pipeline that publishes the site after a green CI are the owner's choice (CC-26). The Markdown does not depend on a generator.
