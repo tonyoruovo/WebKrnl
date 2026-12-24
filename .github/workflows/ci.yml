@@ -133,7 +133,7 @@ jobs:
         run: |
           status=0
           for name in probe-storage-memory probe-consent-no-persistence base; do
-            if CASE=$name timeout 20 deno run --strace-ops --allow-all --unstable-sloppy-imports --unstable-byonm \
+            if CASE=$name timeout 20 deno run --allow-all --unstable-sloppy-imports --unstable-byonm \
               --unstable-bare-node-builtins tests/deno/exit.deno.ts > "$name.log" 2>&1; then
               echo "$name: the process ended"
             else
