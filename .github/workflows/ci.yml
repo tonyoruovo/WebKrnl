@@ -192,6 +192,7 @@ jobs:
   # (gh workflow run ci.yml --ref staging -f boot_cost=true).
   boot-cost-node-and-browsers:
     if: ${{ inputs.boot_cost }}
+    timeout-minutes: 60
     env:
       BOOT_COST: '1'
       BOOT_COST_RUNS: ${{ inputs.boot_cost_runs }}
@@ -210,10 +211,11 @@ jobs:
       - run: pnpm exec playwright install --with-deps chromium firefox webkit
       - run: pnpm exec vitest run --project node tests/boot --silent=false | tee node.log
       - run: pnpm exec vitest run --project browser tests/boot --silent=false | tee browsers.log
-      - run: node scripts/boot-cost-report.ts node.log browsers.log >> "$GITHUB_STEP_SUMMARY"
+      - run: node scripts/boot-cost-report.ts node.log browsers.log | tee -a "$GITHUB_STEP_SUMMARY"
 
   boot-cost-deno:
     if: ${{ inputs.boot_cost }}
+    timeout-minutes: 30
     env:
       BOOT_COST: '1'
       BOOT_COST_RUNS: ${{ inputs.boot_cost_runs }}
@@ -235,10 +237,11 @@ jobs:
       - run: >-
           deno run --allow-all --unstable-sloppy-imports --unstable-byonm
           --unstable-bare-node-builtins tests/deno/boot.deno.ts | tee deno.log
-      - run: node scripts/boot-cost-report.ts deno.log >> "$GITHUB_STEP_SUMMARY"
+      - run: node scripts/boot-cost-report.ts deno.log | tee -a "$GITHUB_STEP_SUMMARY"
 
   boot-cost-bun:
     if: ${{ inputs.boot_cost }}
+    timeout-minutes: 30
     env:
       BOOT_COST: '1'
       BOOT_COST_RUNS: ${{ inputs.boot_cost_runs }}
@@ -258,4 +261,4 @@ jobs:
         with:
           bun-version: latest
       - run: bun run tests/bun/boot.bun.ts | tee bun.log
-      - run: node scripts/boot-cost-report.ts bun.log >> "$GITHUB_STEP_SUMMARY"
+      - run: node scripts/boot-cost-report.ts bun.log | tee -a "$GITHUB_STEP_SUMMARY"

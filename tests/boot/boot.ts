@@ -158,13 +158,37 @@ async function bootOnce(options: IPlatformOptions) {
   };
 }
 
-/** Measures every case, `runs` times each, after one run to warm up. */
-export async function measureBootCost(runtime: string, runs = 30): Promise<IBootReport> {
+/** The longest wait for one boot, in milliseconds: a boot that takes longer stops the measurement. */
+export const BOOT_TIMEOUT_MS = 30_000;
+
+/** Boots once, and throws when the boot or the stop takes longer than {@link BOOT_TIMEOUT_MS}. */
+async function bootWithin(name: string, options: IPlatformOptions) {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<never>((_resolve, reject) => {
+    timer = setTimeout(
+      () => reject(new Error(`The case "${name}" did not boot and stop in ${BOOT_TIMEOUT_MS} ms.`)),
+      BOOT_TIMEOUT_MS,
+    );
+  });
+  try {
+    return await Promise.race([bootOnce(options), late]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/** Measures every case, `runs` times each, after one run to warm up. `progress` gets a line after each case. */
+export async function measureBootCost(
+  runtime: string,
+  runs = 30,
+  progress: (line: string) => void = () => {},
+): Promise<IBootReport> {
   const cases: Record<string, IBootCaseResult> = {};
   for (const item of bootCases()) {
-    await bootOnce(item.options); // warm-up
+    progress(`${runtime}: ${item.name}...`);
+    await bootWithin(item.name, item.options); // warm-up
     const samples: Array<Awaited<ReturnType<typeof bootOnce>>> = [];
-    for (let i = 0; i < runs; i++) samples.push(await bootOnce(item.options));
+    for (let i = 0; i < runs; i++) samples.push(await bootWithin(item.name, item.options));
     const ids = [...new Set(samples.flatMap((s) => Object.keys(s.timeline)))].sort();
     const heaps = samples.map((s) => s.heap).filter((h): h is number => h !== null);
     cases[item.name] = {
