@@ -355,7 +355,9 @@ Items: CC-25, CC-31, CC-26, CC-19.
 
 **Gate:** Each supported combination of the scaffolder builds, boots and passes its generated tests.
 
-**Gate status (2026-12-24):** passes in CI run 51663745825 (job "Scaffolder templates"): the five templates (typecheck, test, build), the seven servers each on its own runtime (typecheck, and a test with the conformance runner), and the full pair `vue` with `express` through the proxy of the client. M19 is not done: CC-19 is next (ARCHITECTURE §26.3).
+**Gate status (2026-12-24):** passes in CI run 51663745825 (job "Scaffolder templates"): the five templates (typecheck, test, build), the seven servers each on its own runtime (typecheck, and a test with the conformance runner), and the full pair `vue` with `express` through the proxy of the client. The job passes again after each group of CC-19.
+
+**Status (2026-12-24): done.** CC-25, CC-31, CC-26 (the Markdown) and CC-19 (the five groups, 20 packages) are done. Two items stay open for later: the model of CC-19 (Q14, pre-alpha) and the site generator of CC-26 (the generator of the owner, when WebKrnl is ready for production).
 
 **Design (2026-12-24):** ARCHITECTURE §26 records the design, written before the code: the five parts of each adapter, the options and the supported combinations of the scaffolder, the umbrella packages with one subpath per member, and the documentation.
 

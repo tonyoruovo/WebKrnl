@@ -57,6 +57,20 @@ The control interface is the public part of a unit:
 
 `createControlInterface(ctx, { commands, views })` builds it. It adds `views.state` when the policy has a readable key. A caller never gets a reference that can change the state.
 
+## Groups and members (open until pre-alpha)
+
+The pre-made subsystems come in five groups: State, Security, Transport, Diagnostics and Branding (ARCHITECTURE §26.3). Today a group is a subsystem whose features are **members**: features that keep the scope, the kind, the `receive` and the address of a subsystem. A member has a full id, for example `state/device` or `transport/queue`.
+
+| Property                | Subsystem             | Feature           | Member                     |
+| ----------------------- | --------------------- | ----------------- | -------------------------- |
+| Identity in packets     | its own               | its parent's      | its own (`state/settings`) |
+| Scope                   | its own               | its parent's      | its own                    |
+| Receives packets        | yes                   | no                | yes                        |
+| Other units reach it by | packets, dependencies | dependencies only | packets, dependencies      |
+| Can be unloaded         | yes                   | no                | no                         |
+
+Device, the Queue and the Notification Center are centralized members: they cannot be disabled, so State and Transport cannot be disabled or unloaded. Inside a group, a member names a sibling by its short id (`device`). Outside, a unit names it by its full id. The owner will decide the final model during pre-alpha, before 1.0 (PLAN §6, Q14): groups as built, or subsystems with plain features.
+
 ## Dependencies
 
 - `requires: [{ target: 'network' }]`: the unit runs only while Network runs.
