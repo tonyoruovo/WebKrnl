@@ -1361,7 +1361,7 @@ The conformance runner (`@webkrnl/realtime/conformance`) passes against each bin
 
 ## 26. UI adapters, scaffolder, regrouping and documentation (M19)
 
-This section is the design of milestone M19 (CC-25, CC-31, CC-19, CC-26). It was written before the code. Each part can ship alone, in this order: the adapters, the scaffolder, the umbrella packages, the documentation.
+This section is the design of milestone M19 (CC-25, CC-31, CC-19, CC-26). It was written before the code. Each part can ship alone, in this order: the adapters, the scaffolder, the groups, the documentation.
 
 ```text
   @webkrnl/vue      useView -> ShallowRef      plugin       vue-router
@@ -1371,7 +1371,7 @@ This section is the design of milestone M19 (CC-25, CC-31, CC-19, CC-26). It was
                         |
                         v  the same contract: a view, the platform, a unit, t, a route source
   npm init @webkrnl my-app -- --template react --server express --platform node
-  @webkrnl/state | security | branding | transport | diagnostics   (umbrella packages)
+  @webkrnl/state | security | branding | transport | diagnostics   (the groups: units, §26.3)
 ```
 
 ### 26.1 The UI adapters (CC-25)
@@ -1404,13 +1404,18 @@ Each adapter maps the `IView` contract (§6.1) to the reactive primitive of its 
 - **Supported combinations.** The server is a folder of its own (`server/`), and it meets the client only through the wire protocol. So any `--template` works with any server. The supported servers are `plain` on each runtime, and `express`, `nest` and `next` on `node`. The command refuses another pair with a clear error.
 - **The gate** builds, boots and runs the generated tests of each template alone (5), of each supported server alone (7), and of one full pair, in CI. A template and a server that pass alone pass together, because they share only the protocol, which the conformance runner checks.
 
-### 26.3 The umbrella packages (CC-19)
+### 26.3 The groups (CC-19)
 
-- Five packages re-export their members (owner decision, 2026-12-23): `@webkrnl/state` (Settings, Device, Storage, Sync), `@webkrnl/security` (Auth, Crypto, Consent), `@webkrnl/branding` (Design System, Translation), `@webkrnl/transport` (Hub, Notification Center, Realtime, Queue, Network) and `@webkrnl/diagnostics` (Logger, Analytics). The member packages stay.
-- Each umbrella has one subpath per member (`@webkrnl/state/storage`), and its root re-exports every member. Two members can export the same name, and `export *` then drops the name without an error. A script checks that the root of each umbrella has no such name. A name that two members share is exported only from the subpaths.
-- "Device" is the name of Global State in the groups. Whether the package and the id change too (`@webkrnl/device`, id `device`) is an open question for the owner (§6 of the PLAN).
+- **The five groups** (owner decision, 2026-12-23): State (Settings, Device, Storage, Sync), Security (Auth, Crypto, Consent), Branding (Design System, Translation), Transport (Hub, Notification Center, Realtime, Queue, Network) and Diagnostics (Logger, Analytics).
+- **A group is a unit** (owner decision, 2026-12-24): "The package is the subsystem (unit) which becomes `@webkrnl/state` and 'device' (currently `@webkrnl/global-state`) is the name of a feature within said unit." So `@webkrnl/state` defines a subsystem, and Device is a feature of it. Device is the Global State of today. This replaces the first design of this section, in which a group was only a package that re-exports its members.
+- **Draft, to confirm before the code.** The unit `state` has the feature `device` (full id `state/device`). The features of Device today become its own features (`state/device/tab-count`, `state/device/reachability`). Global State is centralized (§24.1), so the unit `state` is centralized too: it cannot be disabled or unloaded, and its features can be disabled.
+- **Open questions (PLAN §6, Q13).** The draft depends on four answers:
+  1. Do the other four groups become units too, or only State?
+  2. Do Settings, Storage and Sync become features of `state` (`state/settings`, `state/storage`, `state/sync`), or do they stay subsystems that `@webkrnl/state` re-exports?
+  3. Another subsystem cannot address a feature (§3.1), and most subsystems read Global State and Settings. Either the unit `state` shows the views and commands of its features in its own control (`state.views.device`), or the rule of §3.1 changes for the features of a group.
+  4. The ids change (`global-state` becomes `state/device`). The kernel keeps persisted state by id. Does the first boot after the change move the data of the old ids, or start without it?
 
 ### 26.4 The documentation (CC-26)
 
 - `docs/bible/` has three parts: primitives (unit, view, packet, scope, processor), conventions (the rules of `webkrnl-conventions`, for a human reader) and cookbooks (tasks, each with code that `check:examples` runs).
-- The site generator and the pipeline that publishes the site after a green CI are the owner's choice (CC-26). The Markdown does not depend on a generator.
+- **The site generator** (owner decision, 2026-12-24) is a generator of the owner, which is in development. It uses `@webkrnl/platform` and other packages of this repository, so it is finished, and put in the pipeline that publishes the site after a green CI, when WebKrnl is ready for production. Until then, `pnpm docs:site` (TypeDoc, §22.5) stays, and `docs/bible/` is plain Markdown that does not depend on a generator.

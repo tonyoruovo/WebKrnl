@@ -588,6 +588,8 @@ The owner set the first priority: **the code on the remote compiles, with no err
     | Transport   | `@webkrnl/transport`   | Hub, Notification Center, Realtime, Queue, Network |
     | Diagnostics | `@webkrnl/diagnostics` | Logger, Analytics                                  |
 
+- **Owner answer (2026-12-24):** "The package is the subsystem (unit) which becomes `@webkrnl/state` and 'device' (currently `@webkrnl/global-state`) is the name of a feature within said unit." A group is a unit, not only a package that re-exports its members. The draft and four open questions are in ARCHITECTURE §26.3 (PLAN §6, Q13).
+
 - **Open questions:** None. The rename to "Device" changes the package name, the unit id `global-state` and the names of the exports in 1.0: the work is in M19.
 - **Files:** `docs/ARCHITECTURE.md` §13 and §14, `pnpm-workspace.yaml`, and every package if option 2 or 4 is chosen.
 
@@ -768,7 +770,8 @@ The owner set the first priority: **the code on the remote compiles, with no err
 - **Constraints:** STE prose. Examples follow `EXAMPLES-FORMAT.md`.
 - **Depends on:** CC-21 (the final names).
 - **Owner answer (2026-12-23):** Not decided yet. The owner will use a documentation generator that is more robust than the current one, and a CI/CD pipeline that updates the site after CI is green.
-- **Open questions:** Which generator? The owner chooses it later.
+- **Owner answer (2026-12-24):** The generator is the owner's own, which is in development. It uses `@webkrnl/platform` and other packages, so it is finished and put in the pipeline when WebKrnl is ready for production. The Markdown of `docs/bible/` comes first.
+- **Open questions:** None.
 - **Files:** `docs/`.
 
 ### CC-27: WebTransport
