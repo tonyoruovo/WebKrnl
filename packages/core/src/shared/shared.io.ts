@@ -29,6 +29,17 @@ import type { ITimerOptions } from './shared.types';
  * ```ts
  * const cancel = after(60_000, refresh, { unref: true });
  * ```
+ *
+ * @example
+ * export default {
+ *   async fetch(_req: Request, _env: unknown, ctx: ExecutionContext) {
+ *     after(1_000, () => console.log('flushed'), {
+ *       waitUntil: (promise) => ctx.waitUntil(promise),
+ *     });
+ *     return new Response('ok');
+ *   },
+ * };
+ *
  * @param {number} ms The delay, in milliseconds.
  * @param {() => void} run The function.
  * @param {ITimerOptions} [options] `unref`: the timer does not keep a Node, Bun or Deno process alive.
@@ -36,9 +47,23 @@ import type { ITimerOptions } from './shared.types';
  * @public
  */
 export function after(ms: number, run: () => void, options: ITimerOptions = {}): () => void {
-  const timer = setTimeout(run, ms);
+  let settle: (() => void) | undefined;
+
+  const timer = setTimeout(() => {
+    try {
+      run();
+    } finally {
+      settle?.();
+    }
+  }, ms);
+
   if (options.unref) unrefTimer(timer);
-  return () => clearTimeout(timer);
+  options.waitUntil?.(new Promise<void>((resolve) => { settle = resolve; }));
+
+  return () => {
+    clearTimeout(timer);
+    settle?.(); // otherwise a cancelled timer leaves waitUntil pending
+  };
 }
 
 /**
@@ -57,6 +82,16 @@ export function after(ms: number, run: () => void, options: ITimerOptions = {}):
  * ```ts
  * const stop = every(10_000, sweep, { unref: true });
  * ```
+ * @example
+ * Example 3: Always give it a stopping condition:
+ * ```ts
+ * let attempts = 0;
+ * const stop = every(1_000, () => {
+ *   attempts += 1;
+ *   if (attempts === 5) stop();
+ * }, { waitUntil: (promise) => ctx.waitUntil(promise) });
+ * ```
+ *
  * @param {number} ms The interval, in milliseconds.
  * @param {() => void} tick The function.
  * @param {ITimerOptions} [options] `unref`: the interval does not keep a Node, Bun or Deno process alive.
@@ -64,9 +99,17 @@ export function after(ms: number, run: () => void, options: ITimerOptions = {}):
  * @public
  */
 export function every(ms: number, tick: () => void, options: ITimerOptions = {}): () => void {
+  let settle: (() => void) | undefined;
+
   const timer = setInterval(tick, ms);
+
   if (options.unref) unrefTimer(timer);
-  return () => clearInterval(timer);
+  options.waitUntil?.(new Promise<void>((resolve) => { settle = resolve; }));
+
+  return () => {
+    clearInterval(timer);
+    settle?.(); // the only thing that ends waitUntil
+  };
 }
 
 /**
