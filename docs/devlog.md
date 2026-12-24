@@ -32,7 +32,7 @@ An entry has a date, a title, and short paragraphs. State facts that you checked
 
 **The owner's review (2026-12-24).** The owner asked why `receive` checks the closed state only after the authentication. The check before is in `enqueue`, which runs a task only while the socket is open, and `receive` checks at its start. The check after each `await` is needed because the socket can close while the task waits. The review found one real gap: the frames that waited for the identity ran on after the socket closed. They now stop. The owner also asked for one `isNil`: Storage had a copy, and now imports it from `@webkrnl/core`.
 
-**Open.** The boot cost (CC-20) is next.
+**The boot cost (2026-12-24).** One module measures every runtime: Vitest runs it in Node and the browsers, and small scripts run it on Deno and Bun. A workflow can be started by hand only when its file is on the default branch, so the jobs are in `ci.yml` behind the input `boot_cost`. Vitest 5 does not print the console of a test that passes, so the runs use `--silent=false`. The first run on Deno did not end: it measured every case, but the process stayed alive. That is CC-38. The numbers ([`BOOT-COST.md`](BOOT-COST.md)) show two costs in the browsers: about 100 ms of each boot in the tab identity (CC-36), and 5 s for Storage in WebKit, because its shared worker does not answer and the handshake waits for its timeout (CC-37). The 5 s also explains why the M10 gate is slow in WebKit. M18 is done.
 
 ---
 

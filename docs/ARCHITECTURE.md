@@ -1347,6 +1347,8 @@ Each wrapper uses the binding of its runtime and adds only what the framework ne
 
 A script boots one subsystem alone, and then the whole catalogue, 30 times on each target. It records the time from the first call to `READY`, the time in each unit status, the number of workers and the heap size. The gate metric is the 95th percentile of the 30 runs (owner decision). The targets are Chromium, Firefox and WebKit (desktop and mobile profiles), Node, Bun and Deno. The table in the documentation states the date, the runtime version and the machine. CI checks a budget later, on CI machines only.
 
+**Status (2026-12-24):** the measurement is `tests/boot/boot.ts`, the same code on every runtime. CI runs it on demand (`gh workflow run ci.yml --ref staging -f boot_cost=true`), and [`BOOT-COST.md`](BOOT-COST.md) has the first tables. The catalogue boots in 4 ms on Node, 13 ms on Bun, 153 ms on Deno, 620 to 800 ms in Chromium and Firefox, and 5.4 s in WebKit (p95). Three findings became CC-36 (the tab identity waits 100 ms), CC-37 (Storage waits 5 s for the shared worker in WebKit) and CC-38 (the Deno process stays alive after the stop).
+
 ### 25.5 The gate
 
 The conformance runner (`@webkrnl/realtime/conformance`) passes against each binding on its own runtime: all seven rules, with the HTTP endpoints. A broadcast reaches the other connections of the same user, and no connection of another user.

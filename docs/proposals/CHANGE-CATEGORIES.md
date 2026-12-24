@@ -81,6 +81,9 @@ A status has one of these values. **Open**: nobody answered the open questions y
 | CC-31 | 5     | The scaffolder gets `--server` and `--platform`                | Decided   |
 | CC-32 | 5     | A reference application: federated, multi-tenant, on AWS       | Decided   |
 | CC-35 | 4     | Conformance rules for `core` and the major subsystems          | Decided   |
+| CC-36 | 2     | The tab identity adds 100 ms to a boot                         | Open      |
+| CC-37 | 3     | Storage waits 5 s for the shared worker in WebKit              | Open      |
+| CC-38 | 2     | The Deno process stays alive after `platform.stop()`           | Open      |
 
 ### Priority order (2026-12-17)
 
@@ -601,6 +604,7 @@ The owner set the first priority: **the code on the remote compiles, with no err
 - **Constraints:** Numbers from a developer machine are not enough for a budget. State the machine.
 - **Depends on:** CC-13 (a CI runner), CC-24 (the server runtimes).
 - **Owner answer (2026-12-23):** The gate metric is the 95th percentile of 30 runs.
+- **Result (2026-12-24):** [`../BOOT-COST.md`](../BOOT-COST.md) has the first measurement, from CI machines (run 51568716126), for Node, Bun, Deno, Chromium, Firefox and WebKit (desktop and mobile). It found CC-36, CC-37 and CC-38. No budget is checked yet.
 - **Open questions:** None.
 - **Files:** `scripts/`, `docs/` (a new page).
 
@@ -892,3 +896,35 @@ See the priority order at the top of this file. In short:
 4. Then the kernel, reachability, storage, server, adapter and research items, in the order of PLAN M16 to M20.
 
 The milestones of [`../PLAN.md`](../PLAN.md) follow this order.
+
+### CC-36: The tab identity adds 100 ms to a boot
+
+- **Source:** The boot cost of M18 (CC-20, [`../BOOT-COST.md`](../BOOT-COST.md), CI run 51568716126).
+- **Status:** Open.
+- **Summary:** In the browsers and in Deno, Global State is `INITIALIZING` for about 100 ms on each boot after the first load of a tab, and every unit waits for it.
+- **Context:** `resolveTabIdentity` (`packages/global-state/src/tab-identity/tab-identity.ts`) reads the id of the tab from `sessionStorage`. A duplicated tab copies `sessionStorage`, so when an id is there, it asks the other tabs on a `BroadcastChannel` and sleeps `probeTimeoutMs` (100 ms) for an answer. A reload of a tab has an id, so it always waits.
+- **Required result:** The boot does not wait for the probe when no other tab can have the id. Our proposal: ask the Web Locks first. The tab count already holds the lock `platform:tab:<id>` for each tab (§21.5), so `navigator.locks.query()` tells at once whether a live tab uses the id. Use the probe only without Web Locks. A second option: give the stored id at once, and change it later if a tab answers (the state changes after `READY`).
+- **Constraints:** A duplicated tab must still get a new id.
+- **Open questions:** Can the id of a tab change after `READY` (the second option)? We recommend the first option, which keeps the id stable.
+- **Files:** `packages/global-state/src/tab-identity/*`, `docs/ARCHITECTURE.md` §10.1.
+
+### CC-37: Storage waits 5 s for the shared worker in WebKit
+
+- **Source:** The boot cost of M18 (CC-20). The M10 gate shows it too: a test takes about 6.8 s in WebKit and 1 s in Chrome.
+- **Status:** Open.
+- **Summary:** In WebKit (desktop and mobile emulation, on Linux and on Windows), Storage is `INITIALIZING` for about 5 010 ms on each boot, so the platform starts in about 5.4 s.
+- **Context:** Storage tries the host `shared` first (`hosts: ['shared', 'virtual']`). The shared worker does not answer the `hello` of the handshake, so the host fails after `handshakeTimeoutMs` (5 000 ms, `packages/core/src/processor/processor.ts`), and Storage moves to `virtual`. We did not check Safari on a real device, and we did not find why the shared worker does not answer (a module shared worker, or the way the dev server serves it, are the first suspects).
+- **Required result:** Find the cause in WebKit. Then either fix the shared worker, or detect early that it cannot start (an `error` event, a shorter handshake timeout for the first host, or a check of the support), so the boot moves to `virtual` at once.
+- **Constraints:** The coordination of Storage between tabs stays where the shared worker works.
+- **Open questions:** None. A test on a real Safari, on macOS and on iOS, is part of the work.
+- **Files:** `packages/storage/src/*`, `packages/core/src/processor/*`, `packages/core/src/shared/hosts*`.
+
+### CC-38: The Deno process stays alive after `platform.stop()`
+
+- **Source:** The boot cost of M18 (CC-20): the first run of the Deno job measured every case, and then the process did not end until the job was cancelled.
+- **Status:** Open.
+- **Summary:** After `platform.stop()`, something that the platform started keeps the event loop of Deno alive.
+- **Context:** The measurement now ends with `Deno.exit(0)`. Node and Bun end by themselves. The suspects are a worker that is not terminated, a `BroadcastChannel` that is not closed, or a timer without `unref`.
+- **Required result:** Find what stays alive, and close it in the `stop` of its subsystem. A Deno test boots and stops the platform, and the process ends by itself.
+- **Open questions:** None.
+- **Files:** to find; first `packages/global-state`, `packages/crypto`, `packages/translation`.
