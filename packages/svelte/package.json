@@ -1,0 +1,48 @@
+{
+  "name": "@webkrnl/svelte",
+  "version": "0.1.0-rc.2",
+  "description": "The Svelte adapter of WebKrnl: view stores, the platform context, translator and the SvelteKit route source.",
+  "type": "module",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "files": [
+    "dist"
+  ],
+  "sideEffects": false,
+  "peerDependencies": {
+    "@webkrnl/core": "workspace:*",
+    "@webkrnl/platform": "workspace:*",
+    "svelte": "^5.0.0"
+  },
+  "devDependencies": {
+    "@webkrnl/core": "workspace:*",
+    "@webkrnl/platform": "workspace:*",
+    "svelte": "^5.63.0"
+  },
+  "license": "ISC",
+  "publishConfig": {
+    "main": "./dist/index.js",
+    "types": "./dist/index.d.ts",
+    "exports": {
+      ".": {
+        "types": "./dist/index.d.ts",
+        "import": "./dist/index.js"
+      }
+    },
+    "access": "public",
+    "registry": "https://npm.pkg.github.com"
+  },
+  "author": "MathAid",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/tonyoruovo/WebKrnl.git",
+    "directory": "packages/svelte"
+  },
+  "homepage": "https://github.com/tonyoruovo/WebKrnl/tree/master/packages/svelte#readme",
+  "bugs": {
+    "url": "https://github.com/tonyoruovo/WebKrnl/issues"
+  }
+}
