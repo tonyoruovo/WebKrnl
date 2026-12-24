@@ -355,6 +355,8 @@ Items: CC-25, CC-31, CC-26, CC-19.
 
 **Gate:** Each supported combination of the scaffolder builds, boots and passes its generated tests.
 
+**Gate status (2026-12-24):** passes in CI run 51663745825 (job "Scaffolder templates"): the five templates (typecheck, test, build), the seven servers each on its own runtime (typecheck, and a test with the conformance runner), and the full pair `vue` with `express` through the proxy of the client. M19 is not done: CC-19 waits for Q13.
+
 **Design (2026-12-24):** ARCHITECTURE §26 records the design, written before the code: the five parts of each adapter, the options and the supported combinations of the scaffolder, the umbrella packages with one subpath per member, and the documentation.
 
 **Progress (2026-12-24):** Before M19, the owner asked to fix CC-37, CC-36 and CC-38, the findings of the boot cost. They are done (CI run 51584337888). CC-25 is done: `@webkrnl/react`, `@webkrnl/svelte` and `@webkrnl/angular`. CC-31 is done: the templates `react`, `svelte` and `angular` (part 1), and `--server` with `--platform` (part 2: seven servers, each checked alone, and one full pair). CC-26 has its Markdown: `docs/bible/`. CC-19 waits for Q13. The boot cost after the fixes found CC-39 (the catalogue is slower in Chromium).
