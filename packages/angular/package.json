@@ -1,0 +1,49 @@
+{
+  "name": "@webkrnl/angular",
+  "version": "0.1.0-rc.2",
+  "description": "The Angular adapter of WebKrnl: view signals, provideWebKrnl, injectT and the Angular Router route source.",
+  "type": "module",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "files": [
+    "dist"
+  ],
+  "sideEffects": false,
+  "peerDependencies": {
+    "@webkrnl/core": "workspace:*",
+    "@webkrnl/platform": "workspace:*",
+    "@angular/core": "^21.0.0 || ^22.0.0"
+  },
+  "devDependencies": {
+    "@webkrnl/core": "workspace:*",
+    "@webkrnl/platform": "workspace:*",
+    "@angular/core": "^22.3.4",
+    "rxjs": "^7.8.2"
+  },
+  "license": "ISC",
+  "publishConfig": {
+    "main": "./dist/index.js",
+    "types": "./dist/index.d.ts",
+    "exports": {
+      ".": {
+        "types": "./dist/index.d.ts",
+        "import": "./dist/index.js"
+      }
+    },
+    "access": "public",
+    "registry": "https://npm.pkg.github.com"
+  },
+  "author": "MathAid",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/tonyoruovo/WebKrnl.git",
+    "directory": "packages/angular"
+  },
+  "homepage": "https://github.com/tonyoruovo/WebKrnl/tree/master/packages/angular#readme",
+  "bugs": {
+    "url": "https://github.com/tonyoruovo/WebKrnl/issues"
+  }
+}
