@@ -239,18 +239,9 @@ importers:
       '@webkrnl/analytics':
         specifier: workspace:*
         version: link:packages/analytics
-      '@webkrnl/auth':
-        specifier: workspace:*
-        version: link:packages/auth
-      '@webkrnl/consent':
-        specifier: workspace:*
-        version: link:packages/consent
       '@webkrnl/core':
         specifier: workspace:*
         version: link:packages/core
-      '@webkrnl/crypto':
-        specifier: workspace:*
-        version: link:packages/crypto
       '@webkrnl/design-system':
         specifier: workspace:*
         version: link:packages/design-system
@@ -272,6 +263,9 @@ importers:
       '@webkrnl/realtime':
         specifier: workspace:*
         version: link:packages/realtime
+      '@webkrnl/security':
+        specifier: workspace:*
+        version: link:packages/security
       '@webkrnl/state':
         specifier: workspace:*
         version: link:packages/state
@@ -338,9 +332,6 @@ importers:
 
   packages/analytics:
     devDependencies:
-      '@webkrnl/consent':
-        specifier: workspace:*
-        version: link:../consent
       '@webkrnl/core':
         specifier: workspace:*
         version: link:../core
@@ -353,6 +344,9 @@ importers:
       '@webkrnl/queue':
         specifier: workspace:*
         version: link:../queue
+      '@webkrnl/security':
+        specifier: workspace:*
+        version: link:../security
       '@webkrnl/state':
         specifier: workspace:*
         version: link:../state
@@ -372,60 +366,12 @@ importers:
         specifier: ^7.8.2
         version: 7.8.2
 
-  packages/auth:
-    devDependencies:
-      '@webkrnl/core':
-        specifier: workspace:*
-        version: link:../core
-      '@webkrnl/crypto':
-        specifier: workspace:*
-        version: link:../crypto
-      '@webkrnl/hub':
-        specifier: workspace:*
-        version: link:../hub
-      '@webkrnl/network':
-        specifier: workspace:*
-        version: link:../network
-      '@webkrnl/notification':
-        specifier: workspace:*
-        version: link:../notification
-      '@webkrnl/queue':
-        specifier: workspace:*
-        version: link:../queue
-      '@webkrnl/state':
-        specifier: workspace:*
-        version: link:../state
-
-  packages/consent:
-    devDependencies:
-      '@webkrnl/core':
-        specifier: workspace:*
-        version: link:../core
-      '@webkrnl/hub':
-        specifier: workspace:*
-        version: link:../hub
-      '@webkrnl/notification':
-        specifier: workspace:*
-        version: link:../notification
-      '@webkrnl/queue':
-        specifier: workspace:*
-        version: link:../queue
-
   packages/core: {}
 
   packages/create: {}
 
-  packages/crypto:
-    devDependencies:
-      '@webkrnl/core':
-        specifier: workspace:*
-        version: link:../core
-
   packages/design-system:
     devDependencies:
-      '@webkrnl/consent':
-        specifier: workspace:*
-        version: link:../consent
       '@webkrnl/core':
         specifier: workspace:*
         version: link:../core
@@ -435,6 +381,9 @@ importers:
       '@webkrnl/queue':
         specifier: workspace:*
         version: link:../queue
+      '@webkrnl/security':
+        specifier: workspace:*
+        version: link:../security
       '@webkrnl/state':
         specifier: workspace:*
         version: link:../state
@@ -528,18 +477,9 @@ importers:
       '@webkrnl/analytics':
         specifier: workspace:*
         version: link:../analytics
-      '@webkrnl/auth':
-        specifier: workspace:*
-        version: link:../auth
-      '@webkrnl/consent':
-        specifier: workspace:*
-        version: link:../consent
       '@webkrnl/core':
         specifier: workspace:*
         version: link:../core
-      '@webkrnl/crypto':
-        specifier: workspace:*
-        version: link:../crypto
       '@webkrnl/design-system':
         specifier: workspace:*
         version: link:../design-system
@@ -561,6 +501,9 @@ importers:
       '@webkrnl/realtime':
         specifier: workspace:*
         version: link:../realtime
+      '@webkrnl/security':
+        specifier: workspace:*
+        version: link:../security
       '@webkrnl/state':
         specifier: workspace:*
         version: link:../state
@@ -603,9 +546,30 @@ importers:
 
   packages/realtime:
     devDependencies:
-      '@webkrnl/auth':
+      '@webkrnl/core':
         specifier: workspace:*
-        version: link:../auth
+        version: link:../core
+      '@webkrnl/hub':
+        specifier: workspace:*
+        version: link:../hub
+      '@webkrnl/network':
+        specifier: workspace:*
+        version: link:../network
+      '@webkrnl/notification':
+        specifier: workspace:*
+        version: link:../notification
+      '@webkrnl/queue':
+        specifier: workspace:*
+        version: link:../queue
+      '@webkrnl/security':
+        specifier: workspace:*
+        version: link:../security
+      '@webkrnl/state':
+        specifier: workspace:*
+        version: link:../state
+
+  packages/security:
+    devDependencies:
       '@webkrnl/core':
         specifier: workspace:*
         version: link:../core
@@ -685,15 +649,9 @@ importers:
 
   packages/state:
     devDependencies:
-      '@webkrnl/consent':
-        specifier: workspace:*
-        version: link:../consent
       '@webkrnl/core':
         specifier: workspace:*
         version: link:../core
-      '@webkrnl/crypto':
-        specifier: workspace:*
-        version: link:../crypto
       '@webkrnl/hub':
         specifier: workspace:*
         version: link:../hub
@@ -709,6 +667,9 @@ importers:
       '@webkrnl/queue':
         specifier: workspace:*
         version: link:../queue
+      '@webkrnl/security':
+        specifier: workspace:*
+        version: link:../security
       zod:
         specifier: ^4.6.5
         version: 4.6.5
@@ -727,9 +688,6 @@ importers:
 
   packages/translation:
     devDependencies:
-      '@webkrnl/consent':
-        specifier: workspace:*
-        version: link:../consent
       '@webkrnl/core':
         specifier: workspace:*
         version: link:../core
@@ -742,6 +700,9 @@ importers:
       '@webkrnl/queue':
         specifier: workspace:*
         version: link:../queue
+      '@webkrnl/security':
+        specifier: workspace:*
+        version: link:../security
       '@webkrnl/state':
         specifier: workspace:*
         version: link:../state

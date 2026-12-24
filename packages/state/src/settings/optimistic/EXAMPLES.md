@@ -10,13 +10,13 @@ The language is a `user` setting, so it goes to the server. The first save fails
 
 ```ts file=main.ts
 import { Kernel } from '@webkrnl/core';
-import { createConsent } from '@webkrnl/consent';
+import { createSecurity } from '@webkrnl/security';
 import { SETTINGS_ID, createSettings, type ISettingsControl } from '@webkrnl/state';
 
 let online = false;
 const kernel = new Kernel(
   [
-    createConsent(),
+    createSecurity({ crypto: false }), // Settings needs Consent: `security/consent`
     createSettings({
       handlers: {
         save: async (changes) => {

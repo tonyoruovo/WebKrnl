@@ -2,7 +2,7 @@ import { SCOPE } from '../../scope/scope.const';
 import type { IAuthStateSource, TPolicyShape } from '../../state/state.types';
 import type { IUnitDefinition, TSignOutReason } from '../../unit/unit.types';
 
-import { NO_CONTROL, SUBSYSTEM_KIND } from './kernel.const';
+import { AUTH_TARGET, NO_CONTROL, SUBSYSTEM_KIND } from './kernel.const';
 import { FeatureConflictError } from './kernel.error';
 import { assertControlInterface } from './kernel.schema';
 import type {
@@ -23,7 +23,7 @@ import type {
 /**
  * @summary Calls a listener when the user signs out, or when another user signs in.
  * @description
- * It watches the unit `auth` (or another target) and its state view. A
+ * It watches Auth, `security/auth` (or another target), and its state view. A
  * refresh of the same user, a session restored at start, and Auth stopping
  * are not sign-outs. The listener must wipe the user data of the unit: its
  * state, its persisted state, its Storage collections, its memory and its
@@ -31,7 +31,7 @@ import type {
  * @example
  * Example 1: In a subsystem
  * ```ts
- * requires: [{ target: 'auth', kind: 'optional' }],
+ * requires: [{ target: 'security/auth', kind: 'optional' }],
  * init(ctx) {
  *   return watchSignOut(ctx, async () => {
  *     ctx.state.update((s) => void (s.items = []));
@@ -46,7 +46,7 @@ import type {
  * ```
  * @param {IUnitContext<unknown>} ctx The context of the unit. It must declare the target as a dependency.
  * @param {Function} listener Wipes the data. A rejected promise is reported.
- * @param {string} [target='auth'] The id of the Auth subsystem. The default is `auth`.
+ * @param {string} [target='security/auth'] The full id of Auth. The default is {@linkcode AUTH_TARGET}.
  * @returns {() => void} Stops watching.
  * @throws {UnitContextError} When the unit does not declare the target in `requires`.
  * @public
@@ -54,7 +54,7 @@ import type {
 export function watchSignOut(
   ctx: IUnitContext<unknown>,
   listener: (reason: TSignOutReason) => void | Promise<void>,
-  target: string = 'auth',
+  target: string = AUTH_TARGET,
 ): () => void {
   let stopView: (() => void) | undefined;
   // The id of the user whose data the unit may keep; null when nobody is signed in.

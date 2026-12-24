@@ -11,7 +11,7 @@ import type {
   IView,
   THostKind,
 } from '@webkrnl/core';
-import type { ICryptoConfig } from '@webkrnl/crypto';
+import type { ICryptoConfig } from '@webkrnl/security';
 
 import type { Collection, Batch } from './collection/collection';
 import type {
@@ -150,7 +150,7 @@ export interface ICollectionDefinition<T> {
    */
   readonly weight?: number;
   /**
-   * @summary Encrypts the entries with the keys of `@webkrnl/crypto`, and adds an HMAC tag.
+   * @summary Encrypts the entries with the keys of `@webkrnl/security`, and adds an HMAC tag.
    */
   readonly encrypt?: boolean;
   /**
@@ -369,7 +369,7 @@ export interface ICoordinatorConfig {
    */
   readonly backends?: readonly TBackendKind[];
   /**
-   * @summary The key store of `@webkrnl/crypto` to open, or `null` for no encryption.
+   * @summary The key store of `@webkrnl/security` to open, or `null` for no encryption.
    */
   readonly keys: ICryptoConfig | null;
 }
@@ -1028,7 +1028,7 @@ export interface IStorageOptions {
    */
   readonly database?: string;
   /**
-   * @summary The key store of `@webkrnl/crypto`, or `null` for no encryption.
+   * @summary The key store of `@webkrnl/security`, or `null` for no encryption.
    * @description Give the same source as `createCrypto`. The default is the device keys.
    */
   readonly keys?: ICryptoConfig | null;

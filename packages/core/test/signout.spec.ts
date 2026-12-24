@@ -43,7 +43,7 @@ describe('watchSignOut', () => {
       kind: 'featurized',
       requires: [{ target: 'auth', kind: 'optional' }],
       state: { initial: {} },
-      init: (ctx) => watchSignOut(ctx, (reason) => void reasons.push(reason)),
+      init: (ctx) => watchSignOut(ctx, (reason) => void reasons.push(reason), 'auth'),
       control: () => NO_CONTROL,
     });
     const platform = createTestPlatform([auth.unit, consumer]);
@@ -84,7 +84,7 @@ describe('watchSignOut', () => {
       kind: 'featurized',
       requires: [{ target: 'auth', kind: 'optional' }],
       state: { initial: {} },
-      init: (ctx) => watchSignOut(ctx, () => Promise.reject(new Error('wipe failed'))),
+      init: (ctx) => watchSignOut(ctx, () => Promise.reject(new Error('wipe failed')), 'auth'),
       control: () => NO_CONTROL,
     });
     const platform = createTestPlatform([auth.unit, undeclared, failing]);

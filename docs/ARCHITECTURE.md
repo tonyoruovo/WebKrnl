@@ -1424,6 +1424,8 @@ The owner decided the groups on 2026-12-23 and 2026-12-24 (PLAN §6, Q13):
 
 This replaces the first design of this section, in which a group was only a package that re-exports its members.
 
+**Open until pre-alpha (owner, 2026-12-24; PLAN §6, Q14).** The model of the owner is simpler than this design: the kernel holds the subsystems, and nothing groups subsystems except the kernel. State, Security, Transport, Diagnostics and Branding are five subsystems, and the old subsystems become their **features** (§3.1) by refactoring. The code below builds them as groups whose features are **members**: features that keep the scope, the kind, the `receive` and the address of a subsystem. The owner decided to continue with this code and to resolve the model during pre-alpha, before 1.0. The options are: features only (each new subsystem gets one scope and one `receive`), addressable features without the word "group" (a feature keeps its own scope and packets only when it needs them), or groups as built.
+
 #### 26.3.1 The groups and the ids
 
 | Group       | Package                | Unit          | Members (full ids)                                                                                                   | Centralized members                         |
@@ -1459,7 +1461,7 @@ A member is a feature that is also a subsystem. Today the kernel treats a unit w
 - Two members can export the same name. A script checks that the root of each group package has no such name, and CI runs it.
 - `@webkrnl/platform` builds the five groups. Its options name the members: `device` (it was `globalState`), `settings`, `storage`, `sync`, `auth` and the others. `IPlatformControls` keys the members by full id (`'state/device'`), and so do the adapters (`useUnit('state/device')`).
 - The work goes one group at a time, State first. After each group, everything builds and the checks pass, and the next group follows.
-- **Progress (2026-12-24).** The kernel part and the State group are done: `packages/state` holds `device/`, `settings/`, `storage/` and `sync/`, moved with their history, and the four packages are gone.
+- **Progress (2026-12-24).** The kernel part, the State group and the Security group are done: `packages/state` holds `device/`, `settings/`, `storage/` and `sync/`, and `packages/security` holds `auth/`, `crypto/` and `consent/`, moved with their history. The seven old packages are gone.
 
 #### 26.3.4 The gate
 

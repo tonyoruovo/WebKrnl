@@ -2,12 +2,18 @@
  * The Analytics subsystem (docs/ARCHITECTURE.md §21.3): consent first,
  * session sampling, batches, the outbox, the beacon and the sign-out wipe.
  */
-import { createConsent, type IConsentControl } from '@webkrnl/consent';
-import { Kernel, defineGroup, type IScheduler, type ISubsystemDefinition } from '@webkrnl/core';
+import {
+  withFeatures,
+  Kernel,
+  defineGroup,
+  type IScheduler,
+  type ISubsystemDefinition,
+} from '@webkrnl/core';
 import { createTestAuth } from '@webkrnl/core/testing';
 import { createNetwork } from '@webkrnl/network';
 import { createNotificationCenter } from '@webkrnl/notification';
 import { createQueue } from '@webkrnl/queue';
+import { createConsent, type IConsentControl } from '@webkrnl/security';
 import { STATE_ID, createState, createStaticEnvironment } from '@webkrnl/state';
 import type { ISettingsControl } from '@webkrnl/state';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -66,6 +72,19 @@ function storageDouble(maps: Map<string, Map<string, unknown>>): ISubsystemDefin
   };
 }
 
+/** Consent in the Security group: added to a `security` group of `units`, or in a group of its own. */
+function withConsent(units: readonly ISubsystemDefinition[]): ISubsystemDefinition[] {
+  const security = units.find((unit) => unit.id === 'security');
+  const rest = units.filter((unit) => unit !== security);
+  const consent = createConsent() as ISubsystemDefinition;
+  return [
+    security
+      ? (withFeatures(security, [consent]) as ISubsystemDefinition)
+      : defineGroup({ id: 'security', members: [consent] }),
+    ...rest,
+  ];
+}
+
 async function boot(options: Partial<IAnalyticsOptions> = {}, units: ISubsystemDefinition[] = []) {
   const batches: IAnalyticsBatch[] = [];
   const errors: unknown[] = [];
@@ -75,8 +94,7 @@ async function boot(options: Partial<IAnalyticsOptions> = {}, units: ISubsystemD
     [
       queue.subsystem,
       notification.subsystem,
-      createConsent(),
-      ...units,
+      ...withConsent(units),
       createAnalytics({
         send: async (batch) => void batches.push(batch),
         flushIntervalMs: 60_000,
@@ -93,7 +111,7 @@ async function boot(options: Partial<IAnalyticsOptions> = {}, units: ISubsystemD
     batches,
     errors,
     analytics: kernel.unit<IAnalyticsControl>(ANALYTICS_ID).control!,
-    consent: kernel.unit<IConsentControl>('consent').control!,
+    consent: kernel.unit<IConsentControl>('security/consent').control!,
   };
 }
 

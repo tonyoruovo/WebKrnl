@@ -196,15 +196,36 @@ export interface ITestPlatform {
 }
 
 /**
- * @summary A test stand-in for Auth: a unit `auth` whose sign-in state the test sets.
+ * @summary Options of {@linkcode createTestAuth}.
+ * @example
+ * Example 1: Consent in the same group
+ * ```ts
+ * const options: ITestAuthOptions = { members: [createConsent()] };
+ * ```
+ * @example
+ * Example 2: Auth alone
+ * ```ts
+ * const options: ITestAuthOptions = {};
+ * ```
+ * @public
+ */
+export interface ITestAuthOptions {
+  /**
+   * @summary More members of the Security group, for example Crypto or Consent.
+   */
+  readonly members?: readonly ISubsystemDefinition[];
+}
+
+/**
+ * @summary A test stand-in for Auth: the member `security/auth`, whose sign-in state the test sets.
  * @description Units that wipe user data on sign-out (`watchSignOut`,
- * docs/ARCHITECTURE.md §5.1) can be tested without `@webkrnl/auth`. After
+ * docs/ARCHITECTURE.md §5.1) can be tested without `@webkrnl/security`. After
  * each call, await `platform.settle()`: views notify in batches.
  * @public
  */
 export interface ITestAuth {
   /**
-   * @summary The unit to give to the kernel. Its id is `auth`.
+   * @summary The unit to give to the kernel: the group `security`, with the member `auth`.
    */
   readonly unit: ISubsystemDefinition;
   /**

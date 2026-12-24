@@ -31,11 +31,8 @@
  */
 
 import { ANALYTICS_ID, createAnalytics } from '@webkrnl/analytics';
-import { AUTH_ID, createAuth } from '@webkrnl/auth';
-import { CONSENT_ID, createConsent } from '@webkrnl/consent';
 import { Kernel, type IControlInterface, type ISubsystemDefinition } from '@webkrnl/core';
 import { LOG_LEVEL } from '@webkrnl/core';
-import { CRYPTO_ID, createCrypto } from '@webkrnl/crypto';
 import { DESIGN_SYSTEM_ID, APPEARANCE_SETTINGS, createDesignSystem } from '@webkrnl/design-system';
 import { WINDOW_TRANSPORT_ID, createWindowTransport } from '@webkrnl/hub';
 import { LOGGER_ID, createLogger, type ILoggerControl } from '@webkrnl/logger';
@@ -43,6 +40,7 @@ import { NETWORK_ID, createNetwork } from '@webkrnl/network';
 import { NOTIFICATION_ID, createNotificationCenter } from '@webkrnl/notification';
 import { QUEUE_ID, createQueue } from '@webkrnl/queue';
 import { REALTIME_ID, createRealtime } from '@webkrnl/realtime';
+import { AUTH_ID, CONSENT_ID, CRYPTO_ID, SECURITY_ID, createSecurity } from '@webkrnl/security';
 import {
   DEVICE_ID,
   SETTINGS_ID,
@@ -72,14 +70,12 @@ let catalogUnitIds: readonly string[] | undefined;
 function catalogIdList(): readonly string[] {
   return (catalogIds ??= [
     STATE_ID,
+    SECURITY_ID,
     QUEUE_ID,
     NOTIFICATION_ID,
     LOGGER_ID,
     WINDOW_TRANSPORT_ID,
-    CRYPTO_ID,
-    CONSENT_ID,
     NETWORK_ID,
-    AUTH_ID,
     REALTIME_ID,
     TRANSLATION_ID,
     ANALYTICS_ID,
@@ -88,15 +84,18 @@ function catalogIdList(): readonly string[] {
 }
 
 /**
- * @summary Returns the ids of the subsystems of the catalogue: the members of the State group by full id.
+ * @summary Returns the ids of the subsystems of the catalogue: the members of the groups by full id.
  * @description They are the keys of `platform.controls`. Created on first use, then kept (C-06).
  * @returns {readonly string[]} The value.
  */
 function catalogUnitIdList(): readonly string[] {
-  return (catalogUnitIds ??= [
-    ...catalogIdList().filter((id) => id !== STATE_ID),
-    ...[DEVICE_ID, SETTINGS_ID, STORAGE_ID, SYNC_ID].map((id) => `${STATE_ID}/${id}`),
-  ]);
+  const groups: Readonly<Record<string, readonly string[]>> = {
+    [STATE_ID]: [DEVICE_ID, SETTINGS_ID, STORAGE_ID, SYNC_ID],
+    [SECURITY_ID]: [AUTH_ID, CRYPTO_ID, CONSENT_ID],
+  };
+  return (catalogUnitIds ??= catalogIdList().flatMap((id) =>
+    groups[id] ? groups[id].map((member) => `${id}/${member}`) : [id],
+  ));
 }
 
 /**
@@ -214,10 +213,15 @@ export function createPlatform<
   const translation = on(options.translation);
 
   add(hub && createWindowTransport(hub));
-  add(crypto && createCrypto({ database: `${appName}-keys`, ...crypto }));
-  add(consent && createConsent(consent));
+  // The Security group (ARCHITECTURE §26.3): Auth only with its options.
+  add(
+    createSecurity({
+      ...(options.auth ? { auth: options.auth } : {}),
+      crypto: crypto ? { database: `${appName}-keys`, ...crypto } : false,
+      consent: consent ?? false,
+    }),
+  );
   add(network && createNetwork(network));
-  add(options.auth ? createAuth(options.auth) : null);
   add(options.realtime ? createRealtime(options.realtime) : null);
   add(translation && createTranslation(translation));
   add(options.analytics ? createAnalytics(options.analytics) : null);

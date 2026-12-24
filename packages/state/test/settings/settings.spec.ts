@@ -2,11 +2,17 @@
  * Settings in one tab (docs/ARCHITECTURE.md §21.1): values, checks,
  * persistence, the server handlers with rollback, and the sign-out wipe.
  */
-import { createConsent, type IConsentControl } from '@webkrnl/consent';
-import { Kernel, type IScheduler, type ISubsystemDefinition } from '@webkrnl/core';
+import {
+  defineGroup,
+  withFeatures,
+  Kernel,
+  type IScheduler,
+  type ISubsystemDefinition,
+} from '@webkrnl/core';
 import { createMemoryPersistence, createTestAuth } from '@webkrnl/core/testing';
 import { createNotificationCenter } from '@webkrnl/notification';
 import { createQueue } from '@webkrnl/queue';
+import { createConsent, type IConsentControl } from '@webkrnl/security';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import {
@@ -32,6 +38,19 @@ afterEach(async () => {
 
 let clock = 1_000;
 
+/** Consent in the Security group: added to a `security` group of `units`, or in a group of its own. */
+function withConsent(units: readonly ISubsystemDefinition[]): ISubsystemDefinition[] {
+  const security = units.find((unit) => unit.id === 'security');
+  const rest = units.filter((unit) => unit !== security);
+  const consent = createConsent() as ISubsystemDefinition;
+  return [
+    security
+      ? (withFeatures(security, [consent]) as ISubsystemDefinition)
+      : defineGroup({ id: 'security', members: [consent] }),
+    ...rest,
+  ];
+}
+
 async function boot(
   options: ISettingsOptions = {},
   extra: {
@@ -46,9 +65,10 @@ async function boot(
     [
       queue.subsystem,
       notification.subsystem,
-      createConsent(),
-      createSettings({ now: () => ++clock, ...options }),
-      ...(extra.units ?? []),
+      ...withConsent([
+        createSettings({ now: () => ++clock, ...options }) as ISubsystemDefinition,
+        ...(extra.units ?? []),
+      ]),
     ] as ISubsystemDefinition[],
     {
       router: queue.router,
@@ -62,7 +82,7 @@ async function boot(
     kernel,
     errors,
     settings: kernel.unit<ISettingsControl>(SETTINGS_ID).control!,
-    consent: kernel.unit<IConsentControl>('consent').control!,
+    consent: kernel.unit<IConsentControl>('security/consent').control!,
   };
 }
 

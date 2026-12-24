@@ -11,7 +11,6 @@ import {
   type IAnalyticsBatch,
   type IAnalyticsControl,
 } from '@webkrnl/analytics';
-import { CONSENT_ID, createConsent, type IConsentControl } from '@webkrnl/consent';
 import { Kernel, type ISubsystemDefinition } from '@webkrnl/core';
 import { APPEARANCE_SETTINGS, createDesignSystem } from '@webkrnl/design-system';
 import {
@@ -21,6 +20,7 @@ import {
 } from '@webkrnl/hub';
 import { createNotificationCenter } from '@webkrnl/notification';
 import { createQueue } from '@webkrnl/queue';
+import { createSecurity, type IConsentControl } from '@webkrnl/security';
 import { createState, type IDeviceControl, type ISettingsControl } from '@webkrnl/state';
 import { TRANSLATION_ID, createTranslation, type ITranslationControl } from '@webkrnl/translation';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -49,7 +49,7 @@ async function tab(channel: string, batches: IAnalyticsBatch[]) {
       queue.subsystem,
       notification.subsystem,
       createWindowTransport({ channel }),
-      createConsent(),
+      createSecurity({ crypto: false }),
       createTranslation({
         supportedLocales: ['en', 'de'],
         languages: () => ['en'],
@@ -79,7 +79,7 @@ async function tab(channel: string, batches: IAnalyticsBatch[]) {
     settings: kernel.unit<ISettingsControl>('state/settings').control!,
     i18n: kernel.unit<ITranslationControl>(TRANSLATION_ID).control!,
     analytics: kernel.unit<IAnalyticsControl>(ANALYTICS_ID).control!,
-    consent: kernel.unit<IConsentControl>(CONSENT_ID).control!,
+    consent: kernel.unit<IConsentControl>('security/consent').control!,
     globalState: kernel.unit<IDeviceControl>('state/device').control!,
     root,
   };

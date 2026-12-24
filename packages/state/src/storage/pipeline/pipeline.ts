@@ -36,7 +36,7 @@ import {
   decryptText,
   fromBase64Url,
   type KeyStore,
-} from '@webkrnl/crypto';
+} from '@webkrnl/security';
 
 import { BACKEND_KIND, PAYLOAD_FLAG } from '../storage.const';
 import { CorruptEntryError, StorageSetupError, StorageValueError } from '../storage.error';

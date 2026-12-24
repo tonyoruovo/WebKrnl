@@ -56,4 +56,10 @@ export {
   createTestClock,
   createTestPlatform,
 } from './testing';
-export type { IMemoryPersistence, ITestAuth, ITestClock, ITestPlatform } from './testing.types';
+export type {
+  IMemoryPersistence,
+  ITestAuth,
+  ITestAuthOptions,
+  ITestClock,
+  ITestPlatform,
+} from './testing.types';

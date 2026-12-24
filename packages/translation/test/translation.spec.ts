@@ -2,7 +2,6 @@
  * The Translation subsystem (docs/ARCHITECTURE.md §21.2): the chain, the
  * catalog sources, offline catalogs, Settings, missing keys and formatting.
  */
-import { createConsent } from '@webkrnl/consent';
 import {
   defineGroup,
   Kernel,
@@ -13,6 +12,7 @@ import {
 import { createNetwork } from '@webkrnl/network';
 import { createNotificationCenter } from '@webkrnl/notification';
 import { createQueue } from '@webkrnl/queue';
+import { createConsent } from '@webkrnl/security';
 import { createSettings, type ISettingsControl } from '@webkrnl/state';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -199,7 +199,7 @@ describe('messages and the chain', () => {
 describe('Settings', () => {
   it('follows the setting locale, and setLocale changes the setting', async () => {
     const { kernel, i18n } = await boot({ catalogs, supportedLocales: ['en', 'fr'] }, [
-      createConsent(),
+      defineGroup({ id: 'security', members: [createConsent()] }),
       defineGroup({ id: 'state', members: [createSettings()] }),
     ]);
     const settings = kernel.unit<ISettingsControl>('state/settings').control!;

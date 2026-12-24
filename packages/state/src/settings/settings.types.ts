@@ -367,7 +367,7 @@ export interface ISettingsControl {
 }
 
 /**
- * @summary The part of Consent that Settings uses. Settings does not import `@webkrnl/consent`.
+ * @summary The part of Consent that Settings uses. Settings does not import `@webkrnl/security`.
  * @internal
  */
 export interface IConsentLike extends IControlInterface {

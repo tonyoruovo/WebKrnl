@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto';
 
 import { NO_CONTROL, type ISubsystemDefinition } from '@webkrnl/core';
 import { createTestPlatform } from '@webkrnl/core/testing';
-import { CRYPTO_ID, createCrypto, type ICryptoControl } from '@webkrnl/crypto';
+import { CRYPTO_ID, createCrypto, type ICryptoControl } from '@webkrnl/security';
 import { IDBFactory } from 'fake-indexeddb';
 import { afterEach, describe, expect, it } from 'vitest';
 import { z } from 'zod';

@@ -12,10 +12,7 @@ import {
   type IAnalyticsBatch,
   type IAnalyticsControl,
 } from '@webkrnl/analytics';
-import { AUTH_ID, createAuth, type IAuthControl, type IAuthHandlers } from '@webkrnl/auth';
-import { CONSENT_ID, createConsent, type IConsentControl } from '@webkrnl/consent';
 import { Kernel, type ISubsystemDefinition } from '@webkrnl/core';
-import { createCrypto } from '@webkrnl/crypto';
 import {
   APPEARANCE_SETTINGS,
   DESIGN_SYSTEM_ID,
@@ -28,6 +25,12 @@ import { createNetwork } from '@webkrnl/network';
 import { createNotificationCenter } from '@webkrnl/notification';
 import { createQueue } from '@webkrnl/queue';
 import { createRealtime, type ISocketLike } from '@webkrnl/realtime';
+import {
+  createSecurity,
+  type IAuthControl,
+  type IAuthHandlers,
+  type IConsentControl,
+} from '@webkrnl/security';
 import {
   createState,
   createStaticEnvironment,
@@ -113,10 +116,11 @@ describe('M9 gate: the whole catalogue', () => {
         notification.subsystem,
         createLogger({ sessionId: 's1' }),
         createWindowTransport({ channel: `m9-${stamp}`, origin: 'https://app.test' }),
-        createCrypto({ hosts: ['virtual'], database: `m9-keys-${stamp}` }),
-        createConsent(),
+        createSecurity({
+          crypto: { hosts: ['virtual'], database: `m9-keys-${stamp}` },
+          auth: { handlers, persist: false },
+        }),
         createNetwork({ fetch: async () => Response.json({}), baseUrl: 'https://app.test/' }),
-        createAuth({ handlers, persist: false }),
         createRealtime({ url: 'wss://rt.app.test/', hosts: ['virtual'], socket }),
         createTranslation({
           hosts: ['virtual'],
@@ -156,8 +160,8 @@ describe('M9 gate: the whole catalogue', () => {
     const settings = kernel.unit<ISettingsControl>('state/settings').control!;
     const i18n = kernel.unit<ITranslationControl>(TRANSLATION_ID).control!;
     const analytics = kernel.unit<IAnalyticsControl>(ANALYTICS_ID).control!;
-    const consent = kernel.unit<IConsentControl>(CONSENT_ID).control!;
-    const auth = kernel.unit<IAuthControl<{ user: string }>>(AUTH_ID).control!;
+    const consent = kernel.unit<IConsentControl>('security/consent').control!;
+    const auth = kernel.unit<IAuthControl<{ user: string }>>('security/auth').control!;
     await i18n.commands.ready();
     expect(i18n.commands.t('cart', { n: 2 })).toBe('2 items');
 

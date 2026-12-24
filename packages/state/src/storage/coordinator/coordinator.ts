@@ -36,7 +36,7 @@ import {
   type IProcessorScope,
 } from '@webkrnl/core';
 import { HOST_KIND } from '@webkrnl/core';
-import { KeyStore } from '@webkrnl/crypto';
+import { KeyStore } from '@webkrnl/security';
 
 import { CacheBackend } from '../backends/cache';
 import { IDBBackend } from '../backends/idb';

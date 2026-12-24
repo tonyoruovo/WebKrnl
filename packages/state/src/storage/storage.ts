@@ -36,7 +36,7 @@ import {
   withFeatures,
 } from '@webkrnl/core';
 import { DEPENDENCY_KIND, IMPORTANCE, SCOPE, HOST_KIND, SUBSYSTEM_KIND } from '@webkrnl/core';
-import { CRYPTO_ID, CRYPTO_KEYS_CHANGED, type ICryptoControl } from '@webkrnl/crypto';
+import { CRYPTO_ID, CRYPTO_KEYS_CHANGED, type ICryptoControl } from '@webkrnl/security';
 
 import { Collection, Batch } from './collection/collection';
 import { createCoordinator } from './coordinator/coordinator';

@@ -3,6 +3,21 @@ import { namedValues } from '../shared.utils';
 import type { IControlInterface } from './kernel.types';
 
 /**
+ * @summary The full id of Auth, a member of the Security group: `security/auth`.
+ * @description The default target of {@linkcode watchSignOut} (ARCHITECTURE §5.1, §26.3).
+ * @constant {'security/auth'}
+ * @public
+ */
+export const AUTH_TARGET = 'security/auth';
+
+/**
+ * @summary The id of the Security group and the id of Auth in it: what {@linkcode createTestAuth} builds.
+ * @constant
+ * @internal
+ */
+export const SECURITY_GROUP = Object.freeze({ id: 'security', auth: 'auth' } as const);
+
+/**
  * @summary A frozen, empty control interface, for units that expose nothing.
  *
  * @example

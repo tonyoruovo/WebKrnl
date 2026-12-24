@@ -16,7 +16,7 @@
     "@webkrnl/core": "workspace:*"
   },
   "devDependencies": {
-    "@webkrnl/consent": "workspace:*",
+    "@webkrnl/security": "workspace:*",
     "@webkrnl/core": "workspace:*",
     "@webkrnl/state": "workspace:*",
     "@webkrnl/network": "workspace:*",

@@ -41,8 +41,9 @@ describe('createPlatform', () => {
       'queue',
       'notification',
       'logger',
-      'crypto',
-      'consent',
+      'security',
+      'security/crypto',
+      'security/consent',
       'network',
       'translation',
       'design-system',
@@ -58,7 +59,7 @@ describe('createPlatform', () => {
     await vi.waitFor(() =>
       expect(platform.unit('design-system')!.views.theme.getSnapshot().colorScheme).toBe('dark'),
     );
-    expect(platform.unit('auth')).toBeUndefined(); // not registered
+    expect(platform.unit('security/auth')).toBeUndefined(); // not registered
   });
 
   it('turns subsystems off and on', async () => {
@@ -105,14 +106,14 @@ describe('createPlatform', () => {
     const appName = `persist-${Date.now()}`;
     const first = createPlatform({ appName, routes: null, onError: () => {} });
     await first.start();
-    first.unit('consent')!.commands.grant('analytics');
+    first.unit('security/consent')!.commands.grant('analytics');
     await new Promise((resolve) => setTimeout(resolve, 50)); // the automatic save
     await first.stop();
 
     const second = createPlatform({ appName, routes: null, onError: () => {} });
     platforms.push(second);
     await second.start();
-    expect(second.unit('consent')!.commands.isGranted('analytics')).toBe(true);
+    expect(second.unit('security/consent')!.commands.isGranted('analytics')).toBe(true);
   });
 
   it('sends errors without a caller to the Logger', async () => {
@@ -154,8 +155,8 @@ describe('Kernel capabilities through the platform (ARCHITECTURE §24)', () => {
     expect('state/sync' in platform.controls).toBe(true);
     expect(platform.controls['state/sync']).toBeUndefined();
     // A known subsystem that the options turn off also keeps its property.
-    expect('auth' in platform.controls).toBe(true);
-    expect(platform.controls.auth).toBeUndefined();
+    expect('security/auth' in platform.controls).toBe(true);
+    expect(platform.controls['security/auth']).toBeUndefined();
     expect(platform.controls['state/settings']).toBeDefined();
   });
 

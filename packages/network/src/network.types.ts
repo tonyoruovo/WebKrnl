@@ -195,7 +195,7 @@ export type TCacheStrategy = (typeof CACHE_STRATEGIES)[number];
 export type TCachePersistence =
   | {
       /**
-       * @summary Encrypts the stored response with the keys of `@webkrnl/crypto`. The default is `true`.
+       * @summary Encrypts the stored response with the keys of `@webkrnl/security`. The default is `true`.
        */
       readonly encrypt?: boolean;
       /**

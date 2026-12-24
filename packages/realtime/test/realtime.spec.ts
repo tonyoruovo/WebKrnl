@@ -1,6 +1,6 @@
-import { AUTH_ID, createAuth, type IAuthControl } from '@webkrnl/auth';
 import { defineGroup, NO_CONTROL, type ISubsystemDefinition } from '@webkrnl/core';
 import { createTestPlatform } from '@webkrnl/core/testing';
+import { createAuth, type IAuthControl } from '@webkrnl/security';
 import { createDevice, createStaticEnvironment } from '@webkrnl/state';
 import { afterEach, describe, expect, it } from 'vitest';
 
@@ -229,10 +229,11 @@ describe('Realtime', () => {
         refresh: async (s) => ({ ...s, accessToken: `tok-${++n}` }),
       },
     }) as ISubsystemDefinition;
+    // Auth is a member of the Security group: Realtime reads `security/auth`.
     const { realtime, platform } = await start(server, { auth: 'query', autoConnect: false }, [
-      auth,
+      defineGroup({ id: 'security', members: [auth] }),
     ]);
-    const authControl = platform.unit<IAuthControl<null>>(AUTH_ID).control!;
+    const authControl = platform.unit<IAuthControl<null>>('security/auth').control!;
     await authControl.commands.login(null);
     await realtime.commands.connect();
     await expect

@@ -24,11 +24,11 @@ Design: [ARCHITECTURE §26.3](../../docs/ARCHITECTURE.md#263-the-groups-cc-19).
 }
 ```
 
-| Dependency         | Why                                                     |
-| ------------------ | ------------------------------------------------------- |
-| `@webkrnl/core`    | The kernel (peer)                                       |
-| `@webkrnl/crypto`  | The keys of the encrypted collections of Storage (peer) |
-| `@webkrnl/network` | The transport of Sync (peer)                            |
+| Dependency          | Why                                                     |
+| ------------------- | ------------------------------------------------------- |
+| `@webkrnl/core`     | The kernel (peer)                                       |
+| `@webkrnl/security` | The keys of the encrypted collections of Storage (peer) |
+| `@webkrnl/network`  | The transport of Sync (peer)                            |
 
 ## Usage
 
@@ -235,7 +235,7 @@ Design: [ARCHITECTURE §21.1](../../docs/ARCHITECTURE.md#211-settings) and the [
 ### Usage
 
 ```ts
-import { createConsent } from '@webkrnl/consent';
+import { createConsent } from '@webkrnl/security';
 import { createSettings } from '@webkrnl/state';
 
 const kernel = new Kernel(
@@ -329,7 +329,7 @@ pnpm exec vitest run --project node packages/state
 The **Storage** subsystem (id `storage`, featurized, Tab scope, no required dependency). It keeps the data of an app in **collections**, and one **coordinator** writes for every tab of the origin:
 
 - **Backends**: IndexedDB, then OPFS, then the Cache API in a worker. On the main thread, also `localStorage`, `sessionStorage` and memory. The coordinator uses the first backend that works.
-- **Pipeline**: serialize, gzip, encrypt (AES-GCM) and an HMAC tag on a write. On a read, the reverse, then migration with write-back. Encryption uses the keys of [`@webkrnl/crypto`](../crypto/README.md).
+- **Pipeline**: serialize, gzip, encrypt (AES-GCM) and an HMAC tag on a write. On a read, the reverse, then migration with write-back. Encryption uses the keys of [`@webkrnl/security`](../crypto/README.md).
 - **Validation**: each collection can have a schema (zod, or anything with `safeParse`). The caller's realm validates before a write and after a read, so the full schema always applies.
 - **Collections**: canonical keys (`<domain>:<platform>:<platformVersion>:<module>:<key>`), time to live, eviction weight, a maximum number of entries, query indexes, and filters that run where the data is.
 - **Batches**: writes and deletes on several collections in one backend transaction.
@@ -348,7 +348,7 @@ The coordinator runs in a **shared worker**, then on the main thread (failover).
 ### Usage
 
 ```ts
-import { createCrypto } from '@webkrnl/crypto';
+import { createCrypto } from '@webkrnl/security';
 import { createStatePersistence, createStorage, type IStorageControl } from '@webkrnl/state';
 import { z } from 'zod';
 
@@ -390,7 +390,7 @@ From another subsystem, declare `{ target: 'storage', kind: 'optional' }` in `re
 | `migrations`               | none       | `{ 2: (v1) => v2, ... }`. They must be self-contained functions.                                   |
 | `ttl`                      | no expiry  | The time to live of each entry, in milliseconds.                                                   |
 | `weight`                   | `1`        | A higher weight is evicted later.                                                                  |
-| `encrypt`                  | `false`    | AES-GCM and an HMAC tag, with the keys of `@webkrnl/crypto`.                                       |
+| `encrypt`                  | `false`    | AES-GCM and an HMAC tag, with the keys of `@webkrnl/security`.                                     |
 | `compress`                 | `false`    | gzip, for large text values.                                                                       |
 | `maxEntries`               | no limit   | A write deletes the oldest entries above the limit.                                                |
 | `serialize`, `deserialize` | JSON       | Custom text form. They must be self-contained functions.                                           |
@@ -433,16 +433,16 @@ Indexes support equality only. In an encrypted collection, an index stores an HM
 
 ### Options
 
-| Option            | Default                          | Purpose                                                                                            |
-| ----------------- | -------------------------------- | -------------------------------------------------------------------------------------------------- |
-| `domain`          | `location.hostname`, or `app`    | The first segment of every key.                                                                    |
-| `platform`        | `browser`                        | The platform segment.                                                                              |
-| `platformVersion` | `1`                              | Increase it to start with a new namespace.                                                         |
-| `hosts`           | `['shared', 'virtual']`          | The hosts of the coordinator, in order.                                                            |
-| `backends`        | depends on the host              | The backend chain.                                                                                 |
-| `database`        | `__platform_storage`             | The IndexedDB database, the OPFS folder and the cache.                                             |
-| `keys`            | `{ source: { kind: 'device' } }` | The key store of `@webkrnl/crypto`, or `null` for no encryption. Use the source of `createCrypto`. |
-| `quota`           | every 60 s, 0.8 and 0.95         | `{ intervalMs, warning, critical }`, or `false`.                                                   |
+| Option            | Default                          | Purpose                                                                                              |
+| ----------------- | -------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `domain`          | `location.hostname`, or `app`    | The first segment of every key.                                                                      |
+| `platform`        | `browser`                        | The platform segment.                                                                                |
+| `platformVersion` | `1`                              | Increase it to start with a new namespace.                                                           |
+| `hosts`           | `['shared', 'virtual']`          | The hosts of the coordinator, in order.                                                              |
+| `backends`        | depends on the host              | The backend chain.                                                                                   |
+| `database`        | `__platform_storage`             | The IndexedDB database, the OPFS folder and the cache.                                               |
+| `keys`            | `{ source: { kind: 'device' } }` | The key store of `@webkrnl/security`, or `null` for no encryption. Use the source of `createCrypto`. |
+| `quota`           | every 60 s, 0.8 and 0.95         | `{ intervalMs, warning, critical }`, or `false`.                                                     |
 
 ### Events
 

@@ -132,7 +132,7 @@ const notes = defineSubsystem({
   id: 'notes',
   scope: 'tab',
   kind: 'featurized',
-  requires: [{ target: 'auth', kind: 'optional' }],
+  requires: [{ target: 'security/auth', kind: 'optional' }], // Auth, in the Security group
   state: { initial: { items: [] as string[] } },
   init: (ctx) =>
     watchSignOut(ctx, (reason) => {

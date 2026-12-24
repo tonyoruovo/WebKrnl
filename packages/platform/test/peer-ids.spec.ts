@@ -1,18 +1,15 @@
-import { AUTH_ID } from '@webkrnl/auth';
-import { CONSENT_ID } from '@webkrnl/consent';
 import { WINDOW_TRANSPORT_ID } from '@webkrnl/hub';
 import { NETWORK_ID } from '@webkrnl/network';
 import { NOTIFICATION_ID } from '@webkrnl/notification';
 import { QUEUE_ID } from '@webkrnl/queue';
 import { REALTIME_ID } from '@webkrnl/realtime';
+import * as Security from '@webkrnl/security';
 import * as State from '@webkrnl/state';
 import { TRANSLATION_ID } from '@webkrnl/translation';
 import { describe, expect, it } from 'vitest';
 
 import * as Analytics from '../../analytics/src/analytics.const';
 import * as Angular from '../../angular/src/angular.const';
-import * as Auth from '../../auth/src/auth.const';
-import * as Consent from '../../consent/src/consent.const';
 import * as DesignSystem from '../../design-system/src/design-system.const';
 import * as Hub from '../../hub/src/hub.const';
 import * as Logger from '../../logger/src/logger.const';
@@ -20,6 +17,8 @@ import * as Network from '../../network/src/network.const';
 import * as Queue from '../../queue/src/queue.const';
 import * as React from '../../react/src/react.const';
 import * as Realtime from '../../realtime/src/realtime.const';
+import * as Auth from '../../security/src/auth/auth.const';
+import * as Consent from '../../security/src/consent/consent.const';
 import * as Device from '../../state/src/device/device.const';
 import * as Settings from '../../state/src/settings/settings.const';
 import * as Sync from '../../state/src/sync/sync.const';
@@ -33,6 +32,8 @@ import * as Vue from '../../vue/src/vue.const';
 const DEVICE_ID = `${State.STATE_ID}/${State.DEVICE_ID}`;
 const SETTINGS_ID = `${State.STATE_ID}/${State.SETTINGS_ID}`;
 const STORAGE_ID = `${State.STATE_ID}/${State.STORAGE_ID}`;
+const AUTH_ID = `${Security.SECURITY_ID}/${Security.AUTH_ID}`;
+const CONSENT_ID = `${Security.SECURITY_ID}/${Security.CONSENT_ID}`;
 describe('the copies of the subsystem ids', () => {
   const cases: [string, string, string, string][] = [
     ['analytics', 'CONSENT_ID', Analytics.CONSENT_ID, CONSENT_ID],

@@ -8,13 +8,20 @@
 import type { IPacketEnvelope } from '../packet/packet.types';
 import { SCOPE } from '../scope/scope.const';
 import { Kernel, directRouter } from '../shared/kernel/kernel';
-import { SUBSYSTEM_KIND } from '../shared/kernel/kernel.const';
+import { SECURITY_GROUP, SUBSYSTEM_KIND } from '../shared/kernel/kernel.const';
 import type { IKernelOptions, ISubsystemDefinition } from '../shared/kernel/kernel.types';
+import { defineGroup } from '../shared/kernel/kernel.utils';
 import type { IPersistedState } from '../state/state.types';
 
 import { TEST_HANDSHAKE_TIMEOUT_MS } from './testing.const';
 import { TestUnitNotRunningError } from './testing.error';
-import type { IMemoryPersistence, ITestAuth, ITestClock, ITestPlatform } from './testing.types';
+import type {
+  IMemoryPersistence,
+  ITestAuth,
+  ITestAuthOptions,
+  ITestClock,
+  ITestPlatform,
+} from './testing.types';
 
 /**
  * @summary Creates a {@linkcode ITestClock}.
@@ -173,9 +180,12 @@ export function createTestPlatform(
 }
 
 /**
- * @summary Makes a test stand-in for Auth.
+ * @summary Makes a test stand-in for Auth, in a Security group: `security/auth`.
+ * @description The unit is the group `security` with the member `auth`
+ * (ARCHITECTURE §26.3), so units that watch `security/auth` find it. Give
+ * the other members of the group to `members`, for example Consent.
  * @example
- * Testing a sign-out wipe
+ * Example 1: Testing a sign-out wipe
  * ```ts
  * const auth = createTestAuth();
  * const platform = createTestPlatform([auth.unit, createNetwork()]);
@@ -185,14 +195,20 @@ export function createTestPlatform(
  * auth.signOut();
  * await platform.settle();
  * ```
+ * @example
+ * Example 2: With Consent in the same group
+ * ```ts
+ * const auth = createTestAuth({ members: [createConsent()] });
+ * ```
+ * @param {ITestAuthOptions} [options] More members of the Security group.
  * @returns {ITestAuth} The unit and its controls.
  * @public
  */
-export function createTestAuth(): ITestAuth {
+export function createTestAuth(options: ITestAuthOptions = {}): ITestAuth {
   type Data = { status: string; user: { id: string } | null };
   let update: ((next: Data) => void) | null = null;
-  const unit: ISubsystemDefinition = {
-    id: 'auth',
+  const auth: ISubsystemDefinition = {
+    id: SECURITY_GROUP.auth,
     scope: SCOPE.TAB,
     kind: SUBSYSTEM_KIND.FEATURIZED,
     state: {
@@ -218,6 +234,10 @@ export function createTestAuth(): ITestAuth {
     if (!update) throw new TestUnitNotRunningError('The test Auth unit does not run.');
     update(next);
   };
+  const unit = defineGroup({
+    id: SECURITY_GROUP.id,
+    members: [auth, ...(options.members ?? [])],
+  }) as ISubsystemDefinition;
   return {
     unit,
     signIn: (userId) => set({ status: 'AUTHENTICATED', user: { id: userId } }),

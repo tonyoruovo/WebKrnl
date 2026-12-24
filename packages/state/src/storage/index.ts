@@ -22,7 +22,7 @@
  * @example
  * Registering Storage
  * ```ts
- * import { createCrypto } from '@webkrnl/crypto';
+ * import { createCrypto } from '@webkrnl/security';
  * import { createStatePersistence, createStorage } from '@webkrnl/state';
  *
  * const kernel = new Kernel([createCrypto(), createStorage({ domain: 'shop' })], {

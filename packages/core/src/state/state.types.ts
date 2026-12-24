@@ -100,7 +100,7 @@ export type TPolicyShape<S> = { readonly [K in keyof S]?: IExposure };
 export type TSchedule = (flush: () => void) => void;
 
 /**
- * The part of Auth that the signal reads. The core does not import `@webkrnl/auth`.
+ * The part of Auth that the signal reads. The core does not import `@webkrnl/security`.
  *
  * @internal
  * @private

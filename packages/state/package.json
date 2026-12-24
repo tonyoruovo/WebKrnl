@@ -15,18 +15,17 @@
   "sideEffects": false,
   "peerDependencies": {
     "@webkrnl/core": "workspace:*",
-    "@webkrnl/crypto": "workspace:*",
-    "@webkrnl/network": "workspace:*"
+    "@webkrnl/network": "workspace:*",
+    "@webkrnl/security": "workspace:*"
   },
   "devDependencies": {
-    "@webkrnl/consent": "workspace:*",
     "@webkrnl/core": "workspace:*",
-    "@webkrnl/crypto": "workspace:*",
     "@webkrnl/hub": "workspace:*",
     "@webkrnl/logger": "workspace:*",
     "@webkrnl/network": "workspace:*",
     "@webkrnl/notification": "workspace:*",
     "@webkrnl/queue": "workspace:*",
+    "@webkrnl/security": "workspace:*",
     "zod": "^4.6.5"
   },
   "license": "ISC",

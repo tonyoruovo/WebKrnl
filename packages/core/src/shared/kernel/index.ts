@@ -1,5 +1,5 @@
 export { Kernel, UnitRuntime } from './kernel';
-export { NO_CONTROL, SUBSYSTEM_KIND } from './kernel.const';
+export { AUTH_TARGET, NO_CONTROL, SUBSYSTEM_KIND } from './kernel.const';
 export {
   CentralizedDestroyError,
   CentralizedDisableError,

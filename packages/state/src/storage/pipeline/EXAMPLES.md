@@ -6,7 +6,7 @@ The pipeline turns a value into a stored payload and back: it validates with the
 
 <!-- example id="state/storage-encrypted-collection" runtime="any" -->
 
-A notes app keeps private notes. With `encrypt: true`, the coordinator encrypts each entry with the keys of `@webkrnl/crypto` and adds an HMAC tag. The backend never sees the text.
+A notes app keeps private notes. With `encrypt: true`, the coordinator encrypts each entry with the keys of `@webkrnl/security` and adds an HMAC tag. The backend never sees the text.
 
 ```ts file=main.ts
 import { Kernel } from '@webkrnl/core';
@@ -52,7 +52,7 @@ Storage must use the keys of Crypto, so that `crypto.forget()` also erases the e
 
 ```ts file=main.ts
 import { Kernel } from '@webkrnl/core';
-import { createCrypto, toBase64Url, type TKeySource } from '@webkrnl/crypto';
+import { createCrypto, toBase64Url, type TKeySource } from '@webkrnl/security';
 import { STORAGE_ID, createStorage, type IStorageControl } from '@webkrnl/state';
 
 // In an app, this material comes from your server. Each key is 32 random bytes.

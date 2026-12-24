@@ -1,0 +1,54 @@
+{
+  "name": "@webkrnl/security",
+  "version": "0.1.0-rc.2",
+  "description": "The Security group of WebKrnl: Auth, Crypto and Consent, as members of one unit.",
+  "type": "module",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./crypto-worker": "./src/crypto/processor/processor.worker.ts"
+  },
+  "files": [
+    "dist"
+  ],
+  "sideEffects": false,
+  "peerDependencies": {
+    "@webkrnl/core": "workspace:*"
+  },
+  "devDependencies": {
+    "@webkrnl/core": "workspace:*",
+    "@webkrnl/hub": "workspace:*",
+    "@webkrnl/network": "workspace:*",
+    "@webkrnl/notification": "workspace:*",
+    "@webkrnl/queue": "workspace:*",
+    "@webkrnl/state": "workspace:*"
+  },
+  "license": "ISC",
+  "publishConfig": {
+    "main": "./dist/index.js",
+    "types": "./dist/index.d.ts",
+    "exports": {
+      ".": {
+        "types": "./dist/index.d.ts",
+        "import": "./dist/index.js"
+      },
+      "./crypto-worker": {
+        "types": "./dist/crypto/processor/processor.worker.d.ts",
+        "import": "./dist/crypto/processor/processor.worker.js"
+      }
+    },
+    "access": "public",
+    "registry": "https://npm.pkg.github.com"
+  },
+  "author": "MathAid",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/tonyoruovo/WebKrnl.git",
+    "directory": "packages/security"
+  },
+  "homepage": "https://github.com/tonyoruovo/WebKrnl/tree/master/packages/security#readme",
+  "bugs": {
+    "url": "https://github.com/tonyoruovo/WebKrnl/issues"
+  }
+}

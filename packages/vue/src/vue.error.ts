@@ -9,7 +9,7 @@
  * @example
  * Example 1: A component in an app without the plugin
  * ```ts
- * useUnit('auth'); // throws WebKrnlNotInstalledError until app.use(createWebKrnl(platform))
+ * useUnit('security/auth'); // throws WebKrnlNotInstalledError until app.use(createWebKrnl(platform))
  * ```
  * @public
  */

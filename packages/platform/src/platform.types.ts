@@ -5,8 +5,6 @@
  */
 
 import type { IAnalyticsControl, IAnalyticsOptions } from '@webkrnl/analytics';
-import type { IAuthControl, IAuthOptions } from '@webkrnl/auth';
-import type { IConsentControl, IConsentOptions } from '@webkrnl/consent';
 import type {
   ISubsystemDefinition,
   IStatePersistence,
@@ -18,7 +16,6 @@ import type {
   TControlsOf,
   TKernelControls,
 } from '@webkrnl/core';
-import type { ICryptoControl, ICryptoOptions } from '@webkrnl/crypto';
 import type { IDesignSystemControl, IDesignSystemOptions } from '@webkrnl/design-system';
 import type { IWindowTransportControl, IWindowTransportOptions } from '@webkrnl/hub';
 import type { ILoggerControl, ILoggerOptions } from '@webkrnl/logger';
@@ -26,6 +23,14 @@ import type { INetworkControl, INetworkOptions } from '@webkrnl/network';
 import type { INotificationControl, INotificationOptions } from '@webkrnl/notification';
 import type { IQueueControl, IQueueOptions } from '@webkrnl/queue';
 import type { IRealtimeControl, IRealtimeOptions } from '@webkrnl/realtime';
+import type {
+  ICryptoControl,
+  ICryptoOptions,
+  IConsentControl,
+  IConsentOptions,
+  IAuthControl,
+  IAuthOptions,
+} from '@webkrnl/security';
 import type {
   IDeviceControl,
   IDeviceOptions,
@@ -72,17 +77,17 @@ export interface IPlatformControls {
    */
   readonly window: IWindowTransportControl;
   /**
-   * @summary Crypto.
+   * @summary Crypto, a member of the Security group.
    */
-  readonly crypto: ICryptoControl;
+  readonly 'security/crypto': ICryptoControl;
   /**
    * @summary Storage, a member of the State group.
    */
   readonly 'state/storage': IStorageControl;
   /**
-   * @summary Consent.
+   * @summary Consent, a member of the Security group.
    */
-  readonly consent: IConsentControl;
+  readonly 'security/consent': IConsentControl;
   /**
    * @summary Settings, a member of the State group.
    */
@@ -92,9 +97,9 @@ export interface IPlatformControls {
    */
   readonly network: INetworkControl;
   /**
-   * @summary Auth.
+   * @summary Auth, a member of the Security group.
    */
-  readonly auth: IAuthControl;
+  readonly 'security/auth': IAuthControl;
   /**
    * @summary Sync, a member of the State group.
    */

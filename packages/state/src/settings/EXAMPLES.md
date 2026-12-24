@@ -10,11 +10,11 @@ The page shows every value, with the defaults. The user turns on the data saver 
 
 ```ts file=main.ts
 import { Kernel } from '@webkrnl/core';
-import { createConsent } from '@webkrnl/consent';
+import { createSecurity } from '@webkrnl/security';
 import { SETTINGS_ID, createSettings, type ISettingsControl } from '@webkrnl/state';
 
 const kernel = new Kernel([
-  createConsent(),
+  createSecurity({ crypto: false }), // Settings needs Consent: `security/consent`
   createSettings({
     definitions: {
       'editor.fontSize': { default: 14, validate: (v) => v === 12 || v === 14 || v === 16 },

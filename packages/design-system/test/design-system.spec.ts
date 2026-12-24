@@ -3,10 +3,10 @@
  * tokens, the theme rules, the stylesheet export, and the subsystem with a
  * fake root, fake media queries, Settings and Translation.
  */
-import { createConsent } from '@webkrnl/consent';
-import { Kernel, type IScheduler, type ISubsystemDefinition } from '@webkrnl/core';
+import { defineGroup, Kernel, type IScheduler, type ISubsystemDefinition } from '@webkrnl/core';
 import { createNotificationCenter } from '@webkrnl/notification';
 import { createQueue } from '@webkrnl/queue';
+import { createConsent } from '@webkrnl/security';
 import { createState, type ISettingsControl } from '@webkrnl/state';
 import { createTranslation } from '@webkrnl/translation';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -324,7 +324,7 @@ describe('the subsystem', () => {
 
   it('keeps the preferences in Settings, and follows Settings and Translation', async () => {
     const units = [
-      createConsent(),
+      defineGroup({ id: 'security', members: [createConsent()] }),
       createState({ settings: { definitions: APPEARANCE_SETTINGS }, storage: false, sync: false }),
       createTranslation({
         hosts: ['virtual'],

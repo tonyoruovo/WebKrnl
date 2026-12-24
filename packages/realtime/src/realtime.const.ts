@@ -134,13 +134,13 @@ export const PRESENCE_STATUS = namedValues(PRESENCE_STATUSES);
 export const SOCKET_AUTHS = Object.freeze(['query', 'message'] as const);
 
 /**
- * @summary The id of the Auth subsystem (`@webkrnl/auth`).
- * @description `@webkrnl/realtime` does not depend on `@webkrnl/auth`, so it keeps its own copy.
- * It must equal `AUTH_ID` of `@webkrnl/auth`. A test in `@webkrnl/platform` checks this.
+ * @summary The id of the Auth subsystem (`@webkrnl/security`).
+ * @description `@webkrnl/realtime` does not depend on `@webkrnl/security`, so it keeps its own copy.
+ * It must equal `AUTH_ID` of `@webkrnl/security`. A test in `@webkrnl/platform` checks this.
  * @constant
  * @internal
  */
-export const AUTH_ID = 'auth';
+export const AUTH_ID = 'security/auth';
 
 /**
  * @summary The id of the Global State subsystem (`@webkrnl/state`).

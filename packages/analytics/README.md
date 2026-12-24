@@ -20,7 +20,7 @@ It runs on the main thread. The proposal asked for a worker, but the beacon in `
 {
   "peerDependencies": {
     "@webkrnl/core": "workspace:*",
-    "@webkrnl/consent": "workspace:*",
+    "@webkrnl/security": "workspace:*",
     "@webkrnl/analytics": "workspace:*"
   }
 }

@@ -2,8 +2,7 @@
  * Settings in Window scope (docs/ARCHITECTURE.md §21.1): every tab of the
  * site shares the settings, and a rollback reaches the other tabs.
  */
-import { createConsent } from '@webkrnl/consent';
-import { Kernel, type IScheduler, type IStatePersistence } from '@webkrnl/core';
+import { defineGroup, Kernel, type IScheduler, type IStatePersistence } from '@webkrnl/core';
 import { createMemoryPersistence } from '@webkrnl/core/testing';
 import {
   WINDOW_TRANSPORT_ID,
@@ -12,6 +11,7 @@ import {
 } from '@webkrnl/hub';
 import { createNotificationCenter } from '@webkrnl/notification';
 import { createQueue } from '@webkrnl/queue';
+import { createConsent } from '@webkrnl/security';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import {
@@ -47,7 +47,7 @@ async function tab(
       queue.subsystem,
       notification.subsystem,
       createWindowTransport({ channel, origin: 'https://app.test' }),
-      createConsent(),
+      defineGroup({ id: 'security', members: [createConsent()] }),
       createSettings({ now: () => ++clock, ...options }),
     ],
     { router: queue.router, persistence, onError: () => {} },
