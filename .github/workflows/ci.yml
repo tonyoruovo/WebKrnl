@@ -130,9 +130,18 @@ jobs:
           deno test --no-check --allow-all --unstable-sloppy-imports --unstable-byonm
           --unstable-bare-node-builtins --trace-leaks tests/deno/stop.deno.ts
       - name: The Deno process ends by itself after the stop (CC-38)
-        run: >-
-          timeout 120 deno run --allow-all --unstable-sloppy-imports --unstable-byonm
-          --unstable-bare-node-builtins tests/deno/exit.deno.ts
+        run: |
+          status=0
+          for name in import base crypto storage consent settings network sync translation designSystem catalogue-twice; do
+            if CASE=$name timeout 30 deno run --allow-all --unstable-sloppy-imports --unstable-byonm \
+              --unstable-bare-node-builtins tests/deno/exit.deno.ts; then
+              echo "$name: the process ended"
+            else
+              echo "$name: the process did not end (exit $?)"
+              status=1
+            fi
+          done
+          exit $status
 
   bun:
     if: ${{ !inputs.boot_cost }}
