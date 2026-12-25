@@ -41,6 +41,7 @@ jobs:
       - run: pnpm format:check
       - run: pnpm check:docs
       - run: pnpm check:structure
+      - run: pnpm check:runtimes
       - run: pnpm test:node
 
   browser:
@@ -171,6 +172,8 @@ jobs:
           bun-version: latest
       # The M18 gate on Bun: the conformance runner against @webkrnl/server-bun (ARCHITECTURE §25.5).
       - run: bun run tests/bun/server.bun.ts
+      # The runtime gate on Bun: each boot case of the platform starts and stops (docs/RUNTIMES.md).
+      - run: bun run tests/bun/platform.bun.ts
 
   frameworks:
     if: ${{ !inputs.boot_cost }}
