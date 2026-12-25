@@ -84,6 +84,11 @@ A status has one of these values. **Open**: nobody answered the open questions y
 | CC-36 | 2     | The tab identity adds 100 ms to a boot                         | Done      |
 | CC-37 | 3     | Storage waits 5 s for the shared worker in WebKit              | Done      |
 | CC-38 | 2     | The Deno process stays alive after `platform.stop()`           | Done      |
+| CC-39 | 3     | The catalogue boots slower in Chromium after CC-36 to CC-38    | Open      |
+| CC-40 | 2     | The options of the platform, one key for each subsystem        | Done      |
+| CC-41 | 2     | A nightly build on GitHub, not on npm or JSR                   | Done      |
+| CC-42 | 2     | The runtimes of each package, for JSR                          | Done      |
+| CC-43 | 1     | A README for each feature module                               | Open      |
 
 ### Priority order (2026-12-17)
 
@@ -967,3 +972,49 @@ The milestones of [`../PLAN.md`](../PLAN.md) follow this order.
 - **Required result:** Find the cause with a CI run that changes one thing at a time (for example, a pause between the runs, or the check only in WebKit). Fix it, or record why the cost is in the measurement only. The catalogue in Chromium must come back to the cost before the fixes, without the 100 ms of Global State.
 - **Open questions:** None yet.
 - **Files:** `packages/crypto/src/keys/keys.ts`, `packages/crypto/src/crypto.io.ts`, `packages/storage/src/coordinator/coordinator.ts`, `tests/boot/boot.ts`.
+
+### CC-40: The options of the platform, one key for each subsystem
+
+- **Source:** The owner (2026-12-25): "The options of `IPlatformOptions` should be merged to form to 5 subsystems, retaining the names of their corresponding features".
+- **Status:** Done (2026-12-25).
+- **Summary:** `IPlatformOptions` had one key for each feature (`storage`, `auth`, `hub`, and 13 more). Now it has one key for each subsystem: `state`, `security`, `transport`, `diagnostics` and `branding`. In each key, the options of a feature keep the name of the feature.
+- **Result (2026-12-25):**
+  - `createPlatform({ state: { storage: false }, security: { auth: { handlers } }, branding: { translation: { ... } } })`. The defaults did not change.
+  - Five new public types: `IPlatformStateOptions`, `IPlatformSecurityOptions`, `IPlatformTransportOptions`, `IPlatformDiagnosticsOptions` and `IPlatformBrandingOptions`. Each one has `features`, which the platform gives to `createX({ features })`.
+  - The templates merge the options of the app with their own, one subsystem at a time: `state: { ...defaults, ...overrides.state }`.
+  - It is a breaking change, and it ships with 1.0.
+- **Files:** `packages/platform/src/platform.types.ts`, `packages/platform/src/platform.ts`, the templates, the adapters' docs and tests, `tests/boot/boot.ts`.
+
+### CC-41: A nightly build on GitHub, not on npm or JSR
+
+- **Source:** The owner (2026-12-25): a nightly build that pnpm installs from GitHub, so that the generator of the documentation site (CC-26) can use the newest WebKrnl.
+- **Status:** Done (2026-12-25), but the schedule runs only when `nightly.yml` is on `master`.
+- **Summary:** A workflow packs one tarball for each package of `staging` each night, and attaches them to two prereleases: `nightly-<date>` (it does not change) and `nightly` (the newest build).
+- **Result (2026-12-25):**
+  - `scripts/nightly.ts` sets the version `<x.y.z>-nightly.<date>.<run>`, and makes each dependency on another `@webkrnl` package a peer with the exact nightly version. The app installs each `@webkrnl` package from the URLs of one release. A URL in the tarball does not work: pnpm 11 refuses a URL in the dependencies of a dependency (`blockExoticSubdeps`), also through `overrides`. A test on this computer installed the seven client packages from a local server with the default settings of pnpm, and booted the platform. A missing package fails the install, so two builds cannot mix.
+  - `.github/workflows/nightly.yml` type-checks, runs the Node tests, builds, packs and attaches the tarballs. It does nothing when `staging` has no new commit. It keeps the newest 14 dated nightlies.
+  - [`docs/NIGHTLY.md`](../NIGHTLY.md) tells you how to install a nightly.
+- **Open questions:** GitHub runs a schedule only from the default branch. The schedule starts when `nightly.yml` is on `master`. Until then, the owner can start a nightly by hand.
+- **Files:** `scripts/nightly.ts`, `.github/workflows/nightly.yml`, `docs/NIGHTLY.md`.
+
+### CC-42: The runtimes of each package, for JSR
+
+- **Source:** The owner (2026-12-25): which packages are for the web, Deno, Node, Bun, `workerd` and LLRT. JSR shows this data.
+- **Status:** Done (2026-12-25). LLRT and the browser tests of three adapters stay open.
+- **Summary:** JSR has a "Runtime compatibility" for each package, with five runtimes: browsers, Deno, Node.js, `workerd` and Bun. It is not in `jsr.json`. JSR sets it through its API.
+- **Result (2026-12-25):**
+  - `scripts/runtimes.ts` holds one record for each package: `true` when CI tests the package on the runtime, `false` when it cannot work there, `null` when nobody tested it. [`docs/RUNTIMES.md`](../RUNTIMES.md) has the table, made from the data. `pnpm check:runtimes` keeps the two the same, and CI runs it.
+  - `node scripts/runtimes.ts jsr --apply` sets the data on JSR (`PATCH https://api.jsr.io/scopes/webkrnl/packages/<name>`). The owner runs it, with a token.
+  - A new gate on Bun (`tests/bun/platform.bun.ts`): each boot case of the platform starts, each unit runs, and the platform stops. It is the evidence of the Bun column for `core`, the five groups and `platform`.
+- **Open questions:**
+  1. LLRT (AWS) is not a runtime of JSR. No package is tested on it. `core` and `server-core` are the first candidates, for a server on Lambda (CC-32 uses AWS).
+  2. `@webkrnl/vue`, `@webkrnl/svelte` and `@webkrnl/angular` have no test in a browser yet. Their tests run in Node.
+- **Files:** `scripts/runtimes.ts`, `docs/RUNTIMES.md`, `tests/boot/runtime-gate.ts`, `tests/bun/platform.bun.ts`, `.github/workflows/ci.yml`.
+
+### CC-43: A README for each feature module
+
+- **Source:** The owner (2026-12-25): "Each subsystem module needs it's own README.md e.g `transport/realtime`". The owner set it as "very low priority", and it "can be added after release".
+- **Status:** Open. After the release.
+- **Summary:** Each module of a feature (for example `packages/transport/src/realtime/`) gets its own `README.md`. Today the README of the package has a section for each feature.
+- **Required result:** One `README.md` in each feature folder of the five subsystems. The README of the package links to them, and keeps only the overview. Do it after Q14 (pre-alpha), because the model can change the folders.
+- **Files:** `packages/{state,security,transport,diagnostics,branding}/src/*/README.md`.

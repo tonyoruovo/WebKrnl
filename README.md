@@ -98,7 +98,7 @@ The core works without any framework. Views follow the `getSnapshot` and `subscr
 | Chrome for Android                    | Last two major versions |
 | iOS and iPadOS (every browser)        | 16.4                    |
 
-In-app WebViews are not supported. Packages can be imported in server-side rendering but do not run there.
+In-app WebViews are not supported. The JavaScript runtimes of each package (Node.js, Deno, Bun, Cloudflare Workers) are in [`docs/RUNTIMES.md`](docs/RUNTIMES.md).
 
 ## Deployment notes
 
@@ -119,7 +119,7 @@ packages/        one folder per package
 
 Precedence when documents disagree: [`old-docs/proposals/README.md`](old-docs/proposals/README.md) > [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) > the per-subsystem proposals in `old-docs/proposals/`.
 
-New here? Start with [`docs/getting-started.md`](docs/getting-started.md), then the reference in [`docs/bible/`](docs/bible/README.md): the primitives, the rules of the code, and cookbooks. To change the code, read [`docs/contributing.md`](docs/contributing.md).
+New here? Start with [`docs/getting-started.md`](docs/getting-started.md), then the reference in [`docs/bible/`](docs/bible/README.md): the primitives, the rules of the code, and cookbooks. To change the code, read [`docs/contributing.md`](docs/contributing.md). To try the newest code of `staging` before a release, install a nightly build: [`docs/NIGHTLY.md`](docs/NIGHTLY.md).
 
 ## Development
 

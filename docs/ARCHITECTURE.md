@@ -563,6 +563,21 @@ interface RouteSource {
 
 The default route source uses the Navigation API when it is present, and otherwise falls back to `popstate` plus wrapping `history.pushState` and `history.replaceState`. A router adapter (for example `vue-router`'s `afterEach`) can replace it (§14.1).
 
+**What "the path" is.** A route source gives the pathname only: no scheme, no host, no query and no hash. The kernel has no table of routes, so it never sees a pattern such as `/users/:id`. The router resolves the pattern, and the route source gives the result:
+
+| The URL changes from  | to                                | A path change? | Page-scope units          |
+| --------------------- | --------------------------------- | -------------- | ------------------------- |
+| `/users/42`           | `/users/43` (another param value) | Yes            | Restart, or `pageChange`  |
+| `/search?q=a`         | `/search?q=b` (the query only)    | No             | Keep running              |
+| `/docs#intro`         | `/docs#api` (the hash only)       | No             | Keep running              |
+| `https://a.example/x` | `https://b.example/x` (the host)  | A new document | Start again with the page |
+
+- A query or a hash that a unit needs is the business of the unit: it reads it from the router or from `location`.
+- A unit that must stay across two values of one param (`/users/42` to `/users/43`) gives `pageChange(path, ctx)`. The kernel then calls it in place of a restart (§22.1), and the unit decides with the new path.
+- The browser source reads `location.pathname`. A router in hash mode (`createWebHashHistory`) keeps the path in the hash, so it needs the source of its adapter.
+- The path of `vue-router` does not have the base of the router. `location.pathname` has it. Give the kernel one source only.
+- `/a` and `/a/` are two paths. A router that adds or removes the slash gives one form only.
+
 ### 11.3 Window scope: the hub and the relay
 
 `BroadcastChannel`, `SharedWorker`, and IndexedDB are bound to an **origin**. Subdomains are different origins. Window scope therefore needs a hub, and, where the browser partitions the hub, a relay (amendment A11):
@@ -1459,7 +1474,7 @@ A member is a feature that is also a subsystem. Today the kernel treats a unit w
 - Each group package has one module for each member: `packages/state/src/device/`, `settings/`, `storage/`, `sync/`. The code moves with `git mv`, so the history stays.
 - The root of a group package exports every member and the constructor of the group: `createState({ device?, settings?, storage?, sync?, features? })`. A member option is the options of the member. `false` leaves out a featurized member. A centralized member is always in.
 - Two members can export the same name. A script checks that the root of each group package has no such name, and CI runs it.
-- `@webkrnl/platform` builds the five groups. Its options name the members: `device` (it was `globalState`), `settings`, `storage`, `sync`, `auth` and the others. `IPlatformControls` keys the members by full id (`'state/device'`), and so do the adapters (`useUnit('state/device')`).
+- `@webkrnl/platform` builds the five groups. Its options have one key for each group: `state`, `security`, `transport`, `diagnostics` and `branding`. In each key, the options of a member have the name of the member: `state.device` (it was `globalState`), `state.storage`, `security.auth` and the others (2026-12-25, the request of the owner). `IPlatformControls` keys the members by full id (`'state/device'`), and so do the adapters (`useUnit('state/device')`).
 - The work goes one group at a time, State first. After each group, everything builds and the checks pass, and the next group follows.
 - **Progress (2026-12-24).** The kernel part and the five groups are done: `packages/state` holds `device/`, `settings/`, `storage/` and `sync/`, `packages/security` holds `auth/`, `crypto/` and `consent/`, `packages/branding` holds `design-system/` and `translation/`, `packages/transport` holds `hub/`, `notification/`, `queue/`, `realtime/` and `network/`, and `packages/diagnostics` holds `logger/` and `analytics/`, moved with their history. The sixteen old packages are gone, and the repository has 20 packages. The model of §26.3 stays open until pre-alpha (Q14).
 
