@@ -6,12 +6,12 @@ The same history, with the reasons for each change, is in [`docs/devlog.md`](doc
 
 ## Unreleased (after 0.1.0-rc.2)
 
-### The options of the platform, the nightly build and the runtimes (2026-12-25: CC-40, CC-41, CC-42)
+### The options of the platform, the canary build and the runtimes (2026-12-25: CC-40, CC-41, CC-42)
 
 - **Breaking (`@webkrnl/platform`):** `IPlatformOptions` has one key for each subsystem: `state`, `security`, `transport`, `diagnostics` and `branding`. The options of a feature keep its name inside the key: `createPlatform({ state: { storage: false }, security: { auth: { handlers } }, branding: { translation: { ... } } })`. The 16 keys of the features at the top level are gone. The defaults did not change.
 - Added (`@webkrnl/platform`): `IPlatformStateOptions`, `IPlatformSecurityOptions`, `IPlatformTransportOptions`, `IPlatformDiagnosticsOptions` and `IPlatformBrandingOptions`. Each one has `features`: more features of the subsystem, from the application.
 - Changed (templates): `createAppPlatform(overrides)` merges the options of a subsystem with its own, one feature at a time.
-- Added: a nightly build of `staging`, on the releases of the repository (`nightly-<date>` and `nightly`), not on npm or JSR. See [`docs/NIGHTLY.md`](docs/NIGHTLY.md).
+- Added: a canary build after each push to `staging`, on the releases of the repository (`canary-<date>-<time>` and `canary`), not on npm or JSR. See [`docs/CANARY.md`](docs/CANARY.md).
 - Added: [`docs/RUNTIMES.md`](docs/RUNTIMES.md), the runtimes of each package (browsers, Deno, Node.js, Workers, Bun, LLRT), from `scripts/runtimes.ts`. `pnpm check:runtimes` checks it, and `node scripts/runtimes.ts jsr --apply` sets it on JSR.
 - Added (CI): the runtime gate on Bun. Each boot case of the platform starts, each unit runs, and the platform stops.
 - Docs (ARCHITECTURE §11.2.1): a route source gives the pathname only. A change of the query or the hash is not a path change. A change of a param value is.

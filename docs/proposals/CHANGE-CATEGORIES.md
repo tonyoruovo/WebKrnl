@@ -86,7 +86,7 @@ A status has one of these values. **Open**: nobody answered the open questions y
 | CC-38 | 2     | The Deno process stays alive after `platform.stop()`           | Done      |
 | CC-39 | 3     | The catalogue boots slower in Chromium after CC-36 to CC-38    | Open      |
 | CC-40 | 2     | The options of the platform, one key for each subsystem        | Done      |
-| CC-41 | 2     | A nightly build on GitHub, not on npm or JSR                   | Done      |
+| CC-41 | 2     | A canary build on GitHub after each push, not on npm or JSR    | Done      |
 | CC-42 | 2     | The runtimes of each package, for JSR                          | Done      |
 | CC-43 | 1     | A README for each feature module                               | Open      |
 
@@ -985,17 +985,18 @@ The milestones of [`../PLAN.md`](../PLAN.md) follow this order.
   - It is a breaking change, and it ships with 1.0.
 - **Files:** `packages/platform/src/platform.types.ts`, `packages/platform/src/platform.ts`, the templates, the adapters' docs and tests, `tests/boot/boot.ts`.
 
-### CC-41: A nightly build on GitHub, not on npm or JSR
+### CC-41: A canary build on GitHub after each push, not on npm or JSR
 
-- **Source:** The owner (2026-12-25): a nightly build that pnpm installs from GitHub, so that the generator of the documentation site (CC-26) can use the newest WebKrnl.
-- **Status:** Done (2026-12-25), but the schedule runs only when `nightly.yml` is on `master`.
-- **Summary:** A workflow packs one tarball for each package of `staging` each night, and attaches them to two prereleases: `nightly-<date>` (it does not change) and `nightly` (the newest build).
-- **Result (2026-12-25):**
-  - `scripts/nightly.ts` sets the version `<x.y.z>-nightly.<date>.<run>`, and makes each dependency on another `@webkrnl` package a peer with the exact nightly version. The app installs each `@webkrnl` package from the URLs of one release. A URL in the tarball does not work: pnpm 11 refuses a URL in the dependencies of a dependency (`blockExoticSubdeps`), also through `overrides`. A test on this computer installed the seven client packages from a local server with the default settings of pnpm, and booted the platform. A missing package fails the install, so two builds cannot mix.
-  - `.github/workflows/nightly.yml` type-checks, runs the Node tests, builds, packs and attaches the tarballs. It does nothing when `staging` has no new commit. It keeps the newest 14 dated nightlies.
-  - [`docs/NIGHTLY.md`](../NIGHTLY.md) tells you how to install a nightly.
-- **Open questions:** GitHub runs a schedule only from the default branch. The schedule starts when `nightly.yml` is on `master`. Until then, the owner can start a nightly by hand.
-- **Files:** `scripts/nightly.ts`, `.github/workflows/nightly.yml`, `docs/NIGHTLY.md`.
+- **Source:** The owner (2026-12-25): a build that pnpm installs from GitHub, so that the generator of the documentation site (CC-26) can use the newest WebKrnl. The first version was a nightly. The owner then asked for a build after each change to `staging`, with the tags `<build-name>-<date-time>` and `<build-name>`, and without a strict publish process.
+- **Status:** Done (2026-12-25).
+- **Summary:** After each push to `staging` that changes what goes into a package, a workflow packs one tarball for each package, and attaches them to two prereleases: `canary-<date>-<time>` (it does not change) and `canary` (the newest build).
+- **Decision:**
+  - The name is "canary": the usual name of a build of each change in JavaScript projects. "Prerelease" is also true of a release candidate, and "edge" means an edge runtime (Cloudflare Workers) in this project.
+  - `scripts/canary.ts` sets the version `<x.y.z>-canary.<date><time>`, and makes each dependency on another `@webkrnl` package a peer with the exact canary version. The app installs each `@webkrnl` package from the URLs of one release. A URL in the tarball does not work: pnpm 11 refuses a URL in the dependencies of a dependency (`blockExoticSubdeps`), also through `overrides`. A test on this computer installed the seven client packages from a local server with the default settings of pnpm, and booted the platform. A missing package fails the install, so two builds cannot mix.
+  - `.github/workflows/canary.yml` type-checks, runs the Node tests, builds, packs and attaches the tarballs. A push of documentation only does not start it. One build runs at a time, and a newer push replaces a build that waits. It keeps the newest 20 dated canaries.
+  - A push runs the workflow file of the pushed commit, so the workflow works before it is on `master`. It does not need CI: CI runs on demand only.
+  - [`docs/CANARY.md`](../CANARY.md) tells you how to install a canary.
+- **Files:** `scripts/canary.ts`, `.github/workflows/canary.yml`, `docs/CANARY.md`.
 
 ### CC-42: The runtimes of each package, for JSR
 
