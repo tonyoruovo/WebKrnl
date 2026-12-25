@@ -35,7 +35,7 @@ const platform = createPlatform({
   appName: 'shop',
   routes: null,
   persistence: false,
-  translation: false,
+  branding: { translation: false },
   units: [cart],
 });
 await platform.start();

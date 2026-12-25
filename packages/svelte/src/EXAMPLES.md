@@ -17,15 +17,17 @@ const platform = createPlatform({
   appName: `svelte-${Date.now()}`,
   routes: null,
   persistence: false,
-  translation: {
-    hosts: ['virtual'],
-    supportedLocales: ['en', 'fr'],
-    languages: () => ['en'],
-    escapeParams: false, // Svelte escapes text itself
-    catalogs: [
-      { locale: 'en', namespace: 'common', messages: { greeting: 'Hello, {name}!' } },
-      { locale: 'fr', namespace: 'common', messages: { greeting: 'Bonjour, {name} !' } },
-    ],
+  branding: {
+    translation: {
+      hosts: ['virtual'],
+      supportedLocales: ['en', 'fr'],
+      languages: () => ['en'],
+      escapeParams: false, // Svelte escapes text itself
+      catalogs: [
+        { locale: 'en', namespace: 'common', messages: { greeting: 'Hello, {name}!' } },
+        { locale: 'fr', namespace: 'common', messages: { greeting: 'Bonjour, {name} !' } },
+      ],
+    },
   },
 });
 await platform.start();

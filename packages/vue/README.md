@@ -38,10 +38,12 @@ import { createWebKrnl } from '@webkrnl/vue';
 const platform = createPlatform({
   appName: 'shop',
   routes: null, // Page scope follows vue-router through the plugin
-  translation: {
-    supportedLocales: ['en', 'fr'],
-    url: '/i18n/{locale}/{namespace}.json',
-    escapeParams: false,
+  branding: {
+    translation: {
+      supportedLocales: ['en', 'fr'],
+      url: '/i18n/{locale}/{namespace}.json',
+      escapeParams: false,
+    },
   },
 });
 createApp(App).use(router).use(createWebKrnl(platform, { router })).mount('#app');

@@ -55,7 +55,9 @@ import { createPlatform } from '@webkrnl/platform';
 
 export const platform = createPlatform({
   appName: 'shop',
-  translation: { supportedLocales: ['en', 'fr'], url: '/i18n/{locale}/{namespace}.json' },
+  branding: {
+    translation: { supportedLocales: ['en', 'fr'], url: '/i18n/{locale}/{namespace}.json' },
+  },
 });
 
 await platform.start();

@@ -20,8 +20,10 @@ describe('{{name}} offline', () => {
       return Response.json({ ok: true });
     };
     const platform = createAppPlatform({
-      device: { environment },
-      network: { fetch, baseUrl: 'http://localhost/' },
+      state: { device: { environment } },
+      transport: {
+        network: { fetch, baseUrl: 'http://localhost/' },
+      },
       persistence: false,
       routes: null,
       onError: () => {},

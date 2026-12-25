@@ -34,15 +34,17 @@ function platformWith(units: ISubsystemDefinition[] = []) {
     routes: null,
     persistence: false,
     onError: () => {},
-    translation: {
-      hosts: ['virtual'],
-      supportedLocales: ['en', 'fr'],
-      languages: () => ['en'],
-      escapeParams: false,
-      catalogs: [
-        { locale: 'en', namespace: 'common', messages: { hi: 'Hi, {name}!' } },
-        { locale: 'fr', namespace: 'common', messages: { hi: 'Salut, {name} !' } },
-      ],
+    branding: {
+      translation: {
+        hosts: ['virtual'],
+        supportedLocales: ['en', 'fr'],
+        languages: () => ['en'],
+        escapeParams: false,
+        catalogs: [
+          { locale: 'en', namespace: 'common', messages: { hi: 'Hi, {name}!' } },
+          { locale: 'fr', namespace: 'common', messages: { hi: 'Salut, {name} !' } },
+        ],
+      },
     },
     units,
   });

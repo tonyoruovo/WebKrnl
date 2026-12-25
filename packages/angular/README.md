@@ -39,10 +39,12 @@ import { createPlatform } from '@webkrnl/platform';
 const platform = createPlatform({
   appName: 'shop',
   routes: null, // Page scope follows the Angular Router through the providers
-  translation: {
-    supportedLocales: ['en', 'fr'],
-    url: '/i18n/{locale}/{namespace}.json',
-    escapeParams: false,
+  branding: {
+    translation: {
+      supportedLocales: ['en', 'fr'],
+      url: '/i18n/{locale}/{namespace}.json',
+      escapeParams: false,
+    },
   },
 });
 bootstrapApplication(App, {

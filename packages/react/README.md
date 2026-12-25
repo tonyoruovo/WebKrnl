@@ -40,10 +40,12 @@ import { createBrowserRouter, RouterProvider } from 'react-router';
 const platform = createPlatform({
   appName: 'shop',
   routes: null, // Page scope follows React Router through the provider
-  translation: {
-    supportedLocales: ['en', 'fr'],
-    url: '/i18n/{locale}/{namespace}.json',
-    escapeParams: false,
+  branding: {
+    translation: {
+      supportedLocales: ['en', 'fr'],
+      url: '/i18n/{locale}/{namespace}.json',
+      escapeParams: false,
+    },
   },
 });
 const router = createBrowserRouter(routes);

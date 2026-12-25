@@ -35,7 +35,7 @@ Design: [ARCHITECTURE §26.1](../../docs/ARCHITECTURE.md#261-the-ui-adapters-cc-
   import { afterNavigate } from '$app/navigation';
   import { page } from '$app/state';
   import { createSvelteKitRouteSource, setPlatform } from '@webkrnl/svelte';
-  import { platform } from '$lib/platform'; // createPlatform({ routes: null, translation: { escapeParams: false } })
+  import { platform } from '$lib/platform'; // createPlatform({ routes: null, branding: { translation: { escapeParams: false } } })
 
   let { children } = $props();
   setPlatform(platform, {

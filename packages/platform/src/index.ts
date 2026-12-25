@@ -9,7 +9,7 @@
  *   @webkrnl/platform
  *   +-- createPlatform     a kernel with the chosen subsystems, wired together
  *   +-- isControlInterface, assertControlInterface   the runtime check of a control (from @webkrnl/core)
- *   +-- types              IPlatform, IPlatformOptions, IPlatformControls
+ *   +-- types              IPlatform, IPlatformOptions (one key per subsystem), IPlatformControls
  *   ```
  *
  * @example
@@ -39,5 +39,14 @@
 
 export { createPlatform } from './platform';
 export { assertControlInterface, isControlInterface } from '@webkrnl/core';
-export type { IPlatform, IPlatformControls, IPlatformOptions } from './platform.types';
+export type {
+  IPlatform,
+  IPlatformBrandingOptions,
+  IPlatformControls,
+  IPlatformDiagnosticsOptions,
+  IPlatformOptions,
+  IPlatformSecurityOptions,
+  IPlatformStateOptions,
+  IPlatformTransportOptions,
+} from './platform.types';
 export { PlatformUnitIdError } from './platform.error';

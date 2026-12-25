@@ -27,7 +27,7 @@ Design: [ARCHITECTURE §26.3](../../docs/ARCHITECTURE.md#263-the-groups-cc-19).
 
 ## Usage
 
-`@webkrnl/platform` builds the group with its options (`designSystem`, `translation`). Without the platform:
+`@webkrnl/platform` builds the group with its option `branding` (`{ designSystem, translation }`). Without the platform:
 
 ```ts
 import { Kernel } from '@webkrnl/core';

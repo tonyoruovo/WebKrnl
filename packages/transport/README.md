@@ -35,7 +35,7 @@ Design: [ARCHITECTURE §26.3](../../docs/ARCHITECTURE.md#263-the-groups-cc-19).
 
 ## Usage
 
-`@webkrnl/platform` builds the group with its options (`queue`, `notification`, `hub`, `realtime`, `network`) and gives the router to the kernel. Without the platform:
+`@webkrnl/platform` builds the group with its option `transport` (`{ queue, notification, hub, realtime, network }`) and gives the router to the kernel. Without the platform:
 
 ```ts
 import { Kernel } from '@webkrnl/core';

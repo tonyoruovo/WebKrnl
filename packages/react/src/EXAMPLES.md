@@ -18,15 +18,17 @@ const platform = createPlatform({
   appName: `react-${Date.now()}`,
   routes: null,
   persistence: false,
-  translation: {
-    hosts: ['virtual'],
-    supportedLocales: ['en', 'fr'],
-    languages: () => ['en'],
-    escapeParams: false, // React escapes text itself
-    catalogs: [
-      { locale: 'en', namespace: 'common', messages: { greeting: 'Hello, {name}!' } },
-      { locale: 'fr', namespace: 'common', messages: { greeting: 'Bonjour, {name} !' } },
-    ],
+  branding: {
+    translation: {
+      hosts: ['virtual'],
+      supportedLocales: ['en', 'fr'],
+      languages: () => ['en'],
+      escapeParams: false, // React escapes text itself
+      catalogs: [
+        { locale: 'en', namespace: 'common', messages: { greeting: 'Hello, {name}!' } },
+        { locale: 'fr', namespace: 'common', messages: { greeting: 'Bonjour, {name} !' } },
+      ],
+    },
   },
 });
 await platform.start();
@@ -70,7 +72,7 @@ import { createBrowserRouter, RouterProvider } from 'react-router';
 const platform = createPlatform({
   appName: 'shop',
   routes: null,
-  translation: { escapeParams: false },
+  branding: { translation: { escapeParams: false } },
 });
 const router = createBrowserRouter([{ path: '/', element: createElement('p', null, 'Home') }]);
 createRoot(document.getElementById('app')!).render(

@@ -32,7 +32,7 @@ Design: [ARCHITECTURE §26.3](../../docs/ARCHITECTURE.md#263-the-groups-cc-19).
 
 ## Usage
 
-`@webkrnl/platform` builds the group with its options (`device`, `settings`, `storage`, `sync`). Without the platform:
+`@webkrnl/platform` builds the group with its option `state` (`{ device, settings, storage, sync }`). Without the platform:
 
 ```ts
 import { Kernel } from '@webkrnl/core';

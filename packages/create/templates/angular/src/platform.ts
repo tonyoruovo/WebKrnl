@@ -28,16 +28,23 @@ export function createAppPlatform(overrides: IPlatformOptions = {}): IPlatform {
   return createPlatform({
     appName: '{{name}}',
     routes: null, // Page scope follows the Angular Router (src/main.ts)
-    translation: {
-      supportedLocales: ['en', 'fr'],
-      url: '/i18n/{locale}/{namespace}.json',
-      escapeParams: false, // Angular escapes interpolation itself
-    },
-    sync: { intervalMs: false },
-    device: { features: [createReachabilityProbe({ url: PROBE_URL })] },
-    // hub: { hubUrl: 'https://example.com/__platform/hub.html' }, // a site on subdomains
-    // auth: { handlers }, realtime: { url }, analytics: { endpoint } // on demand
     ...overrides,
+    // The options of a subsystem merge with these, one feature at a time.
+    branding: {
+      translation: {
+        supportedLocales: ['en', 'fr'],
+        url: '/i18n/{locale}/{namespace}.json',
+        escapeParams: false, // Angular escapes interpolation itself
+      },
+      ...overrides.branding,
+    },
+    state: {
+      sync: { intervalMs: false },
+      device: { features: [createReachabilityProbe({ url: PROBE_URL })] },
+      ...overrides.state,
+    },
+    // transport: { hub: { hubUrl: 'https://example.com/__platform/hub.html' } }, // a site on subdomains
+    // security: { auth: { handlers } }, diagnostics: { analytics: { endpoint } } // on demand
   });
 }
 

@@ -69,16 +69,19 @@ describe('createPlatform', () => {
 
   it('turns subsystems off and on', async () => {
     const platform = await boot({
-      designSystem: false,
-      sync: false,
-      crypto: false,
-      storage: false,
-      analytics: { send: async () => {} },
-      realtime: { url: 'wss://rt.test/', hosts: ['virtual'], autoConnect: false },
+      branding: { designSystem: false },
+      state: { sync: false, storage: false },
+      security: { crypto: false },
+      diagnostics: { analytics: { send: async () => {} } },
+      transport: {
+        realtime: { url: 'wss://rt.test/', hosts: ['virtual'], autoConnect: false },
+      },
     });
     expect(platform.ids).toContain('diagnostics/analytics');
     const withHub = await boot({
-      hub: { origin: 'https://app.test', channel: `hub-${Date.now()}` },
+      transport: {
+        hub: { origin: 'https://app.test', channel: `hub-${Date.now()}` },
+      },
     });
     expect(withHub.ids).toContain('transport/window');
     expect(platform.ids).toContain('transport/realtime');

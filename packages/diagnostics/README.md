@@ -26,7 +26,7 @@ Design: [ARCHITECTURE §26.3](../../docs/ARCHITECTURE.md#263-the-groups-cc-19).
 
 ## Usage
 
-`@webkrnl/platform` builds the group with its options (`logger`, `analytics`), and sends the errors without a caller to the Logger. Without the platform:
+`@webkrnl/platform` builds the group with its option `diagnostics` (`{ logger, analytics }`), and sends the errors without a caller to the Logger. Without the platform:
 
 ```ts
 import { Kernel } from '@webkrnl/core';

@@ -17,15 +17,17 @@ const platform = createPlatform({
   appName: `vue-${Date.now()}`,
   routes: null,
   persistence: false,
-  translation: {
-    hosts: ['virtual'],
-    supportedLocales: ['en', 'fr'],
-    languages: () => ['en'],
-    escapeParams: false, // Vue escapes text itself
-    catalogs: [
-      { locale: 'en', namespace: 'common', messages: { greeting: 'Hello, {name}!' } },
-      { locale: 'fr', namespace: 'common', messages: { greeting: 'Bonjour, {name} !' } },
-    ],
+  branding: {
+    translation: {
+      hosts: ['virtual'],
+      supportedLocales: ['en', 'fr'],
+      languages: () => ['en'],
+      escapeParams: false, // Vue escapes text itself
+      catalogs: [
+        { locale: 'en', namespace: 'common', messages: { greeting: 'Hello, {name}!' } },
+        { locale: 'fr', namespace: 'common', messages: { greeting: 'Bonjour, {name} !' } },
+      ],
+    },
   },
 });
 const app = createApp({ render: () => null });
@@ -72,7 +74,7 @@ import { createRouter, createWebHistory, RouterView } from 'vue-router';
 const platform = createPlatform({
   appName: 'shop',
   routes: null,
-  translation: { escapeParams: false },
+  branding: { translation: { escapeParams: false } },
 });
 const router = createRouter({
   history: createWebHistory(),

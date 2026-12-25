@@ -8,7 +8,7 @@
  * it once, with the defaults of the design.
  *
  * ```text
- *   createPlatform({ appName, storage, settings, translation: {...}, auth: {...}, units })
+ *   createPlatform({ appName, state: {...}, security: { auth: {...} }, branding: {...}, units })
  *     always    State (Device always in), Queue + Notification Center (router, fan-out), Logger
  *     default   window (hub), crypto, storage, consent, settings, network, sync, translation, design-system
  *     on demand auth (handlers), realtime (url), analytics (endpoint or send)
@@ -22,7 +22,7 @@
  * @example
  * A shop
  * ```ts
- * const platform = createPlatform({ appName: 'shop', translation: { supportedLocales: ['en', 'fr'] } });
+ * const platform = createPlatform({ appName: 'shop', branding: { translation: { supportedLocales: ['en', 'fr'] } } });
  * await platform.start();
  * platform.unit('state/settings')?.commands.set('dataSaver', true);
  * ```
@@ -139,7 +139,7 @@ function on<T extends object>(value: boolean | T | undefined): T | null {
  * @example
  * Example 2: Tests in Node, without persistence or a route source
  * ```ts
- * createPlatform({ persistence: false, routes: null, crypto: false, storage: { hosts: ['virtual'], keys: null } });
+ * createPlatform({ persistence: false, routes: null, security: { crypto: false }, state: { storage: { hosts: ['virtual'], keys: null } } });
  * ```
  *
  * @example
@@ -171,22 +171,27 @@ export function createPlatform<
   };
   for (const unit of options.units ?? []) assertAppId(unit.id);
 
+  const { state: stateOptions = {}, security: securityOptions = {} } = options;
+  const { transport: transportOptions = {}, diagnostics: diagnosticsOptions = {} } = options;
+  const { branding: brandingOptions = {} } = options;
   // The Window transport needs an origin: the page's, or one in the options (Node).
-  const hub = options.hub === undefined && !hasPageLocation() ? null : on(options.hub);
-  const network = on(options.network);
+  const hub =
+    transportOptions.hub === undefined && !hasPageLocation() ? null : on(transportOptions.hub);
+  const network = on(transportOptions.network);
   // The Transport group (ARCHITECTURE §26.3): the Queue routes every packet of the kernel.
   const transport = createTransport({
-    ...(options.queue ? { queue: options.queue } : {}),
-    ...(options.notification ? { notification: options.notification } : {}),
+    ...(transportOptions.queue ? { queue: transportOptions.queue } : {}),
+    ...(transportOptions.notification ? { notification: transportOptions.notification } : {}),
     ...(hub ? { hub } : {}),
-    ...(options.realtime ? { realtime: options.realtime } : {}),
+    ...(transportOptions.realtime ? { realtime: transportOptions.realtime } : {}),
     network: network ?? false,
+    ...(transportOptions.features ? { features: transportOptions.features } : {}),
   });
-  const designSystem = on(options.designSystem);
-  const crypto = on(options.crypto);
-  const storage = on(options.storage);
-  const settings = on(options.settings);
-  const sync = on(options.sync);
+  const designSystem = on(brandingOptions.designSystem);
+  const crypto = on(securityOptions.crypto);
+  const storage = on(stateOptions.storage);
+  const settings = on(stateOptions.settings);
+  const sync = on(stateOptions.sync);
   // Storage encrypts with the keys of Crypto: the same source and the same key store (§18.1).
   // Without IndexedDB (Node), keys live in memory and cannot be shared: Storage does not encrypt.
   const keys = !crypto
@@ -199,7 +204,7 @@ export function createPlatform<
         };
   // The State group (ARCHITECTURE §26.3): Device is always in, the other members can be off.
   const state = createState({
-    device: options.device,
+    ...(stateOptions.device ? { device: stateOptions.device } : {}),
     settings: settings
       ? {
           ...settings,
@@ -208,14 +213,16 @@ export function createPlatform<
       : false,
     storage: storage ? { database: `${appName}-data`, keys, ...storage } : false,
     sync: sync ?? false,
+    ...(stateOptions.features ? { features: stateOptions.features } : {}),
   });
   const units: ISubsystemDefinition[] = [
     state as ISubsystemDefinition,
     transport.subsystem as ISubsystemDefinition,
     // The Diagnostics group (ARCHITECTURE §26.3): the Logger always, Analytics with its options.
     createDiagnostics({
-      ...(options.logger ? { logger: options.logger } : {}),
-      ...(options.analytics ? { analytics: options.analytics } : {}),
+      ...(diagnosticsOptions.logger ? { logger: diagnosticsOptions.logger } : {}),
+      ...(diagnosticsOptions.analytics ? { analytics: diagnosticsOptions.analytics } : {}),
+      ...(diagnosticsOptions.features ? { features: diagnosticsOptions.features } : {}),
     }) as ISubsystemDefinition,
   ];
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -223,15 +230,16 @@ export function createPlatform<
     if (unit) units.push(unit);
   };
 
-  const consent = on(options.consent);
-  const translation = on(options.translation);
+  const consent = on(securityOptions.consent);
+  const translation = on(brandingOptions.translation);
 
   // The Security group (ARCHITECTURE §26.3): Auth only with its options.
   add(
     createSecurity({
-      ...(options.auth ? { auth: options.auth } : {}),
+      ...(securityOptions.auth ? { auth: securityOptions.auth } : {}),
       crypto: crypto ? { database: `${appName}-keys`, ...crypto } : false,
       consent: consent ?? false,
+      ...(securityOptions.features ? { features: securityOptions.features } : {}),
     }),
   );
   // The Branding group (ARCHITECTURE §26.3).
@@ -239,6 +247,7 @@ export function createPlatform<
     createBranding({
       designSystem: designSystem ?? false,
       translation: translation ?? false,
+      ...(brandingOptions.features ? { features: brandingOptions.features } : {}),
     }),
   );
   units.push(...(options.units ?? []));

@@ -27,7 +27,7 @@ Design: [ARCHITECTURE §26.3](../../docs/ARCHITECTURE.md#263-the-groups-cc-19).
 
 ## Usage
 
-`@webkrnl/platform` builds the group with its options (`auth`, `crypto`, `consent`). Without the platform:
+`@webkrnl/platform` builds the group with its option `security` (`{ auth, crypto, consent }`). Without the platform:
 
 ```ts
 import { Kernel } from '@webkrnl/core';

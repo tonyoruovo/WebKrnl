@@ -138,13 +138,214 @@ export interface IPlatformControls {
 }
 
 /**
+ * @summary The options of the State subsystem in {@linkcode IPlatformOptions}: one key for each of its features.
+ * @description Device is always on. The other features are on by default,
+ * and `false` keeps one off. `true` and no value mean the defaults.
+ *
+ * @example
+ * Example 1: Without Sync
+ * ```ts
+ * const state: IPlatformStateOptions = { sync: false };
+ * ```
+ *
+ * @example
+ * Example 2: Storage in memory, and a reachability probe for Device
+ * ```ts
+ * const state: IPlatformStateOptions = { storage: { hosts: ['virtual'] }, device: { features: [probe] } };
+ * ```
+ *
+ * @public
+ */
+export interface IPlatformStateOptions {
+  /**
+   * @summary The options of Device, the centralized feature of State (it was `globalState`).
+   */
+  readonly device?: IDeviceOptions;
+  /**
+   * @summary Settings. With the Design System, its appearance settings are added.
+   */
+  readonly settings?: boolean | ISettingsOptions;
+  /**
+   * @summary Storage. The default database is `<appName>-data`.
+   */
+  readonly storage?: boolean | IStorageOptions;
+  /**
+   * @summary Sync.
+   */
+  readonly sync?: boolean | ISyncOptions;
+  /**
+   * @summary More features of State, from the application (ARCHITECTURE §24.5).
+   */
+  readonly features?: readonly ISubsystemDefinition[];
+}
+
+/**
+ * @summary The options of the Security subsystem in {@linkcode IPlatformOptions}: one key for each of its features.
+ * @description Crypto and Consent are on by default, and `false` keeps one
+ * off. Auth is off unless its options (with the handlers) are given.
+ *
+ * @example
+ * Example 1: Sign-in
+ * ```ts
+ * const security: IPlatformSecurityOptions = { auth: { handlers } };
+ * ```
+ *
+ * @example
+ * Example 2: Without Crypto
+ * ```ts
+ * const security: IPlatformSecurityOptions = { crypto: false };
+ * ```
+ *
+ * @public
+ */
+export interface IPlatformSecurityOptions {
+  /**
+   * @summary Auth. Off unless its options (with the handlers) are given.
+   */
+  readonly auth?: false | IAuthOptions<never>;
+  /**
+   * @summary Crypto.
+   */
+  readonly crypto?: boolean | ICryptoOptions;
+  /**
+   * @summary Consent.
+   */
+  readonly consent?: boolean | IConsentOptions;
+  /**
+   * @summary More features of Security, from the application (ARCHITECTURE §24.5).
+   */
+  readonly features?: readonly ISubsystemDefinition[];
+}
+
+/**
+ * @summary The options of the Transport subsystem in {@linkcode IPlatformOptions}: one key for each of its features.
+ * @description The Queue and the Notification Center are always on. The
+ * hub and Network are on by default, and `false` keeps one off. Realtime is
+ * off unless its options (with the URL) are given.
+ *
+ * @example
+ * Example 1: A site on subdomains
+ * ```ts
+ * const transport: IPlatformTransportOptions = { hub: { hubUrl: 'https://shop.example/__platform/hub.html' } };
+ * ```
+ *
+ * @example
+ * Example 2: A live connection, and Network on a base URL
+ * ```ts
+ * const transport: IPlatformTransportOptions = { realtime: { url: 'wss://shop.example/live' }, network: { baseUrl: '/api/' } };
+ * ```
+ *
+ * @public
+ */
+export interface IPlatformTransportOptions {
+  /**
+   * @summary The options of the Queue (the fan-out comes from the Notification Center).
+   */
+  readonly queue?: Omit<IQueueOptions, 'fanOut'>;
+  /**
+   * @summary The options of the Notification Center.
+   */
+  readonly notification?: INotificationOptions;
+  /**
+   * @summary The Window transport. Without `hubUrl`, Window scope covers one origin.
+   * @description On by default in a browser. Where there is no `location` (Node), it is on only with options that give an `origin`.
+   */
+  readonly hub?: boolean | IWindowTransportOptions;
+  /**
+   * @summary Realtime. Off unless its options (with the URL) are given.
+   */
+  readonly realtime?: false | IRealtimeOptions;
+  /**
+   * @summary Network.
+   */
+  readonly network?: boolean | INetworkOptions;
+  /**
+   * @summary More features of Transport, from the application (ARCHITECTURE §24.5).
+   */
+  readonly features?: readonly ISubsystemDefinition[];
+}
+
+/**
+ * @summary The options of the Diagnostics subsystem in {@linkcode IPlatformOptions}: one key for each of its features.
+ * @description The Logger is always on: the errors without a caller go to
+ * it. Analytics is off unless its options (with an endpoint or a send
+ * function) are given.
+ *
+ * @example
+ * Example 1: A session id in each entry of the Logger
+ * ```ts
+ * const diagnostics: IPlatformDiagnosticsOptions = { logger: { sessionId: 's1' } };
+ * ```
+ *
+ * @example
+ * Example 2: Analytics, sampled
+ * ```ts
+ * const diagnostics: IPlatformDiagnosticsOptions = { analytics: { endpoint: '/t', sampleRate: 0.25 } };
+ * ```
+ *
+ * @public
+ */
+export interface IPlatformDiagnosticsOptions {
+  /**
+   * @summary The options of the Logger.
+   */
+  readonly logger?: ILoggerOptions;
+  /**
+   * @summary Analytics. Off unless its options (with an endpoint or a send function) are given.
+   */
+  readonly analytics?: false | IAnalyticsOptions;
+  /**
+   * @summary More features of Diagnostics, from the application (ARCHITECTURE §24.5).
+   */
+  readonly features?: readonly ISubsystemDefinition[];
+}
+
+/**
+ * @summary The options of the Branding subsystem in {@linkcode IPlatformOptions}: one key for each of its features.
+ * @description The Design System and Translation are on by default, and `false` keeps one off.
+ *
+ * @example
+ * Example 1: Two languages
+ * ```ts
+ * const branding: IPlatformBrandingOptions = { translation: { supportedLocales: ['en', 'fr'] } };
+ * ```
+ *
+ * @example
+ * Example 2: Without the Design System
+ * ```ts
+ * const branding: IPlatformBrandingOptions = { designSystem: false };
+ * ```
+ *
+ * @public
+ */
+export interface IPlatformBrandingOptions {
+  /**
+   * @summary The Design System.
+   */
+  readonly designSystem?: boolean | IDesignSystemOptions;
+  /**
+   * @summary Translation.
+   */
+  readonly translation?: boolean | ITranslationOptions;
+  /**
+   * @summary More features of Branding, from the application (ARCHITECTURE §24.5).
+   */
+  readonly features?: readonly ISubsystemDefinition[];
+}
+
+/**
  * @summary Options for {@linkcode createPlatform}.
  *
  * @description
- * For each optional subsystem, `true` or its options turns it on, and `false`
- * turns it off. The default is on for `hub`, `crypto`, `storage`, `consent`,
- * `settings`, `network`, `sync`, `translation` and `designSystem`. `auth`,
- * `realtime` and `analytics` are on only when their options are given.
+ * The options of the catalogue are in five keys, one for each subsystem:
+ * `state`, `security`, `transport`, `diagnostics` and `branding`. In each
+ * key, the options of a feature have the name of the feature. For an
+ * optional feature, `true` or its options turns it on, and `false` turns it
+ * off. These features are on by default: `state.settings`, `state.storage`,
+ * `state.sync`, `security.crypto`, `security.consent`, `transport.hub`,
+ * `transport.network`, `branding.designSystem` and `branding.translation`.
+ * `security.auth`, `transport.realtime` and `diagnostics.analytics` are on
+ * only when their options are given.
  *
  * @example
  * Example 1: The defaults, with a name
@@ -155,7 +356,12 @@ export interface IPlatformControls {
  * @example
  * Example 2: A site on subdomains, with sign-in and telemetry
  * ```ts
- * createPlatform({ appName: 'shop', hub: { hubUrl: 'https://shop.example/__platform/hub.html' }, auth: { handlers }, analytics: { endpoint: '/t' } });
+ * createPlatform({
+ *   appName: 'shop',
+ *   transport: { hub: { hubUrl: 'https://shop.example/__platform/hub.html' } },
+ *   security: { auth: { handlers } },
+ *   diagnostics: { analytics: { endpoint: '/t' } },
+ * });
  * ```
  *
  * @example
@@ -175,70 +381,25 @@ export interface IPlatformOptions<
    */
   readonly appName?: string;
   /**
-   * @summary The options of Device, the centralized member of the State group (it was `globalState`).
+   * @summary The State subsystem: Device, Settings, Storage and Sync (ARCHITECTURE §26.3).
    */
-  readonly device?: IDeviceOptions;
+  readonly state?: IPlatformStateOptions;
   /**
-   * @summary The options of the Queue (the fan-out comes from the Notification Center).
+   * @summary The Security subsystem: Auth, Crypto and Consent.
    */
-  readonly queue?: Omit<IQueueOptions, 'fanOut'>;
+  readonly security?: IPlatformSecurityOptions;
   /**
-   * @summary The options of the Notification Center.
+   * @summary The Transport subsystem: the Queue, the Notification Center, the hub, Realtime and Network.
    */
-  readonly notification?: INotificationOptions;
+  readonly transport?: IPlatformTransportOptions;
   /**
-   * @summary The options of the Logger.
+   * @summary The Diagnostics subsystem: the Logger and Analytics.
    */
-  readonly logger?: ILoggerOptions;
+  readonly diagnostics?: IPlatformDiagnosticsOptions;
   /**
-   * @summary The Window transport. Without `hubUrl`, Window scope covers one origin.
-   * @description On by default in a browser. Where there is no `location` (Node), it is on only with options that give an `origin`.
+   * @summary The Branding subsystem: the Design System and Translation.
    */
-  readonly hub?: boolean | IWindowTransportOptions;
-  /**
-   * @summary Crypto.
-   */
-  readonly crypto?: boolean | ICryptoOptions;
-  /**
-   * @summary Storage. The default database is `<appName>-data`.
-   */
-  readonly storage?: boolean | IStorageOptions;
-  /**
-   * @summary Consent.
-   */
-  readonly consent?: boolean | IConsentOptions;
-  /**
-   * @summary Settings. With the Design System, its appearance settings are added.
-   */
-  readonly settings?: boolean | ISettingsOptions;
-  /**
-   * @summary Network.
-   */
-  readonly network?: boolean | INetworkOptions;
-  /**
-   * @summary Auth. Off unless its options (with the handlers) are given.
-   */
-  readonly auth?: false | IAuthOptions<never>;
-  /**
-   * @summary Sync.
-   */
-  readonly sync?: boolean | ISyncOptions;
-  /**
-   * @summary Realtime. Off unless its options (with the URL) are given.
-   */
-  readonly realtime?: false | IRealtimeOptions;
-  /**
-   * @summary Translation.
-   */
-  readonly translation?: boolean | ITranslationOptions;
-  /**
-   * @summary Analytics. Off unless its options (with an endpoint or a send function) are given.
-   */
-  readonly analytics?: false | IAnalyticsOptions;
-  /**
-   * @summary The Design System.
-   */
-  readonly designSystem?: boolean | IDesignSystemOptions;
+  readonly branding?: IPlatformBrandingOptions;
   /**
    * @summary The units of the app. Their ids must not be the ids of the catalogue.
    * @description The platform knows them at construction, so `platform.controls` has a property for each (ARCHITECTURE §24.3).

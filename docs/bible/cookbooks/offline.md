@@ -28,10 +28,11 @@ const platform = createPlatform({
   appName: 'notes',
   routes: null,
   persistence: false,
-  translation: false,
-  device: { environment },
-  network: { fetch, baseUrl: 'http://localhost/' },
-  sync: { intervalMs: false },
+  branding: { translation: false },
+  state: { device: { environment }, sync: { intervalMs: false } },
+  transport: {
+    network: { fetch, baseUrl: 'http://localhost/' },
+  },
 });
 await platform.start();
 const sync = platform.controls['state/sync'];

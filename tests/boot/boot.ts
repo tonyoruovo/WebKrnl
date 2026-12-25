@@ -61,14 +61,32 @@ export interface IBootReport {
   readonly cases: Record<string, IBootCaseResult>;
 }
 
+/** The subsystem of each feature that boots alone: its key in the options of the platform. */
+const SUBSYSTEM_OF = {
+  crypto: 'security',
+  storage: 'state',
+  consent: 'security',
+  settings: 'state',
+  network: 'transport',
+  sync: 'state',
+  translation: 'branding',
+  designSystem: 'branding',
+} as const satisfies Record<(typeof ALONE)[number], keyof IPlatformOptions>;
+
+/** The options of the platform with the features of `on` on, and the other features of `ALONE` off. */
+function optionsWith(on: readonly string[]): IPlatformOptions {
+  const options: Record<string, Record<string, boolean>> = {};
+  for (const name of ALONE) (options[SUBSYSTEM_OF[name]] ??= {})[name] = on.includes(name);
+  return options as IPlatformOptions;
+}
+
 /** The cases, in order. */
 export function bootCases(): IBootCase[] {
-  const off = Object.fromEntries(ALONE.map((name) => [name, false])) as IPlatformOptions;
   return [
-    { name: 'base', options: off },
+    { name: 'base', options: optionsWith([]) },
     ...ALONE.map((name) => ({
       name,
-      options: { ...off, [name]: true, ...(name === 'sync' ? { network: true } : {}) },
+      options: optionsWith(name === 'sync' ? [name, 'network'] : [name]),
     })),
     { name: 'catalogue', options: {} },
   ];

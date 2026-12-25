@@ -14,16 +14,18 @@ import { createPlatform } from '@webkrnl/platform';
 const platform = createPlatform({
   appName: `notes-${Date.now()}`,
   routes: null,
-  translation: {
-    catalogs: [
-      {
-        locale: 'en',
-        namespace: 'common',
-        messages: { notes: '{n, plural, one {# note} other {# notes}}' },
-      },
-    ],
-    languages: () => ['en'],
-    hosts: ['virtual'],
+  branding: {
+    translation: {
+      catalogs: [
+        {
+          locale: 'en',
+          namespace: 'common',
+          messages: { notes: '{n, plural, one {# note} other {# notes}}' },
+        },
+      ],
+      languages: () => ['en'],
+      hosts: ['virtual'],
+    },
   },
 });
 await platform.start();

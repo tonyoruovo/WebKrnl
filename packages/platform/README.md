@@ -29,10 +29,16 @@ import { createPlatform } from '@webkrnl/platform';
 
 export const platform = createPlatform({
   appName: 'shop',
-  hub: { hubUrl: 'https://shop.example/__platform/hub.html' }, // a site on subdomains
-  translation: { supportedLocales: ['en', 'fr'], url: '/i18n/{locale}/{namespace}.json' },
-  auth: { handlers, protectedOrigins: ['https://api.shop.example'] },
-  analytics: { endpoint: '/t/batch', sampleRate: 0.25 },
+  transport: {
+    hub: { hubUrl: 'https://shop.example/__platform/hub.html' }, // a site on subdomains
+  },
+  branding: {
+    translation: { supportedLocales: ['en', 'fr'], url: '/i18n/{locale}/{namespace}.json' },
+  },
+  security: {
+    auth: { handlers, protectedOrigins: ['https://api.shop.example'] },
+  },
+  diagnostics: { analytics: { endpoint: '/t/batch', sampleRate: 0.25 } },
   units: [cart],
 });
 
@@ -76,22 +82,26 @@ With Vue, give it to the adapter: `app.use(createWebKrnl(platform, { router }))`
 | `load(unit)`, `unload(id)`                   | `kernel.load` and `kernel.unload`, and the id of a loaded unit must not be the id of a subsystem of the catalogue                                  |
 | A unit of the app with the id of a subsystem | `RangeError`                                                                                                                                       |
 | An error without a caller                    | `console.error`, and an `ERROR` entry in the Logger, unless `onError` is given                                                                     |
-| No `location` (Node)                         | No Window transport unless `hub` gives an `origin`                                                                                                 |
+| No `location` (Node)                         | No Window transport unless `transport.hub` gives an `origin`                                                                                       |
 | No IndexedDB (Node)                          | Storage does not encrypt: Crypto keeps its keys in memory, and Storage cannot share them                                                           |
 
 ## Options
 
-| Option                                                                                              | Default                  | Purpose                                                                                                                                                              |
-| --------------------------------------------------------------------------------------------------- | ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `appName`                                                                                           | `'app'`                  | Names the databases: `<appName>-state`, `<appName>-data`, `<appName>-keys`.                                                                                          |
-| `globalState`, `queue`, `notification`, `logger`                                                    | `{}`                     | The options of the subsystems that are always on.                                                                                                                    |
-| `hub`, `crypto`, `storage`, `consent`, `settings`, `network`, `sync`, `translation`, `designSystem` | on                       | `false`, `true`, or the options of the subsystem.                                                                                                                    |
-| `auth`, `realtime`, `analytics`                                                                     | off                      | The options of the subsystem turn it on.                                                                                                                             |
-| `units`                                                                                             | none                     | The subsystems of the app.                                                                                                                                           |
-| `persistence`                                                                                       | `createStatePersistence` | The kernel persistence, or `false`.                                                                                                                                  |
-| `routes`                                                                                            | the browser route source | The route source of Page scope, or `null`.                                                                                                                           |
-| `onError(error, unitId)`                                                                            | console and Logger       | Errors without a caller.                                                                                                                                             |
-| `kernel`                                                                                            | none                     | `disabled`: the units that must not start. For tests: `ids`, `now`, `random`, `schedule`, `processors`. Every unit reads `ids`, `now` and `random` from the context. |
+The options of the catalogue are in five keys, one for each subsystem. In each key, the options of a feature have the name of the feature: `state.storage`, `security.auth`, `branding.translation`. For an optional feature, `true` or its options turns it on, and `false` turns it off. `features` adds more features from the application to the subsystem.
+
+| Option                   | Default                                                                  | Purpose                                                                                                                                                              |
+| ------------------------ | ------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `appName`                | `'app'`                                                                  | Names the databases: `<appName>-state`, `<appName>-data`, `<appName>-keys`.                                                                                          |
+| `state`                  | Device, and Settings, Storage and Sync on                                | `{ device, settings, storage, sync, features }`. Device is always on.                                                                                                |
+| `security`               | Crypto and Consent on, Auth off                                          | `{ auth, crypto, consent, features }`. The options of Auth (with the handlers) turn it on.                                                                           |
+| `transport`              | the Queue, the Notification Center, the hub and Network on, Realtime off | `{ queue, notification, hub, realtime, network, features }`. The options of Realtime (with the URL) turn it on.                                                      |
+| `diagnostics`            | the Logger on, Analytics off                                             | `{ logger, analytics, features }`. The options of Analytics (with an endpoint or a send function) turn it on.                                                        |
+| `branding`               | the Design System and Translation on                                     | `{ designSystem, translation, features }`.                                                                                                                           |
+| `units`                  | none                                                                     | The subsystems of the app.                                                                                                                                           |
+| `persistence`            | `createStatePersistence`                                                 | The kernel persistence, or `false`.                                                                                                                                  |
+| `routes`                 | the browser route source                                                 | The route source of Page scope, or `null`.                                                                                                                           |
+| `onError(error, unitId)` | console and Logger                                                       | Errors without a caller.                                                                                                                                             |
+| `kernel`                 | none                                                                     | `disabled`: the units that must not start. For tests: `ids`, `now`, `random`, `schedule`, `processors`. Every unit reads `ids`, `now` and `random` from the context. |
 
 ## Testing
 
