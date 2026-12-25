@@ -15,10 +15,15 @@ on:
         description: Build also when the branch has no new commit since the last nightly
         type: boolean
         default: false
-
-concurrency:
-  group: nightly
-  cancel-in-progress: false
+  # ci.yml calls it with the input nightly, until this file is on master.
+  workflow_call:
+    inputs:
+      ref:
+        type: string
+        default: staging
+      force:
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -33,6 +38,9 @@ jobs:
   nightly:
     name: Build and attach the nightly tarballs
     runs-on: ubuntu-latest
+    concurrency:
+      group: nightly
+      cancel-in-progress: false
     steps:
       - uses: actions/checkout@v7
         with:

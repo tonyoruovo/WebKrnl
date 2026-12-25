@@ -62,7 +62,13 @@ The generator uses the nightly, so the site shows the newest API. Give it the UR
 
 ## Run the workflow by hand
 
-GitHub runs a schedule only from the default branch (`master`). Until `nightly.yml` is on `master`, the schedule does not run. The owner can start a nightly by hand:
+GitHub knows a workflow only from the default branch (`master`). Until `nightly.yml` is on `master`, the schedule does not run, and `gh workflow run nightly.yml` does not find it. Until then, the owner starts a nightly through `ci.yml`, which calls `nightly.yml`:
+
+```sh
+gh workflow run ci.yml --ref staging -f nightly=true
+```
+
+This run makes only the nightly, also when `staging` has no new commit. It does not cancel a CI run of `staging`. When `nightly.yml` is on `master`, the schedule runs each night, and this works too:
 
 ```sh
 gh workflow run nightly.yml --ref staging

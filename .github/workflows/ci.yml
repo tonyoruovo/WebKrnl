@@ -13,17 +13,33 @@ on:
       boot_cost_runs:
         description: Runs of each case of the boot cost (the gate metric is the 95th percentile of 30)
         default: '30'
+      nightly:
+        description: Only make a nightly of this branch (docs/NIGHTLY.md), with nightly.yml
+        type: boolean
+        default: false
 
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.ref }}${{ inputs.nightly && '-nightly' || '' }}
   cancel-in-progress: true
 
 permissions:
   contents: read
 
 jobs:
+  # GitHub knows a workflow from the default branch only, so until nightly.yml is on
+  # master, this input is the way to start a nightly by hand (CC-41).
+  nightly:
+    if: ${{ inputs.nightly }}
+    name: Nightly
+    permissions:
+      contents: write
+    uses: ./.github/workflows/nightly.yml
+    with:
+      ref: ${{ github.ref_name }}
+      force: true
+
   check:
-    if: ${{ !inputs.boot_cost }}
+    if: ${{ !inputs.boot_cost && !inputs.nightly }}
     name: Type-check, lint, format, TSDoc, unit tests
     runs-on: ubuntu-latest
     steps:
@@ -45,7 +61,7 @@ jobs:
       - run: pnpm test:node
 
   browser:
-    if: ${{ !inputs.boot_cost }}
+    if: ${{ !inputs.boot_cost && !inputs.nightly }}
     name: Browser tests and examples
     runs-on: ubuntu-latest
     steps:
@@ -67,7 +83,7 @@ jobs:
       - run: pnpm test:e2e packages/state/test/device/tab-identity.e2e.spec.ts --silent=false
 
   templates:
-    if: ${{ !inputs.boot_cost }}
+    if: ${{ !inputs.boot_cost && !inputs.nightly }}
     name: Scaffolder templates
     runs-on: ubuntu-latest
     steps:
@@ -93,7 +109,7 @@ jobs:
       - run: pnpm check:templates
 
   release:
-    if: ${{ !inputs.boot_cost }}
+    if: ${{ !inputs.boot_cost && !inputs.nightly }}
     name: Build and release checks
     runs-on: ubuntu-latest
     steps:
@@ -114,7 +130,7 @@ jobs:
         run: node scripts/jsr.ts check
 
   deno:
-    if: ${{ !inputs.boot_cost }}
+    if: ${{ !inputs.boot_cost && !inputs.nightly }}
     name: Deno smoke tests
     runs-on: ubuntu-latest
     steps:
@@ -154,7 +170,7 @@ jobs:
           exit $status
 
   bun:
-    if: ${{ !inputs.boot_cost }}
+    if: ${{ !inputs.boot_cost && !inputs.nightly }}
     name: Bun smoke tests
     runs-on: ubuntu-latest
     steps:
@@ -176,7 +192,7 @@ jobs:
       - run: bun run tests/bun/platform.bun.ts
 
   frameworks:
-    if: ${{ !inputs.boot_cost }}
+    if: ${{ !inputs.boot_cost && !inputs.nightly }}
     name: Framework wrappers (Express, Nest)
     runs-on: ubuntu-latest
     steps:
@@ -200,7 +216,7 @@ jobs:
           FRAMEWORKS_DIR: ${{ runner.temp }}/frameworks
 
   workerd:
-    if: ${{ !inputs.boot_cost }}
+    if: ${{ !inputs.boot_cost && !inputs.nightly }}
     name: Workers gate (workerd)
     runs-on: ubuntu-latest
     steps:
