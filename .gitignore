@@ -42,5 +42,5 @@ docs-site/
 # Dev created UI templates
 ui/
 
-# The tarballs of scripts/nightly.ts (docs/NIGHTLY.md)
-/nightly/
+# The tarballs of scripts/canary.ts (docs/CANARY.md)
+/canary/

@@ -1,0 +1,78 @@
+name: Canary
+
+# The canary build (docs/CANARY.md): after each push to `staging` that changes what goes
+# into a package, one tarball of each package on two prereleases of this repository.
+# Not on npm or JSR. A push runs the workflow file of the pushed commit, so this works
+# before the file is on `master`.
+on:
+  push:
+    branches: [staging]
+    paths:
+      - 'packages/**'
+      - '!packages/*/test/**'
+      - 'scripts/build.ts'
+      - 'scripts/canary.ts'
+      - 'package.json'
+      - 'pnpm-lock.yaml'
+      - 'tsconfig.json'
+      - '.github/workflows/canary.yml'
+  # GitHub shows this only when the file is on the default branch.
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+# One build at a time. A newer push replaces a build that waits, but it does not stop
+# the build that runs, so a release is never left half made.
+concurrency:
+  group: canary
+  cancel-in-progress: false
+
+env:
+  GH_TOKEN: ${{ github.token }}
+  # The number of dated canaries to keep.
+  KEEP: 20
+
+jobs:
+  canary:
+    name: Build and attach the canary tarballs
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 11
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # A canary that does not type-check or pass the Node tests does not go out.
+      - run: pnpm typecheck
+      - run: pnpm test:node
+      - run: pnpm build
+      - name: Pack the tarballs
+        run: |
+          now=$(date -u +%s)
+          stamp=$(date -u -d "@$now" +%Y%m%d-%H%M%S)
+          echo "TAG=canary-$stamp" >> "$GITHUB_ENV"
+          echo "WHEN=$(date -u -d "@$now" '+%Y-%m-%d %H:%M:%S UTC')" >> "$GITHUB_ENV"
+          node scripts/canary.ts pack --stamp "$stamp" --out canary
+      - name: Attach them to the release with the date and time, and to the release `canary`
+        run: |
+          head=$(git rev-parse HEAD)
+          for tag in "$TAG" canary; do
+            gh release delete "$tag" --repo "$GITHUB_REPOSITORY" --cleanup-tag --yes 2>/dev/null || true
+            title="Canary $WHEN (${head:0:7})"
+            [ "$tag" = canary ] && title="Canary: the newest build, $WHEN (${head:0:7})"
+            gh release create "$tag" canary/*.tgz canary/manifest.json \
+              --repo "$GITHUB_REPOSITORY" --target "$head" --prerelease --latest=false \
+              --title "$title" --notes-file canary/NOTES.md
+          done
+      - name: Keep the newest ${{ env.KEEP }} dated canaries
+        run: |
+          gh release list --repo "$GITHUB_REPOSITORY" --limit 200 --json tagName --jq '.[].tagName' \
+            | grep -E '^canary-[0-9]{8}-[0-9]{6}$' | sort -r | tail -n +$((KEEP + 1)) \
+            | while read -r old; do
+                gh release delete "$old" --repo "$GITHUB_REPOSITORY" --cleanup-tag --yes
+              done
