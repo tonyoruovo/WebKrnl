@@ -75,8 +75,8 @@ A status has one of these values. **Open**: nobody answered the open questions y
 | CC-25 | 4     | UI adapters: React, Svelte, Angular                            | Done      |
 | CC-26 | 4     | The "bible": primitives, conventions and cookbooks             | Open      |
 | CC-27 | 4     | WebTransport                                                   | Pending   |
-| CC-28 | 5     | WebRTC                                                         | Pending   |
-| CC-29 | 5     | Device-to-device communication without a server                | Proposed  |
+| CC-28 | 5     | WebRTC                                                         | After 1.0 |
+| CC-29 | 5     | Device-to-device communication without a server                | After 1.0 |
 | CC-30 | 5     | Framework wrappers: Express, Nest, Next                        | Open      |
 | CC-31 | 5     | The scaffolder gets `--server` and `--platform`                | Decided   |
 | CC-32 | 5     | A reference application: federated, multi-tenant, on AWS       | Decided   |
@@ -95,20 +95,21 @@ A status has one of these values. **Open**: nobody answered the open questions y
 
 The owner set the first priority: **the code on the remote compiles, with no errors from `tsc`, ESLint, Prettier or Vitest.** Work starts with the items that make this true. The levels above say how big an item is. This list says when it starts.
 
-| Priority   | Items                                    | Why                                                                           |
-| ---------- | ---------------------------------------- | ----------------------------------------------------------------------------- |
-| 1          | CC-33, CC-08 (`core`), CC-07, CC-01      | They make the build green, so the restructure of `core` can go to the remote. |
-| 2          | CC-13                                    | CI keeps the build green after the first commit.                              |
-| 3          | CC-21, CC-08 (the rest), CC-09           | The conventions across every package.                                         |
-| 4          | CC-11, CC-22, CC-16, CC-02, CC-18        | Kernel capabilities.                                                          |
-| 5          | CC-15                                    | Reachability (done).                                                          |
-| 6          | CC-23, CC-24, CC-30, CC-20               | Server runtimes.                                                              |
-| 7          | CC-25, CC-31, CC-26, CC-19               | UI adapters, scaffolder and documentation.                                    |
-| 8          | CC-29, CC-32                             | Research and the reference application.                                       |
-| Before 1.0 | CC-35                                    | Conformance rules, just before the 1.0 release (owner, 2026-12-23).           |
-| Lower      | CC-17                                    | Storage backends: "currently non-essential" (owner, 2026-12-23).              |
-| None       | CC-04, CC-10, CC-12, CC-14, CC-27, CC-28 | Waiting, on watch, suspended, deferred or pending.                            |
-| Done       | CC-01, CC-03, CC-05, CC-06               | No work remains.                                                              |
+| Priority   | Items                               | Why                                                                            |
+| ---------- | ----------------------------------- | ------------------------------------------------------------------------------ |
+| 1          | CC-33, CC-08 (`core`), CC-07, CC-01 | They make the build green, so the restructure of `core` can go to the remote.  |
+| 2          | CC-13                               | CI keeps the build green after the first commit.                               |
+| 3          | CC-21, CC-08 (the rest), CC-09      | The conventions across every package.                                          |
+| 4          | CC-11, CC-22, CC-16, CC-02, CC-18   | Kernel capabilities.                                                           |
+| 5          | CC-15                               | Reachability (done).                                                           |
+| 6          | CC-23, CC-24, CC-30, CC-20          | Server runtimes.                                                               |
+| 7          | CC-25, CC-31, CC-26, CC-19          | UI adapters, scaffolder and documentation.                                     |
+| 8          | CC-32                               | The reference application (in its own repository).                             |
+| Before 1.0 | CC-35                               | Conformance rules, just before the 1.0 release (owner, 2026-12-23).            |
+| After 1.0  | CC-29, CC-28                        | The peer transport, suspended until after the 1.0 release (owner, 2026-12-26). |
+| Lower      | CC-17                               | Storage backends: "currently non-essential" (owner, 2026-12-23).               |
+| None       | CC-04, CC-10, CC-12, CC-14, CC-27   | Waiting, on watch, suspended, deferred or pending.                             |
+| Done       | CC-01, CC-03, CC-05, CC-06          | No work remains.                                                               |
 
 ### Decisions of the owner that apply to many items
 
@@ -116,7 +117,7 @@ The owner set the first priority: **the code on the remote compiles, with no err
 2. **The notes app came from the template.** A fix that the notes app needs can belong in `packages/create/templates`. Check the template first.
 3. **The conventions of `packages/core/src` apply.** Together with `old-docs/contr.md` and the three style documents the owner supplied, they form the project skill (CC-06).
 4. **Write prose in ASD-STE100.** This applies to docs, READMEs, TSDoc, commit messages and error messages.
-5. **Do not start M12 (browser-API coverage) without a decision from the owner.** CC-27 and CC-28 are M12 items.
+5. **Do not start M12 (browser-API coverage) without a decision from the owner.** CC-27 is an M12 item. CC-28 was one too, and on 2026-12-26 the owner joined it to CC-29, after the 1.0 release.
 6. **All code throws.** A function or method that fails throws an `Error` subclass. A function that can throw, including an assertion, has a `@throws <Error>` tag in its TSDoc. A `Result` object is an opinion, so the application or the client decides on it. The library does not return `Result`. (Answer of 2026-12-17, to CC-06.)
 7. **`as const` tuples, not `const enum`.** A tuple of values is never exported to the global scope. If it must be public, it is read-only at run time (frozen). A `*.schema.ts` file holds the checks that let a user test a value at run time. (Answer to CC-08.)
 8. **Tests are in `test/` or `tests/`.** They are not next to the source file. (Answer to CC-07.)
@@ -801,19 +802,20 @@ The owner set the first priority: **the code on the remote compiles, with no err
 ### CC-28: WebRTC
 
 - **Source:** Unimplemented work. The owner asked that it be explicit and separate from WebTransport.
-- **Status:** Pending (owner, 2026-12-23). Do not start.
+- **Status:** After 1.0. On 2026-12-26 the owner started it as a part of CC-29 (data channels first, media later), and suspended both until after the 1.0 release. It was pending from 2026-12-23.
 - **Summary:** Peer connections for `@webkrnl/realtime`.
 - **Context:** WebRTC needs a signaling channel, ICE with STUN and TURN servers, and (for media) permissions. The signaling channel can be the Global transport. Many networks need a TURN relay, so a peer connection does not always avoid a server. The PLAN lists WebRTC in M12 as its own item, with its own design pass.
 - **Required result:** A design document, a spike (two tabs, then two devices), then a feature of `realtime` with its own tests.
 - **Constraints:** Not part of the WebTransport item.
 - **Depends on:** CC-23 for signaling, CC-29 for the wider design.
-- **Open questions:** Data channels only, or media too? The owner keeps the item pending (2026-12-23).
-- **Files:** `packages/realtime/`, a new proposal.
+- **Owner answer (2026-12-26):** Data channels first, as the peer transport of CC-29 (ARCHITECTURE §27). Media later, with its own design.
+- **Open questions:** None before the work after 1.0.
+- **Files:** `packages/transport/src/realtime/`, ARCHITECTURE §27.
 
 ### CC-29: Device-to-device communication without a server
 
 - **Source:** Unimplemented work. The owner wants an advanced milestone for direct communication between devices without an intermediary server, like a video call product.
-- **Status:** Spike done (2026-12-26). The design is proposed in ARCHITECTURE §27, and it waits for the answers of the owner. The owner allowed the start on 2026-12-26.
+- **Status:** After 1.0. The spike is done, and the design is in ARCHITECTURE §27 (2026-12-26). The same day, the owner answered its questions and suspended the plan and the implementation until after the 1.0 release. ARCHITECTURE §27.11 lists the steps to continue.
 - **Summary:** Let devices talk to each other, with no application server in the path of the data.
 - **Context:**
   - The owner knows that browsers can connect peer to peer, and that other physical links exist (Bluetooth, USB and similar). The owner named `trystero`, `peerjs` and `yjs` as rough examples.
@@ -828,7 +830,12 @@ The owner set the first priority: **the code on the remote compiles, with no err
   - With no ICE server, the channel opened between two browser processes in every pair of the three engines, when each device could resolve the address of the other. Playwright's WebKit on Linux did not resolve the mDNS names, and connected with plain addresses.
   - A signed SDP stops a relay in the middle: a changed fingerprint never connected. A wire envelope crossed unchanged and valid.
   - The checked facts changed two points of the context above: the default of `trystero` is now Nostr (it was BitTorrent), and Firefox has Web Serial.
-- **Open questions:** The three questions of ARCHITECTURE §27.7: trust on first use or a pairing step, a mode with no server for the data, and whether this starts CC-28.
+- **Owner answers (2026-12-26):** ARCHITECTURE §27.7.
+  - Trust on first use, and a short code that the user compares ("Some auth is necessary"). A short code is enough with a commitment step and six digits (§27.9).
+  - Both paths are the default. A mode with no server for the data must also be available, where it is possible. The modes `peer` and `local` are possible, with limits (§27.10).
+  - This work starts CC-28.
+  - The plan and the implementation wait until after the 1.0 release.
+- **Open questions:** None before the work after 1.0.
 - **Files:** `spikes/m20-peer/` (the spike, the results, `FINDINGS.md`), ARCHITECTURE §27, and the input `spike` of `ci.yml`, which runs a spike on Linux.
 
 ### CC-30: Framework wrappers: Express, Nest, Next
@@ -872,6 +879,7 @@ The owner set the first priority: **the code on the remote compiles, with no err
 - **Constraints:** None.
 - **Depends on:** CC-23, CC-24, CC-30, CC-31, CC-17.
 - **Owner answer (2026-12-23):** The application is in a separate repository, and it uses the AWS SDK for TypeScript (the AWS SDK for JavaScript v3, which has TypeScript types).
+- **Owner answer (2026-12-26):** The repository is a pnpm monorepo. Its working name is `webkrnl-refapp`, a stand-in until the owner chooses the name.
 - **Open questions:** None. (The SDK calls AWS services. It does not describe infrastructure, so the deployment is code on the SDK.)
 - **Files:** a new folder.
 

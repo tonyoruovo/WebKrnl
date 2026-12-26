@@ -16,7 +16,7 @@ The same history, with the reasons for each change, is in [`docs/devlog.md`](doc
 ### Research: device-to-device communication (2026-12-26: CC-29)
 
 - Docs: the CC-29 spike ([`spikes/m20-peer/FINDINGS.md`](spikes/m20-peer/FINDINGS.md)). Two browsers connect with a WebRTC data channel and no ICE server, a signed SDP stops a relay in the middle, and a wire envelope crosses unchanged.
-- Docs: ARCHITECTURE §27 proposes a peer transport for the Global scope. Nothing is implemented.
+- Docs: ARCHITECTURE §27 has the design of a peer transport for the Global scope, with the answers of the owner: trust on first use with a short code, both paths by default, and modes with no server for the data. Nothing is implemented. The owner suspended the work until after the 1.0 release, with WebRTC (CC-28).
 - Added (CI): the input `spike` of `ci.yml` runs a spike on Linux with the browsers of Playwright, and keeps its results.
 
 ### The options of the platform, the canary build and the runtimes (2026-12-25: CC-40, CC-41, CC-42)

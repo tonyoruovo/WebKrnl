@@ -87,4 +87,4 @@ CC-29 says to check these points before the design.
 
 ## Next
 
-The design that follows from this spike is [ARCHITECTURE §27](../../docs/ARCHITECTURE.md#27-peer-transport-for-the-global-scope-m20-proposed) (proposed): a feature `peer` of Realtime that sends Global envelopes to the other devices of the user over data channels, next to the server path. Its open questions are for the owner.
+The design that follows from this spike is [ARCHITECTURE §27](../../docs/ARCHITECTURE.md#27-peer-transport-for-the-global-scope-after-10-suspended): a feature `peer` of Realtime that sends Global envelopes to the other devices of the user over data channels, next to the server path. The owner answered its questions on 2026-12-26 (§27.7), and suspended the plan and the implementation until after the 1.0 release. To continue, follow §27.11.

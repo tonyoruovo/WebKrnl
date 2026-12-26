@@ -1491,11 +1491,11 @@ A member is a feature that is also a subsystem. Today the kernel treats a unit w
 
 ---
 
-## 27. Peer transport for the Global scope (M20, proposed)
+## 27. Peer transport for the Global scope (after 1.0, suspended)
 
-> **Status: proposed on 2026-12-26, from the CC-29 spike ([`spikes/m20-peer/FINDINGS.md`](../spikes/m20-peer/FINDINGS.md)). Not implemented.** The owner answers the questions of §27.7 before the work starts. CC-28 (WebRTC in Realtime) stays pending. This design is the data-channel part of it, without media.
+> **Status: suspended on 2026-12-26 until after the 1.0 release (owner decision). Not implemented.** The design comes from the CC-29 spike ([`spikes/m20-peer/FINDINGS.md`](../spikes/m20-peer/FINDINGS.md)). The owner answered the questions on the same day (§27.7): trust on first use with a short code, both paths, a mode with no server for the data, and CC-28 starts with this work. §27.9 and §27.10 record the analysis of the answers. §27.11 is the list of steps to continue.
 
-The devices of one user talk directly when they can, and through the server when they cannot. The server stays in the path of the first contact (signaling), not in the path of the data.
+The devices of one user talk directly when they can, and through the server when they cannot. In the default mode, the server stays in the path of the first contact (signaling) and keeps the record of the data (§27.5). §27.10 adds modes with no server for the data.
 
 ```text
   device A (peer tab)                    server (Global transport, §20)                device B (peer tab)
@@ -1529,7 +1529,7 @@ The devices of one user talk directly when they can, and through the server when
 - **The device id** is a random id that the feature makes once and keeps in Storage. It is not made from the key, because `rotate('sign')` changes the key (§18.1).
 - **The roster.** The device ids of the user and their public keys are Global state. A device adds its own entry when it first connects. After a rotation, the device sends its new public key, signed with the old key. Sign-out wipes the roster and closes every channel (§5.1).
 - **A change to Crypto.** `verify` checks the keys of this device only. The feature needs a check against the public key of another device, so Crypto gets one (for example `verifyWith(publicKey, data, signature)`).
-- **Trust.** By default, a device trusts a key that comes through the server (trust on first use). The server already sees each Global envelope, so this adds no new trust in the server. An app that does not trust its server for this can ask for a pairing step: both devices show a short code made from both public keys, and the user compares them. See §27.7.
+- **Trust.** A device trusts a key that comes through the server at first contact (trust on first use), and marks it "not verified". The user then compares a short code on both devices, and the key becomes "verified" (§27.9). In the default mode the server already sees each Global envelope, so a key that is not verified adds no new trust in the server. A mode with no server for the data needs a verified key before data crosses (§27.10).
 
 ### 27.4 Signaling and the connection
 
@@ -1549,18 +1549,93 @@ The devices of one user talk directly when they can, and through the server when
 
 ### 27.6 Not in this design
 
-- **Media.** Audio and video are the open question of CC-28.
+- **Media.** Audio and video come after the data channels, as the second part of CC-28 (§27.7).
 - **Bluetooth, USB, Serial, HID and NFC.** These APIs connect a browser to a peripheral, not to another browser. Web Bluetooth has the central role only, so a page cannot advertise or be a GATT server. Most of these APIs exist in Chromium only (the spike: Firefox has Web Serial, and WebKit has none).
-- **Discovery without a server.** A page cannot browse mDNS or send a UDP broadcast, so it cannot find a device on the network by itself. The Local Peer-to-Peer API of the WICG is a draft. The only first contact with no server at all is a manual one: for example, the offer in a QR code. It can come later.
+- **Discovery without a server.** A page cannot browse mDNS or send a UDP broadcast, so it cannot find a device on the network by itself. The Local Peer-to-Peer API of the WICG is a draft. The only first contact with no server at all is a manual one, for example the offer in a QR code. §27.10 describes it as the mode `local`.
 
-### 27.7 Questions for the owner
+### 27.7 Decisions of the owner (2026-12-26)
 
-1. **Trust.** Trust on first use through the server (the default above), or a pairing step with a short code for each new device?
-2. **A mode with no server for the data.** Both paths (the default above), or also a mode in which Global envelopes go to peers only, for an app with no Global server?
-3. **CC-28.** Does this feature start CC-28 (data channels first, media later), so that CC-28 changes from "pending"?
+1. **Trust.** Trust on first use, and also a check by the user: "Some auth is necessary". The owner asked if a short code that the user compares is enough. §27.9 answers: yes, with a commitment step and six digits.
+2. **The paths of the data.** Both paths are the default (§27.5). A mode with no server for the data must also be available, where it is possible. §27.10 describes two such modes and their limits.
+3. **CC-28.** This work starts CC-28: data channels first, media later.
+4. **When.** The plan and the implementation wait until after the 1.0 release. The build of the feature is suspended, and this section keeps the findings for the work after 1.0.
 
 ### 27.8 The gate
 
 - Two browsers of one user, connected through `@webkrnl/server-core`: a Global broadcast reaches the other device over the data channel when the server stops forwarding, and once only when both paths work.
 - A changed signature or a changed fingerprint never connects.
 - CI runs it in the browsers where the spike connected (§27.1).
+
+### 27.9 Pairing with a short code
+
+The owner asked if a short code that the user compares is enough. It is enough when the protocol meets the three conditions below. Then a server or a relay that changes a key at first contact cannot stay hidden.
+
+**What the code proves.** Each device computes the code from the two public keys that it has. When the user sees the same code on both devices, both devices have the same two keys. A party in the middle gives each device a key of its own, so the two codes are different.
+
+**Condition 1: a commitment before the keys.** A code of six digits holds about 20 bits. Without a commitment, the party in the middle sees the key of one device before it sends a key to the other. It can then make new key pairs until one of them gives the same code on both sides. About one million tries are enough, and a laptop does them in seconds. A commitment stops this:
+
+1. Device A sends a hash of its public key and of a random nonce. It does not send the key or the nonce yet.
+2. Device B sends its public key and a random nonce of its own.
+3. Device A sends its public key and its nonce.
+4. Device B checks the hash of step 1. If the hash does not match, device B stops the pairing.
+5. Each device computes the code from both keys and both nonces.
+
+The party in the middle must choose its keys before it knows the nonce of device A. So it gets one guess for each pairing.
+
+**Condition 2: six digits.** Six decimal digits give an attacker one chance in 1 000 000 for each pairing. The numeric comparison of Bluetooth pairing uses the same length. A failed attack shows two different codes, so the user sees it and stops.
+
+**Condition 3: the user compares on both devices.** Each device shows the code and asks if the other device shows the same code. Each device marks the key as verified only after the user confirms on that device. The user does not type the code into the other device. Typing is a different method, and a mix of two methods lets an attacker in (the "method confusion" attack on Bluetooth pairing).
+
+**The proposal for the details.**
+
+- The code is SHA-256 of the two device ids, the two public keys and the two nonces, in the order of the device ids. The first 32 bits, modulo 1 000 000, give the six digits.
+- The three messages of the commitment are Global envelopes, like the offer and the answer (§27.4).
+- The code is compared once for each pair of devices. A rotation needs no new code, because the old key signs the new key (§27.3). Sign-out wipes the roster, so the devices pair again.
+
+**What the code does not stop.** A device that an attacker already controls, and a user who confirms without looking at both codes.
+
+**Many devices.** With n devices, each pair needs a code: 3 codes for 3 devices, and 28 for 8. A proposal for after 1.0: a verified device signs the key of a new device into the roster after the user pairs the two. The other devices trust a key that a verified device signed. Then the user pairs each new device once.
+
+**A QR code instead.** A device can show the full fingerprint of its key as a QR code, and the other device scans it. A full fingerprint needs no commitment, because an attacker cannot match all of its bits. It needs a camera, so it is an option next to the short code.
+
+### 27.10 Modes for the data
+
+| Mode             | First contact                                                       | Data through the server        | Trust                                                              |
+| ---------------- | ------------------------------------------------------------------- | ------------------------------ | ------------------------------------------------------------------ |
+| `both` (default) | Global envelopes through the server                                 | Yes. The server is the record. | Trust on first use. The code makes a key verified (§27.9).         |
+| `peer`           | Global envelopes through the server: signaling, roster and presence | No                             | A verified key before data crosses.                                |
+| `local`          | A QR code on each device: the offer, then the answer                | No server at all               | The exchange of the QR codes is the pairing. No code is necessary. |
+
+**The mode `peer`** is possible with the design above. The server forwards the signaling and keeps the roster, and the data goes over the data channels only. Its limits:
+
+- The server keeps no record. So the outbox keeps each envelope until each device of the roster acknowledges it on a data channel.
+- Two devices that are never online at the same time do not get the data of each other.
+- No server puts the changes in order. Each unit uses its own rules for conflicts, or a CRDT (owner decision, 2026-12-23).
+- A key that is not verified gets no data. So the first pairing needs both devices at the same time.
+- Devices on different networks need STUN, and often TURN (§27.4).
+
+**The mode `local`** is possible, with more limits. No server takes part.
+
+1. Device A makes an offer and shows it as a QR code.
+2. Device B scans the code, makes an answer and shows it as a QR code.
+3. Device A scans the second code, and the channel opens.
+
+Its limits:
+
+- A QR code holds at most 2 953 bytes. So the feature sends a short form of the SDP: the ICE user name and password, the fingerprint and the candidates. The other device builds the SDP again. The size of the short form is not measured yet.
+- Both devices need a screen and a camera, and the user holds both devices.
+- Each new connection needs a new exchange. A page cannot wait for a connection that it did not start, and each `RTCPeerConnection` makes new ICE credentials. While a channel is open, the two devices can send a new offer and answer over it. When the channel closes, the user scans again.
+- With no STUN server, the devices must be on the same network, unless the app gives `iceServers`. The mDNS risk of §27.1 applies.
+- Each device keeps the roster in its own Storage.
+
+### 27.11 Continue after 1.0
+
+1. Read [`spikes/m20-peer/FINDINGS.md`](../spikes/m20-peer/FINDINGS.md) and this section.
+2. Run the spike again on the current browsers. On Linux, run `gh workflow run ci.yml --ref staging -f spike=spikes/m20-peer/spike.ts`. On Windows or macOS, run `pnpm build`, then `node spikes/m20-peer/spike.ts`.
+3. Test what the spike did not test: two physical devices, NAT, STUN and TURN, mobile browsers, and Safari on a real Apple device.
+4. Measure the short form of the SDP for the mode `local`.
+5. Add `verifyWith` to Crypto (§27.3).
+6. Build the feature `peer` with the mode `both` (§27.2 to §27.5), and its gate (§27.8).
+7. Add the pairing with the commitment and the code (§27.9).
+8. Add the mode `peer`, then the mode `local` (§27.10).
+9. Start the media part of CC-28, with its own design.

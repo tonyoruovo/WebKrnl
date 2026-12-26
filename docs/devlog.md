@@ -6,6 +6,16 @@ An entry has a date, a title, and short paragraphs. State facts that you checked
 
 ---
 
+## 2026-12-26: the canary, the fixes from the documentation generator, and the peer transport
+
+**The canary.** The owner wanted the newest change of `staging` to be ready for live tests, without a strict publish process. The first version was a nightly build. A build after each push that changes a package replaced it. Its name is "canary", because "prerelease" also means a release candidate, and "edge" means an edge runtime in this project. The moving release `canary` first showed the URLs of the dated release, because both releases used one notes file. Now each release has its own notes.
+
+**The documentation generator.** Its first run found broken links, a missing release tag, and declarations that a `nodenext` project cannot read. TypeScript copies the import specifiers of the source into each `.d.ts` file, and the source has no extensions. With `nodenext`, these imports fail, and every type becomes `any`. The consumer sees no error unless it sets `skipLibCheck: false`. The build now writes the `.js` names, and `release:check` refuses a declaration without them. The tag `v0.1.0-rc.2` is on the commit whose `vue-router` peer range matches the package on npm.
+
+**The peer transport.** The CC-29 spike showed that a WebRTC data channel is the only path between two browsers, and that a signed SDP stops a relay in the middle. The owner answered the questions of the design, then moved the work to after the 1.0 release, with CC-28. The owner asked if a short code is enough to authenticate a device. It is, with a commitment step. Without the commitment, the party in the middle can try a million keys in seconds until the six digits match. ARCHITECTURE §27.9 to §27.11 keep the analysis and the steps to continue.
+
+---
+
 ## 2026-12-24: M19, the adapters, the scaffolder and the bible
 
 **What happened.** CC-25 (the React, Svelte and Angular adapters) and CC-31 (the scaffolder) are done, and the Markdown of CC-26 (the bible) is written. The owner answered two questions: a group of CC-19 is a unit, with Device as a feature of `@webkrnl/state`, and the site generator is a project of the owner that waits for WebKrnl to be ready for production. CC-19 waits for four more answers (PLAN Q13).

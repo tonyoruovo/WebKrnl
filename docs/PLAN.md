@@ -230,7 +230,7 @@ Candidates for wrapping more non-UI browser APIs behind a subsystem's control in
 
 **Gate:** each Critical and Upcoming item has an agreed ARCHITECTURE amendment before any code. Nice-to-have items may be picked up opportunistically without blocking the milestone. Held-back items stay open questions (§6) until decided.
 
-**Status (2026-12-17):** M12 did not start. The owner decided that WebRTC is an explicit item and not a nice-to-have. The items WebTransport (CC-27) and WebRTC (CC-28) of `CHANGE-CATEGORIES.md` belong to M12. They wait for the owner to start M12 and for M18 (they need a server).
+**Status (2026-12-17):** M12 did not start. The owner decided that WebRTC is an explicit item and not a nice-to-have. The items WebTransport (CC-27) and WebRTC (CC-28) of `CHANGE-CATEGORIES.md` belong to M12. They wait for the owner to start M12 and for M18 (they need a server). **Update (2026-12-26):** CC-28 left M12. The owner joined it to the peer transport of CC-29, after the 1.0 release.
 
 ### M13 — Green build and the first commit of the restructure
 
@@ -376,7 +376,7 @@ Items: CC-29, CC-32.
 
 **Gate:** The spike has a written result. The first slice of the reference application signs in, keeps a tenant boundary and deploys.
 
-_Progress (2026-12-26): the CC-29 spike has its written result ([`spikes/m20-peer/FINDINGS.md`](../spikes/m20-peer/FINDINGS.md)), and ARCHITECTURE §27 proposes a peer transport for the Global scope. Its questions are for the owner. The reference application (CC-32) is in its own repository, and the owner works on it separately._
+_Progress (2026-12-26): the CC-29 spike has its written result ([`spikes/m20-peer/FINDINGS.md`](../spikes/m20-peer/FINDINGS.md)), so its part of the gate is met. ARCHITECTURE §27 has the design of a peer transport for the Global scope, with the answers of the owner. The owner then moved the plan and the implementation of the peer transport (CC-29 with CC-28) to after the 1.0 release (see "After 1.0" below). M20 now waits for the reference application only. It is in its own repository (working name `webkrnl-refapp`), and it is done separately._
 
 ### M21 — Conformance rules for 1.0
 
@@ -399,10 +399,15 @@ It can start when M16 and M19 are done, because the rules need the final kernel 
 | CC-04 | Waiting        | The owner chooses the repository name at a time of the owner's choice.                                                    |
 | CC-17 | Lower priority | Storage backends that the caller supplies, and server backends. The owner wrote on 2026-12-23: "currently non-essential". |
 | CC-27 | Pending        | WebTransport. The owner keeps it pending (2026-12-23).                                                                    |
-| CC-28 | Pending        | WebRTC. The owner keeps it pending (2026-12-23).                                                                          |
 | CC-10 | Watch          | The double request looks harmless. The owner observes it before any work.                                                 |
 | CC-12 | Suspended      | `Symbol.dispose` needs a polyfill. The owner adds a flag when the time is right.                                          |
 | CC-14 | Deferred       | The move to the `webkrnl` organization waits for the name (CC-04).                                                        |
+
+### After 1.0
+
+_The owner moved these items to after the 1.0 release (2026-12-26)._
+
+- **The peer transport for the Global scope (CC-29, with the data channels of CC-28).** The spike is done, and the design and the answers of the owner are in ARCHITECTURE §27: trust on first use with a short code, both paths by default, and the modes `peer` and `local` with no server for the data. ARCHITECTURE §27.11 lists the steps to continue. The media part of CC-28 comes after the data channels.
 
 ---
 
@@ -415,7 +420,7 @@ Intent ─► M0 ─► M1 ─► M2 ─► M3 ─► M4 ─┬─► M5 ──�
 
 M11 ─► M13 ─► M14 ─► M15 ─┬─► M16 ─► M17 ─┐
                           └───────────────┴─► M18 ─► M19 ─► M20
-                                     M16, M19 ─► M21 ─► 1.0
+                                     M16, M19 ─► M21 ─► 1.0 ─► CC-29 with CC-28 (peer transport)
 ```
 
 M13 to M20 follow the order of the dependencies in `proposals/CHANGE-CATEGORIES.md`. M12 stays open until the owner starts it.
