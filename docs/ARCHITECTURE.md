@@ -1488,3 +1488,79 @@ A member is a feature that is also a subsystem. Today the kernel treats a unit w
 - `docs/bible/` has three parts: primitives (unit, view, packet, scope, processor), conventions (the rules of `webkrnl-conventions`, for a human reader) and cookbooks (tasks, each with code that `check:examples` runs).
 - **Written (2026-12-24).** `docs/bible/README.md` is the index and the list of words. `primitives/` has one page for each of the five primitives, with links to the design and to the examples that run. `conventions.md` gives the rules of the code in short form. `cookbooks/` has recipes in the format of `EXAMPLES-FORMAT.md` with the id prefix `bible/`, and `check:examples` reads them too (not `cookbooks/README.md`, which is the index of the recipes and of the examples of the packages).
 - **The site generator** (owner decision, 2026-12-24) is a generator of the owner, which is in development. It uses `@webkrnl/platform` and other packages of this repository, so it is finished, and put in the pipeline that publishes the site after a green CI, when WebKrnl is ready for production. Until then, `pnpm docs:site` (TypeDoc, §22.5) stays, and `docs/bible/` is plain Markdown that does not depend on a generator.
+
+---
+
+## 27. Peer transport for the Global scope (M20, proposed)
+
+> **Status: proposed on 2026-12-26, from the CC-29 spike ([`spikes/m20-peer/FINDINGS.md`](../spikes/m20-peer/FINDINGS.md)). Not implemented.** The owner answers the questions of §27.7 before the work starts. CC-28 (WebRTC in Realtime) stays pending. This design is the data-channel part of it, without media.
+
+The devices of one user talk directly when they can, and through the server when they cannot. The server stays in the path of the first contact (signaling), not in the path of the data.
+
+```text
+  device A (peer tab)                    server (Global transport, §20)                device B (peer tab)
+  feature 'peer' -- signed offer ------->  forwards it to the other    -------------->  checks the signature,
+                                           devices of the user                          answers
+                 <-- signed answer ------                              <--------------
+  data channel 'webkrnl'  <=================  direct, DTLS, no server  =================>  data channel
+  Global broadcast --> outbox --> server (as before, §20.1)
+                   --> each open data channel ------------------------------------------>  Queue.ingest (drops repeats by messageId)
+```
+
+### 27.1 What the spike showed
+
+- **A WebRTC data channel is the only path from one browser to another in Chromium, Firefox and WebKit.** Web Bluetooth, WebUSB, WebHID and Web Serial connect a browser to a peripheral, and WebKit has none of them.
+- **No ICE server is needed on one network.** With `iceServers: []`, the channel opened between two browser processes in every pair of the three engines, when each device could resolve the address of the other. It opened in 0.1 to 0.5 s on Linux, and in 1.6 to 4.4 s on Windows.
+- **mDNS names can fail.** A browser hides its host address behind a `.local` name. Playwright's WebKit on a Linux runner did not resolve these names, and connected only with plain addresses. A test on real Apple devices is open.
+- **A signed SDP stops a relay in the middle.** Each device signed its SDP with a device key. A changed fingerprint failed the check, and a channel with a changed fingerprint never opened, because the browser checks the DTLS certificate against the SDP.
+- **A wire envelope crosses unchanged** and stays valid (`WireEnvelopeSchema`). The round trip was 2 ms or less (p95). The throughput changed from run to run (about 1 to 40 MiB/s), which is enough for envelopes.
+- **Not tested:** two physical devices, NAT, STUN, TURN, and mobile browsers.
+
+### 27.2 The feature
+
+- **A feature of Realtime.** `createRealtime({ url, global, peer: { iceServers?, maxPeers? } })` adds the feature `peer` to Realtime, next to `global`. It needs `global`, because the signaling uses the Global transport. When the feature fails, Realtime is `DEGRADED`, not `FAILED`.
+- **Browsers only.** Node, Deno and Bun have no `RTCPeerConnection` (the spike checked Node 24). On a server runtime the feature reports that it is not available, and the rest of Realtime runs.
+- **One tab for each device.** `RTCPeerConnection` exists on the window only, not in a worker (the spike checked Chromium and Firefox). The tab that holds the Web Lock `platform:peer` owns the connections. The tab count also uses Web Locks (§21.5). When that tab closes, the browser gives the lock to another tab, and that tab connects again. The other tabs reach the peers through the Tab scope.
+- **State.** `peers` (the open channels, by device id), `connecting`, `sent`, `received`, `rejected` (signatures that failed).
+
+### 27.3 Device identity and pairing
+
+- **The device key.** Crypto (Security, §18.1) already has an ECDSA P-256 signing key for each device. Its private key cannot be exported, and its public key can. The feature signs with `sign`.
+- **The device id** is a random id that the feature makes once and keeps in Storage. It is not made from the key, because `rotate('sign')` changes the key (§18.1).
+- **The roster.** The device ids of the user and their public keys are Global state. A device adds its own entry when it first connects. After a rotation, the device sends its new public key, signed with the old key. Sign-out wipes the roster and closes every channel (§5.1).
+- **A change to Crypto.** `verify` checks the keys of this device only. The feature needs a check against the public key of another device, so Crypto gets one (for example `verifyWith(publicKey, data, signature)`).
+- **Trust.** By default, a device trusts a key that comes through the server (trust on first use). The server already sees each Global envelope, so this adds no new trust in the server. An app that does not trust its server for this can ask for a pairing step: both devices show a short code made from both public keys, and the user compares them. See §27.7.
+
+### 27.4 Signaling and the connection
+
+- **Signaling is Global envelopes.** An offer and an answer are Global broadcasts with the reserved event ids `platform:peer:offer` and `platform:peer:answer`. The payload has `from` and `to` (device ids), the SDP and the signature. They use the Global transport as it is, so `@webkrnl/server-core` does not change. A device drops a message whose `to` is not its id, and a message whose signature does not verify with the roster key of `from`.
+- **The signature covers the SDP**, and the SDP has the DTLS fingerprint. The browser refuses a DTLS peer whose certificate does not match the fingerprint (the spike: a changed fingerprint never connects). So the server, or a relay, cannot put itself between two devices without a private key of the roster.
+- **ICE.** No ICE server by default. Without STUN or TURN, two devices connect only when a host address works: the same network, or the same machine. The app gives `iceServers` for other networks: STUN finds the public address, and TURN relays the data when no direct path works. A TURN relay sees only DTLS-encrypted data. There is no public STUN server by default, because it tells a third party the IP address of the user.
+- **Gathering.** The spike sends the complete list of candidates in one message (no trickle). It is simple, and it costs up to the gathering time. Trickle ICE is an option for later.
+- **Connect again.** When a channel closes, the feature makes a new offer with the backoff of `core`, while the other device is online in the presence of Realtime (§19.4).
+- **How many.** A device connects to each other device of the user, up to `maxPeers` (default 8).
+
+### 27.5 Sending and receiving
+
+- **Both paths.** A Global broadcast goes to the outbox and the server, as before (§20.1), and also to each open data channel. A receiver can get it twice. `Queue.ingest` drops repeats by `messageId`, as it does now, so each receiver handles each envelope once.
+- **The server path is the record.** The outbox waits for the acknowledgement of the server, not of the peers, because a device that is not connected gets the envelope from the server later.
+- **What crosses.** Only Global envelopes cross a data channel, as wire envelopes version 1 (`encodeWire`, `decodeWire`). The receiver checks each one (`WireEnvelopeSchema`) and drops an envelope that does not decode, and reports it. An elevation token never crosses: the wire rule for broadcasts applies (§20.3).
+- **State between devices** uses the same Global envelopes as through the server. Each unit keeps its own rules for conflicts. A CRDT (for example `yjs`) can use the channel as an optional feature, not as a part of the platform (owner decision, 2026-12-23).
+
+### 27.6 Not in this design
+
+- **Media.** Audio and video are the open question of CC-28.
+- **Bluetooth, USB, Serial, HID and NFC.** These APIs connect a browser to a peripheral, not to another browser. Web Bluetooth has the central role only, so a page cannot advertise or be a GATT server. Most of these APIs exist in Chromium only (the spike: Firefox has Web Serial, and WebKit has none).
+- **Discovery without a server.** A page cannot browse mDNS or send a UDP broadcast, so it cannot find a device on the network by itself. The Local Peer-to-Peer API of the WICG is a draft. The only first contact with no server at all is a manual one: for example, the offer in a QR code. It can come later.
+
+### 27.7 Questions for the owner
+
+1. **Trust.** Trust on first use through the server (the default above), or a pairing step with a short code for each new device?
+2. **A mode with no server for the data.** Both paths (the default above), or also a mode in which Global envelopes go to peers only, for an app with no Global server?
+3. **CC-28.** Does this feature start CC-28 (data channels first, media later), so that CC-28 changes from "pending"?
+
+### 27.8 The gate
+
+- Two browsers of one user, connected through `@webkrnl/server-core`: a Global broadcast reaches the other device over the data channel when the server stops forwarding, and once only when both paths work.
+- A changed signature or a changed fingerprint never connects.
+- CI runs it in the browsers where the spike connected (§27.1).

@@ -76,7 +76,7 @@ A status has one of these values. **Open**: nobody answered the open questions y
 | CC-26 | 4     | The "bible": primitives, conventions and cookbooks             | Open      |
 | CC-27 | 4     | WebTransport                                                   | Pending   |
 | CC-28 | 5     | WebRTC                                                         | Pending   |
-| CC-29 | 5     | Device-to-device communication without a server                | Decided   |
+| CC-29 | 5     | Device-to-device communication without a server                | Proposed  |
 | CC-30 | 5     | Framework wrappers: Express, Nest, Next                        | Open      |
 | CC-31 | 5     | The scaffolder gets `--server` and `--platform`                | Decided   |
 | CC-32 | 5     | A reference application: federated, multi-tenant, on AWS       | Decided   |
@@ -813,7 +813,7 @@ The owner set the first priority: **the code on the remote compiles, with no err
 ### CC-29: Device-to-device communication without a server
 
 - **Source:** Unimplemented work. The owner wants an advanced milestone for direct communication between devices without an intermediary server, like a video call product.
-- **Status:** Decided on 2026-12-23. The work is in M20.
+- **Status:** Spike done (2026-12-26). The design is proposed in ARCHITECTURE §27, and it waits for the answers of the owner. The owner allowed the start on 2026-12-26.
 - **Summary:** Let devices talk to each other, with no application server in the path of the data.
 - **Context:**
   - The owner knows that browsers can connect peer to peer, and that other physical links exist (Bluetooth, USB and similar). The owner named `trystero`, `peerjs` and `yjs` as rough examples.
@@ -823,8 +823,13 @@ The owner set the first priority: **the code on the remote compiles, with no err
 - **Constraints:** None from the owner.
 - **Depends on:** CC-28, CC-23.
 - **Owner answer (2026-12-23):** A CRDT is an optional feature (for example on `yjs`), not a part of the platform.
-- **Open questions:** None.
-- **Files:** a new proposal and spike in `spikes/`.
+- **Result (2026-12-26):** [`spikes/m20-peer/FINDINGS.md`](../../spikes/m20-peer/FINDINGS.md).
+  - A WebRTC data channel is the only path from one browser to another in Chromium, Firefox and WebKit. The device APIs (Web Bluetooth, WebUSB, WebHID, Web Serial) connect a browser to a peripheral. Firefox has Web Serial since 151, and WebKit has none of them.
+  - With no ICE server, the channel opened between two browser processes in every pair of the three engines, when each device could resolve the address of the other. Playwright's WebKit on Linux did not resolve the mDNS names, and connected with plain addresses.
+  - A signed SDP stops a relay in the middle: a changed fingerprint never connected. A wire envelope crossed unchanged and valid.
+  - The checked facts changed two points of the context above: the default of `trystero` is now Nostr (it was BitTorrent), and Firefox has Web Serial.
+- **Open questions:** The three questions of ARCHITECTURE §27.7: trust on first use or a pairing step, a mode with no server for the data, and whether this starts CC-28.
+- **Files:** `spikes/m20-peer/` (the spike, the results, `FINDINGS.md`), ARCHITECTURE §27, and the input `spike` of `ci.yml`, which runs a spike on Linux.
 
 ### CC-30: Framework wrappers: Express, Nest, Next
 

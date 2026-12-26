@@ -376,6 +376,8 @@ Items: CC-29, CC-32.
 
 **Gate:** The spike has a written result. The first slice of the reference application signs in, keeps a tenant boundary and deploys.
 
+_Progress (2026-12-26): the CC-29 spike has its written result ([`spikes/m20-peer/FINDINGS.md`](../spikes/m20-peer/FINDINGS.md)), and ARCHITECTURE §27 proposes a peer transport for the Global scope. Its questions are for the owner. The reference application (CC-32) is in its own repository, and the owner works on it separately._
+
 ### M21 — Conformance rules for 1.0
 
 _Goal: a third party can check `core` and the major subsystems against written rules, without the authors._

@@ -13,6 +13,12 @@ The same history, with the reasons for each change, is in [`docs/devlog.md`](doc
 - Added: the git tag `v0.1.0-rc.2`, on the commit that was published (`8f562ef`). `node scripts/release.ts tag` tags each release from now on.
 - Changed (canary): the release `canary` shows its own URLs in its notes.
 
+### Research: device-to-device communication (2026-12-26: CC-29)
+
+- Docs: the CC-29 spike ([`spikes/m20-peer/FINDINGS.md`](spikes/m20-peer/FINDINGS.md)). Two browsers connect with a WebRTC data channel and no ICE server, a signed SDP stops a relay in the middle, and a wire envelope crosses unchanged.
+- Docs: ARCHITECTURE §27 proposes a peer transport for the Global scope. Nothing is implemented.
+- Added (CI): the input `spike` of `ci.yml` runs a spike on Linux with the browsers of Playwright, and keeps its results.
+
 ### The options of the platform, the canary build and the runtimes (2026-12-25: CC-40, CC-41, CC-42)
 
 - **Breaking (`@webkrnl/platform`):** `IPlatformOptions` has one key for each subsystem: `state`, `security`, `transport`, `diagnostics` and `branding`. The options of a feature keep its name inside the key: `createPlatform({ state: { storage: false }, security: { auth: { handlers } }, branding: { translation: { ... } } })`. The 16 keys of the features at the top level are gone. The defaults did not change.
