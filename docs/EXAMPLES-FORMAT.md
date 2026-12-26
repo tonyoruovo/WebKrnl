@@ -8,13 +8,14 @@ This document is the contract between the authors of the examples and the doc co
 
 Each directory under `packages/<name>/src` that is the root of the package or a module (a folder with its own `index.ts`) has one `EXAMPLES.md`. A module shares the doc page and the import path of its package.
 
-| Directory                      | Doc page                | Import path in the examples             |
-| ------------------------------ | ----------------------- | --------------------------------------- |
-| `packages/core/src`            | `@webkrnl/core`         | `@webkrnl/core`, `@webkrnl/core/worker` |
-| `packages/core/src/<module>`   | `@webkrnl/core`         | `@webkrnl/core`                         |
-| `packages/core/src/testing`    | `@webkrnl/core/testing` | `@webkrnl/core/testing`                 |
-| `packages/<name>/src`          | `@webkrnl/<name>`       | `@webkrnl/<name>`                       |
-| `packages/<name>/src/<module>` | `@webkrnl/<name>`       | `@webkrnl/<name>`                       |
+| Directory                       | Doc page                    | Import path in the examples                  |
+| ------------------------------- | --------------------------- | -------------------------------------------- |
+| `packages/core/src`             | `@webkrnl/core`             | `@webkrnl/core`, `@webkrnl/core/worker`      |
+| `packages/core/src/<module>`    | `@webkrnl/core`             | `@webkrnl/core`                              |
+| `packages/core/src/testing`     | `@webkrnl/core/testing`     | `@webkrnl/core/testing`                      |
+| `packages/core/src/conformance` | `@webkrnl/core/conformance` | `@webkrnl/core`, `@webkrnl/core/conformance` |
+| `packages/<name>/src`           | `@webkrnl/<name>`           | `@webkrnl/<name>`                            |
+| `packages/<name>/src/<module>`  | `@webkrnl/<name>`           | `@webkrnl/<name>`                            |
 
 `pnpm check:examples` requires an `EXAMPLES.md` at the root of `src`. It checks every `EXAMPLES.md` that it finds in a module. A module whose code has no public use outside its package can skip the file. Write the reason in the pull request. Do not create an empty file.
 

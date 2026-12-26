@@ -392,6 +392,8 @@ It can start when M16 and M19 are done, because the rules need the final kernel 
 
 **Gate:** Every rule has a test, the suites pass in CI, and a run against a unit outside the repository (for example a template unit) gives a report with the rule ids.
 
+_Progress (2026-12-26): started, because M20 now waits only for the reference application in its own repository, and that work changes no API of the rules. ARCHITECTURE §28 has the design. [`CONFORMANCE.md`](CONFORMANCE.md) has 37 rules of the kernel (`KRN`), 12 rules of any unit (`UNIT`) and 8 design patterns. `@webkrnl/core/conformance` runs them (`runKernelConformance`, `runUnitConformance`), and the kernel passes all of its rules. `pnpm check:conformance` checks that each rule has an entry in a suite, and CI runs it. Next: the rules of the five groups, one group at a time._
+
 ### Not scheduled
 
 | Item  | State          | Why                                                                                                                       |

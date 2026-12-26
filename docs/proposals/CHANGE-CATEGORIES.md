@@ -80,7 +80,7 @@ A status has one of these values. **Open**: nobody answered the open questions y
 | CC-30 | 5     | Framework wrappers: Express, Nest, Next                        | Open      |
 | CC-31 | 5     | The scaffolder gets `--server` and `--platform`                | Decided   |
 | CC-32 | 5     | A reference application: federated, multi-tenant, on AWS       | Decided   |
-| CC-35 | 4     | Conformance rules for `core` and the major subsystems          | Decided   |
+| CC-35 | 4     | Conformance rules for `core` and the major subsystems          | Started   |
 | CC-36 | 2     | The tab identity adds 100 ms to a boot                         | Done      |
 | CC-37 | 3     | Storage waits 5 s for the shared worker in WebKit              | Done      |
 | CC-38 | 2     | The Deno process stays alive after `platform.stop()`           | Done      |
@@ -886,7 +886,7 @@ The owner set the first priority: **the code on the remote compiles, with no err
 ### CC-35: Conformance rules for `core` and the major subsystems
 
 - **Source:** Request (2026-12-23): "We need general conformance rules (like testing procedures and design patterns) for `core` and the major subsystems just before release of 1.0. These will help with independent verification and strengthen external testing."
-- **Status:** Decided on 2026-12-23. The work is in M21. It is the last milestone before the 1.0 release.
+- **Status:** Started on 2026-12-26. The work is in M21. It is the last milestone before the 1.0 release. Part 1 is done: the design (ARCHITECTURE §28), the rules of the kernel and of any unit in `docs/CONFORMANCE.md`, the suites of `@webkrnl/core/conformance`, the patterns, and the check `pnpm check:conformance`. The rules of the five groups come next.
 - **Summary:** Written rules, with a test procedure for each rule, that say what a conforming kernel, unit and subsystem does. A team that did not write the code can then check a build, a fork or its own subsystem against the rules. Suites that a third party can run carry out the procedures.
 - **Context:**
   - The project has conformance tests only for the wire: the fixtures of the envelope schema (`packages/core/test/wire-fixtures.spec.ts`), and the runner `@webkrnl/realtime/conformance`, which a server team runs against its own server (ARCHITECTURE §20.3).

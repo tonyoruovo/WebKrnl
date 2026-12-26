@@ -14,6 +14,8 @@ An entry has a date, a title, and short paragraphs. State facts that you checked
 
 **The peer transport.** The CC-29 spike showed that a WebRTC data channel is the only path between two browsers, and that a signed SDP stops a relay in the middle. The owner answered the questions of the design, then moved the work to after the 1.0 release, with CC-28. The owner asked if a short code is enough to authenticate a device. It is, with a commitment step. Without the commitment, the party in the middle can try a million keys in seconds until the six digits match. ARCHITECTURE §27.9 to §27.11 keep the analysis and the steps to continue.
 
+**Conformance (M21).** M20 now waits only for the reference application, which is in its own repository and changes no API of the rules, so M21 started. The rules come from the procedures, not the other way round: each rule was written as a check first, then run against the kernel, then written in `docs/CONFORMANCE.md`. One check failed at first (KRN-14), because it read the persistence before the kernel saved. The kernel saves in a later task, once for the changes of one task, as §5 says. So the procedure was wrong, not the kernel. The unit suite found the faults in three units that break a rule on purpose: a unit that keeps the user data after a sign-out, a unit that shows a private key, and a unit whose `init` throws.
+
 ---
 
 ## 2026-12-24: M19, the adapters, the scaffolder and the bible

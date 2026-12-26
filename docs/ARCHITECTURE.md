@@ -1639,3 +1639,38 @@ Its limits:
 7. Add the pairing with the commitment and the code (§27.9).
 8. Add the mode `peer`, then the mode `local` (§27.10).
 9. Start the media part of CC-28, with its own design.
+
+## 28. Conformance rules (M21)
+
+> **Status: design of 2026-12-26, written before the code.** This section is the amendment for M21 (CC-35 of [`proposals/CHANGE-CATEGORIES.md`](proposals/CHANGE-CATEGORIES.md)). The rules themselves are in [`CONFORMANCE.md`](CONFORMANCE.md).
+
+A team that did not write WebKrnl can check a build, a fork or its own unit against written rules. Each rule has an id, a level and a test procedure. A suite in the package runs the procedures and reports each rule id.
+
+### 28.1 The rules
+
+- **The document.** `docs/CONFORMANCE.md` has one entry for each rule: a heading with the id and the level, the text of the rule, the ARCHITECTURE section that it comes from, and the procedure (the setup, the steps and the expected result).
+- **Ids.** A prefix for each rule set, and a number of two digits: `KRN` for the kernel, `UNIT` for any unit, and one prefix for each major subsystem when its rules exist. An id never changes, and the id of a removed rule is not used again.
+- **Levels.** "must" and "should", in lower case, with the meaning of RFC 2119 (owner decision, 2026-12-23). A conforming build passes every "must" rule. A failed "should" rule is a warning.
+- **Patterns.** The document also has a catalogue of the design patterns of a conforming unit, with the ids `PAT-NN`. A pattern says when to use it, and it shows one anti-pattern. A pattern is advice, so it has no test.
+
+### 28.2 The suites
+
+- **Where.** Each suite is an entry point of its package: `@webkrnl/core/conformance` now, and `@webkrnl/<group>/conformance` for each major subsystem (owner decision, 2026-12-23). The transport package already has `@webkrnl/transport/conformance` for a server (§20.3). Its rules get ids when the rules of the transport group are written.
+- **The kernel suite.** `runKernelConformance(options?)` checks the kernel of the package that it ships in. It boots small units of its own with `createTestPlatform`. A fork of `core` runs it to check its kernel.
+- **The unit suite.** `runUnitConformance(definition, options?)` checks any unit definition: a subsystem of the repository, a template unit or a unit of a third party. The options give the units that it needs (`with`), a function that puts data in it through its commands (`seed`), and the readable keys that hold user data (`userData`). A rule that needs an option that the caller did not give reports `skip`.
+- **The report.** A suite returns an `IConformanceReport`: the name of the suite, one result for each rule (`id`, `level`, `outcome`, `detail`), and `passed`, which is `false` when a "must" rule failed. The outcome is `pass`, `fail` or `skip`. The suites throw only when they cannot run at all.
+- **Runtimes.** A rule that needs no browser runs in Node. A rule that needs a browser says so in the document, and it reports `skip` where the API is missing.
+- **Old reports.** The result type of `runConformance` of the transport package (`rule`, `passed`, `detail`) does not change, because `0.1.0-rc.2` published it.
+
+### 28.3 Traceability
+
+- `scripts/check-conformance.ts` (`pnpm check:conformance`) reads the ids and the levels in `docs/CONFORMANCE.md`, and the rule entries of each suite (`id: 'KRN-01', level: 'must'`). It fails when a rule has no entry in a suite, when a suite has an id that the document does not have, or when the two levels differ.
+- Each suite runs in the tests of its package, so CI runs it. The test fails when a "must" rule fails, and it names the rule.
+
+### 28.4 The order of work
+
+1. This design, the rules of the kernel and of any unit, the two suites in `core`, and the traceability check.
+2. The rules of each major subsystem, one group at a time: `@webkrnl/state`, `@webkrnl/security`, `@webkrnl/transport`, `@webkrnl/diagnostics` and `@webkrnl/branding`.
+3. The gate: a run against a unit outside the repository, for example a unit of a template, gives a report with the rule ids.
+
+The rules for storage backends that the caller supplies wait for CC-17.

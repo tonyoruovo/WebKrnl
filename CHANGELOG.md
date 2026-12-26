@@ -6,6 +6,12 @@ The same history, with the reasons for each change, is in [`docs/devlog.md`](doc
 
 ## Unreleased (after 0.1.0-rc.2)
 
+### Conformance rules, part 1 (2026-12-26: CC-35, M21)
+
+- Added (`@webkrnl/core`): the entry point `@webkrnl/core/conformance`. `runKernelConformance` checks the kernel against 37 rules (`KRN-01` to `KRN-37`), and `runUnitConformance` checks any subsystem definition against 12 rules (`UNIT-01` to `UNIT-12`), the sign-out wipe included. Each suite returns a report with one result for each rule id. `runConformanceRules` and `assertRule` run rules of your own in the same format.
+- Docs: [`docs/CONFORMANCE.md`](docs/CONFORMANCE.md), the rules with their sources and procedures, and 8 design patterns. ARCHITECTURE §28 has the design.
+- Added (CI): `pnpm check:conformance` checks that each rule of the document has an entry in a suite, with the same level.
+
 ### Fixes from the first run of the documentation generator (2026-12-26: CC-44)
 
 - Fixed (every package): the declarations in `dist/` name the built file of each relative import (`./x.js`, `./x/index.js`). A project with `moduleResolution: nodenext` got no types from `0.1.0-rc.2` and the canary builds before this fix. `pnpm release:check` now fails on a relative import without `.js` in `dist/*.d.ts`.
