@@ -1,5 +1,5 @@
 {
-  "date": "2026-12-26T10:57:06.225Z",
+  "date": "2026-12-26T11:05:34.261Z",
   "node": {
     "version": "v24.16.0",
     "rtcPeerConnection": false
@@ -51,6 +51,7 @@
   "pairs": [
     {
       "pair": "chrome -> chrome",
+      "mode": "mdns",
       "signature": {
         "valid": true,
         "changedRejected": true
@@ -71,7 +72,7 @@
       ],
       "openA": {
         "open": true,
-        "ms": 3813,
+        "ms": 3522,
         "local": {
           "type": "host",
           "protocol": "udp",
@@ -86,72 +87,7 @@
       },
       "openB": {
         "open": true,
-        "ms": 1448,
-        "local": {
-          "type": "host",
-          "protocol": "udp",
-          "mdns": false
-        },
-        "remote": {
-          "type": "host",
-          "protocol": "udp",
-          "mdns": false
-        },
-        "maxMessageSize": 262144
-      },
-      "ping": {
-        "medianMs": 0.6,
-        "p95Ms": 0.7
-      },
-      "envelope": {
-        "same": true,
-        "valid": true
-      },
-      "bulk": {
-        "mib": 4,
-        "seconds": 3.274,
-        "mibPerSecond": 1.2
-      },
-      "changedFingerprintOpens": false
-    },
-    {
-      "pair": "chrome -> edge",
-      "signature": {
-        "valid": true,
-        "changedRejected": true
-      },
-      "candidatesA": [
-        {
-          "protocol": "udp",
-          "mdns": true,
-          "type": "host"
-        }
-      ],
-      "candidatesB": [
-        {
-          "protocol": "udp",
-          "mdns": true,
-          "type": "host"
-        }
-      ],
-      "openA": {
-        "open": true,
-        "ms": 2501,
-        "local": {
-          "type": "host",
-          "protocol": "udp",
-          "mdns": false
-        },
-        "remote": {
-          "type": "host",
-          "protocol": "udp",
-          "mdns": false
-        },
-        "maxMessageSize": 262144
-      },
-      "openB": {
-        "open": true,
-        "ms": 546,
+        "ms": 1557,
         "local": {
           "type": "host",
           "protocol": "udp",
@@ -166,7 +102,7 @@
       },
       "ping": {
         "medianMs": 0.5,
-        "p95Ms": 0.7
+        "p95Ms": 0.8
       },
       "envelope": {
         "same": true,
@@ -174,17 +110,14 @@
       },
       "bulk": {
         "mib": 4,
-        "seconds": 4.114,
+        "seconds": 4.039,
         "mibPerSecond": 1
       },
       "changedFingerprintOpens": false
     },
     {
-      "pair": "chrome -> webkit",
-      "error": "page.evaluate: ReferenceError: Can't find variable: RTCPeerConnection"
-    },
-    {
-      "pair": "edge -> edge",
+      "pair": "chrome -> edge",
+      "mode": "mdns",
       "signature": {
         "valid": true,
         "changedRejected": true
@@ -205,7 +138,7 @@
       ],
       "openA": {
         "open": true,
-        "ms": 1564,
+        "ms": 3051,
         "local": {
           "type": "host",
           "protocol": "udp",
@@ -220,7 +153,7 @@
       },
       "openB": {
         "open": true,
-        "ms": 673,
+        "ms": 535,
         "local": {
           "type": "host",
           "protocol": "udp",
@@ -234,7 +167,7 @@
         "maxMessageSize": 262144
       },
       "ping": {
-        "medianMs": 0.7,
+        "medianMs": 0.6,
         "p95Ms": 0.9
       },
       "envelope": {
@@ -243,17 +176,303 @@
       },
       "bulk": {
         "mib": 4,
-        "seconds": 4.105,
+        "seconds": 4.562,
+        "mibPerSecond": 0.9
+      },
+      "changedFingerprintOpens": false
+    },
+    {
+      "pair": "chrome -> webkit",
+      "mode": "mdns",
+      "error": "page.evaluate: ReferenceError: Can't find variable: RTCPeerConnection"
+    },
+    {
+      "pair": "edge -> edge",
+      "mode": "mdns",
+      "signature": {
+        "valid": true,
+        "changedRejected": true
+      },
+      "candidatesA": [
+        {
+          "protocol": "udp",
+          "mdns": true,
+          "type": "host"
+        }
+      ],
+      "candidatesB": [
+        {
+          "protocol": "udp",
+          "mdns": true,
+          "type": "host"
+        }
+      ],
+      "openA": {
+        "open": true,
+        "ms": 1857,
+        "local": {
+          "type": "host",
+          "protocol": "udp",
+          "mdns": false
+        },
+        "remote": {
+          "type": "host",
+          "protocol": "udp",
+          "mdns": false
+        },
+        "maxMessageSize": 262144
+      },
+      "openB": {
+        "open": true,
+        "ms": 668,
+        "local": {
+          "type": "host",
+          "protocol": "udp",
+          "mdns": false
+        },
+        "remote": {
+          "type": "host",
+          "protocol": "udp",
+          "mdns": false
+        },
+        "maxMessageSize": 262144
+      },
+      "ping": {
+        "medianMs": 0.6,
+        "p95Ms": 0.8
+      },
+      "envelope": {
+        "same": true,
+        "valid": true
+      },
+      "bulk": {
+        "mib": 4,
+        "seconds": 5.385,
+        "mibPerSecond": 0.7
+      },
+      "changedFingerprintOpens": false
+    },
+    {
+      "pair": "edge -> webkit",
+      "mode": "mdns",
+      "error": "page.evaluate: ReferenceError: Can't find variable: RTCPeerConnection"
+    },
+    {
+      "pair": "webkit -> webkit",
+      "mode": "mdns",
+      "error": "page.evaluate: ReferenceError: Can't find variable: RTCPeerConnection"
+    },
+    {
+      "pair": "chrome -> chrome",
+      "mode": "ip",
+      "signature": {
+        "valid": true,
+        "changedRejected": true
+      },
+      "candidatesA": [
+        {
+          "protocol": "udp",
+          "mdns": true,
+          "type": "host"
+        }
+      ],
+      "candidatesB": [
+        {
+          "protocol": "udp",
+          "mdns": true,
+          "type": "host"
+        }
+      ],
+      "openA": {
+        "open": true,
+        "ms": 4353,
+        "local": {
+          "type": "host",
+          "protocol": "udp",
+          "mdns": false
+        },
+        "remote": {
+          "type": "host",
+          "protocol": "udp",
+          "mdns": false
+        },
+        "maxMessageSize": 262144
+      },
+      "openB": {
+        "open": true,
+        "ms": 1703,
+        "local": {
+          "type": "host",
+          "protocol": "udp",
+          "mdns": false
+        },
+        "remote": {
+          "type": "host",
+          "protocol": "udp",
+          "mdns": false
+        },
+        "maxMessageSize": 262144
+      },
+      "ping": {
+        "medianMs": 0.6,
+        "p95Ms": 0.8
+      },
+      "envelope": {
+        "same": true,
+        "valid": true
+      },
+      "bulk": {
+        "mib": 4,
+        "seconds": 5.317,
+        "mibPerSecond": 0.8
+      },
+      "changedFingerprintOpens": false
+    },
+    {
+      "pair": "chrome -> edge",
+      "mode": "ip",
+      "signature": {
+        "valid": true,
+        "changedRejected": true
+      },
+      "candidatesA": [
+        {
+          "protocol": "udp",
+          "mdns": true,
+          "type": "host"
+        }
+      ],
+      "candidatesB": [
+        {
+          "protocol": "udp",
+          "mdns": true,
+          "type": "host"
+        }
+      ],
+      "openA": {
+        "open": true,
+        "ms": 3963,
+        "local": {
+          "type": "host",
+          "protocol": "udp",
+          "mdns": false
+        },
+        "remote": {
+          "type": "host",
+          "protocol": "udp",
+          "mdns": false
+        },
+        "maxMessageSize": 262144
+      },
+      "openB": {
+        "open": true,
+        "ms": 870,
+        "local": {
+          "type": "host",
+          "protocol": "udp",
+          "mdns": false
+        },
+        "remote": {
+          "type": "host",
+          "protocol": "udp",
+          "mdns": false
+        },
+        "maxMessageSize": 262144
+      },
+      "ping": {
+        "medianMs": 1.2,
+        "p95Ms": 1.6
+      },
+      "envelope": {
+        "same": true,
+        "valid": true
+      },
+      "bulk": {
+        "mib": 4,
+        "seconds": 4.282,
+        "mibPerSecond": 0.9
+      },
+      "changedFingerprintOpens": false
+    },
+    {
+      "pair": "chrome -> webkit",
+      "mode": "ip",
+      "error": "page.evaluate: ReferenceError: Can't find variable: RTCPeerConnection"
+    },
+    {
+      "pair": "edge -> edge",
+      "mode": "ip",
+      "signature": {
+        "valid": true,
+        "changedRejected": true
+      },
+      "candidatesA": [
+        {
+          "protocol": "udp",
+          "mdns": true,
+          "type": "host"
+        }
+      ],
+      "candidatesB": [
+        {
+          "protocol": "udp",
+          "mdns": true,
+          "type": "host"
+        }
+      ],
+      "openA": {
+        "open": true,
+        "ms": 1985,
+        "local": {
+          "type": "host",
+          "protocol": "udp",
+          "mdns": false
+        },
+        "remote": {
+          "type": "host",
+          "protocol": "udp",
+          "mdns": false
+        },
+        "maxMessageSize": 262144
+      },
+      "openB": {
+        "open": true,
+        "ms": 706,
+        "local": {
+          "type": "host",
+          "protocol": "udp",
+          "mdns": false
+        },
+        "remote": {
+          "type": "host",
+          "protocol": "udp",
+          "mdns": false
+        },
+        "maxMessageSize": 262144
+      },
+      "ping": {
+        "medianMs": 0.6,
+        "p95Ms": 0.8
+      },
+      "envelope": {
+        "same": true,
+        "valid": true
+      },
+      "bulk": {
+        "mib": 4,
+        "seconds": 4.064,
         "mibPerSecond": 1
       },
       "changedFingerprintOpens": false
     },
     {
       "pair": "edge -> webkit",
+      "mode": "ip",
       "error": "page.evaluate: ReferenceError: Can't find variable: RTCPeerConnection"
     },
     {
       "pair": "webkit -> webkit",
+      "mode": "ip",
       "error": "page.evaluate: ReferenceError: Can't find variable: RTCPeerConnection"
     }
   ]

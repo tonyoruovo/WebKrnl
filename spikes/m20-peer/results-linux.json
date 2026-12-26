@@ -1,0 +1,780 @@
+{
+  "date": "2026-12-26T11:08:06.286Z",
+  "node": {
+    "version": "v24.24.0",
+    "rtcPeerConnection": false
+  },
+  "probes": {
+    "chromium": {
+      "rtcPeerConnection": true,
+      "peerConnectionInWorker": false,
+      "webTransport": true,
+      "bluetooth": false,
+      "usb": true,
+      "serial": true,
+      "hid": true,
+      "nfc": false,
+      "directSockets": false,
+      "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/153.0.0.0 Safari/537.36"
+    },
+    "firefox": {
+      "rtcPeerConnection": true,
+      "peerConnectionInWorker": false,
+      "webTransport": true,
+      "bluetooth": false,
+      "usb": false,
+      "serial": true,
+      "hid": false,
+      "nfc": false,
+      "directSockets": false,
+      "userAgent": "Mozilla/5.0 (X11; Linux x86_64; rv:155.0) Gecko/20100101 Firefox/155.0"
+    },
+    "webkit": {
+      "rtcPeerConnection": true,
+      "peerConnectionInWorker": null,
+      "webTransport": false,
+      "bluetooth": false,
+      "usb": false,
+      "serial": false,
+      "hid": false,
+      "nfc": false,
+      "directSockets": false,
+      "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6 Safari/605.1.15"
+    }
+  },
+  "pairs": [
+    {
+      "pair": "chromium -> chromium",
+      "mode": "mdns",
+      "signature": {
+        "valid": true,
+        "changedRejected": true
+      },
+      "candidatesA": [
+        {
+          "protocol": "udp",
+          "mdns": true,
+          "type": "host"
+        }
+      ],
+      "candidatesB": [
+        {
+          "protocol": "udp",
+          "mdns": true,
+          "type": "host"
+        }
+      ],
+      "openA": {
+        "open": true,
+        "ms": 158,
+        "local": {
+          "type": "host",
+          "protocol": "udp",
+          "mdns": false
+        },
+        "remote": {
+          "type": "host",
+          "protocol": "udp",
+          "mdns": false
+        },
+        "maxMessageSize": 262144
+      },
+      "openB": {
+        "open": true,
+        "ms": 20,
+        "local": {
+          "type": "host",
+          "protocol": "udp",
+          "mdns": false
+        },
+        "remote": {
+          "type": "host",
+          "protocol": "udp",
+          "mdns": false
+        },
+        "maxMessageSize": 262144
+      },
+      "ping": {
+        "medianMs": 0.4,
+        "p95Ms": 1.4
+      },
+      "envelope": {
+        "same": true,
+        "valid": true
+      },
+      "bulk": {
+        "mib": 4,
+        "seconds": 3.139,
+        "mibPerSecond": 1.3
+      },
+      "changedFingerprintOpens": false
+    },
+    {
+      "pair": "chromium -> firefox",
+      "mode": "mdns",
+      "signature": {
+        "valid": true,
+        "changedRejected": true
+      },
+      "candidatesA": [
+        {
+          "protocol": "udp",
+          "mdns": true,
+          "type": "host"
+        }
+      ],
+      "candidatesB": [
+        {
+          "protocol": "udp",
+          "mdns": true,
+          "type": "host"
+        },
+        {
+          "protocol": "tcp",
+          "mdns": true,
+          "type": "host"
+        }
+      ],
+      "openA": {
+        "open": true,
+        "ms": 214,
+        "local": {
+          "type": "host",
+          "protocol": "udp",
+          "mdns": false
+        },
+        "remote": {
+          "type": "host",
+          "protocol": "udp",
+          "mdns": false
+        },
+        "maxMessageSize": 262144
+      },
+      "openB": {
+        "open": true,
+        "ms": 62,
+        "local": {
+          "type": "host",
+          "protocol": "udp",
+          "mdns": true
+        },
+        "remote": {
+          "type": "host",
+          "protocol": "udp",
+          "mdns": true
+        },
+        "maxMessageSize": 262144
+      },
+      "ping": {
+        "medianMs": 0.7,
+        "p95Ms": 1.3
+      },
+      "envelope": {
+        "same": true,
+        "valid": true
+      },
+      "bulk": {
+        "mib": 4,
+        "seconds": 0.43,
+        "mibPerSecond": 9.3
+      },
+      "changedFingerprintOpens": false
+    },
+    {
+      "pair": "chromium -> webkit",
+      "mode": "mdns",
+      "signature": {
+        "valid": true,
+        "changedRejected": true
+      },
+      "candidatesA": [
+        {
+          "protocol": "udp",
+          "mdns": true,
+          "type": "host"
+        }
+      ],
+      "candidatesB": [
+        {
+          "protocol": "udp",
+          "mdns": true,
+          "type": "host"
+        }
+      ],
+      "openA": {
+        "open": false,
+        "connection": "new",
+        "ice": "new"
+      },
+      "openB": {
+        "open": false,
+        "connection": "new",
+        "ice": "new"
+      },
+      "changedFingerprintOpens": false
+    },
+    {
+      "pair": "firefox -> firefox",
+      "mode": "mdns",
+      "signature": {
+        "valid": true,
+        "changedRejected": true
+      },
+      "candidatesA": [
+        {
+          "protocol": "udp",
+          "mdns": true,
+          "type": "host"
+        },
+        {
+          "protocol": "tcp",
+          "mdns": true,
+          "type": "host"
+        }
+      ],
+      "candidatesB": [
+        {
+          "protocol": "udp",
+          "mdns": true,
+          "type": "host"
+        },
+        {
+          "protocol": "tcp",
+          "mdns": true,
+          "type": "host"
+        }
+      ],
+      "openA": {
+        "open": true,
+        "ms": 181,
+        "local": {
+          "type": "host",
+          "protocol": "udp",
+          "mdns": true
+        },
+        "remote": {
+          "type": "host",
+          "protocol": "udp",
+          "mdns": true
+        },
+        "maxMessageSize": 1073741823
+      },
+      "openB": {
+        "open": true,
+        "ms": 143,
+        "local": {
+          "type": "host",
+          "protocol": "udp",
+          "mdns": true
+        },
+        "remote": {
+          "type": "prflx",
+          "protocol": "udp",
+          "mdns": false
+        },
+        "maxMessageSize": 1073741823
+      },
+      "ping": {
+        "medianMs": 1,
+        "p95Ms": 2
+      },
+      "envelope": {
+        "same": true,
+        "valid": true
+      },
+      "bulk": {
+        "mib": 4,
+        "seconds": 0.374,
+        "mibPerSecond": 10.7
+      },
+      "changedFingerprintOpens": false
+    },
+    {
+      "pair": "firefox -> webkit",
+      "mode": "mdns",
+      "signature": {
+        "valid": true,
+        "changedRejected": true
+      },
+      "candidatesA": [
+        {
+          "protocol": "udp",
+          "mdns": true,
+          "type": "host"
+        },
+        {
+          "protocol": "tcp",
+          "mdns": true,
+          "type": "host"
+        }
+      ],
+      "candidatesB": [
+        {
+          "protocol": "udp",
+          "mdns": true,
+          "type": "host"
+        }
+      ],
+      "openA": {
+        "open": false,
+        "connection": "failed",
+        "ice": "failed"
+      },
+      "openB": {
+        "open": false,
+        "connection": "new",
+        "ice": "new"
+      },
+      "changedFingerprintOpens": false
+    },
+    {
+      "pair": "webkit -> webkit",
+      "mode": "mdns",
+      "signature": {
+        "valid": true,
+        "changedRejected": true
+      },
+      "candidatesA": [
+        {
+          "protocol": "udp",
+          "mdns": true,
+          "type": "host"
+        }
+      ],
+      "candidatesB": [
+        {
+          "protocol": "udp",
+          "mdns": true,
+          "type": "host"
+        }
+      ],
+      "openA": {
+        "open": false,
+        "connection": "new",
+        "ice": "new"
+      },
+      "openB": {
+        "open": false,
+        "connection": "new",
+        "ice": "new"
+      },
+      "changedFingerprintOpens": false
+    },
+    {
+      "pair": "chromium -> chromium",
+      "mode": "ip",
+      "signature": {
+        "valid": true,
+        "changedRejected": true
+      },
+      "candidatesA": [
+        {
+          "protocol": "udp",
+          "mdns": true,
+          "type": "host"
+        }
+      ],
+      "candidatesB": [
+        {
+          "protocol": "udp",
+          "mdns": true,
+          "type": "host"
+        }
+      ],
+      "openA": {
+        "open": true,
+        "ms": 147,
+        "local": {
+          "type": "host",
+          "protocol": "udp",
+          "mdns": false
+        },
+        "remote": {
+          "type": "host",
+          "protocol": "udp",
+          "mdns": false
+        },
+        "maxMessageSize": 262144
+      },
+      "openB": {
+        "open": true,
+        "ms": 21,
+        "local": {
+          "type": "host",
+          "protocol": "udp",
+          "mdns": false
+        },
+        "remote": {
+          "type": "host",
+          "protocol": "udp",
+          "mdns": false
+        },
+        "maxMessageSize": 262144
+      },
+      "ping": {
+        "medianMs": 0.5,
+        "p95Ms": 1.4
+      },
+      "envelope": {
+        "same": true,
+        "valid": true
+      },
+      "bulk": {
+        "mib": 4,
+        "seconds": 0.307,
+        "mibPerSecond": 13
+      },
+      "changedFingerprintOpens": false
+    },
+    {
+      "pair": "chromium -> firefox",
+      "mode": "ip",
+      "signature": {
+        "valid": true,
+        "changedRejected": true
+      },
+      "candidatesA": [
+        {
+          "protocol": "udp",
+          "mdns": true,
+          "type": "host"
+        }
+      ],
+      "candidatesB": [
+        {
+          "protocol": "udp",
+          "mdns": true,
+          "type": "host"
+        },
+        {
+          "protocol": "tcp",
+          "mdns": true,
+          "type": "host"
+        }
+      ],
+      "openA": {
+        "open": true,
+        "ms": 185,
+        "local": {
+          "type": "host",
+          "protocol": "udp",
+          "mdns": false
+        },
+        "remote": {
+          "type": "host",
+          "protocol": "udp",
+          "mdns": false
+        },
+        "maxMessageSize": 262144
+      },
+      "openB": {
+        "open": true,
+        "ms": 43,
+        "local": {
+          "type": "host",
+          "protocol": "udp",
+          "mdns": true
+        },
+        "remote": {
+          "type": "host",
+          "protocol": "udp",
+          "mdns": false
+        },
+        "maxMessageSize": 262144
+      },
+      "ping": {
+        "medianMs": 0.5,
+        "p95Ms": 0.7
+      },
+      "envelope": {
+        "same": true,
+        "valid": true
+      },
+      "bulk": {
+        "mib": 4,
+        "seconds": 0.5,
+        "mibPerSecond": 8
+      },
+      "changedFingerprintOpens": false
+    },
+    {
+      "pair": "chromium -> webkit",
+      "mode": "ip",
+      "signature": {
+        "valid": true,
+        "changedRejected": true
+      },
+      "candidatesA": [
+        {
+          "protocol": "udp",
+          "mdns": true,
+          "type": "host"
+        }
+      ],
+      "candidatesB": [
+        {
+          "protocol": "udp",
+          "mdns": true,
+          "type": "host"
+        }
+      ],
+      "openA": {
+        "open": true,
+        "ms": 172,
+        "local": {
+          "type": "host",
+          "protocol": "udp",
+          "mdns": false
+        },
+        "remote": {
+          "type": "host",
+          "protocol": "udp",
+          "mdns": false
+        },
+        "maxMessageSize": 262144
+      },
+      "openB": {
+        "open": true,
+        "ms": 37,
+        "local": {
+          "type": "host",
+          "protocol": "udp",
+          "mdns": false
+        },
+        "remote": {
+          "type": "host",
+          "protocol": "udp",
+          "mdns": false
+        },
+        "maxMessageSize": 262144
+      },
+      "ping": {
+        "medianMs": 0.5,
+        "p95Ms": 0.7
+      },
+      "envelope": {
+        "same": true,
+        "valid": true
+      },
+      "bulk": {
+        "mib": 4,
+        "seconds": 1.9,
+        "mibPerSecond": 2.1
+      },
+      "changedFingerprintOpens": false
+    },
+    {
+      "pair": "firefox -> firefox",
+      "mode": "ip",
+      "signature": {
+        "valid": true,
+        "changedRejected": true
+      },
+      "candidatesA": [
+        {
+          "protocol": "udp",
+          "mdns": true,
+          "type": "host"
+        },
+        {
+          "protocol": "tcp",
+          "mdns": true,
+          "type": "host"
+        }
+      ],
+      "candidatesB": [
+        {
+          "protocol": "udp",
+          "mdns": true,
+          "type": "host"
+        },
+        {
+          "protocol": "tcp",
+          "mdns": true,
+          "type": "host"
+        }
+      ],
+      "openA": {
+        "open": true,
+        "ms": 160,
+        "local": {
+          "type": "host",
+          "protocol": "udp",
+          "mdns": true
+        },
+        "remote": {
+          "type": "host",
+          "protocol": "udp",
+          "mdns": false
+        },
+        "maxMessageSize": 1073741823
+      },
+      "openB": {
+        "open": true,
+        "ms": 56,
+        "local": {
+          "type": "host",
+          "protocol": "udp",
+          "mdns": true
+        },
+        "remote": {
+          "type": "host",
+          "protocol": "udp",
+          "mdns": false
+        },
+        "maxMessageSize": 1073741823
+      },
+      "ping": {
+        "medianMs": 1,
+        "p95Ms": 1
+      },
+      "envelope": {
+        "same": true,
+        "valid": true
+      },
+      "bulk": {
+        "mib": 4,
+        "seconds": 0.203,
+        "mibPerSecond": 19.7
+      },
+      "changedFingerprintOpens": false
+    },
+    {
+      "pair": "firefox -> webkit",
+      "mode": "ip",
+      "signature": {
+        "valid": true,
+        "changedRejected": true
+      },
+      "candidatesA": [
+        {
+          "protocol": "udp",
+          "mdns": true,
+          "type": "host"
+        },
+        {
+          "protocol": "tcp",
+          "mdns": true,
+          "type": "host"
+        }
+      ],
+      "candidatesB": [
+        {
+          "protocol": "udp",
+          "mdns": true,
+          "type": "host"
+        }
+      ],
+      "openA": {
+        "open": true,
+        "ms": 113,
+        "local": {
+          "type": "host",
+          "protocol": "udp",
+          "mdns": true
+        },
+        "remote": {
+          "type": "host",
+          "protocol": "udp",
+          "mdns": false
+        },
+        "maxMessageSize": 262144
+      },
+      "openB": {
+        "open": true,
+        "ms": 80,
+        "local": {
+          "type": "host",
+          "protocol": "udp",
+          "mdns": false
+        },
+        "remote": {
+          "type": "host",
+          "protocol": "udp",
+          "mdns": false
+        },
+        "maxMessageSize": 262144
+      },
+      "ping": {
+        "medianMs": 1,
+        "p95Ms": 1
+      },
+      "envelope": {
+        "same": true,
+        "valid": true
+      },
+      "bulk": {
+        "mib": 4,
+        "seconds": 0.153,
+        "mibPerSecond": 26.1
+      },
+      "changedFingerprintOpens": false
+    },
+    {
+      "pair": "webkit -> webkit",
+      "mode": "ip",
+      "signature": {
+        "valid": true,
+        "changedRejected": true
+      },
+      "candidatesA": [
+        {
+          "protocol": "udp",
+          "mdns": true,
+          "type": "host"
+        }
+      ],
+      "candidatesB": [
+        {
+          "protocol": "udp",
+          "mdns": true,
+          "type": "host"
+        }
+      ],
+      "openA": {
+        "open": true,
+        "ms": 158,
+        "local": {
+          "type": "host",
+          "protocol": "udp",
+          "mdns": false
+        },
+        "remote": {
+          "type": "host",
+          "protocol": "udp",
+          "mdns": false
+        },
+        "maxMessageSize": 262144
+      },
+      "openB": {
+        "open": true,
+        "ms": 28,
+        "local": {
+          "type": "host",
+          "protocol": "udp",
+          "mdns": false
+        },
+        "remote": {
+          "type": "host",
+          "protocol": "udp",
+          "mdns": false
+        },
+        "maxMessageSize": 262144
+      },
+      "ping": {
+        "medianMs": 1,
+        "p95Ms": 1
+      },
+      "envelope": {
+        "same": true,
+        "valid": true
+      },
+      "bulk": {
+        "mib": 4,
+        "seconds": 0.101,
+        "mibPerSecond": 39.6
+      },
+      "changedFingerprintOpens": false
+    }
+  ]
+}
