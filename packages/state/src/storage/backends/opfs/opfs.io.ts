@@ -134,7 +134,7 @@ class SyncFileIOAdapter implements IFileIOAdapter {
  *
  * ### No persistent handle
  * Unlike the sync adapter, this class does not hold a persistent handle
- * between operations. Each {@link writeAll} and {@link truncate} call opens
+ * between operations. Each {@link AsyncFileIOAdapter.writeAll} and {@link AsyncFileIOAdapter.truncate} call opens
  * a fresh `FileSystemWritableFileStream` and closes it before returning.
  * This means:
  * - No exclusive lock is held between calls (safe for concurrent readers).
