@@ -1,0 +1,260 @@
+{
+  "date": "2026-12-26T10:57:06.225Z",
+  "node": {
+    "version": "v24.16.0",
+    "rtcPeerConnection": false
+  },
+  "probes": {
+    "chrome": {
+      "rtcPeerConnection": true,
+      "peerConnectionInWorker": false,
+      "webTransport": true,
+      "bluetooth": true,
+      "usb": true,
+      "serial": true,
+      "hid": true,
+      "nfc": false,
+      "directSockets": false,
+      "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36"
+    },
+    "edge": {
+      "rtcPeerConnection": true,
+      "peerConnectionInWorker": false,
+      "webTransport": true,
+      "bluetooth": true,
+      "usb": true,
+      "serial": true,
+      "hid": true,
+      "nfc": false,
+      "directSockets": false,
+      "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36 Edg/158.0.0.0"
+    },
+    "chromium": {
+      "error": "browserType.launch: spawn UNKNOWN"
+    },
+    "firefox": {
+      "error": "browserType.launch: spawn UNKNOWN"
+    },
+    "webkit": {
+      "rtcPeerConnection": false,
+      "peerConnectionInWorker": null,
+      "webTransport": false,
+      "bluetooth": false,
+      "usb": false,
+      "serial": false,
+      "hid": false,
+      "nfc": false,
+      "directSockets": false,
+      "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6 Safari/605.1.15"
+    }
+  },
+  "pairs": [
+    {
+      "pair": "chrome -> chrome",
+      "signature": {
+        "valid": true,
+        "changedRejected": true
+      },
+      "candidatesA": [
+        {
+          "protocol": "udp",
+          "mdns": true,
+          "type": "host"
+        }
+      ],
+      "candidatesB": [
+        {
+          "protocol": "udp",
+          "mdns": true,
+          "type": "host"
+        }
+      ],
+      "openA": {
+        "open": true,
+        "ms": 3813,
+        "local": {
+          "type": "host",
+          "protocol": "udp",
+          "mdns": false
+        },
+        "remote": {
+          "type": "host",
+          "protocol": "udp",
+          "mdns": false
+        },
+        "maxMessageSize": 262144
+      },
+      "openB": {
+        "open": true,
+        "ms": 1448,
+        "local": {
+          "type": "host",
+          "protocol": "udp",
+          "mdns": false
+        },
+        "remote": {
+          "type": "host",
+          "protocol": "udp",
+          "mdns": false
+        },
+        "maxMessageSize": 262144
+      },
+      "ping": {
+        "medianMs": 0.6,
+        "p95Ms": 0.7
+      },
+      "envelope": {
+        "same": true,
+        "valid": true
+      },
+      "bulk": {
+        "mib": 4,
+        "seconds": 3.274,
+        "mibPerSecond": 1.2
+      },
+      "changedFingerprintOpens": false
+    },
+    {
+      "pair": "chrome -> edge",
+      "signature": {
+        "valid": true,
+        "changedRejected": true
+      },
+      "candidatesA": [
+        {
+          "protocol": "udp",
+          "mdns": true,
+          "type": "host"
+        }
+      ],
+      "candidatesB": [
+        {
+          "protocol": "udp",
+          "mdns": true,
+          "type": "host"
+        }
+      ],
+      "openA": {
+        "open": true,
+        "ms": 2501,
+        "local": {
+          "type": "host",
+          "protocol": "udp",
+          "mdns": false
+        },
+        "remote": {
+          "type": "host",
+          "protocol": "udp",
+          "mdns": false
+        },
+        "maxMessageSize": 262144
+      },
+      "openB": {
+        "open": true,
+        "ms": 546,
+        "local": {
+          "type": "host",
+          "protocol": "udp",
+          "mdns": false
+        },
+        "remote": {
+          "type": "host",
+          "protocol": "udp",
+          "mdns": false
+        },
+        "maxMessageSize": 262144
+      },
+      "ping": {
+        "medianMs": 0.5,
+        "p95Ms": 0.7
+      },
+      "envelope": {
+        "same": true,
+        "valid": true
+      },
+      "bulk": {
+        "mib": 4,
+        "seconds": 4.114,
+        "mibPerSecond": 1
+      },
+      "changedFingerprintOpens": false
+    },
+    {
+      "pair": "chrome -> webkit",
+      "error": "page.evaluate: ReferenceError: Can't find variable: RTCPeerConnection"
+    },
+    {
+      "pair": "edge -> edge",
+      "signature": {
+        "valid": true,
+        "changedRejected": true
+      },
+      "candidatesA": [
+        {
+          "protocol": "udp",
+          "mdns": true,
+          "type": "host"
+        }
+      ],
+      "candidatesB": [
+        {
+          "protocol": "udp",
+          "mdns": true,
+          "type": "host"
+        }
+      ],
+      "openA": {
+        "open": true,
+        "ms": 1564,
+        "local": {
+          "type": "host",
+          "protocol": "udp",
+          "mdns": false
+        },
+        "remote": {
+          "type": "host",
+          "protocol": "udp",
+          "mdns": false
+        },
+        "maxMessageSize": 262144
+      },
+      "openB": {
+        "open": true,
+        "ms": 673,
+        "local": {
+          "type": "host",
+          "protocol": "udp",
+          "mdns": false
+        },
+        "remote": {
+          "type": "host",
+          "protocol": "udp",
+          "mdns": false
+        },
+        "maxMessageSize": 262144
+      },
+      "ping": {
+        "medianMs": 0.7,
+        "p95Ms": 0.9
+      },
+      "envelope": {
+        "same": true,
+        "valid": true
+      },
+      "bulk": {
+        "mib": 4,
+        "seconds": 4.105,
+        "mibPerSecond": 1
+      },
+      "changedFingerprintOpens": false
+    },
+    {
+      "pair": "edge -> webkit",
+      "error": "page.evaluate: ReferenceError: Can't find variable: RTCPeerConnection"
+    },
+    {
+      "pair": "webkit -> webkit",
+      "error": "page.evaluate: ReferenceError: Can't find variable: RTCPeerConnection"
+    }
+  ]
+}

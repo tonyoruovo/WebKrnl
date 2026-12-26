@@ -13,9 +13,13 @@ on:
       boot_cost_runs:
         description: Runs of each case of the boot cost (the gate metric is the 95th percentile of 30)
         default: '30'
+      spike:
+        description: Only run this spike script on Linux, for example spikes/m20-peer/spike.ts
+        default: ''
 
 concurrency:
-  group: ci-${{ github.ref }}
+  # A spike run does not cancel a CI run of the same branch.
+  group: ci-${{ github.ref }}${{ inputs.spike && '-spike' || '' }}
   cancel-in-progress: true
 
 permissions:
@@ -23,7 +27,7 @@ permissions:
 
 jobs:
   check:
-    if: ${{ !inputs.boot_cost }}
+    if: ${{ !inputs.boot_cost && !inputs.spike }}
     name: Type-check, lint, format, TSDoc, unit tests
     runs-on: ubuntu-latest
     steps:
@@ -46,7 +50,7 @@ jobs:
       - run: pnpm test:node
 
   browser:
-    if: ${{ !inputs.boot_cost }}
+    if: ${{ !inputs.boot_cost && !inputs.spike }}
     name: Browser tests and examples
     runs-on: ubuntu-latest
     steps:
@@ -68,7 +72,7 @@ jobs:
       - run: pnpm test:e2e packages/state/test/device/tab-identity.e2e.spec.ts --silent=false
 
   templates:
-    if: ${{ !inputs.boot_cost }}
+    if: ${{ !inputs.boot_cost && !inputs.spike }}
     name: Scaffolder templates
     runs-on: ubuntu-latest
     steps:
@@ -94,7 +98,7 @@ jobs:
       - run: pnpm check:templates
 
   release:
-    if: ${{ !inputs.boot_cost }}
+    if: ${{ !inputs.boot_cost && !inputs.spike }}
     name: Build and release checks
     runs-on: ubuntu-latest
     steps:
@@ -115,7 +119,7 @@ jobs:
         run: node scripts/jsr.ts check
 
   deno:
-    if: ${{ !inputs.boot_cost }}
+    if: ${{ !inputs.boot_cost && !inputs.spike }}
     name: Deno smoke tests
     runs-on: ubuntu-latest
     steps:
@@ -155,7 +159,7 @@ jobs:
           exit $status
 
   bun:
-    if: ${{ !inputs.boot_cost }}
+    if: ${{ !inputs.boot_cost && !inputs.spike }}
     name: Bun smoke tests
     runs-on: ubuntu-latest
     steps:
@@ -177,7 +181,7 @@ jobs:
       - run: bun run tests/bun/platform.bun.ts
 
   frameworks:
-    if: ${{ !inputs.boot_cost }}
+    if: ${{ !inputs.boot_cost && !inputs.spike }}
     name: Framework wrappers (Express, Nest)
     runs-on: ubuntu-latest
     steps:
@@ -201,7 +205,7 @@ jobs:
           FRAMEWORKS_DIR: ${{ runner.temp }}/frameworks
 
   workerd:
-    if: ${{ !inputs.boot_cost }}
+    if: ${{ !inputs.boot_cost && !inputs.spike }}
     name: Workers gate (workerd)
     runs-on: ubuntu-latest
     steps:
@@ -295,3 +299,32 @@ jobs:
           bun-version: latest
       - run: bun run tests/bun/boot.bun.ts | tee bun.log
       - run: node scripts/boot-cost-report.ts bun.log | tee -a "$GITHUB_STEP_SUMMARY"
+
+  # A spike in spikes/ on Linux, with the browsers of Playwright, on demand only
+  # (gh workflow run ci.yml --ref staging -f spike=spikes/m20-peer/spike.ts).
+  spike:
+    if: ${{ inputs.spike != '' && inputs.spike != null }}
+    timeout-minutes: 30
+    name: Spike
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 11
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps chromium firefox webkit
+      - run: pnpm build
+      - run: node "$SPIKE"
+        env:
+          SPIKE: ${{ inputs.spike }}
+          BROWSERS: chromium,firefox,webkit
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: spike-results
+          path: spikes/**/results-*.json
