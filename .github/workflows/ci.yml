@@ -41,6 +41,7 @@ jobs:
       - run: pnpm format:check
       - run: pnpm check:docs
       - run: pnpm check:structure
+      - run: pnpm check:links
       - run: pnpm check:runtimes
       - run: pnpm test:node
 
