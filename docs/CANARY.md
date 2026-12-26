@@ -37,7 +37,7 @@ pnpm add https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261225
   https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261225-143005/webkrnl-platform.tgz
 ```
 
-Add an adapter from the same release, for example `webkrnl-vue.tgz`. A server on Node needs `webkrnl-core.tgz`, `webkrnl-server-core.tgz` and `webkrnl-server-node.tgz`. The notes of each release have these lines with the right tag.
+Add an adapter from the same release, for example `webkrnl-vue.tgz`. A server on Node needs `webkrnl-core.tgz`, `webkrnl-server-core.tgz` and `webkrnl-server-node.tgz`. The notes of each release have these lines with the URLs of that release. The notes of `canary` also name the dated release of the same build.
 
 The rules:
 
@@ -58,7 +58,7 @@ A missing package fails the install, because the canary version is not on npm (`
 
 A test with pnpm 11 showed this. pnpm protects the lockfile against a tarball that changes behind the same URL, and `pnpm install --update-checksums` does not take the new build either.
 
-`manifest.json` in each release has the tag, the version, the commit and the URL of each package. `https://github.com/tonyoruovo/WebKrnl/releases/download/canary/manifest.json` always gives the newest build, so a tool can read the newest tag from it.
+`manifest.json` in each release has the dated tag, the version, the commit and the URL of each package in the dated release. It is the same file in both releases of a build. `https://github.com/tonyoruovo/WebKrnl/releases/download/canary/manifest.json` always gives the newest build, so a tool can read the newest tag from it.
 
 ## The generator of the documentation site
 

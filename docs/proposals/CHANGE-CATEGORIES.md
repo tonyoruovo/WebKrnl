@@ -89,6 +89,7 @@ A status has one of these values. **Open**: nobody answered the open questions y
 | CC-41 | 2     | A canary build on GitHub after each push, not on npm or JSR    | Done      |
 | CC-42 | 2     | The runtimes of each package, for JSR                          | Done      |
 | CC-43 | 1     | A README for each feature module                               | Open      |
+| CC-44 | 2     | Fixes from the first run of the documentation generator        | Done      |
 
 ### Priority order (2026-12-17)
 
@@ -1019,3 +1020,15 @@ The milestones of [`../PLAN.md`](../PLAN.md) follow this order.
 - **Summary:** Each module of a feature (for example `packages/transport/src/realtime/`) gets its own `README.md`. Today the README of the package has a section for each feature.
 - **Required result:** One `README.md` in each feature folder of the five subsystems. The README of the package links to them, and keeps only the overview. Do it after Q14 (pre-alpha), because the model can change the folders.
 - **Files:** `packages/{state,security,transport,diagnostics,branding}/src/*/README.md`.
+
+### CC-44: Fixes from the first run of the documentation generator
+
+- **Source:** The owner (2026-12-26), with the report of the generator of the documentation site (CC-26), which builds the site from the source and from the canary.
+- **Status:** Done (2026-12-26).
+- **Summary:** The report had five items: broken TSDoc links, broken Markdown links, no git tag for the published release, no types for projects with `nodenext`, and the question of the version that names the site.
+- **Decision:**
+  - The TSDoc links name the current declarations (`TScope`, `IPacketEnvelope`, `IStateCell.update`, `ITransport`). A type parameter is written as code, because a generator cannot link it. `scripts/check-links.ts` (`pnpm check:links`, in `pnpm check` and CI) checks each relative Markdown link and the first name of each TSDoc link. It also found two member links without their class in `opfs.io.ts`.
+  - `0.1.0-rc.2` came from `8f562ef`: npm has its change (the peer range `vue-router ^5.4.0` of `@webkrnl/vue`), and no commit came between it and the publish (2026-10-10, 19:44 UTC). It has the tag `v0.1.0-rc.2`. `node scripts/release.ts tag [--commit <sha>]` makes the tag of a release, and `docs/contributing.md` has the step.
+  - TypeScript keeps the specifiers of the source in the declarations (`./packet.types`). `scripts/build.ts` now changes each relative specifier outside comments to the built file. A project with `module: nodenext` and `skipLibCheck: false` type-checks against the packed canary with no errors, and a `@ts-expect-error` line proves that the types are not `any`. `release.ts check` fails on a relative import without `.js` in `dist/*.d.ts`.
+  - The site takes the version of the packages (`0.1.0-rc.2`). The root package is private, and its version stays `0.0.2` (docs/PLAN.md §4.1).
+- **Files:** `scripts/build.ts`, `scripts/release.ts`, `scripts/check-links.ts`, `scripts/canary.ts`, the files with the links.

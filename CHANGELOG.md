@@ -6,6 +6,13 @@ The same history, with the reasons for each change, is in [`docs/devlog.md`](doc
 
 ## Unreleased (after 0.1.0-rc.2)
 
+### Fixes from the first run of the documentation generator (2026-12-26: CC-44)
+
+- Fixed (every package): the declarations in `dist/` name the built file of each relative import (`./x.js`, `./x/index.js`). A project with `moduleResolution: nodenext` got no types from `0.1.0-rc.2` and the canary builds before this fix. `pnpm release:check` now fails on a relative import without `.js` in `dist/*.d.ts`.
+- Fixed (docs): nine TSDoc links with old names or type parameters, and three Markdown links to files that moved. `pnpm check:links` checks both kinds of link.
+- Added: the git tag `v0.1.0-rc.2`, on the commit that was published (`8f562ef`). `node scripts/release.ts tag` tags each release from now on.
+- Changed (canary): the release `canary` shows its own URLs in its notes.
+
 ### The options of the platform, the canary build and the runtimes (2026-12-25: CC-40, CC-41, CC-42)
 
 - **Breaking (`@webkrnl/platform`):** `IPlatformOptions` has one key for each subsystem: `state`, `security`, `transport`, `diagnostics` and `branding`. The options of a feature keep its name inside the key: `createPlatform({ state: { storage: false }, security: { auth: { handlers } }, branding: { translation: { ... } } })`. The 16 keys of the features at the top level are gone. The defaults did not change.
