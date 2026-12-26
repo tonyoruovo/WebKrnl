@@ -8,6 +8,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./testing": "./src/testing/index.ts",
+    "./conformance": "./src/conformance/index.ts",
     "./worker": "./src/processor/processor.worker.ts",
     "./fixtures/*": "./fixtures/*"
   },
@@ -28,6 +29,10 @@
       "./testing": {
         "types": "./dist/testing/index.d.ts",
         "import": "./dist/testing/index.js"
+      },
+      "./conformance": {
+        "types": "./dist/conformance/index.d.ts",
+        "import": "./dist/conformance/index.js"
       },
       "./worker": {
         "types": "./dist/processor/processor.worker.d.ts",

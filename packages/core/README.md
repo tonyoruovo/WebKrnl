@@ -52,6 +52,7 @@ Runs in the supported browsers (see the [root README](../../README.md#supported-
 | ------------------------------- | -------------------------------------------------------------------------------------------------------------- |
 | `@webkrnl/core`                 | Everything an app or a subsystem package needs.                                                                |
 | `@webkrnl/core/testing`         | `createTestPlatform` and helpers: boot real units in tests, without browser APIs.                              |
+| `@webkrnl/core/conformance`     | `runKernelConformance` and `runUnitConformance`: check a kernel or a unit against `docs/CONFORMANCE.md`.       |
 | `@webkrnl/core/worker`          | `serveProcessor`: the one call a worker entry file makes.                                                      |
 | `@webkrnl/core/fixtures/wire/*` | JSON fixtures of the wire protocol: `valid/*.json` and `invalid/*.json` (with the `reason`). For server tests. |
 
@@ -392,6 +393,20 @@ await platform.stop();
 `createTestPlatform` sets the worker handshake timeout to 30 s for processors that do not set their own (ARCHITECTURE §8.3). The dev server can be slow to load a worker module when many browsers run tests at the same time. Give `processors: { handshakeTimeoutMs }` to change it.
 
 `createTestAuth()` is a small Auth unit for the sign-out wipe (ARCHITECTURE §5.1): add `auth.unit` to the units, then call `auth.signIn('u1')` and `auth.signOut()`. A subsystem reacts with `watchSignOut(ctx, (reason) => wipe())`, where `reason` is `'sign-out'` or `'user-changed'`.
+
+### Conformance
+
+`@webkrnl/core/conformance` checks a kernel or a unit against the written rules of [`docs/CONFORMANCE.md`](../../docs/CONFORMANCE.md) (ARCHITECTURE §28). Each suite returns a report with one result for each rule id:
+
+```ts
+import { runKernelConformance, runUnitConformance } from '@webkrnl/core/conformance';
+
+const kernel = await runKernelConformance(); // the KRN rules
+const cart = await runUnitConformance(myCart, { seed, userData: ['items'] }); // the UNIT rules
+for (const r of cart.results) console.log(r.id, r.outcome, r.detail);
+```
+
+`report.passed` is `false` when a rule of the level `must` failed. A rule that needs an option that you did not give (`seed`, `userData`) reports `skip`. `runConformanceRules` and `assertRule` run rules of your own in the same format.
 
 ## Errors
 
