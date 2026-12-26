@@ -5,7 +5,7 @@ import type { TRelation } from './scope.types';
 /**
  * @summary Every scope, narrowest first: `page`, `tab`, `window`, `global`.
  * @description The order is meaningful: a scope's index is how far its
- * broadcasts reach. {@linkcode Scope} is derived from this tuple.
+ * broadcasts reach. {@linkcode TScope} is derived from this tuple.
  *
  * @example
  * Validating a configured scope

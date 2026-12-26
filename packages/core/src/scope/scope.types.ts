@@ -234,7 +234,7 @@ export interface IWireParseFailure {
 export type TWireParseResult<T> = IWireParseSuccess<T> | IWireParseFailure;
 
 /**
- * @summary The version field a wire envelope adds to a {@linkcode PacketEnvelope}.
+ * @summary The version field a wire envelope adds to an {@linkcode IPacketEnvelope}.
  * @public
  */
 export interface IWireVersion {

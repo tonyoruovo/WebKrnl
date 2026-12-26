@@ -334,7 +334,7 @@ export function reverseSorter<T>(sorter: TSorter<T>): TSorter<T> {
   };
 }
 /**
- * @summary Picks all fields named by {@linkcode K} found within {@linkcode T}
+ * @summary Picks all fields named by `K` found within `T`
  * @description
  * This utility function creates a new object by picking all properties from the
  * input object that are specified in the `keys` array. It returns a new object
@@ -365,7 +365,7 @@ export function pick<T, K extends TArray<keyof T>>(
   return picked;
 }
 /**
- * @summary Omits all fields named by {@linkcode K} found within {@linkcode T}
+ * @summary Omits all fields named by `K` found within `T`
  * @description
  * This utility function creates a new object by omitting all properties from the
  * input object that are specified in the `keys` array. It returns a new object

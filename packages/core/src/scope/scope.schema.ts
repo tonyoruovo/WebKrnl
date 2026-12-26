@@ -157,7 +157,7 @@ export const packetEnvelopeCheck = object({
   fingerprints: fingerprintTrailCheck,
 });
 
-/** @summary The structural check: every field of a {@linkcode PacketEnvelope} plus `v`. @internal */
+/** @summary The structural check: every field of an {@linkcode IPacketEnvelope} plus `v`. @internal */
 const envelopeCheck: TCheck = (value, path) => {
   const issues = packetEnvelopeCheck(value, path);
   if (typeof value === 'object' && value !== null && !Array.isArray(value)) {
@@ -172,7 +172,7 @@ const envelopeCheck: TCheck = (value, path) => {
  * @summary The schema of a version-1 wire envelope.
  *
  * @description
- * Validates every field of a {@linkcode PacketEnvelope} plus the version field
+ * Validates every field of an {@linkcode IPacketEnvelope} plus the version field
  * `v`, and refuses an `authToken` on a broadcast (`target: null`). The payload
  * itself is not validated: it belongs to the event's own schema.
  *

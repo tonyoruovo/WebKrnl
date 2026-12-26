@@ -4,7 +4,7 @@
  * @description
  * Wraps the `DataCloneError` from `structuredClone` as its `cause`. Thrown by
  * {@linkcode createStateCell} for a bad initial value and by
- * {@linkcode StateCell.update} for a bad update, which is then not applied.
+ * {@linkcode IStateCell.update} for a bad update, which is then not applied.
  *
  * @example
  * Example 1: Storing a function is rejected

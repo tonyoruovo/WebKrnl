@@ -2,7 +2,7 @@
  * @fileoverview
  * @summary Transports: move packet envelopes between realms.
  * @description
- * A {@linkcode Transport} carries envelopes to the other side and back:
+ * An {@linkcode ITransport} carries envelopes to the other side and back:
  * one-way (`send`) or as a request with a reply (`request`). Two
  * implementations ship in M2:
  *
