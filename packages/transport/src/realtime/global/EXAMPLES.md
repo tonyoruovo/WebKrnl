@@ -6,7 +6,7 @@ The Global feature carries the broadcasts of the Global scope to the other devic
 
 <!-- example id="transport/realtime-global" runtime="any" -->
 
-The user changes a setting on the laptop. The phone gets the change. Each device runs Realtime with the option `global`; the fake server forwards `platform:global` to the other sockets and acknowledges each envelope, as [the wire protocol](../../../../docs/WIRE-PROTOCOL.md) says.
+The user changes a setting on the laptop. The phone gets the change. Each device runs Realtime with the option `global`; the fake server forwards `platform:global` to the other sockets and acknowledges each envelope, as [the wire protocol](../../../../../docs/WIRE-PROTOCOL.md) says.
 
 ```ts file=main.ts
 import { Kernel, NO_CONTROL, type IPacketPort, type ISubsystemDefinition } from '@webkrnl/core';
