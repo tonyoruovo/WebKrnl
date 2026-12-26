@@ -27,8 +27,11 @@
  * Run `pnpm build` first: the tarballs hold `dist/`. The script changes
  * each `package.json` for the time of the pack, and then puts it back.
  * `--stamp` is the date and time of the build in UTC (the default is now).
- * `--base-url` replaces the URL of the release in `manifest.json` and
- * `NOTES.md`, for a test with a local server.
+ * It writes `manifest.json` (the tag, the version, the commit and the URL of
+ * each package in the dated release), `NOTES.md` for the dated release and
+ * `NOTES.canary.md` for the release `canary`, each with its own URLs.
+ * `--base-url` replaces the URL of the release in these files, for a test
+ * with a local server.
  *
  * @example
  * Example 1: Pack a canary with the time of now
@@ -171,7 +174,6 @@ writeFileSync(
   join(out, 'manifest.json'),
   `${JSON.stringify({ tag, version, commit, packages: assets }, null, 2)}\n`,
 );
-const url = (name: string) => assets[name];
 // The platform needs core and the five subsystems: each one is a peer in the canary.
 const CLIENT = [
   'core',
@@ -182,12 +184,23 @@ const CLIENT = [
   'branding',
   'platform',
 ].map((name) => `@webkrnl/${name}`);
-writeFileSync(
-  join(out, 'NOTES.md'),
-  [
+
+/**
+ * The release notes, with the URLs of one release: the dated release, or
+ * `canary`, which moves. Each release shows its own URLs.
+ */
+function notesOf(base: string, moving: boolean): string {
+  const url = (name: string) => `${base}/${assetOf(name)}`;
+  return [
     `The canary build of \`${commit.slice(0, 7)}\` (branch \`staging\`), version \`${version}\`.`,
     '',
-    'It is not on npm or JSR. It can have breaking changes, and it is not supported. Install every `@webkrnl` package that you need from the URLs of this release: in a canary, each `@webkrnl` dependency is a peer with the exact canary version.',
+    ...(moving
+      ? [
+          `This release moves to each new canary. Now it is the build \`${tag}\`. With a lockfile, use the URLs of \`${tag}\`: they do not change (docs/CANARY.md).`,
+          '',
+        ]
+      : []),
+    'It is not on npm or JSR. It can have breaking changes, and it is not supported. Install every `@webkrnl` package that you need from the URLs of one release: in a canary, each `@webkrnl` dependency is a peer with the exact canary version.',
     '',
     'A client app (the platform and its five subsystems):',
     '',
@@ -207,8 +220,15 @@ writeFileSync(
     `pnpm add ${url('@webkrnl/core')} ${url('@webkrnl/server-core')} ${url('@webkrnl/server-node')}`,
     '```',
     '',
-    'The URLs of every package are in `manifest.json`. More in docs/CANARY.md of the repository.',
+    `The URLs of every package of \`${tag}\` are in \`manifest.json\`. More in docs/CANARY.md of the repository.`,
     '',
-  ].join('\n'),
+  ].join('\n');
+}
+
+writeFileSync(join(out, 'NOTES.md'), notesOf(baseUrl, false));
+// With --base-url (a local test), both notes use that URL.
+writeFileSync(
+  join(out, `NOTES.${BUILD}.md`),
+  notesOf(argument('base-url') ? baseUrl : `${RELEASES}/${BUILD}`, true),
 );
 console.log(`${manifests.size} tarballs of ${version} in ${out}, for the release ${tag}.`);

@@ -64,10 +64,14 @@ jobs:
           for tag in "$TAG" canary; do
             gh release delete "$tag" --repo "$GITHUB_REPOSITORY" --cleanup-tag --yes 2>/dev/null || true
             title="Canary $WHEN (${head:0:7})"
-            [ "$tag" = canary ] && title="Canary: the newest build, $WHEN (${head:0:7})"
+            notes=canary/NOTES.md
+            if [ "$tag" = canary ]; then
+              title="Canary: the newest build, $WHEN (${head:0:7})"
+              notes=canary/NOTES.canary.md
+            fi
             gh release create "$tag" canary/*.tgz canary/manifest.json \
               --repo "$GITHUB_REPOSITORY" --target "$head" --prerelease --latest=false \
-              --title "$title" --notes-file canary/NOTES.md
+              --title "$title" --notes-file "$notes"
           done
       - name: Keep the newest ${{ env.KEEP }} dated canaries
         run: |
