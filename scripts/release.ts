@@ -10,6 +10,7 @@
  *   node scripts/release.ts sync [--registry github|npm]  publishConfig, files, repository/author/homepage/bugs, from the workspace, in each package.json
  *   node scripts/release.ts check                         one version; the above in sync; dist/ built; npm pack has dist/ and no tests
  *   node scripts/release.ts version 0.1.0                  sets the version of every package
+ *   node scripts/release.ts tag [--commit <sha>]           after a publish: the git tag v<version> of that commit
  *   ```
  *
  * `sync` points `publishConfig.registry` at GitHub Packages by default
@@ -18,6 +19,12 @@
  * separate `pnpm -r publish` run there. `sync` (no flag) switches it back.
  * Nothing publishes until a release is actually run (`pnpm -r publish`):
  * this only prepares the config.
+ *
+ * `check` also reads the declarations in `dist/`: a relative import must
+ * name the built file (`./x.js`), or a project with `nodenext` resolution
+ * gets no types. `tag` makes the annotated tag `v<version>` (the version
+ * of the packages in that commit), so each release has a known commit. It
+ * does not push the tag: it prints the command.
  *
  * @example
  * Before a release
@@ -29,7 +36,7 @@
  */
 
 import { execFileSync } from 'node:child_process';
-import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { basename, join, relative } from 'node:path';
 
 const root = new URL('..', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1');
@@ -85,6 +92,41 @@ function publishConfigOf(
   }
   return config;
 }
+
+/** A relative specifier after `from`, `import(` or a side-effect `import`. */
+const RELATIVE_SPECIFIER = /(\bfrom\s+|\bimport\s*\(\s*|^import\s+)(['"])(\.{1,2}(?:\/[^'"]*)?)\2/g;
+/** A line of a comment: the examples in TSDoc have imports that are not part of the module. */
+const COMMENT_LINE = /^\s*(\*|\/\*|\/\/)/;
+
+/** @summary Every declaration file under a folder. */
+function declarationsIn(directory: string): string[] {
+  if (!existsSync(directory)) return [];
+  return readdirSync(directory).flatMap((name) => {
+    const path = join(directory, name);
+    if (statSync(path).isDirectory()) return declarationsIn(path);
+    return path.endsWith('.d.ts') ? [path] : [];
+  });
+}
+
+/** @summary The relative imports of the declarations in `dist/` that do not name a `.js` file. */
+function bareImportsIn(dir: string): string[] {
+  return declarationsIn(join(dir, 'dist')).flatMap((file) =>
+    readFileSync(file, 'utf8')
+      .split('\n')
+      .flatMap((line, index) =>
+        COMMENT_LINE.test(line)
+          ? []
+          : [...line.matchAll(RELATIVE_SPECIFIER)]
+              .map((match) => match[3]!)
+              .filter((specifier) => !specifier.endsWith('.js'))
+              .map((specifier) => `${relative(dir, file)}:${index + 1} '${specifier}'`),
+      ),
+  );
+}
+
+/** Runs git in the root of the repository, and returns what it prints. */
+const git = (args: readonly string[]) =>
+  execFileSync('git', args, { cwd: root, encoding: 'utf8' }).trim();
 
 const filesOf = (manifest: Manifest) =>
   (manifest.files ?? ['src']).map((entry) => (entry === 'src' ? 'dist' : entry));
@@ -214,6 +256,12 @@ if (command === 'sync') {
       (f) => /(^|\/)test\/|\.spec\.|\.test\./.test(f) && !f.startsWith('templates/'),
     );
     if (tests.length > 0) problems.push(`${where}: npm pack has test files: ${tests.join(', ')}.`);
+    const bare = bareImportsIn(dir);
+    if (bare.length > 0) {
+      problems.push(
+        `${where}: ${bare.length} relative import(s) in dist/*.d.ts without '.js' (nodenext gets no types; run: pnpm build): ${bare.slice(0, 3).join(', ')}.`,
+      );
+    }
   }
   if (problems.length > 0) {
     for (const problem of problems) console.error(problem);
@@ -222,7 +270,28 @@ if (command === 'sync') {
   } else {
     console.log(`${packages.length} packages at ${[...versions][0]}: ready to publish.`);
   }
+} else if (command === 'tag') {
+  const commitIndex = rest.indexOf('--commit');
+  const commit = git([
+    'rev-parse',
+    '--verify',
+    `${commitIndex >= 0 ? rest[commitIndex + 1] : 'HEAD'}^{commit}`,
+  ]);
+  const core = JSON.parse(git(['show', `${commit}:packages/core/package.json`])) as Manifest;
+  const tag = `v${core.version}`;
+  if (git(['tag', '--list', tag])) throw new Error(`The tag ${tag} exists.`);
+  git([
+    'tag',
+    '--annotate',
+    tag,
+    commit,
+    '--message',
+    `Release ${core.version}: the commit of every @webkrnl package at ${core.version}.`,
+  ]);
+  console.log(`Tagged ${commit.slice(0, 7)} as ${tag}. Push it with: git push origin ${tag}`);
 } else {
-  console.error('Usage: node scripts/release.ts sync | check | version <x.y.z>');
+  console.error(
+    'Usage: node scripts/release.ts sync | check | version <x.y.z> | tag [--commit <sha>]',
+  );
   process.exitCode = 1;
 }

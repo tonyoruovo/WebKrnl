@@ -65,4 +65,13 @@ node scripts/release.ts sync --registry npm # npm metadata
 node scripts/jsr.ts                         # JSR
 ```
 
+After a publish, tag the commit of the release. The documentation of a release is built from its source, so each release needs a known commit:
+
+```bash
+node scripts/release.ts tag                 # the annotated tag v<version> at HEAD
+git push origin v<version>
+```
+
+Use `--commit <sha>` when you published from an earlier commit. `0.1.0-rc.2` is the tag `v0.1.0-rc.2` (commit `8f562ef`).
+
 Read the header of `scripts/release.ts` and `scripts/jsr.ts` before you run them.

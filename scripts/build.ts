@@ -12,6 +12,7 @@
  *     bare imports (@webkrnl/*, zod, vue, node:*) stay external
  *   packages/<name>/src  --tsc --emitDeclarationOnly, in dependency order-->  dist/**\/*.d.ts
  *     @webkrnl/* resolve to the declarations already built (paths)
+ *     './x' and '..' become './x.js' and '../index.js' (nodenext needs the file name)
  *   ```
  *
  * @example
@@ -26,7 +27,7 @@
 
 import { spawnSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
-import { join, relative } from 'node:path';
+import { dirname, join, relative } from 'node:path';
 
 import { rolldown } from 'rolldown';
 
@@ -151,12 +152,53 @@ function buildDeclarations(dir: string, paths: Record<string, string[]>): void {
   } finally {
     rmSync(config, { force: true });
   }
-  // TypeScript keeps relative '.ts' specifiers in declarations: point them at the built files.
+  // TypeScript keeps the relative specifiers of the source in declarations ('./packet.types',
+  // '..'). Node resolution (`nodenext`) needs the full name of the built file.
   for (const file of declarations(join(dir, 'dist'))) {
     const text = readFileSync(file, 'utf8');
-    const fixed = text.replace(/(from\s+|import\()(['"])(\.{1,2}\/[^'"]+)\.ts\2/g, '$1$2$3.js$2');
+    const fixed = withBuiltSpecifiers(file, text);
     if (fixed !== text) writeFileSync(file, fixed);
   }
+}
+
+/** A relative specifier after `from`, `import(` or a side-effect `import`. */
+const RELATIVE_SPECIFIER = /(\bfrom\s+|\bimport\s*\(\s*|^import\s+)(['"])(\.{1,2}(?:\/[^'"]*)?)\2/g;
+/** A line of a comment: the examples in TSDoc have imports that are not part of the module. */
+const COMMENT_LINE = /^\s*(\*|\/\*|\/\/)/;
+
+/**
+ * @summary The text of a declaration file, with each relative specifier changed to its built file.
+ * @description `./packet.types` becomes `./packet.types.js`, `./scope` becomes
+ * `./scope/index.js` when it is a folder, and `x.ts` becomes `x.js`. Lines of
+ * comments do not change.
+ * @throws {Error} When a specifier has no declaration file next to it.
+ */
+function withBuiltSpecifiers(file: string, text: string): string {
+  return text
+    .split('\n')
+    .map((line) =>
+      COMMENT_LINE.test(line)
+        ? line
+        : line.replace(
+            RELATIVE_SPECIFIER,
+            (_, before: string, quote: string, specifier: string) =>
+              `${before}${quote}${builtSpecifier(file, specifier)}${quote}`,
+          ),
+    )
+    .join('\n');
+}
+
+/**
+ * @summary The specifier of the built file for a relative specifier in a declaration file.
+ * @throws {Error} When the specifier has no declaration file next to it.
+ */
+function builtSpecifier(file: string, specifier: string): string {
+  if (specifier.endsWith('.js')) return specifier;
+  const bare = specifier.replace(/\.ts$/, '');
+  const base = join(dirname(file), bare);
+  if (existsSync(`${base}.d.ts`)) return `${bare}.js`;
+  if (existsSync(join(base, 'index.d.ts'))) return `${bare.replace(/\/$/, '')}/index.js`;
+  throw new Error(`${relative(root, file)}: no declaration for '${specifier}'.`);
 }
 
 /** @summary Every declaration file under a folder. */
