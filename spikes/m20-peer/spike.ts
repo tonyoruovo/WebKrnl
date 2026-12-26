@@ -27,6 +27,10 @@
  * - If a changed signature check fails, and if the browser refuses a
  *   connection when the relay changes the DTLS fingerprint in the SDP.
  *
+ * Each pair runs in two modes: `mdns` (the candidates as the browser makes
+ * them) and `ip` (the device publishes its IPv4 address in place of its mDNS
+ * name). `MDNS=mdns` runs one mode.
+ *
  * For each browser, it also records which APIs for peers and devices exist.
  *
  * Run `pnpm build` first (the check of the envelope uses `packages/core/dist`).
@@ -51,6 +55,7 @@
  */
 
 import { readFileSync, writeFileSync } from 'node:fs';
+import { networkInterfaces } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
@@ -76,6 +81,17 @@ const ENVELOPE = (
 const BULK_BYTES = 4 * 1024 * 1024;
 const CHUNK_BYTES = 16 * 1024;
 const PINGS = 50;
+/**
+ * The modes: 'mdns' sends the candidates as the browser makes them (an mDNS
+ * name for a host address). 'ip' replaces the name with the IPv4 address of
+ * this machine, as a browser does after the user allows the camera. It
+ * tells a failed mDNS lookup from a failed connection.
+ */
+const MODES = (process.env.MDNS ?? 'mdns,ip').split(',') as Array<'mdns' | 'ip'>;
+/** The first IPv4 address of this machine that is not internal. */
+const IPV4 = Object.values(networkInterfaces())
+  .flat()
+  .find((entry) => entry?.family === 'IPv4' && !entry.internal)?.address;
 
 /** The page of a device: the WebRTC and WebCrypto steps, called by the relay. */
 const DEVICE_PAGE = `<!doctype html><meta charset="utf-8"><title>device</title><script>
@@ -114,8 +130,11 @@ function newConnection() {
   return state.pc;
 }
 async function signed(d) {
-  const sig = await crypto.subtle.sign(SIGN, state.keys.privateKey, signedText(d));
-  return { type: d.type, sdp: d.sdp, sig: toBase64(sig) };
+  // In the mode 'ip', the device publishes its address in place of its mDNS name.
+  const sdp = state.address ? d.sdp.replace(/[0-9a-f-]{36}\\.local/gi, state.address) : d.sdp;
+  const description = { type: d.type, sdp };
+  const sig = await crypto.subtle.sign(SIGN, state.keys.privateKey, signedText(description));
+  return { ...description, sig: toBase64(sig) };
 }
 function verified(s) {
   return crypto.subtle.verify(SIGN, state.peerKey, fromBase64(s.sig), signedText(s));
@@ -147,6 +166,7 @@ window.spike = {
       userAgent: navigator.userAgent,
     };
   },
+  address(ip) { state.address = ip; },
   async keys() {
     state.keys = await crypto.subtle.generateKey(ALG, false, ['sign', 'verify']);
     return crypto.subtle.exportKey('jwk', state.keys.publicKey);
@@ -284,12 +304,16 @@ const call: TCall = (page, name, ...args) =>
   );
 
 /** One pair: A offers, B answers, through the relay. */
-async function runPair(a: BrowserInstallation, b: BrowserInstallation) {
+async function runPair(a: BrowserInstallation, b: BrowserInstallation, mode: 'mdns' | 'ip') {
   let A: IDevice | undefined;
   let B: IDevice | undefined;
   try {
     A = await device(a, 'a.device.test');
     B = await device(b, 'b.device.test');
+    if (mode === 'ip') {
+      await call(A.page, 'address', IPV4);
+      await call(B.page, 'address', IPV4);
+    }
     // The pairing step: each device learns the public key of the other.
     const keyA = await call(A.page, 'keys');
     const keyB = await call(B.page, 'keys');
@@ -305,6 +329,7 @@ async function runPair(a: BrowserInstallation, b: BrowserInstallation) {
     const openB = await call(B.page, 'opened');
     const result: Record<string, unknown> = {
       pair: `${a.id} -> ${b.id}`,
+      mode,
       signature: { valid: signatureValid, changedRejected },
       candidatesA: await call(A.page, 'candidates'),
       candidatesB: await call(B.page, 'candidates'),
@@ -335,7 +360,7 @@ async function runPair(a: BrowserInstallation, b: BrowserInstallation) {
     result.changedFingerprintOpens = changed.open;
     return result;
   } catch (error) {
-    return { pair: `${a.id} -> ${b.id}`, error: (error as Error).message.split('\n')[0] };
+    return { pair: `${a.id} -> ${b.id}`, mode, error: (error as Error).message.split('\n')[0] };
   } finally {
     await A?.browser.close();
     await B?.browser.close();
@@ -357,11 +382,13 @@ for (const installation of installations) {
   }
 }
 const pairs = [];
-for (let i = 0; i < started.length; i++) {
-  for (let j = i; j < started.length; j++) {
-    const result = await runPair(started[i]!, started[j]!);
-    console.log(JSON.stringify(result));
-    pairs.push(result);
+for (const mode of MODES) {
+  for (let i = 0; i < started.length; i++) {
+    for (let j = i; j < started.length; j++) {
+      const result = await runPair(started[i]!, started[j]!, mode);
+      console.log(JSON.stringify(result));
+      pairs.push(result);
+    }
   }
 }
 const results = {
